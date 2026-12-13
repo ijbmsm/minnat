@@ -1,0 +1,2182 @@
+{
+ "meta": {
+  "source": "lunar_python (github.com/6tail/lunar-python, MIT) — Solar.fromYmdHms(...).getLunar().getEightChar()",
+  "generatedBy": "scripts/gen-saju-golden.py",
+  "seed": 20261213,
+  "rules": [
+   "베이징 시계(UTC+8 고정) 짝수 정시 02~20시만",
+   "직전·직후 절(節)에서 1일 이상",
+   "입력은 같은 순간의 서울 시계 시각(zoneinfo Asia/Seoul — 표준시·서머타임 이력 포함)"
+  ],
+  "unconfirmed": "lunar_python 하나만의 값이다. 우리 엔진과 다르면 어느 쪽이 맞는지 KASI 로 다시 확인한다."
+ },
+ "cases": [
+  {
+   "input": {
+    "year": 1999,
+    "month": 4,
+    "day": 4,
+    "hour": 13,
+    "minute": 0
+   },
+   "beijingClock": "1999-04-04 12:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "기묘",
+    "month": "정묘",
+    "day": "병술",
+    "hour": "갑오"
+   },
+   "jieDistanceDays": 1.07,
+   "note": "기준점 1999-04-04 丙戌일"
+  },
+  {
+   "input": {
+    "year": 2024,
+    "month": 1,
+    "day": 1,
+    "hour": 13,
+    "minute": 0
+   },
+   "beijingClock": "2024-01-01 12:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "계묘",
+    "month": "갑자",
+    "day": "갑자",
+    "hour": "경오"
+   },
+   "jieDistanceDays": 4.7,
+   "note": "기준점 2024-01-01 甲子일"
+  },
+  {
+   "input": {
+    "year": 1950,
+    "month": 7,
+    "day": 15,
+    "hour": 16,
+    "minute": 0
+   },
+   "beijingClock": "1950-07-15 14:00",
+   "utcOffsetKst": 10.0,
+   "expected": {
+    "year": "경인",
+    "month": "계미",
+    "day": "신해",
+    "hour": "을미"
+   },
+   "jieDistanceDays": 7.53,
+   "note": "표준시·서머타임 이력"
+  },
+  {
+   "input": {
+    "year": 1956,
+    "month": 8,
+    "day": 20,
+    "hour": 15,
+    "minute": 30
+   },
+   "beijingClock": "1956-08-20 14:00",
+   "utcOffsetKst": 9.5,
+   "expected": {
+    "year": "병신",
+    "month": "병신",
+    "day": "기미",
+    "hour": "신미"
+   },
+   "jieDistanceDays": 12.68,
+   "note": "표준시·서머타임 이력"
+  },
+  {
+   "input": {
+    "year": 1960,
+    "month": 6,
+    "day": 25,
+    "hour": 15,
+    "minute": 30
+   },
+   "beijingClock": "1960-06-25 14:00",
+   "utcOffsetKst": 9.5,
+   "expected": {
+    "year": "경자",
+    "month": "임오",
+    "day": "갑신",
+    "hour": "신미"
+   },
+   "jieDistanceDays": 11.88,
+   "note": "표준시·서머타임 이력"
+  },
+  {
+   "input": {
+    "year": 1987,
+    "month": 7,
+    "day": 20,
+    "hour": 16,
+    "minute": 0
+   },
+   "beijingClock": "1987-07-20 14:00",
+   "utcOffsetKst": 10.0,
+   "expected": {
+    "year": "정묘",
+    "month": "정미",
+    "day": "경오",
+    "hour": "계미"
+   },
+   "jieDistanceDays": 12.6,
+   "note": "표준시·서머타임 이력"
+  },
+  {
+   "input": {
+    "year": 1988,
+    "month": 8,
+    "day": 10,
+    "hour": 16,
+    "minute": 0
+   },
+   "beijingClock": "1988-08-10 14:00",
+   "utcOffsetKst": 10.0,
+   "expected": {
+    "year": "무진",
+    "month": "경신",
+    "day": "정유",
+    "hour": "정미"
+   },
+   "jieDistanceDays": 2.94,
+   "note": "표준시·서머타임 이력"
+  },
+  {
+   "input": {
+    "year": 1972,
+    "month": 6,
+    "day": 10,
+    "hour": 19,
+    "minute": 0
+   },
+   "beijingClock": "1972-06-10 18:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "임자",
+    "month": "병오",
+    "day": "임신",
+    "hour": "기유"
+   },
+   "jieDistanceDays": 4.82
+  },
+  {
+   "input": {
+    "year": 2020,
+    "month": 10,
+    "day": 25,
+    "hour": 17,
+    "minute": 0
+   },
+   "beijingClock": "2020-10-25 16:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "경자",
+    "month": "병술",
+    "day": "신축",
+    "hour": "병신"
+   },
+   "jieDistanceDays": 12.63
+  },
+  {
+   "input": {
+    "year": 1930,
+    "month": 1,
+    "day": 12,
+    "hour": 9,
+    "minute": 0
+   },
+   "beijingClock": "1930-01-12 08:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "기사",
+    "month": "정축",
+    "day": "임술",
+    "hour": "갑진"
+   },
+   "jieDistanceDays": 5.96
+  },
+  {
+   "input": {
+    "year": 1981,
+    "month": 10,
+    "day": 4,
+    "hour": 3,
+    "minute": 0
+   },
+   "beijingClock": "1981-10-04 02:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "신유",
+    "month": "정유",
+    "day": "을묘",
+    "hour": "정축"
+   },
+   "jieDistanceDays": 4.63
+  },
+  {
+   "input": {
+    "year": 1902,
+    "month": 1,
+    "day": 4,
+    "hour": 8,
+    "minute": 27
+   },
+   "beijingClock": "1902-01-04 08:00",
+   "utcOffsetKst": 8.464444444444444,
+   "expected": {
+    "year": "신축",
+    "month": "경자",
+    "day": "정해",
+    "hour": "갑진"
+   },
+   "jieDistanceDays": 2.24
+  },
+  {
+   "input": {
+    "year": 1989,
+    "month": 9,
+    "day": 2,
+    "hour": 11,
+    "minute": 0
+   },
+   "beijingClock": "1989-09-02 10:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "기사",
+    "month": "임신",
+    "day": "을축",
+    "hour": "신사"
+   },
+   "jieDistanceDays": 5.58
+  },
+  {
+   "input": {
+    "year": 1917,
+    "month": 3,
+    "day": 1,
+    "hour": 19,
+    "minute": 0
+   },
+   "beijingClock": "1917-03-01 18:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "정사",
+    "month": "임인",
+    "day": "임인",
+    "hour": "기유"
+   },
+   "jieDistanceDays": 4.73
+  },
+  {
+   "input": {
+    "year": 2049,
+    "month": 12,
+    "day": 14,
+    "hour": 5,
+    "minute": 0
+   },
+   "beijingClock": "2049-12-14 04:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "기사",
+    "month": "병자",
+    "day": "계해",
+    "hour": "갑인"
+   },
+   "jieDistanceDays": 7.13
+  },
+  {
+   "input": {
+    "year": 1987,
+    "month": 2,
+    "day": 8,
+    "hour": 5,
+    "minute": 0
+   },
+   "beijingClock": "1987-02-08 04:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "정묘",
+    "month": "임인",
+    "day": "무자",
+    "hour": "갑인"
+   },
+   "jieDistanceDays": 3.46
+  },
+  {
+   "input": {
+    "year": 1903,
+    "month": 12,
+    "day": 7,
+    "hour": 14,
+    "minute": 27
+   },
+   "beijingClock": "1903-12-07 14:00",
+   "utcOffsetKst": 8.464444444444444,
+   "expected": {
+    "year": "계묘",
+    "month": "계해",
+    "day": "기사",
+    "hour": "신미"
+   },
+   "jieDistanceDays": 1.02
+  },
+  {
+   "input": {
+    "year": 1953,
+    "month": 9,
+    "day": 4,
+    "hour": 19,
+    "minute": 0
+   },
+   "beijingClock": "1953-09-04 18:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "계사",
+    "month": "경신",
+    "day": "무오",
+    "hour": "신유"
+   },
+   "jieDistanceDays": 3.54
+  },
+  {
+   "input": {
+    "year": 1904,
+    "month": 1,
+    "day": 13,
+    "hour": 10,
+    "minute": 27
+   },
+   "beijingClock": "1904-01-13 10:00",
+   "utcOffsetKst": 8.464444444444444,
+   "expected": {
+    "year": "계묘",
+    "month": "을축",
+    "day": "병오",
+    "hour": "계사"
+   },
+   "jieDistanceDays": 6.35
+  },
+  {
+   "input": {
+    "year": 1986,
+    "month": 5,
+    "day": 18,
+    "hour": 21,
+    "minute": 0
+   },
+   "beijingClock": "1986-05-18 20:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "병인",
+    "month": "계사",
+    "day": "임술",
+    "hour": "경술"
+   },
+   "jieDistanceDays": 12.69
+  },
+  {
+   "input": {
+    "year": 1940,
+    "month": 1,
+    "day": 4,
+    "hour": 3,
+    "minute": 0
+   },
+   "beijingClock": "1940-01-04 02:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "기묘",
+    "month": "병자",
+    "day": "병오",
+    "hour": "기축"
+   },
+   "jieDistanceDays": 2.72
+  },
+  {
+   "input": {
+    "year": 2026,
+    "month": 2,
+    "day": 11,
+    "hour": 5,
+    "minute": 0
+   },
+   "beijingClock": "2026-02-11 04:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "병오",
+    "month": "경인",
+    "day": "병진",
+    "hour": "경인"
+   },
+   "jieDistanceDays": 7.0
+  },
+  {
+   "input": {
+    "year": 2002,
+    "month": 12,
+    "day": 3,
+    "hour": 15,
+    "minute": 0
+   },
+   "beijingClock": "2002-12-03 14:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "임오",
+    "month": "신해",
+    "day": "을사",
+    "hour": "계미"
+   },
+   "jieDistanceDays": 4.05
+  },
+  {
+   "input": {
+    "year": 1950,
+    "month": 3,
+    "day": 18,
+    "hour": 15,
+    "minute": 0
+   },
+   "beijingClock": "1950-03-18 14:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "경인",
+    "month": "기묘",
+    "day": "임자",
+    "hour": "정미"
+   },
+   "jieDistanceDays": 12.1
+  },
+  {
+   "input": {
+    "year": 1911,
+    "month": 5,
+    "day": 15,
+    "hour": 14,
+    "minute": 30
+   },
+   "beijingClock": "1911-05-15 14:00",
+   "utcOffsetKst": 8.5,
+   "expected": {
+    "year": "신해",
+    "month": "계사",
+    "day": "을유",
+    "hour": "계미"
+   },
+   "jieDistanceDays": 8.58
+  },
+  {
+   "input": {
+    "year": 2050,
+    "month": 4,
+    "day": 14,
+    "hour": 15,
+    "minute": 0
+   },
+   "beijingClock": "2050-04-14 14:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "경오",
+    "month": "경진",
+    "day": "갑자",
+    "hour": "신미"
+   },
+   "jieDistanceDays": 9.66
+  },
+  {
+   "input": {
+    "year": 2033,
+    "month": 10,
+    "day": 20,
+    "hour": 13,
+    "minute": 0
+   },
+   "beijingClock": "2033-10-20 12:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "계축",
+    "month": "임술",
+    "day": "갑진",
+    "hour": "경오"
+   },
+   "jieDistanceDays": 12.2
+  },
+  {
+   "input": {
+    "year": 1967,
+    "month": 10,
+    "day": 16,
+    "hour": 13,
+    "minute": 0
+   },
+   "beijingClock": "1967-10-16 12:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "정미",
+    "month": "경술",
+    "day": "계축",
+    "hour": "무오"
+   },
+   "jieDistanceDays": 7.18
+  },
+  {
+   "input": {
+    "year": 2026,
+    "month": 6,
+    "day": 3,
+    "hour": 5,
+    "minute": 0
+   },
+   "beijingClock": "2026-06-03 04:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "병오",
+    "month": "계사",
+    "day": "무신",
+    "hour": "갑인"
+   },
+   "jieDistanceDays": 2.83
+  },
+  {
+   "input": {
+    "year": 1927,
+    "month": 9,
+    "day": 15,
+    "hour": 7,
+    "minute": 0
+   },
+   "beijingClock": "1927-09-15 06:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "정묘",
+    "month": "기유",
+    "day": "임자",
+    "hour": "계묘"
+   },
+   "jieDistanceDays": 6.25
+  },
+  {
+   "input": {
+    "year": 2018,
+    "month": 4,
+    "day": 22,
+    "hour": 5,
+    "minute": 0
+   },
+   "beijingClock": "2018-04-22 04:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "무술",
+    "month": "병진",
+    "day": "갑신",
+    "hour": "병인"
+   },
+   "jieDistanceDays": 13.73
+  },
+  {
+   "input": {
+    "year": 1920,
+    "month": 5,
+    "day": 3,
+    "hour": 7,
+    "minute": 0
+   },
+   "beijingClock": "1920-05-03 06:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "경신",
+    "month": "경진",
+    "day": "신유",
+    "hour": "신묘"
+   },
+   "jieDistanceDays": 2.92
+  },
+  {
+   "input": {
+    "year": 1947,
+    "month": 4,
+    "day": 11,
+    "hour": 5,
+    "minute": 0
+   },
+   "beijingClock": "1947-04-11 04:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "정해",
+    "month": "갑진",
+    "day": "경신",
+    "hour": "무인"
+   },
+   "jieDistanceDays": 5.19
+  },
+  {
+   "input": {
+    "year": 1918,
+    "month": 11,
+    "day": 23,
+    "hour": 5,
+    "minute": 0
+   },
+   "beijingClock": "1918-11-23 04:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "무오",
+    "month": "계해",
+    "day": "갑술",
+    "hour": "병인"
+   },
+   "jieDistanceDays": 14.61
+  },
+  {
+   "input": {
+    "year": 2015,
+    "month": 7,
+    "day": 19,
+    "hour": 5,
+    "minute": 0
+   },
+   "beijingClock": "2015-07-19 04:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "을미",
+    "month": "계미",
+    "day": "병신",
+    "hour": "경인"
+   },
+   "jieDistanceDays": 11.41
+  },
+  {
+   "input": {
+    "year": 2029,
+    "month": 1,
+    "day": 23,
+    "hour": 21,
+    "minute": 0
+   },
+   "beijingClock": "2029-01-23 20:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "무신",
+    "month": "을축",
+    "day": "계축",
+    "hour": "임술"
+   },
+   "jieDistanceDays": 11.06
+  },
+  {
+   "input": {
+    "year": 1996,
+    "month": 11,
+    "day": 26,
+    "hour": 5,
+    "minute": 0
+   },
+   "beijingClock": "1996-11-26 04:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "병자",
+    "month": "기해",
+    "day": "정묘",
+    "hour": "임인"
+   },
+   "jieDistanceDays": 11.01
+  },
+  {
+   "input": {
+    "year": 2040,
+    "month": 11,
+    "day": 14,
+    "hour": 9,
+    "minute": 0
+   },
+   "beijingClock": "2040-11-14 08:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "경신",
+    "month": "정해",
+    "day": "병오",
+    "hour": "임진"
+   },
+   "jieDistanceDays": 7.19
+  },
+  {
+   "input": {
+    "year": 2029,
+    "month": 2,
+    "day": 26,
+    "hour": 7,
+    "minute": 0
+   },
+   "beijingClock": "2029-02-26 06:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "기유",
+    "month": "병인",
+    "day": "정해",
+    "hour": "계묘"
+   },
+   "jieDistanceDays": 7.39
+  },
+  {
+   "input": {
+    "year": 1934,
+    "month": 4,
+    "day": 21,
+    "hour": 5,
+    "minute": 0
+   },
+   "beijingClock": "1934-04-21 04:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "갑술",
+    "month": "무진",
+    "day": "임술",
+    "hour": "임인"
+   },
+   "jieDistanceDays": 15.34
+  },
+  {
+   "input": {
+    "year": 2011,
+    "month": 12,
+    "day": 15,
+    "hour": 3,
+    "minute": 0
+   },
+   "beijingClock": "2011-12-15 02:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "신묘",
+    "month": "경자",
+    "day": "갑진",
+    "hour": "을축"
+   },
+   "jieDistanceDays": 7.27
+  },
+  {
+   "input": {
+    "year": 1976,
+    "month": 7,
+    "day": 24,
+    "hour": 5,
+    "minute": 0
+   },
+   "beijingClock": "1976-07-24 04:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "병진",
+    "month": "을미",
+    "day": "정축",
+    "hour": "임인"
+   },
+   "jieDistanceDays": 14.57
+  },
+  {
+   "input": {
+    "year": 2007,
+    "month": 2,
+    "day": 12,
+    "hour": 15,
+    "minute": 0
+   },
+   "beijingClock": "2007-02-12 14:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "정해",
+    "month": "임인",
+    "day": "정축",
+    "hour": "정미"
+   },
+   "jieDistanceDays": 8.03
+  },
+  {
+   "input": {
+    "year": 1960,
+    "month": 12,
+    "day": 4,
+    "hour": 12,
+    "minute": 30
+   },
+   "beijingClock": "1960-12-04 12:00",
+   "utcOffsetKst": 8.5,
+   "expected": {
+    "year": "경자",
+    "month": "정해",
+    "day": "병인",
+    "hour": "갑오"
+   },
+   "jieDistanceDays": 2.94
+  },
+  {
+   "input": {
+    "year": 1904,
+    "month": 11,
+    "day": 18,
+    "hour": 2,
+    "minute": 27
+   },
+   "beijingClock": "1904-11-18 02:00",
+   "utcOffsetKst": 8.464444444444444,
+   "expected": {
+    "year": "갑진",
+    "month": "을해",
+    "day": "병진",
+    "hour": "기축"
+   },
+   "jieDistanceDays": 9.91
+  },
+  {
+   "input": {
+    "year": 1985,
+    "month": 10,
+    "day": 5,
+    "hour": 9,
+    "minute": 0
+   },
+   "beijingClock": "1985-10-05 08:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "을축",
+    "month": "을유",
+    "day": "정축",
+    "hour": "갑진"
+   },
+   "jieDistanceDays": 3.35
+  },
+  {
+   "input": {
+    "year": 1974,
+    "month": 8,
+    "day": 12,
+    "hour": 9,
+    "minute": 0
+   },
+   "beijingClock": "1974-08-12 08:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "갑인",
+    "month": "임신",
+    "day": "을유",
+    "hour": "경진"
+   },
+   "jieDistanceDays": 4.09
+  },
+  {
+   "input": {
+    "year": 1904,
+    "month": 1,
+    "day": 11,
+    "hour": 18,
+    "minute": 27
+   },
+   "beijingClock": "1904-01-11 18:00",
+   "utcOffsetKst": 8.464444444444444,
+   "expected": {
+    "year": "계묘",
+    "month": "을축",
+    "day": "갑진",
+    "hour": "계유"
+   },
+   "jieDistanceDays": 4.68
+  },
+  {
+   "input": {
+    "year": 2028,
+    "month": 9,
+    "day": 14,
+    "hour": 21,
+    "minute": 0
+   },
+   "beijingClock": "2028-09-14 20:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "무신",
+    "month": "신유",
+    "day": "임인",
+    "hour": "경술"
+   },
+   "jieDistanceDays": 7.4
+  },
+  {
+   "input": {
+    "year": 1931,
+    "month": 6,
+    "day": 28,
+    "hour": 9,
+    "minute": 0
+   },
+   "beijingClock": "1931-06-28 08:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "신미",
+    "month": "갑오",
+    "day": "갑인",
+    "hour": "무진"
+   },
+   "jieDistanceDays": 10.13
+  },
+  {
+   "input": {
+    "year": 1971,
+    "month": 12,
+    "day": 23,
+    "hour": 13,
+    "minute": 0
+   },
+   "beijingClock": "1971-12-23 12:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "신해",
+    "month": "경자",
+    "day": "임오",
+    "hour": "병오"
+   },
+   "jieDistanceDays": 14.07
+  },
+  {
+   "input": {
+    "year": 1965,
+    "month": 10,
+    "day": 26,
+    "hour": 9,
+    "minute": 0
+   },
+   "beijingClock": "1965-10-26 08:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "을사",
+    "month": "병술",
+    "day": "계축",
+    "hour": "병진"
+   },
+   "jieDistanceDays": 12.63
+  },
+  {
+   "input": {
+    "year": 1921,
+    "month": 2,
+    "day": 16,
+    "hour": 21,
+    "minute": 0
+   },
+   "beijingClock": "1921-02-16 20:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "신유",
+    "month": "경인",
+    "day": "경술",
+    "hour": "병술"
+   },
+   "jieDistanceDays": 12.15
+  },
+  {
+   "input": {
+    "year": 1994,
+    "month": 5,
+    "day": 18,
+    "hour": 13,
+    "minute": 0
+   },
+   "beijingClock": "1994-05-18 12:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "갑술",
+    "month": "기사",
+    "day": "갑진",
+    "hour": "경오"
+   },
+   "jieDistanceDays": 12.42
+  },
+  {
+   "input": {
+    "year": 1932,
+    "month": 4,
+    "day": 3,
+    "hour": 13,
+    "minute": 0
+   },
+   "beijingClock": "1932-04-03 12:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "임신",
+    "month": "계묘",
+    "day": "갑오",
+    "hour": "경오"
+   },
+   "jieDistanceDays": 1.84
+  },
+  {
+   "input": {
+    "year": 2011,
+    "month": 2,
+    "day": 6,
+    "hour": 19,
+    "minute": 0
+   },
+   "beijingClock": "2011-02-06 18:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "신묘",
+    "month": "경인",
+    "day": "임진",
+    "hour": "기유"
+   },
+   "jieDistanceDays": 2.23
+  },
+  {
+   "input": {
+    "year": 1902,
+    "month": 8,
+    "day": 18,
+    "hour": 8,
+    "minute": 27
+   },
+   "beijingClock": "1902-08-18 08:00",
+   "utcOffsetKst": 8.464444444444444,
+   "expected": {
+    "year": "임인",
+    "month": "무신",
+    "day": "계유",
+    "hour": "병진"
+   },
+   "jieDistanceDays": 9.48
+  },
+  {
+   "input": {
+    "year": 1925,
+    "month": 8,
+    "day": 3,
+    "hour": 11,
+    "minute": 0
+   },
+   "beijingClock": "1925-08-03 10:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "을축",
+    "month": "계미",
+    "day": "기미",
+    "hour": "기사"
+   },
+   "jieDistanceDays": 5.0
+  },
+  {
+   "input": {
+    "year": 2004,
+    "month": 6,
+    "day": 7,
+    "hour": 17,
+    "minute": 0
+   },
+   "beijingClock": "2004-06-07 16:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "갑신",
+    "month": "경오",
+    "day": "정사",
+    "hour": "무신"
+   },
+   "jieDistanceDays": 1.99
+  },
+  {
+   "input": {
+    "year": 2028,
+    "month": 1,
+    "day": 1,
+    "hour": 7,
+    "minute": 0
+   },
+   "beijingClock": "2028-01-01 06:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "정미",
+    "month": "임자",
+    "day": "을유",
+    "hour": "기묘"
+   },
+   "jieDistanceDays": 4.91
+  },
+  {
+   "input": {
+    "year": 2024,
+    "month": 4,
+    "day": 13,
+    "hour": 3,
+    "minute": 0
+   },
+   "beijingClock": "2024-04-13 02:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "갑진",
+    "month": "무진",
+    "day": "정미",
+    "hour": "신축"
+   },
+   "jieDistanceDays": 8.46
+  },
+  {
+   "input": {
+    "year": 2013,
+    "month": 2,
+    "day": 12,
+    "hour": 11,
+    "minute": 0
+   },
+   "beijingClock": "2013-02-12 10:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "계사",
+    "month": "갑인",
+    "day": "기유",
+    "hour": "기사"
+   },
+   "jieDistanceDays": 8.41
+  },
+  {
+   "input": {
+    "year": 1945,
+    "month": 2,
+    "day": 8,
+    "hour": 21,
+    "minute": 0
+   },
+   "beijingClock": "1945-02-08 20:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "을유",
+    "month": "무인",
+    "day": "무신",
+    "hour": "임술"
+   },
+   "jieDistanceDays": 4.32
+  },
+  {
+   "input": {
+    "year": 1934,
+    "month": 5,
+    "day": 17,
+    "hour": 5,
+    "minute": 0
+   },
+   "beijingClock": "1934-05-17 04:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "갑술",
+    "month": "기사",
+    "day": "무자",
+    "hour": "갑인"
+   },
+   "jieDistanceDays": 10.6
+  },
+  {
+   "input": {
+    "year": 1910,
+    "month": 6,
+    "day": 23,
+    "hour": 18,
+    "minute": 30
+   },
+   "beijingClock": "1910-06-23 18:00",
+   "utcOffsetKst": 8.5,
+   "expected": {
+    "year": "경술",
+    "month": "임오",
+    "day": "기미",
+    "hour": "계유"
+   },
+   "jieDistanceDays": 14.64
+  },
+  {
+   "input": {
+    "year": 1902,
+    "month": 10,
+    "day": 4,
+    "hour": 4,
+    "minute": 27
+   },
+   "beijingClock": "1902-10-04 04:00",
+   "utcOffsetKst": 8.464444444444444,
+   "expected": {
+    "year": "임인",
+    "month": "기유",
+    "day": "경신",
+    "hour": "무인"
+   },
+   "jieDistanceDays": 5.41
+  },
+  {
+   "input": {
+    "year": 2027,
+    "month": 9,
+    "day": 22,
+    "hour": 5,
+    "minute": 0
+   },
+   "beijingClock": "2027-09-22 04:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "정미",
+    "month": "기유",
+    "day": "갑진",
+    "hour": "병인"
+   },
+   "jieDistanceDays": 13.98
+  },
+  {
+   "input": {
+    "year": 2004,
+    "month": 4,
+    "day": 9,
+    "hour": 7,
+    "minute": 0
+   },
+   "beijingClock": "2004-04-09 06:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "갑신",
+    "month": "무진",
+    "day": "무오",
+    "hour": "을묘"
+   },
+   "jieDistanceDays": 4.47
+  },
+  {
+   "input": {
+    "year": 1922,
+    "month": 3,
+    "day": 2,
+    "hour": 19,
+    "minute": 0
+   },
+   "beijingClock": "1922-03-02 18:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "임술",
+    "month": "임인",
+    "day": "기사",
+    "hour": "계유"
+   },
+   "jieDistanceDays": 3.94
+  },
+  {
+   "input": {
+    "year": 2029,
+    "month": 8,
+    "day": 3,
+    "hour": 15,
+    "minute": 0
+   },
+   "beijingClock": "2029-08-03 14:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "기유",
+    "month": "신미",
+    "day": "을축",
+    "hour": "계미"
+   },
+   "jieDistanceDays": 3.97
+  },
+  {
+   "input": {
+    "year": 1958,
+    "month": 2,
+    "day": 21,
+    "hour": 8,
+    "minute": 30
+   },
+   "beijingClock": "1958-02-21 08:00",
+   "utcOffsetKst": 8.5,
+   "expected": {
+    "year": "무술",
+    "month": "갑인",
+    "day": "기사",
+    "hour": "무진"
+   },
+   "jieDistanceDays": 13.09
+  },
+  {
+   "input": {
+    "year": 2043,
+    "month": 2,
+    "day": 25,
+    "hour": 15,
+    "minute": 0
+   },
+   "beijingClock": "2043-02-25 14:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "계해",
+    "month": "갑인",
+    "day": "기해",
+    "hour": "신미"
+   },
+   "jieDistanceDays": 8.45
+  },
+  {
+   "input": {
+    "year": 1937,
+    "month": 7,
+    "day": 19,
+    "hour": 7,
+    "minute": 0
+   },
+   "beijingClock": "1937-07-19 06:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "정축",
+    "month": "정미",
+    "day": "정미",
+    "hour": "계묘"
+   },
+   "jieDistanceDays": 11.34
+  },
+  {
+   "input": {
+    "year": 1901,
+    "month": 3,
+    "day": 10,
+    "hour": 20,
+    "minute": 27
+   },
+   "beijingClock": "1901-03-10 20:00",
+   "utcOffsetKst": 8.464444444444444,
+   "expected": {
+    "year": "신축",
+    "month": "신묘",
+    "day": "정해",
+    "hour": "경술"
+   },
+   "jieDistanceDays": 4.24
+  },
+  {
+   "input": {
+    "year": 1987,
+    "month": 7,
+    "day": 2,
+    "hour": 12,
+    "minute": 0
+   },
+   "beijingClock": "1987-07-02 10:00",
+   "utcOffsetKst": 10.0,
+   "expected": {
+    "year": "정묘",
+    "month": "병오",
+    "day": "임자",
+    "hour": "을사"
+   },
+   "jieDistanceDays": 5.57
+  },
+  {
+   "input": {
+    "year": 1974,
+    "month": 12,
+    "day": 6,
+    "hour": 15,
+    "minute": 0
+   },
+   "beijingClock": "1974-12-06 14:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "갑인",
+    "month": "을해",
+    "day": "신사",
+    "hour": "을미"
+   },
+   "jieDistanceDays": 1.25
+  },
+  {
+   "input": {
+    "year": 1986,
+    "month": 9,
+    "day": 14,
+    "hour": 17,
+    "minute": 0
+   },
+   "beijingClock": "1986-09-14 16:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "병인",
+    "month": "정유",
+    "day": "신유",
+    "hour": "병신"
+   },
+   "jieDistanceDays": 6.39
+  },
+  {
+   "input": {
+    "year": 2033,
+    "month": 1,
+    "day": 22,
+    "hour": 7,
+    "minute": 0
+   },
+   "beijingClock": "2033-01-22 06:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "임자",
+    "month": "계축",
+    "day": "계유",
+    "hour": "을묘"
+   },
+   "jieDistanceDays": 12.61
+  },
+  {
+   "input": {
+    "year": 1964,
+    "month": 11,
+    "day": 18,
+    "hour": 5,
+    "minute": 0
+   },
+   "beijingClock": "1964-11-18 04:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "갑진",
+    "month": "을해",
+    "day": "신미",
+    "hour": "경인"
+   },
+   "jieDistanceDays": 10.45
+  },
+  {
+   "input": {
+    "year": 1927,
+    "month": 5,
+    "day": 22,
+    "hour": 21,
+    "minute": 0
+   },
+   "beijingClock": "1927-05-22 20:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "정묘",
+    "month": "을사",
+    "day": "병진",
+    "hour": "무술"
+   },
+   "jieDistanceDays": 15.23
+  },
+  {
+   "input": {
+    "year": 1997,
+    "month": 2,
+    "day": 28,
+    "hour": 5,
+    "minute": 0
+   },
+   "beijingClock": "1997-02-28 04:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "정축",
+    "month": "임인",
+    "day": "신축",
+    "hour": "경인"
+   },
+   "jieDistanceDays": 5.71
+  },
+  {
+   "input": {
+    "year": 1924,
+    "month": 11,
+    "day": 9,
+    "hour": 5,
+    "minute": 0
+   },
+   "beijingClock": "1924-11-09 04:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "갑자",
+    "month": "을해",
+    "day": "임진",
+    "hour": "임인"
+   },
+   "jieDistanceDays": 1.15
+  },
+  {
+   "input": {
+    "year": 1967,
+    "month": 3,
+    "day": 16,
+    "hour": 19,
+    "minute": 0
+   },
+   "beijingClock": "1967-03-16 18:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "정미",
+    "month": "계묘",
+    "day": "기묘",
+    "hour": "계유"
+   },
+   "jieDistanceDays": 10.14
+  },
+  {
+   "input": {
+    "year": 1979,
+    "month": 9,
+    "day": 15,
+    "hour": 15,
+    "minute": 0
+   },
+   "beijingClock": "1979-09-15 14:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "기미",
+    "month": "계유",
+    "day": "을유",
+    "hour": "계미"
+   },
+   "jieDistanceDays": 7.0
+  },
+  {
+   "input": {
+    "year": 2014,
+    "month": 1,
+    "day": 13,
+    "hour": 19,
+    "minute": 0
+   },
+   "beijingClock": "2014-01-13 18:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "계사",
+    "month": "을축",
+    "day": "갑신",
+    "hour": "계유"
+   },
+   "jieDistanceDays": 7.98
+  },
+  {
+   "input": {
+    "year": 1956,
+    "month": 4,
+    "day": 9,
+    "hour": 2,
+    "minute": 30
+   },
+   "beijingClock": "1956-04-09 02:00",
+   "utcOffsetKst": 8.5,
+   "expected": {
+    "year": "병신",
+    "month": "임진",
+    "day": "병오",
+    "hour": "기축"
+   },
+   "jieDistanceDays": 3.94
+  },
+  {
+   "input": {
+    "year": 2042,
+    "month": 11,
+    "day": 12,
+    "hour": 9,
+    "minute": 0
+   },
+   "beijingClock": "2042-11-12 08:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "임술",
+    "month": "신해",
+    "day": "갑인",
+    "hour": "무진"
+   },
+   "jieDistanceDays": 4.7
+  },
+  {
+   "input": {
+    "year": 1996,
+    "month": 11,
+    "day": 2,
+    "hour": 7,
+    "minute": 0
+   },
+   "beijingClock": "1996-11-02 06:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "병자",
+    "month": "무술",
+    "day": "계묘",
+    "hour": "을묘"
+   },
+   "jieDistanceDays": 5.23
+  },
+  {
+   "input": {
+    "year": 2040,
+    "month": 11,
+    "day": 26,
+    "hour": 15,
+    "minute": 0
+   },
+   "beijingClock": "2040-11-26 14:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "경신",
+    "month": "정해",
+    "day": "무오",
+    "hour": "기미"
+   },
+   "jieDistanceDays": 10.27
+  },
+  {
+   "input": {
+    "year": 1941,
+    "month": 10,
+    "day": 25,
+    "hour": 5,
+    "minute": 0
+   },
+   "beijingClock": "1941-10-25 04:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "신사",
+    "month": "무술",
+    "day": "병오",
+    "hour": "경인"
+   },
+   "jieDistanceDays": 13.98
+  },
+  {
+   "input": {
+    "year": 1910,
+    "month": 10,
+    "day": 16,
+    "hour": 8,
+    "minute": 30
+   },
+   "beijingClock": "1910-10-16 08:00",
+   "utcOffsetKst": 8.5,
+   "expected": {
+    "year": "경술",
+    "month": "병술",
+    "day": "갑인",
+    "hour": "무진"
+   },
+   "jieDistanceDays": 6.82
+  },
+  {
+   "input": {
+    "year": 1932,
+    "month": 12,
+    "day": 1,
+    "hour": 9,
+    "minute": 0
+   },
+   "beijingClock": "1932-12-01 08:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "임신",
+    "month": "신해",
+    "day": "병신",
+    "hour": "임진"
+   },
+   "jieDistanceDays": 6.3
+  },
+  {
+   "input": {
+    "year": 2027,
+    "month": 1,
+    "day": 26,
+    "hour": 3,
+    "minute": 0
+   },
+   "beijingClock": "2027-01-26 02:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "병오",
+    "month": "신축",
+    "day": "을사",
+    "hour": "정축"
+   },
+   "jieDistanceDays": 9.32
+  },
+  {
+   "input": {
+    "year": 1938,
+    "month": 10,
+    "day": 25,
+    "hour": 3,
+    "minute": 0
+   },
+   "beijingClock": "1938-10-25 02:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "무인",
+    "month": "임술",
+    "day": "경인",
+    "hour": "정축"
+   },
+   "jieDistanceDays": 14.33
+  },
+  {
+   "input": {
+    "year": 1937,
+    "month": 2,
+    "day": 7,
+    "hour": 13,
+    "minute": 0
+   },
+   "beijingClock": "1937-02-07 12:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "정축",
+    "month": "임인",
+    "day": "을축",
+    "hour": "임오"
+   },
+   "jieDistanceDays": 2.94
+  },
+  {
+   "input": {
+    "year": 1902,
+    "month": 8,
+    "day": 28,
+    "hour": 8,
+    "minute": 27
+   },
+   "beijingClock": "1902-08-28 08:00",
+   "utcOffsetKst": 8.464444444444444,
+   "expected": {
+    "year": "임인",
+    "month": "무신",
+    "day": "계미",
+    "hour": "병진"
+   },
+   "jieDistanceDays": 11.62
+  },
+  {
+   "input": {
+    "year": 2014,
+    "month": 5,
+    "day": 14,
+    "hour": 15,
+    "minute": 0
+   },
+   "beijingClock": "2014-05-14 14:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "갑오",
+    "month": "기사",
+    "day": "을유",
+    "hour": "계미"
+   },
+   "jieDistanceDays": 8.67
+  },
+  {
+   "input": {
+    "year": 2030,
+    "month": 7,
+    "day": 18,
+    "hour": 21,
+    "minute": 0
+   },
+   "beijingClock": "2030-07-18 20:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "경술",
+    "month": "계미",
+    "day": "갑인",
+    "hour": "갑술"
+   },
+   "jieDistanceDays": 11.46
+  },
+  {
+   "input": {
+    "year": 2009,
+    "month": 9,
+    "day": 6,
+    "hour": 7,
+    "minute": 0
+   },
+   "beijingClock": "2009-09-06 06:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "기축",
+    "month": "임신",
+    "day": "갑인",
+    "hour": "정묘"
+   },
+   "jieDistanceDays": 1.58
+  },
+  {
+   "input": {
+    "year": 1996,
+    "month": 4,
+    "day": 26,
+    "hour": 19,
+    "minute": 0
+   },
+   "beijingClock": "1996-04-26 18:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "병자",
+    "month": "임진",
+    "day": "계사",
+    "hour": "신유"
+   },
+   "jieDistanceDays": 8.81
+  },
+  {
+   "input": {
+    "year": 1958,
+    "month": 1,
+    "day": 17,
+    "hour": 12,
+    "minute": 30
+   },
+   "beijingClock": "1958-01-17 12:00",
+   "utcOffsetKst": 8.5,
+   "expected": {
+    "year": "정유",
+    "month": "계축",
+    "day": "갑오",
+    "hour": "경오"
+   },
+   "jieDistanceDays": 11.33
+  },
+  {
+   "input": {
+    "year": 1901,
+    "month": 8,
+    "day": 24,
+    "hour": 18,
+    "minute": 27
+   },
+   "beijingClock": "1901-08-24 18:00",
+   "utcOffsetKst": 8.464444444444444,
+   "expected": {
+    "year": "신축",
+    "month": "병신",
+    "day": "갑술",
+    "hour": "계유"
+   },
+   "jieDistanceDays": 14.97
+  },
+  {
+   "input": {
+    "year": 1948,
+    "month": 9,
+    "day": 20,
+    "hour": 5,
+    "minute": 0
+   },
+   "beijingClock": "1948-09-20 04:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "무자",
+    "month": "신유",
+    "day": "무신",
+    "hour": "갑인"
+   },
+   "jieDistanceDays": 12.08
+  },
+  {
+   "input": {
+    "year": 2006,
+    "month": 5,
+    "day": 14,
+    "hour": 9,
+    "minute": 0
+   },
+   "beijingClock": "2006-05-14 08:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "병술",
+    "month": "계사",
+    "day": "계묘",
+    "hour": "병진"
+   },
+   "jieDistanceDays": 8.35
+  },
+  {
+   "input": {
+    "year": 2049,
+    "month": 11,
+    "day": 13,
+    "hour": 11,
+    "minute": 0
+   },
+   "beijingClock": "2049-11-13 10:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "기사",
+    "month": "을해",
+    "day": "임진",
+    "hour": "을사"
+   },
+   "jieDistanceDays": 6.1
+  },
+  {
+   "input": {
+    "year": 2022,
+    "month": 1,
+    "day": 27,
+    "hour": 15,
+    "minute": 0
+   },
+   "beijingClock": "2022-01-27 14:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "신축",
+    "month": "신축",
+    "day": "경진",
+    "hour": "계미"
+   },
+   "jieDistanceDays": 7.62
+  },
+  {
+   "input": {
+    "year": 2014,
+    "month": 4,
+    "day": 7,
+    "hour": 19,
+    "minute": 0
+   },
+   "beijingClock": "2014-04-07 18:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "갑오",
+    "month": "무진",
+    "day": "무신",
+    "hour": "신유"
+   },
+   "jieDistanceDays": 2.55
+  },
+  {
+   "input": {
+    "year": 1971,
+    "month": 10,
+    "day": 7,
+    "hour": 15,
+    "minute": 0
+   },
+   "beijingClock": "1971-10-07 14:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "신해",
+    "month": "정유",
+    "day": "을축",
+    "hour": "계미"
+   },
+   "jieDistanceDays": 1.71
+  },
+  {
+   "input": {
+    "year": 1915,
+    "month": 7,
+    "day": 13,
+    "hour": 9,
+    "minute": 0
+   },
+   "beijingClock": "1915-07-13 08:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "을묘",
+    "month": "계미",
+    "day": "을사",
+    "hour": "경진"
+   },
+   "jieDistanceDays": 4.74
+  },
+  {
+   "input": {
+    "year": 1998,
+    "month": 1,
+    "day": 25,
+    "hour": 21,
+    "minute": 0
+   },
+   "beijingClock": "1998-01-25 20:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "정축",
+    "month": "계축",
+    "day": "임신",
+    "hour": "경술"
+   },
+   "jieDistanceDays": 9.54
+  },
+  {
+   "input": {
+    "year": 1903,
+    "month": 8,
+    "day": 7,
+    "hour": 2,
+    "minute": 27
+   },
+   "beijingClock": "1903-08-07 02:00",
+   "utcOffsetKst": 8.464444444444444,
+   "expected": {
+    "year": "계묘",
+    "month": "기미",
+    "day": "정묘",
+    "hour": "신축"
+   },
+   "jieDistanceDays": 2.01
+  },
+  {
+   "input": {
+    "year": 1942,
+    "month": 2,
+    "day": 27,
+    "hour": 21,
+    "minute": 0
+   },
+   "beijingClock": "1942-02-27 20:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "임오",
+    "month": "임인",
+    "day": "신해",
+    "hour": "무술"
+   },
+   "jieDistanceDays": 6.71
+  },
+  {
+   "input": {
+    "year": 1914,
+    "month": 9,
+    "day": 21,
+    "hour": 3,
+    "minute": 0
+   },
+   "beijingClock": "1914-09-21 02:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "갑인",
+    "month": "계유",
+    "day": "경술",
+    "hour": "정축"
+   },
+   "jieDistanceDays": 12.23
+  },
+  {
+   "input": {
+    "year": 2009,
+    "month": 5,
+    "day": 10,
+    "hour": 13,
+    "minute": 0
+   },
+   "beijingClock": "2009-05-10 12:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "기축",
+    "month": "기사",
+    "day": "을묘",
+    "hour": "임오"
+   },
+   "jieDistanceDays": 4.8
+  },
+  {
+   "input": {
+    "year": 2044,
+    "month": 4,
+    "day": 12,
+    "hour": 15,
+    "minute": 0
+   },
+   "beijingClock": "2044-04-12 14:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "갑자",
+    "month": "무진",
+    "day": "신묘",
+    "hour": "을미"
+   },
+   "jieDistanceDays": 8.12
+  },
+  {
+   "input": {
+    "year": 1930,
+    "month": 8,
+    "day": 16,
+    "hour": 13,
+    "minute": 0
+   },
+   "beijingClock": "1930-08-16 12:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "경오",
+    "month": "갑신",
+    "day": "무술",
+    "hour": "무오"
+   },
+   "jieDistanceDays": 7.88
+  },
+  {
+   "input": {
+    "year": 1937,
+    "month": 8,
+    "day": 4,
+    "hour": 11,
+    "minute": 0
+   },
+   "beijingClock": "1937-08-04 10:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "정축",
+    "month": "정미",
+    "day": "계해",
+    "hour": "정사"
+   },
+   "jieDistanceDays": 3.89
+  },
+  {
+   "input": {
+    "year": 2037,
+    "month": 5,
+    "day": 23,
+    "hour": 5,
+    "minute": 0
+   },
+   "beijingClock": "2037-05-23 04:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "정사",
+    "month": "을사",
+    "day": "을미",
+    "hour": "무인"
+   },
+   "jieDistanceDays": 13.49
+  },
+  {
+   "input": {
+    "year": 1981,
+    "month": 7,
+    "day": 28,
+    "hour": 13,
+    "minute": 0
+   },
+   "beijingClock": "1981-07-28 12:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "신유",
+    "month": "을미",
+    "day": "정미",
+    "hour": "병오"
+   },
+   "jieDistanceDays": 10.46
+  },
+  {
+   "input": {
+    "year": 1926,
+    "month": 1,
+    "day": 2,
+    "hour": 13,
+    "minute": 0
+   },
+   "beijingClock": "1926-01-02 12:00",
+   "utcOffsetKst": 9.0,
+   "expected": {
+    "year": "을축",
+    "month": "무자",
+    "day": "신묘",
+    "hour": "갑오"
+   },
+   "jieDistanceDays": 3.91
+  }
+ ]
+}

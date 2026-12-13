@@ -13,7 +13,9 @@
     "verify:kasi:seolgi": "tsx scripts/verify-seolgi-kasi.ts",
     "verify:kasi:lunar": "tsx scripts/verify-lunar-kasi.ts",
     "qa:saju": "tsx scripts/saju-qa.ts",
-    "qa:collect": "tsx scripts/collect-qa-samples.ts"
+    "qa:collect": "tsx scripts/collect-qa-samples.ts",
+    "e2e": "playwright test",
+    "e2e:install": "playwright install --with-deps chromium"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.100.1",
@@ -32,6 +34,7 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",

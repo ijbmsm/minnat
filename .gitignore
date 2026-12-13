@@ -47,3 +47,7 @@ supabase/.temp/
 
 # 표본 루트에도 감사 로그가 생긴다 (엔진이 그 경로를 리포로 본다)
 scripts/harness/fixtures/**/.harness/log/
+
+# playwright
+/test-results/
+/playwright-report/
