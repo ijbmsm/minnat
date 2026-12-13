@@ -12,6 +12,7 @@ import { computeFourPillars, fromKST, type FourPillars } from "@/lib/saju/engine
 import { analyzeAdvanced } from "@/lib/saju/advanced";
 import { COMPAT_SECTION_TITLES, COMPAT_SECTION_SUBTITLES } from "@/lib/saju/sections";
 import { track } from "@/lib/analytics";
+import { Bokchae } from "./bokchae";
 
 // ── 절기 인덱스 (클라이언트, 1회 로드) ──
 let seolgiCache: SeolgiIndex | null = null;
@@ -291,7 +292,7 @@ function CompatPreviewGate({ onLogin }: { onLogin: () => void }) {
           background: 'rgba(12,9,7,0.94)', border: `1px solid ${INK.cardLine}`, boxShadow: '0 20px 60px rgba(0,0,0,0.45)' }}>
           <p style={{ fontFamily: SERIF, fontSize: 16, fontWeight: 600, color: INK.ink, margin: 0 }}>끌리는 이유, 부딪히는 이유</p>
           <p style={{ fontFamily: SERIF, fontSize: 13, color: INK.ink45, margin: '8px 0 16px', lineHeight: 1.6 }}>
-            점수와 관계 분석은 위에 그대로 보실 수 있습니다. 풀이 {COMPAT_SECTION_TITLES.length}편은 로그인 후 크레딧 1개.
+            점수와 관계 분석은 위에 그대로 보실 수 있습니다. 풀이 {COMPAT_SECTION_TITLES.length}편은 로그인하시면 바로 보실 수 있습니다.
           </p>
           <button onClick={onLogin}
             style={{ width: '100%', padding: '12px 0', borderRadius: 10, border: 'none', cursor: 'pointer',
@@ -620,7 +621,7 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
             <p style={{ textAlign: 'center', fontFamily: MONO, fontSize: 11, color: INK.ink28, margin: 0, lineHeight: 1.6 }}>
               {mode === 'invite'
                 ? '상대가 생년월일을 입력하면 두 분 다 무료로 결과를 보십니다. 상대에게 내 생년월일은 보이지 않습니다.'
-                : '점수·관계 분석은 무료 · 풀이는 로그인 후 크레딧 1개'}
+                : '점수·관계 분석은 바로 · 풀이는 로그인 후 무료'}
             </p>
           </div>
         ) : (
@@ -654,6 +655,7 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
                 : loggedIn
                   ? <p style={{ textAlign: 'center', fontFamily: MONO, fontSize: 12, color: INK.ink45, padding: '20px 0' }}>{loading ? '풀이 중…' : (error ?? '')}</p>
                   : <CompatPreviewGate onLogin={handleLogin} />}
+              {result && <Bokchae type="compat" />}
 
               {/* 다시 보기 버튼 */}
               <button

@@ -17,6 +17,7 @@ import { SECTION_TITLES, SECTION_SUBTITLES } from "@/lib/saju/sections";
 import type { SajuHistoryItem } from "@/app/api/saju/history/route";
 import type { SavedReading } from "@/app/api/saju/readings/[id]/route";
 import { track } from "@/lib/analytics";
+import { Bokchae } from "./bokchae";
 
 // ── 디자인 토큰 ──
 const INK = {
@@ -648,9 +649,10 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, onReadingId, 
               </button>
             </div>
             <span style={{ fontSize: 10, color: INK.ink45, fontFamily: MONO, textAlign: 'center', lineHeight: 1.6 }}>
-              사주 원국은 같지만 해석 표현이 새로 생성됩니다 (크레딧 1개 소모)
+              사주 원국은 같지만 해석 표현이 새로 생성됩니다{reading.credit?.free ? '' : ' (크레딧 1개 소모)'}
             </span>
           </div>}
+          <Bokchae type={initialType} />
         </motion.div>
       )}
     </div>
@@ -1066,7 +1068,7 @@ function PreviewGate({ type, onLogin }: { type: ReadingType; onLogin: () => void
             </p>
             <p style={{ fontFamily: SERIF, fontSize: 13.5, color: INK.ink45, margin: '8px 0 18px', lineHeight: 1.65 }}>
               위의 사주 원국은 로그인 없이 계속 보실 수 있습니다.
-              풀이는 로그인하시면 크레딧 1개로 읽으실 수 있고, 크레딧은 자정마다 채워집니다.
+              풀이는 카카오로 로그인하시면 바로 이어서 보실 수 있습니다. 결과는 마이페이지에 저장됩니다.
             </p>
             <button onClick={onLogin}
               style={{ width: '100%', padding: '13px 0', borderRadius: 10, border: 'none', cursor: 'pointer',

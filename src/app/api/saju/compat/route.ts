@@ -11,7 +11,7 @@ import type { CompatAnalysis } from '@/lib/saju/compat';
 import { createClient } from '@/lib/supabase/server';
 import { callSajuLLM } from '@/lib/saju/llm';
 import { cacheGet, cacheSet, cacheDel } from '@/lib/saju/cache';
-import { chargeForReading, refundCredit, maybeRewardReferrer } from '@/lib/saju/credits';
+import { chargeForReading, refundCredit, maybeRewardReferrer, isSajuFree } from '@/lib/saju/credits';
 import { reserveLLMCall, releaseLLMCall, MonthlyCapError } from '@/lib/saju/spend';
 import { computeCompat, saveCompatReading, parseCompatSections, PersonSchema, RelationSchema, COMPAT_MAX_TOKENS, type CompatPerson } from '@/lib/saju/compat-server';
 import type { ReadingCredit } from '@/app/api/saju/reading/route';
@@ -91,19 +91,25 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       .maybeSingle<{ id: string; ai_sections: CompatSection[] | null }>();
     if (mine?.ai_sections?.length) {
       await cacheSet(cacheKey, JSON.stringify(mine.ai_sections));
-      return respond(mine.ai_sections, true, mine.id, { via: 'seen', balance: -1 });
+      return respond(mine.ai_sections, true, mine.id, { via: 'seen', balance: -1, free: isSajuFree() });
     }
   }
 
   // 2) 크레딧
   const charge = await chargeForReading({ supabase, userId: user.id, type: 'compat', cacheKey, refresh });
+  if (!charge.ok && charge.reason === 'daily_limit') {
+    return NextResponse.json(
+      { error: 'daily_limit', message: '오늘은 새 풀이를 많이 보셨어요. 내일 다시 열려요. 이미 보신 풀이는 지금도 다시 볼 수 있어요.' },
+      { status: 429 },
+    );
+  }
   if (!charge.ok) {
     return NextResponse.json(
       { error: 'credit', message: '크레딧을 다 썼어. 상대에게 초대 링크를 보내면 크레딧 없이 둘 다 볼 수 있어.', balance: charge.balance, earn: charge.earn },
       { status: 402 },
     );
   }
-  const credit: ReadingCredit = { via: charge.via, balance: charge.balance };
+  const credit: ReadingCredit = { via: charge.via, balance: charge.balance, free: isSajuFree() };
   const undoCharge = async () => {
     if (charge.via === 'credit') await refundCredit(user.id, cacheKey);
   };
