@@ -35,7 +35,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: `${politician.name} 행보`,
     description:
       issueCount > 0
-        ? `${desc} 관련 이슈 기록 ${issueCount}건. 공식 처분 기반, 원문 출처 링크 포함.`
+        ? `${desc} 관련 보도 ${issueCount}건 기록. 공식 처분 기반, 원문 출처 링크 포함.`
         : `${desc} 관련 이슈 기록. 공식 처분 기반 팩트만.`,
     path: `/politicians/${id}`,
     kicker: "정치인",
