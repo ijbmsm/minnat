@@ -1,4 +1,5 @@
 import { createPublicClient } from "@/lib/supabase/public";
+import { relateIssues, queryTerms, REL_DEFAULTS, type Relation } from "@/lib/relations";
 import type { Issue, IssueEvent, MemberIssue, Politician, ScoreSnapshot, PresidentProfile, PresidentFull, CreditEvent, SimilarCase, Camp } from "@/types";
 
 export async function getIssues(options?: {
@@ -371,29 +372,7 @@ export async function getPresidentById(id: string): Promise<PresidentFull | null
   } as PresidentFull;
 }
 
-// ── 맞불 구도 · 등장 정치인 ────────────────────────────────────────────────
-//
-// 스키마에 "이 사안에 대한 진영별 입장" 필드는 없다. 대신 같은 인물을 두고 나온
-// 다른 기록을 모아 진영별로 가른다. 지어내지 않고 이미 있는 기록만 줄 세우는 것이라
-// "판단은 사용자 몫" 원칙에 어긋나지 않는다.
-//
-// 양쪽 진영이 모두 있을 때만 의미가 있으므로, 한쪽이라도 비면 null 을 반환해
-// 화면에서 섹션 자체가 사라지게 한다.
-
-export interface StanceItem {
-  issueId:     string;
-  actorName:   string | null;
-  camp:        Camp;
-  title:       string;
-  publishedAt: string;
-}
-
-export interface Stances {
-  /** 이 대치의 중심 인물 */
-  subject: string;
-  blue:    StanceItem[];
-  red:     StanceItem[];
-}
+// ── 흐름 · 등장 정치인 ────────────────────────────────────────────────
 
 /** PostgREST `or=` 값에 들어갈 수 없는 문자를 막는다 (쉼표·괄호·따옴표·와일드카드) */
 function safeIlikeTerm(s: string): string | null {
@@ -403,46 +382,69 @@ function safeIlikeTerm(s: string): string | null {
   return t;
 }
 
-/** 이 사안(=중심 인물)을 두고 나온 다른 진영의 기록. 양쪽이 다 있을 때만 반환. */
-export async function getStances(issue: Issue): Promise<Stances | null> {
-  const subject = issue.actor_name ? safeIlikeTerm(issue.actor_name) : null;
-  if (!subject) return null;
+// ── 이 기사의 앞뒤 흐름 ──────────────────────────────────────────────
+// 예전 "갈래"(같은 인물·범주 클러스터)와 "맞불 구도"(이름이 나온 기사)는 서로 다른 일을 섞어
+// 2026-12-13 표본에서 정밀도가 46%·0% 였다. 이제는 같은 인물 ±120일 + 이 기사의 구체적인 말이
+// 제목에 든 기사 ±60일을 모은 뒤, 겹치는 말(근거)이 충분한 것만 잇는다. 근거가 약하면 보여주지 않는다.
 
+export type FlowItem = Pick<Issue, "id" | "title" | "summary" | "camp" | "actor_name" | "published_at">;
+
+export interface IssueFlow {
+  earlier:   Relation<FlowItem>[];
+  later:     Relation<FlowItem>[];
+  otherSide: Relation<FlowItem>[];
+  /** 같은 날 같은 내용으로 다른 매체가 낸 보도 수 */
+  sameReportCount: number;
+}
+
+const FLOW_COLS = "id, title, summary, camp, actor_name, published_at";
+
+export async function getIssueFlow(issue: Issue): Promise<IssueFlow | null> {
   const supabase = createPublicClient();
-  const { data, error } = await supabase
-    .from("issues")
-    .select("id, title, camp, actor_name, published_at")
-    .or(`title.ilike.*${subject}*,summary.ilike.*${subject}*`)
-    .neq("id", issue.id)
-    .order("published_at", { ascending: false })
-    .limit(20);
+  const at = new Date(issue.published_at).getTime();
+  if (Number.isNaN(at)) return null;
+  const around = (days: number) => [new Date(at - days * 864e5).toISOString(), new Date(at + days * 864e5).toISOString()] as const;
 
-  if (error) {
-    console.error("[data] getStances error:", error.message);
+  const [sa0, sa1] = around(REL_DEFAULTS.sameActorDays);
+  const [oa0, oa1] = around(REL_DEFAULTS.otherActorDays);
+
+  const [own, people] = await Promise.all([
+    issue.actor_name
+      ? supabase.from("issues").select(FLOW_COLS)
+          .eq("actor_name", issue.actor_name).neq("id", issue.id)
+          .gte("published_at", sa0).lte("published_at", sa1)
+          .order("published_at", { ascending: false }).limit(300)
+      : Promise.resolve({ data: [] as FlowItem[], error: null }),
+    supabase.from("politicians").select("name").limit(1000),
+  ]);
+  if (own.error) {
+    console.error("[data] getIssueFlow own error:", own.error.message);
     return null;
   }
 
-  const rows = (data ?? []) as Pick<Issue, "id" | "title" | "camp" | "actor_name" | "published_at">[];
-  const seen = new Set<string>();
-  const blue: StanceItem[] = [];
-  const red:  StanceItem[] = [];
+  // 다른 사람이 이 인물을 부른 기사 + 이 기사의 구체적인 말이 제목에 들어간 기사
+  const names = ((people.data ?? []) as { name: string }[]).map((p) => p.name);
+  const terms = [...new Set([issue.actor_name ?? "", ...queryTerms(issue, names)])]
+    .map((w) => safeIlikeTerm(w))
+    .filter((w): w is string => !!w);
 
-  for (const r of rows) {
-    // 같은 사람의 같은 날 기록은 한 발언이 매체별로 중복 저장된 것으로 본다
-    // (크롤러 dedup 미흡 — CLAUDE.md "알려진 이슈" 참고)
-    const key = `${r.actor_name ?? ""}:${r.published_at.slice(0, 10)}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-
-    const item: StanceItem = {
-      issueId: r.id, actorName: r.actor_name, camp: r.camp,
-      title: r.title, publishedAt: r.published_at,
-    };
-    (r.camp === "blue" ? blue : red).push(item);
+  let others: FlowItem[] = [];
+  if (terms.length > 0) {
+    let q = supabase.from("issues").select(FLOW_COLS)
+      .or(terms.map((w) => `title.ilike.*${w}*`).join(","))
+      .neq("id", issue.id)
+      .gte("published_at", oa0).lte("published_at", oa1)
+      .order("published_at", { ascending: false }).limit(200);
+    if (issue.actor_name) q = q.neq("actor_name", issue.actor_name);
+    const { data, error } = await q;
+    if (error) console.error("[data] getIssueFlow others error:", error.message);
+    else others = (data ?? []) as FlowItem[];
   }
 
-  if (blue.length === 0 || red.length === 0) return null;
-  return { subject, blue: blue.slice(0, 5), red: red.slice(0, 5) };
+  const pool = [...((own.data ?? []) as FlowItem[]), ...others];
+  const r = relateIssues<FlowItem>(issue, pool);
+  if (r.earlier.length + r.later.length + r.otherSide.length === 0) return null;
+  return { earlier: r.earlier, later: r.later, otherSide: r.otherSide, sameReportCount: r.sameReport.length };
 }
 
 export interface IssueFigure {
@@ -460,7 +462,7 @@ export interface IssueFigure {
 }
 
 /** 이 사안에 등장한 정치인 — 본인 + 맞불 기록의 인물들. politicians 로 보강. */
-export async function getIssueFigures(issue: Issue, stances: Stances | null): Promise<IssueFigure[]> {
+export async function getIssueFigures(issue: Issue, flow: IssueFlow | null): Promise<IssueFigure[]> {
   const order: { name: string; camp: Camp; roleLine: string; isSubject: boolean }[] = [];
   const push = (name: string | null, camp: Camp, roleLine: string, isSubject: boolean) => {
     if (!name) return;
@@ -469,8 +471,9 @@ export async function getIssueFigures(issue: Issue, stances: Stances | null): Pr
   };
 
   push(issue.actor_name, issue.camp, issue.title, true);
-  for (const s of [...(stances?.blue ?? []), ...(stances?.red ?? [])]) {
-    push(s.actorName, s.camp, s.title, false);
+  // 근거가 있는 연결에 나온 사람만 — 이름만 같이 나온 사람은 넣지 않는다
+  for (const r of [...(flow?.otherSide ?? []), ...(flow?.earlier ?? []), ...(flow?.later ?? [])]) {
+    if (r.item.camp) push(r.item.actor_name, r.item.camp, r.item.title, false);
   }
   if (order.length < 2) return [];
 

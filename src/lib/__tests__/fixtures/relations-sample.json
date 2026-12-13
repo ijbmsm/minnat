@@ -1,0 +1,3678 @@
+{
+ "about": "drinkplace.kr 상세 페이지 17개와 정치인 페이지 13개에서 2026-12-13 에 보이던 기사 317건. matters 는 사람이 제목을 읽고 붙인 사안 라벨(같은 사안을 공유하면 관련). unsure 는 제목만으로 판단하지 못해 채점에서 뺀 것. old_line/old_stance 는 그때 화면의 이슈 라인·맞불 구도에 실제로 보이던 항목.",
+ "matters": {
+  "JHD": "조희대 대법원장 탄핵 추진 (앞선 국감 불응·국정조사 공방 포함)",
+  "HDH_EXPEL": "한동훈 제명 (조작 의혹 주장 → 무효 소송)",
+  "SPECPROS": "조작기소 특검법 (발의·통과·공포·규탄)",
+  "DAEGU": "11.21~22 국민의힘 대구 장외집회",
+  "CMH_DISC": "최민희 징계 (하이에나 발언·사과 → 윤리심판원 → 재심)",
+  "BUDGET27": "2027년도 예산안 시정연설",
+  "LEGIS_SANGWON": "법사위 '상원' 발언 공방 (박홍근 ↔ 서영교)",
+  "ADMIN_CAP": "행정수도특별법·세종시법",
+  "WELFARE": "공무원 복지포인트 격차 법안",
+  "PATENT": "특허법·변리사법 개정",
+  "MINISTER_LEE": "이용철 법무장관 임명",
+  "CABINET": "11월 개각·인사청문",
+  "KSW": "김상욱 성매매 의혹 고발 → 불송치",
+  "KMS_JOO": "김민석·주진우 SNS 막말 공방",
+  "SINCHEONJI": "신천지 입당 의혹으로 번진 민주당 내 갈등",
+  "MERIT_LAW": "민주유공자법",
+  "DMZ": "DMZ 지뢰 사고",
+  "HDH_DAUGHTER": "한동훈 딸 스펙 의혹",
+  "NOMUHYUN": "한동훈 노무현 금품 발언 공방",
+  "CRYPTO": "가상자산 과세 유예",
+  "JONGBU": "종부세 공제",
+  "LJM_SNS": "이재명 SNS 글 해석",
+  "FIRE": "부천 화재 소방관 순직"
+ },
+ "items": [
+  {
+   "gid": 224,
+   "id": "491dd097-4983-44cc-b12c-20409b353fc7",
+   "published_at": "2026-10-15T09:00:00+09:00",
+   "actor_name": "강준현",
+   "camp": "blue",
+   "title": "강준현, 국감서 PF 정상화·행정수도 완성 주문",
+   "matters": [
+    "ADMIN_CAP"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 223,
+   "id": "9b30a7b6-29d4-4b22-9eeb-7961aa1ee6ad",
+   "published_at": "2026-11-26T09:00:00+09:00",
+   "actor_name": "강준현",
+   "camp": "blue",
+   "title": "강준현 의원, 행정수도 완성 입법 추진",
+   "matters": [
+    "ADMIN_CAP"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 76,
+   "id": "bef88d3d-9b5d-4f6c-b0e9-f8e5b7e48fcb",
+   "published_at": "2026-11-28T09:00:00+09:00",
+   "actor_name": "강준현",
+   "camp": "blue",
+   "title": "행정수도특별법 전략설명회 개최",
+   "matters": [
+    "ADMIN_CAP"
+   ],
+   "unsure": false,
+   "summary": "강준현 의원과 행정수도특별법 추진 범대위가 법안 통과를 위한 활동 방향을 논의했다."
+  },
+  {
+   "gid": 77,
+   "id": "nolink-77",
+   "published_at": "2026-11-28T09:00:00+09:00",
+   "actor_name": "강준현",
+   "camp": "blue",
+   "title": "행정수도특별법 전략설명회 개최",
+   "matters": [
+    "ADMIN_CAP"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 222,
+   "id": "5b32624f-c9a4-4183-a2ca-94f76425afe6",
+   "published_at": "2026-11-28T09:00:00+09:00",
+   "actor_name": "강준현",
+   "camp": "blue",
+   "title": "강준현 행정수도특별법 설명회 개최",
+   "matters": [
+    "ADMIN_CAP"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 216,
+   "id": "ef8bee79-fd53-4c84-ab27-da358dc1edbb",
+   "published_at": "2026-10-03T09:00:00+09:00",
+   "actor_name": "곽상언",
+   "camp": "blue",
+   "title": "곽상언, 한동훈 '노무현 뇌물' 주장 반박",
+   "matters": [
+    "NOMUHYUN"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 217,
+   "id": "2a057bc4-5d6e-474f-ac58-256cadd7dec2",
+   "published_at": "2026-10-03T09:00:00+09:00",
+   "actor_name": "곽상언",
+   "camp": "blue",
+   "title": "곽상언, 노무현 금품수수 의혹 반박",
+   "matters": [
+    "NOMUHYUN"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 215,
+   "id": "d62be730-46bc-46a3-b5c0-a2e15efd2600",
+   "published_at": "2026-10-12T09:00:00+09:00",
+   "actor_name": "곽상언",
+   "camp": "blue",
+   "title": "곽상언 \"대통령 盧언급, 추억 차용인듯\"",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 214,
+   "id": "8e1dc910-fcbe-4730-a8f8-7e4a0379ff43",
+   "published_at": "2026-10-18T09:00:00+09:00",
+   "actor_name": "곽상언",
+   "camp": "blue",
+   "title": "주얼리산업 진흥법, 국회 본회의 통과",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 65,
+   "id": "2d27e68b-d24a-4691-aff4-a73a3163a30f",
+   "published_at": "2026-11-06T09:00:00+09:00",
+   "actor_name": "곽상언",
+   "camp": "blue",
+   "title": "곽상언 \"조작기소특검법, 대통령도 수사대상\"",
+   "matters": [
+    "SPECPROS"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 59,
+   "id": "8e5974ad-87b9-4688-a009-12209b82daaf",
+   "published_at": "2026-11-19T09:00:00+09:00",
+   "actor_name": "곽상언",
+   "camp": "blue",
+   "title": "곽상언, 최민희 징계 성명 불참",
+   "matters": [
+    "CMH_DISC"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 58,
+   "id": "640426da-9223-44a0-9d23-1d49bc15f90a",
+   "published_at": "2026-11-20T09:00:00+09:00",
+   "actor_name": "곽상언",
+   "camp": "blue",
+   "title": "곽상언 \"조희대 탄핵 당론 반대\"",
+   "matters": [
+    "JHD"
+   ],
+   "unsure": false,
+   "summary": "곽상언 의원이 조희대 대법원장 탄핵소추 당론 추인에 반대하며 지도부에 재고를 요청했다."
+  },
+  {
+   "gid": 60,
+   "id": "ca299e9f-7376-4d9e-aaba-6a5ada9ce126",
+   "published_at": "2026-11-20T09:00:00+09:00",
+   "actor_name": "곽상언",
+   "camp": "blue",
+   "title": "곽상언 \"최민희 징계 요구, 기준 일관돼야\"",
+   "matters": [
+    "CMH_DISC"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 61,
+   "id": "nolink-61",
+   "published_at": "2026-11-20T09:00:00+09:00",
+   "actor_name": "곽상언",
+   "camp": "blue",
+   "title": "곽상언 \"조희대 탄핵 당론 반대\"",
+   "matters": [
+    "JHD"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 62,
+   "id": "6f33b780-2253-4f1a-a06a-7062fc5d0f25",
+   "published_at": "2026-11-20T09:00:00+09:00",
+   "actor_name": "곽상언",
+   "camp": "blue",
+   "title": "곽상언, 조희대 탄핵 당론에 반대 입장",
+   "matters": [
+    "JHD"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 63,
+   "id": "071d0ea0-98de-4a9d-9b1c-594bb4903b2f",
+   "published_at": "2026-11-27T09:00:00+09:00",
+   "actor_name": "곽상언",
+   "camp": "blue",
+   "title": "곽상언 \"최민희 징계, 민주당 행위규범 될 것\"",
+   "matters": [
+    "CMH_DISC"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 64,
+   "id": "0c3f44ee-ae39-4baa-b031-c03307b4343d",
+   "published_at": "2026-11-28T09:00:00+09:00",
+   "actor_name": "곽상언",
+   "camp": "blue",
+   "title": "곽상언 \"대법원장 탄핵 안 돼\" 반대 발언",
+   "matters": [
+    "JHD"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 297,
+   "id": "5c94e746-de9e-4f73-8a0b-a5800c911a86",
+   "published_at": "2026-09-28T09:00:00+09:00",
+   "actor_name": "김민석",
+   "camp": "blue",
+   "title": "김민석 \"유시민 비판, 우리도 절제해야\"",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 294,
+   "id": "da52318b-0a8e-47eb-a01a-14c11e9a3c40",
+   "published_at": "2026-09-29T09:00:00+09:00",
+   "actor_name": "김민석",
+   "camp": "blue",
+   "title": "김민석, 국회서 3개 지역 예산협의회 개최",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 295,
+   "id": "2ea3267b-475f-43f0-8bce-54636ea20f25",
+   "published_at": "2026-09-29T09:00:00+09:00",
+   "actor_name": "김민석",
+   "camp": "blue",
+   "title": "김민석 \"오세훈 시정 비판적 협력\"",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 296,
+   "id": "5b2586f9-67c5-4f69-9989-745775261e65",
+   "published_at": "2026-09-29T09:00:00+09:00",
+   "actor_name": "김민석",
+   "camp": "blue",
+   "title": "김민석, 지하철 인원감축 안전 우려 제기",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 293,
+   "id": "d3301cf8-9a1c-4c7c-aae4-7c2c945116c7",
+   "published_at": "2026-09-30T09:00:00+09:00",
+   "actor_name": "김민석",
+   "camp": "blue",
+   "title": "김민석 \"북, 자작극 부인 규탄, 사과해야\"",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 291,
+   "id": "41d1e1cb-2a1f-4dac-9670-2181361c2bd1",
+   "published_at": "2026-10-03T09:00:00+09:00",
+   "actor_name": "김민석",
+   "camp": "blue",
+   "title": "김민석 \"북항 관심, 돔 아레나로 이어가자\"",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 292,
+   "id": "3ceb77ba-046b-4918-a5b7-815a5855c618",
+   "published_at": "2026-10-03T09:00:00+09:00",
+   "actor_name": "김민석",
+   "camp": "blue",
+   "title": "민주당 공천혁신단 출범, 김민석 발언",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 126,
+   "id": "8d740c36-9909-4fa1-b424-f52d331d2af3",
+   "published_at": "2026-10-12T09:00:00+09:00",
+   "actor_name": "김민석",
+   "camp": "blue",
+   "title": "김민석, 이재명 SNS글 '합리성 문제의식' 해석",
+   "matters": [
+    "LJM_SNS"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 127,
+   "id": "a12073e2-0f07-4e63-b462-8113d6579e7a",
+   "published_at": "2026-10-12T09:00:00+09:00",
+   "actor_name": "김민석",
+   "camp": "blue",
+   "title": "김민석 \"이재명 SNS글, 합리성 문제의식 표현\"",
+   "matters": [
+    "LJM_SNS"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 128,
+   "id": "ad62f702-3076-4baa-bf90-0bc261467c45",
+   "published_at": "2026-10-12T09:00:00+09:00",
+   "actor_name": "김민석",
+   "camp": "blue",
+   "title": "민주당, 한동훈 딸 의혹 재수사 촉구",
+   "matters": [
+    "HDH_DAUGHTER"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 129,
+   "id": "08ebb418-2566-4ddd-bf9a-a6cee6e2f29c",
+   "published_at": "2026-10-12T09:00:00+09:00",
+   "actor_name": "김민석",
+   "camp": "blue",
+   "title": "김민석 \"왜 가만두냐\" 발언 논란",
+   "matters": [],
+   "unsure": true
+  },
+  {
+   "gid": 130,
+   "id": "8686339b-56ee-4205-b701-ed4abcdfce21",
+   "published_at": "2026-10-12T09:00:00+09:00",
+   "actor_name": "김민석",
+   "camp": "blue",
+   "title": "김민석, 당내 강경파 공개 비판",
+   "matters": [],
+   "unsure": true
+  },
+  {
+   "gid": 125,
+   "id": "c7c8def1-364c-4df1-b375-5dbd9eec2740",
+   "published_at": "2026-10-13T09:00:00+09:00",
+   "actor_name": "김민석",
+   "camp": "blue",
+   "title": "김민석, 주진우 SNS 댓글에 직격 발언",
+   "matters": [
+    "KMS_JOO"
+   ],
+   "unsure": false,
+   "summary": "김민석 대표가 주진우 의원의 이재명 관련 댓글을 말장난식 정치라고 비판했다."
+  },
+  {
+   "gid": 131,
+   "id": "nolink-131",
+   "published_at": "2026-10-13T09:00:00+09:00",
+   "actor_name": "김민석",
+   "camp": "blue",
+   "title": "김민석, 주진우 SNS 댓글에 직격 발언",
+   "matters": [
+    "KMS_JOO"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 132,
+   "id": "d5f4af08-c0c4-4b44-b9ad-e7a4aa49eccc",
+   "published_at": "2026-10-13T09:00:00+09:00",
+   "actor_name": "김민석",
+   "camp": "blue",
+   "title": "김민석, 주진우 '이재명 희화화' 댓글 비판",
+   "matters": [
+    "KMS_JOO"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 133,
+   "id": "4adca48f-3dc9-49d7-b9ef-12f69e5d0540",
+   "published_at": "2026-10-13T09:00:00+09:00",
+   "actor_name": "김민석",
+   "camp": "blue",
+   "title": "김민석 \"의원 막말, 활동자격 정지 검토\"",
+   "matters": [
+    "KMS_JOO"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 134,
+   "id": "1e159cc4-8d1e-457d-9cc3-07e895a9642e",
+   "published_at": "2026-10-13T09:00:00+09:00",
+   "actor_name": "김민석",
+   "camp": "blue",
+   "title": "김민석·주진우, SNS서 '막말' 공방",
+   "matters": [
+    "KMS_JOO"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 135,
+   "id": "cc939674-e4e6-49eb-824d-24d1476727fe",
+   "published_at": "2026-10-13T09:00:00+09:00",
+   "actor_name": "김민석",
+   "camp": "blue",
+   "title": "김민석, 의원 막말 제재법 추진 시사",
+   "matters": [
+    "KMS_JOO"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 136,
+   "id": "53918653-fa96-4e59-8581-f5042acceed5",
+   "published_at": "2026-10-13T09:00:00+09:00",
+   "actor_name": "김민석",
+   "camp": "blue",
+   "title": "김민석, 주진우 의원 막말 논란 직격",
+   "matters": [
+    "KMS_JOO"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 289,
+   "id": "f5d24a04-c9b2-4249-9846-402b6eeade6b",
+   "published_at": "2026-10-17T09:00:00+09:00",
+   "actor_name": "김민석",
+   "camp": "blue",
+   "title": "김민석 \"신천지 집단 가입 정황 확인\"",
+   "matters": [
+    "SINCHEONJI"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 290,
+   "id": "35bdddc2-aa2e-402b-bdb3-101540b6056a",
+   "published_at": "2026-10-17T09:00:00+09:00",
+   "actor_name": "김민석",
+   "camp": "blue",
+   "title": "김민석, 순직 소방관 애도…秋 사과 요청",
+   "matters": [
+    "FIRE"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 278,
+   "id": "39acf6a5-9d28-4e85-b41d-c9c62c0af99f",
+   "published_at": "2026-10-19T09:00:00+09:00",
+   "actor_name": "김민석",
+   "camp": "blue",
+   "title": "김민석, 추미애 '소방 재정빨대' 발언 사과",
+   "matters": [
+    "FIRE"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 288,
+   "id": "685cdfcb-4518-41b1-9dfe-2eea8c19ab14",
+   "published_at": "2026-10-22T09:00:00+09:00",
+   "actor_name": "김민석",
+   "camp": "blue",
+   "title": "김민석 \"가상자산 과세 연내 결론 내야\"",
+   "matters": [
+    "CRYPTO"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 286,
+   "id": "06a7d13a-c98a-4d18-afb0-2b603c246b1b",
+   "published_at": "2026-10-27T09:00:00+09:00",
+   "actor_name": "김민석",
+   "camp": "blue",
+   "title": "與 지지율 최저치, 김민석 민생행보 주력",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 287,
+   "id": "af267a9f-40b2-4fbd-84c3-f20111633ccd",
+   "published_at": "2026-10-27T09:00:00+09:00",
+   "actor_name": "김민석",
+   "camp": "blue",
+   "title": "김민석 \"北 도발 단호 대응, 대화도 유지\"",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 285,
+   "id": "d79a961f-c15a-4a30-8ea5-4fbd62f445cd",
+   "published_at": "2026-10-28T09:00:00+09:00",
+   "actor_name": "김민석",
+   "camp": "blue",
+   "title": "민주당, 조희대 대법원장 국정조사 공식화",
+   "matters": [
+    "JHD"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 283,
+   "id": "a0126555-36bd-4356-bfca-e35c3cd94592",
+   "published_at": "2026-11-04T09:00:00+09:00",
+   "actor_name": "김민석",
+   "camp": "blue",
+   "title": "김민석, 가상자산 과세 유예 공식 제안",
+   "matters": [
+    "CRYPTO"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 284,
+   "id": "53c02d09-8f4d-4ebe-9d73-6404d226ad6e",
+   "published_at": "2026-11-04T09:00:00+09:00",
+   "actor_name": "김민석",
+   "camp": "blue",
+   "title": "민주당, 가상자산 과세 유예 정부에 제안",
+   "matters": [
+    "CRYPTO"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 277,
+   "id": "719e1311-3524-47a3-bd01-8ca724655838",
+   "published_at": "2026-11-06T09:00:00+09:00",
+   "actor_name": "김민석",
+   "camp": "blue",
+   "title": "김민석, '신천지 개입설' 의혹 제기 사과",
+   "matters": [
+    "SINCHEONJI"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 282,
+   "id": "4a247384-3165-486d-9b19-15d51f234e35",
+   "published_at": "2026-11-06T09:00:00+09:00",
+   "actor_name": "김민석",
+   "camp": "blue",
+   "title": "조작기소 특검법안 국회 본회의 통과",
+   "matters": [
+    "SPECPROS"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 276,
+   "id": "dd1b6bba-2270-4228-a6ce-1ccb23d0d043",
+   "published_at": "2026-11-12T09:00:00+09:00",
+   "actor_name": "김민석",
+   "camp": "blue",
+   "title": "김민석, 최민희 윤리감찰 지시",
+   "matters": [
+    "CMH_DISC"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 280,
+   "id": "de5a84f3-3def-40ff-8eb3-63c9efa09156",
+   "published_at": "2026-11-25T09:00:00+09:00",
+   "actor_name": "김민석",
+   "camp": "blue",
+   "title": "김민석 \"농지조사 간명하게 조정\"",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 281,
+   "id": "49336243-326b-488e-8275-0138c0819286",
+   "published_at": "2026-11-25T09:00:00+09:00",
+   "actor_name": "김민석",
+   "camp": "blue",
+   "title": "김민석, 대법원장 탄핵 5당 연대 제안",
+   "matters": [
+    "JHD"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 279,
+   "id": "8da9f039-7a79-440d-8906-986e6c08c912",
+   "published_at": "2026-11-27T09:00:00+09:00",
+   "actor_name": "김민석",
+   "camp": "blue",
+   "title": "민주당, 관계성 범죄 특위 출범",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 234,
+   "id": "60072539-d57a-453b-a9b7-c8f49cf762ad",
+   "published_at": "2026-09-28T09:00:00+09:00",
+   "actor_name": "김상욱",
+   "camp": "red",
+   "title": "김상욱 울산시장 재산 50억2천만원 신고",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 233,
+   "id": "350abaf8-9164-41d8-9950-9a6eeb38daad",
+   "published_at": "2026-09-29T09:00:00+09:00",
+   "actor_name": "김상욱",
+   "camp": "red",
+   "title": "김상욱 재산 4개월간 12억 증가, 1위",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 232,
+   "id": "1d0be9fc-a754-47d9-852e-cdc355ebc7a4",
+   "published_at": "2026-10-03T09:00:00+09:00",
+   "actor_name": "김상욱",
+   "camp": "red",
+   "title": "김상욱 \"성매매 의혹 무혐의 땐 제기자 책임져야\"",
+   "matters": [
+    "KSW"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 231,
+   "id": "67c1703c-454b-472e-a139-1e4740fc408c",
+   "published_at": "2026-10-20T09:00:00+09:00",
+   "actor_name": "김상욱",
+   "camp": "red",
+   "title": "김상욱 울산시장, 중동 투자유치단 파견 연기",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 230,
+   "id": "2bcc07f5-bf4c-442b-a47c-b7ae42b270cd",
+   "published_at": "2026-10-21T09:00:00+09:00",
+   "actor_name": "김상욱",
+   "camp": "red",
+   "title": "김상욱 \"보조금, 권력자 조직 지원 의구심\"",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 229,
+   "id": "f9a72041-f035-439e-a631-22df3b7584d0",
+   "published_at": "2026-10-30T09:00:00+09:00",
+   "actor_name": "김상욱",
+   "camp": "red",
+   "title": "울산시장 \"재정 효율화에도 재정난 지속\"",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 228,
+   "id": "1637efff-7a95-4cbc-bb11-8cede77b6fa2",
+   "published_at": "2026-11-06T09:00:00+09:00",
+   "actor_name": "김상욱",
+   "camp": "red",
+   "title": "김상욱 시장, 중국 해상풍력 시찰 유튜브 공개",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 227,
+   "id": "135f77f9-84df-4b88-bebb-24260829846f",
+   "published_at": "2026-11-11T09:00:00+09:00",
+   "actor_name": "김상욱",
+   "camp": "red",
+   "title": "울산 조정교부금 20%→24% 인상",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 226,
+   "id": "0f0e1777-ed29-4fb0-80c0-85eab5a6e146",
+   "published_at": "2026-11-16T09:00:00+09:00",
+   "actor_name": "김상욱",
+   "camp": "red",
+   "title": "울산시장, 국회서 내년 예산 확보 요청",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 225,
+   "id": "610c7cf8-8080-4936-abc1-214aebe3eb4a",
+   "published_at": "2026-11-25T09:00:00+09:00",
+   "actor_name": "김상욱",
+   "camp": "red",
+   "title": "김상욱 시장, 2027년 국비 확보 위해 국회 방문",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 78,
+   "id": "bf0740ff-ccd8-4f14-94da-b5390728aef1",
+   "published_at": "2026-11-28T09:00:00+09:00",
+   "actor_name": "김상욱",
+   "camp": "red",
+   "title": "김상욱 \"경찰 불송치, 재수사 아니다\" 반박",
+   "matters": [
+    "KSW"
+   ],
+   "unsure": false,
+   "summary": "김상욱 울산시장이 경찰이 혐의를 모두 불송치했고 고발인 이의신청으로 사건이 검찰로 넘어간 상태라고 설명했다."
+  },
+  {
+   "gid": 79,
+   "id": "5f401a00-2a67-49e4-8ba6-dd1a4d16e4d1",
+   "published_at": "2026-11-28T09:00:00+09:00",
+   "actor_name": "김상욱",
+   "camp": "red",
+   "title": "김상욱 시장, 불송치 사건 이의신청 해명",
+   "matters": [
+    "KSW"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 80,
+   "id": "nolink-80",
+   "published_at": "2026-11-28T09:00:00+09:00",
+   "actor_name": "김상욱",
+   "camp": "red",
+   "title": "김상욱 \"경찰 불송치, 재수사 아니다\" 반박",
+   "matters": [
+    "KSW"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 220,
+   "id": "8c0da8f8-ebd0-4c60-8d68-1388c1134172",
+   "published_at": "2026-09-21T09:00:00+09:00",
+   "actor_name": "김종민",
+   "camp": "red",
+   "title": "중소기업 기술탈취 처벌 강화 법안 통과 촉구",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 221,
+   "id": "a612c01c-9c41-40ac-9dbb-10cd5dc01f18",
+   "published_at": "2026-09-21T09:00:00+09:00",
+   "actor_name": "김종민",
+   "camp": "red",
+   "title": "행정수도 특별법 제정 위한 입법 전략 논의",
+   "matters": [
+    "ADMIN_CAP"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 219,
+   "id": "9fc363db-4ba8-4833-bddd-c7a784326fbf",
+   "published_at": "2026-10-08T09:00:00+09:00",
+   "actor_name": "김종민",
+   "camp": "red",
+   "title": "김종민, 한동훈에 '노무현 발언' 반박",
+   "matters": [
+    "NOMUHYUN"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 75,
+   "id": "ffc6712d-c9bb-48bc-80f8-ee285f68bc5e",
+   "published_at": "2026-10-15T09:00:00+09:00",
+   "actor_name": "김종민",
+   "camp": "red",
+   "title": "김종민, 특허법 국회 통과 촉구",
+   "matters": [
+    "PATENT"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 218,
+   "id": "c3c29057-e5f5-4664-92b5-49ec7c50edfb",
+   "published_at": "2026-10-15T09:00:00+09:00",
+   "actor_name": "김종민",
+   "camp": "red",
+   "title": "변리사법·특허법 개정안 국회 계류",
+   "matters": [
+    "PATENT"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 74,
+   "id": "2f8f7d45-ad5c-4717-a675-731dbf98e690",
+   "published_at": "2026-10-23T09:00:00+09:00",
+   "actor_name": "김종민",
+   "camp": "red",
+   "title": "국가직 복지포인트 격차 법안 계류",
+   "matters": [
+    "WELFARE"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 73,
+   "id": "520c4312-ab0a-4991-9c52-68e6fa7839d9",
+   "published_at": "2026-10-28T09:00:00+09:00",
+   "actor_name": "김종민",
+   "camp": "red",
+   "title": "김종민 \"행정수도특별법 연내 통과해야\"",
+   "matters": [
+    "ADMIN_CAP"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 72,
+   "id": "f49e7f4e-dabf-4cd5-bb0f-2f3848327410",
+   "published_at": "2026-11-24T09:00:00+09:00",
+   "actor_name": "김종민",
+   "camp": "red",
+   "title": "세종시법 개정안 행안위 소위 통과",
+   "matters": [
+    "ADMIN_CAP"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 67,
+   "id": "84dcfd5c-3efc-4f1d-8251-8ac856c94f56",
+   "published_at": "2026-11-28T09:00:00+09:00",
+   "actor_name": "김종민",
+   "camp": "red",
+   "title": "행정수도특별법 연내 통과 촉구 보고회",
+   "matters": [
+    "ADMIN_CAP"
+   ],
+   "unsure": false,
+   "summary": "김종민 의원이 행정수도특별법 연내 통과 가능성과 추진 경과를 시민에게 설명하는 보고회를 열었다."
+  },
+  {
+   "gid": 68,
+   "id": "e75dc902-ae3b-4850-901c-b38c89ad94e5",
+   "published_at": "2026-11-28T09:00:00+09:00",
+   "actor_name": "김종민",
+   "camp": "red",
+   "title": "김종민, 행정수도특별법 연내 통과 약속",
+   "matters": [
+    "ADMIN_CAP"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 69,
+   "id": "nolink-69",
+   "published_at": "2026-11-28T09:00:00+09:00",
+   "actor_name": "김종민",
+   "camp": "red",
+   "title": "행정수도특별법 연내 통과 촉구 보고회",
+   "matters": [
+    "ADMIN_CAP"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 71,
+   "id": "4667ff73-328d-4035-b764-f808ac2bbf20",
+   "published_at": "2026-11-28T09:00:00+09:00",
+   "actor_name": "김종민",
+   "camp": "red",
+   "title": "김종민, 행정수도법 연내 통과 의지 표명",
+   "matters": [
+    "ADMIN_CAP"
+   ],
+   "unsure": false,
+   "summary": "김종민 의원이 행정수도특별법 시민보고회에서 연내 통과 의지를 밝히고 12월 3일 국토소위 심사 예정을 전했다."
+  },
+  {
+   "gid": 149,
+   "id": "nolink-149",
+   "published_at": "2026-11-28T09:00:00+09:00",
+   "actor_name": "김종민",
+   "camp": "red",
+   "title": "김종민, 행정수도법 연내 통과 의지 표명",
+   "matters": [
+    "ADMIN_CAP"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 105,
+   "id": "6fd81198-f04b-410a-9748-a7d894e9b162",
+   "published_at": "2026-11-23T09:00:00+09:00",
+   "actor_name": "김태규",
+   "camp": "red",
+   "title": "국힘, 조작기소 특검법 권한쟁의심판 청구",
+   "matters": [
+    "SPECPROS"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 256,
+   "id": "d77296de-dede-43dc-bf2e-4918cdbafee5",
+   "published_at": "2026-09-26T09:00:00+09:00",
+   "actor_name": "박성준",
+   "camp": "blue",
+   "title": "민주당 \"조희대, 尹 몰락 답습\" 비판",
+   "matters": [
+    "JHD"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 255,
+   "id": "fb163414-60e7-4dfb-8d70-4d023cda295a",
+   "published_at": "2026-09-28T09:00:00+09:00",
+   "actor_name": "박성준",
+   "camp": "blue",
+   "title": "민주당, DMZ 지뢰 사고 북한 사죄 촉구",
+   "matters": [
+    "DMZ"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 254,
+   "id": "55d6fab9-e81c-43ab-b14a-8c1e2d4f523a",
+   "published_at": "2026-09-30T09:00:00+09:00",
+   "actor_name": "박성준",
+   "camp": "blue",
+   "title": "與, 10월1일 산안법·도정법 상정 계획",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 253,
+   "id": "9dc060df-05fe-4e35-8a3d-0d3d46f07cdb",
+   "published_at": "2026-10-10T09:00:00+09:00",
+   "actor_name": "박성준",
+   "camp": "blue",
+   "title": "민주 \"DMZ 사고 정쟁화\" 국힘 비판",
+   "matters": [
+    "DMZ"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 252,
+   "id": "998a7757-6cbf-4e3e-ac38-bdb2bc9ec5a5",
+   "published_at": "2026-10-30T09:00:00+09:00",
+   "actor_name": "박성준",
+   "camp": "blue",
+   "title": "與野, 조희대 국정조사 두고 공방",
+   "matters": [
+    "JHD"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 250,
+   "id": "509d7967-d973-4e90-82b4-d12e939a4b9c",
+   "published_at": "2026-11-08T09:00:00+09:00",
+   "actor_name": "박성준",
+   "camp": "blue",
+   "title": "與, 종부세 공제 14억 거주구분 없애라 요구",
+   "matters": [
+    "JONGBU"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 251,
+   "id": "fdb2b4c7-e217-4771-8342-0a7e4ac86fb1",
+   "published_at": "2026-11-08T09:00:00+09:00",
+   "actor_name": "박성준",
+   "camp": "blue",
+   "title": "민주당, 종부세 공제 14억 통일 요구",
+   "matters": [
+    "JONGBU"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 249,
+   "id": "1285550a-bc0b-494b-9cdf-d880b39d8069",
+   "published_at": "2026-11-11T09:00:00+09:00",
+   "actor_name": "박성준",
+   "camp": "blue",
+   "title": "민주당, 김건희 추가구속영장 발부 촉구",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 248,
+   "id": "cb0d82cf-d24e-430a-b067-133b813a3d23",
+   "published_at": "2026-11-18T09:00:00+09:00",
+   "actor_name": "박성준",
+   "camp": "blue",
+   "title": "민주유공자법 19일 처리 추진",
+   "matters": [
+    "MERIT_LAW"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 106,
+   "id": "05de85b1-2d4e-41a0-a472-7a075d9a1d71",
+   "published_at": "2026-11-22T09:00:00+09:00",
+   "actor_name": "박성준",
+   "camp": "blue",
+   "title": "민주 \"조희대 탄핵은 역사적 책무\"",
+   "matters": [
+    "JHD"
+   ],
+   "unsure": false,
+   "summary": "박성준 수석대변인이 서면브리핑에서 조희대 대법원장 탄핵을 역사적 책무라고 주장했다."
+  },
+  {
+   "gid": 107,
+   "id": "nolink-107",
+   "published_at": "2026-11-22T09:00:00+09:00",
+   "actor_name": "박성준",
+   "camp": "blue",
+   "title": "민주 \"조희대 탄핵은 역사적 책무\"",
+   "matters": [
+    "JHD"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 247,
+   "id": "55d3e68d-6351-4284-a5e2-c66d991430c3",
+   "published_at": "2026-11-23T09:00:00+09:00",
+   "actor_name": "박성준",
+   "camp": "blue",
+   "title": "민주당 \"김영삼 서거 11주기, 헌정질서 바로세울 것\"",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 108,
+   "id": "15a69dc0-22cc-4106-b73e-06debec3d3a4",
+   "published_at": "2026-11-29T09:00:00+09:00",
+   "actor_name": "박성준",
+   "camp": "blue",
+   "title": "민주당 \"법관회의, 조희대 직위 보호 그쳐선 안돼\"",
+   "matters": [
+    "JHD"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 28,
+   "id": "87a4c49f-96ec-4c75-9ffe-5ac473cf00f8",
+   "published_at": "2026-11-28T09:00:00+09:00",
+   "actor_name": "박성훈",
+   "camp": "red",
+   "title": "국민의힘 \"조희대 탄핵 추진 중단하라\"",
+   "matters": [
+    "JHD"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 70,
+   "id": "80e034d5-edb4-4e08-8ad7-7b9ce5678431",
+   "published_at": "2026-10-23T09:00:00+09:00",
+   "actor_name": "박정현",
+   "camp": "blue",
+   "title": "국가·지방공무원 복지포인트 2.5배 격차",
+   "matters": [
+    "WELFARE"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 104,
+   "id": "8c19cfc1-0a6f-42cd-b60a-470dad09d7d5",
+   "published_at": "2026-11-27T09:00:00+09:00",
+   "actor_name": "박홍근",
+   "camp": "blue",
+   "title": "박홍근, 법사위서 \"상원이냐\" 발언 파행",
+   "matters": [
+    "LEGIS_SANGWON"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 103,
+   "id": "9d7c86ff-cf79-4708-895d-0bac3cfd55f6",
+   "published_at": "2026-11-28T09:00:00+09:00",
+   "actor_name": "박홍근",
+   "camp": "blue",
+   "title": "법사위 '상원 군림' 발언 두고 공방",
+   "matters": [
+    "LEGIS_SANGWON"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 102,
+   "id": "b1595181-fd20-47c7-ae5a-e845664f2bb0",
+   "published_at": "2026-11-29T09:00:00+09:00",
+   "actor_name": "박홍근",
+   "camp": "blue",
+   "title": "박홍근 \"법사위 체계·자구 심사 분리\" 제안",
+   "matters": [
+    "LEGIS_SANGWON"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 246,
+   "id": "1a881984-ff54-45d8-802a-cfc85c73fbee",
+   "published_at": "2026-09-16T09:00:00+09:00",
+   "actor_name": "서영교",
+   "camp": "blue",
+   "title": "민주당 법사위원들, 김승원 후보자 '적임자' 평가",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 245,
+   "id": "cc95513d-fab6-4832-bf90-5981480d5d61",
+   "published_at": "2026-09-30T09:00:00+09:00",
+   "actor_name": "서영교",
+   "camp": "blue",
+   "title": "대구경북 행정통합특별법 법사위 계류",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 243,
+   "id": "97b8e39d-bd5d-4a98-986e-47686864c2dc",
+   "published_at": "2026-10-09T09:00:00+09:00",
+   "actor_name": "서영교",
+   "camp": "blue",
+   "title": "민주당 \"대법원장, 국감 출석 불응\"",
+   "matters": [
+    "JHD"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 244,
+   "id": "9fe2d8ea-7ece-4905-82ee-2be4f5ae63b4",
+   "published_at": "2026-10-09T09:00:00+09:00",
+   "actor_name": "서영교",
+   "camp": "blue",
+   "title": "서영교, 무고성 고소 방지 법개정 예고",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 242,
+   "id": "fb844712-3b68-4998-b65e-1eb0612ed880",
+   "published_at": "2026-10-10T09:00:00+09:00",
+   "actor_name": "서영교",
+   "camp": "blue",
+   "title": "서영교, 교권 보호 법안 정기국회 통과 추진",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 241,
+   "id": "02647bca-4114-4ff1-b888-3163a9037e92",
+   "published_at": "2026-10-12T09:00:00+09:00",
+   "actor_name": "서영교",
+   "camp": "blue",
+   "title": "조희대 대법원장, 국감 출석 불응 의사",
+   "matters": [
+    "JHD"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 240,
+   "id": "37b88137-a509-443f-91ea-b5b53e9f23fa",
+   "published_at": "2026-10-27T09:00:00+09:00",
+   "actor_name": "서영교",
+   "camp": "blue",
+   "title": "영치금 400만원 제한 법안 발의",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 238,
+   "id": "61014609-691b-4c2d-b77b-a5b1a351e45e",
+   "published_at": "2026-10-28T09:00:00+09:00",
+   "actor_name": "서영교",
+   "camp": "blue",
+   "title": "조작기소 특검법, 법사위 상정 추진",
+   "matters": [
+    "SPECPROS"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 239,
+   "id": "ad611dcc-bf7a-4d2c-b603-1bc219c064e0",
+   "published_at": "2026-10-28T09:00:00+09:00",
+   "actor_name": "서영교",
+   "camp": "blue",
+   "title": "박성재 감형은 잘못된 판결",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 237,
+   "id": "518ca115-2b87-472f-bbd8-021aa91dd6b0",
+   "published_at": "2026-11-18T09:00:00+09:00",
+   "actor_name": "서영교",
+   "camp": "blue",
+   "title": "조작기소 특검법 공포안 국무회의 의결",
+   "matters": [
+    "SPECPROS"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 94,
+   "id": "c761112a-3f83-4f30-adff-0fa1efb6ae0f",
+   "published_at": "2026-11-23T09:00:00+09:00",
+   "actor_name": "서영교",
+   "camp": "blue",
+   "title": "\"조희대 탄핵보다 예산안 먼저\"",
+   "matters": [
+    "JHD"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 236,
+   "id": "85bdb524-2d0c-42a4-b37f-4b5c8cfee6bd",
+   "published_at": "2026-11-23T09:00:00+09:00",
+   "actor_name": "서영교",
+   "camp": "blue",
+   "title": "12월2일 본회의, 탄핵 보고·의결 중요",
+   "matters": [
+    "JHD"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 95,
+   "id": "39c6d797-5efc-41fb-94b0-bf5982a09ef1",
+   "published_at": "2026-11-24T09:00:00+09:00",
+   "actor_name": "서영교",
+   "camp": "blue",
+   "title": "법사위원장 \"조희대 탄핵안 내달 3일 처리\"",
+   "matters": [
+    "JHD"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 235,
+   "id": "d85636fc-f299-49d2-b2bf-bab7b7ea1c2f",
+   "published_at": "2026-11-24T09:00:00+09:00",
+   "actor_name": "서영교",
+   "camp": "blue",
+   "title": "조희대 탄핵안 내달 3일 처리",
+   "matters": [
+    "JHD"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 96,
+   "id": "be7242fe-8d38-4e0d-92dc-6aecf26cac08",
+   "published_at": "2026-11-25T09:00:00+09:00",
+   "actor_name": "서영교",
+   "camp": "blue",
+   "title": "서영교, 김태규 향해 \"막말\" 재차 비판",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 97,
+   "id": "d1f87d3c-9cf8-4c9a-88ff-56fb40219a75",
+   "published_at": "2026-11-28T09:00:00+09:00",
+   "actor_name": "서영교",
+   "camp": "blue",
+   "title": "여당 법사위서 지역구 예산 질의 공방",
+   "matters": [
+    "LEGIS_SANGWON"
+   ],
+   "unsure": true
+  },
+  {
+   "gid": 98,
+   "id": "a319d82a-2a5e-4cc1-8a40-66497088b44d",
+   "published_at": "2026-11-28T09:00:00+09:00",
+   "actor_name": "서영교",
+   "camp": "blue",
+   "title": "법사위 '상원' 발언 두고 여야 설전",
+   "matters": [
+    "LEGIS_SANGWON"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 99,
+   "id": "ffcbccb5-9329-4080-a228-07822765511e",
+   "published_at": "2026-11-28T09:00:00+09:00",
+   "actor_name": "서영교",
+   "camp": "blue",
+   "title": "서영교, 법사위 비판에 SNS로 반박",
+   "matters": [
+    "LEGIS_SANGWON"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 100,
+   "id": "d03173fb-95e3-453f-a7d4-cb2224eb7433",
+   "published_at": "2026-11-28T09:00:00+09:00",
+   "actor_name": "서영교",
+   "camp": "blue",
+   "title": "서영교, 법사위 비판에 SNS 반박",
+   "matters": [
+    "LEGIS_SANGWON"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 93,
+   "id": "0ed9a9ba-d9fc-4880-8263-75b93a103230",
+   "published_at": "2026-11-29T09:00:00+09:00",
+   "actor_name": "서영교",
+   "camp": "blue",
+   "title": "서영교, 박홍근 법사위 비판에 반박",
+   "matters": [
+    "LEGIS_SANGWON"
+   ],
+   "unsure": false,
+   "summary": "서영교 의원이 박홍근 의원의 법사위 비판에 법안 통과율 수치로 반박했다."
+  },
+  {
+   "gid": 101,
+   "id": "nolink-101",
+   "published_at": "2026-11-29T09:00:00+09:00",
+   "actor_name": "서영교",
+   "camp": "blue",
+   "title": "서영교, 박홍근 법사위 비판에 반박",
+   "matters": [
+    "LEGIS_SANGWON"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 44,
+   "id": "6d488608-8d9b-450c-9c08-b3e54a3fc0de",
+   "published_at": "2026-11-29T09:00:00+09:00",
+   "actor_name": "손명수",
+   "camp": "blue",
+   "title": "민주당 \"국힘 개각 공세, 저주성 막말\"",
+   "matters": [
+    "CABINET"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 66,
+   "id": "647bafa8-2068-4f43-b7f4-d9c2f298ccf4",
+   "published_at": "2026-10-20T09:00:00+09:00",
+   "actor_name": "이석연",
+   "camp": "red",
+   "title": "이석연, 곽상언 의원 후원회장 맡아",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 187,
+   "id": "3d7a4f71-ba2d-4e49-a148-9528c6f426c3",
+   "published_at": "2026-05-25T09:00:00+09:00",
+   "actor_name": "이재명",
+   "camp": "blue",
+   "title": "쌍방울 제3자 뇌물·위증교사 기소, 재판 진행 중",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 188,
+   "id": "4ab517b3-de5d-479c-8301-3a5f469b1526",
+   "published_at": "2026-05-25T09:00:00+09:00",
+   "actor_name": "이재명",
+   "camp": "blue",
+   "title": "공직선거법 위반(허위사실 공표) 1심 유죄 벌금 150만원, 항소심 진행 중",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 189,
+   "id": "037705c6-6ae6-4810-8330-593fd9ffaf53",
+   "published_at": "2026-05-25T09:00:00+09:00",
+   "actor_name": "이재명",
+   "camp": "blue",
+   "title": "대장동 개발 특혜 배임 기소, 1심 재판 진행 중",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 184,
+   "id": "5ed802f6-1ae2-4403-b2f3-f61c00954568",
+   "published_at": "2026-05-26T09:00:00+09:00",
+   "actor_name": "이재명",
+   "camp": "blue",
+   "title": "성남 대장동 도시개발사업 특혜 배임 혐의 기소, 1심 재판 진행 중",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 185,
+   "id": "47472260-59b5-4325-926b-d54fc6053ae0",
+   "published_at": "2026-05-26T09:00:00+09:00",
+   "actor_name": "이재명",
+   "camp": "blue",
+   "title": "공직선거법 위반(허위사실 공표) 1심 유죄 벌금 150만원, 의원직 상실형. 항소심 진행 중.",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 186,
+   "id": "a1a552dd-bfb4-4b22-92d0-08624cd92686",
+   "published_at": "2026-05-26T09:00:00+09:00",
+   "actor_name": "이재명",
+   "camp": "blue",
+   "title": "쌍방울그룹 북측 대납 관련 제3자 뇌물수수·대장동 재판 위증교사 혐의 별도 기소. 재판 진행 중.",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 190,
+   "id": "a4d49283-3bfe-4b73-bfb7-1d81fe620a8e",
+   "published_at": "2026-09-25T09:00:00+09:00",
+   "actor_name": "이재명",
+   "camp": "blue",
+   "title": "체포동의안 국회 부결 (찬성 149 vs 재적 과반 150), 여당 이탈표 논란",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 81,
+   "id": "c67d6a91-2fea-4f3e-b80c-5d88aca8564d",
+   "published_at": "2026-11-02T09:00:00+09:00",
+   "actor_name": "이재명",
+   "camp": "blue",
+   "title": "이재명, 시정연설서 ‘모두의 성장’ 강조",
+   "matters": [
+    "BUDGET27"
+   ],
+   "unsure": false,
+   "summary": "이 대통령이 국회 시정연설에서 성장 혜택을 모두에게 넓히는 기조를 밝히고 예산안 처리를 요청했다."
+  },
+  {
+   "gid": 82,
+   "id": "c8855dd6-706c-4b59-8221-76a6fbfdbca1",
+   "published_at": "2026-11-02T09:00:00+09:00",
+   "actor_name": "이재명",
+   "camp": "blue",
+   "title": "이재명, 예산안 시정연설서 '모두의 성장' 강조",
+   "matters": [
+    "BUDGET27"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 83,
+   "id": "cd42d8c9-7d75-4a6c-9f6a-f68311611848",
+   "published_at": "2026-11-02T09:00:00+09:00",
+   "actor_name": "이재명",
+   "camp": "blue",
+   "title": "이재명, 821조 예산안 국회 시정연설",
+   "matters": [
+    "BUDGET27"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 84,
+   "id": "076b245f-3dad-478d-8314-b8448b53a522",
+   "published_at": "2026-11-02T09:00:00+09:00",
+   "actor_name": "이재명",
+   "camp": "blue",
+   "title": "李 대통령, 2027년도 예산안 시정연설",
+   "matters": [
+    "BUDGET27"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 85,
+   "id": "af98ed62-9c5f-4568-82ce-b7c4de307b3f",
+   "published_at": "2026-11-02T09:00:00+09:00",
+   "actor_name": "이재명",
+   "camp": "blue",
+   "title": "이재명, 예산 시정연설서 'K자 성장' 극복 제시",
+   "matters": [
+    "BUDGET27"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 86,
+   "id": "f2f2e2a3-f93c-473c-b581-2b2ce785810c",
+   "published_at": "2026-11-02T09:00:00+09:00",
+   "actor_name": "이재명",
+   "camp": "blue",
+   "title": "국방예산 8.2%↑, 사상 첫 70조 돌파",
+   "matters": [
+    "BUDGET27"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 87,
+   "id": "nolink-87",
+   "published_at": "2026-11-02T09:00:00+09:00",
+   "actor_name": "이재명",
+   "camp": "blue",
+   "title": "이재명, 시정연설서 ‘모두의 성장’ 강조",
+   "matters": [
+    "BUDGET27"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 88,
+   "id": "47fe62ac-4a24-4717-a7bb-fc97cd3e2084",
+   "published_at": "2026-11-02T09:00:00+09:00",
+   "actor_name": "이재명",
+   "camp": "blue",
+   "title": "李, 내년 예산안 국회 시정연설",
+   "matters": [
+    "BUDGET27"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 89,
+   "id": "357b722e-aed3-4e2d-a3d3-f5a334348693",
+   "published_at": "2026-11-02T09:00:00+09:00",
+   "actor_name": "이재명",
+   "camp": "blue",
+   "title": "李 \"V자 회복 속 K자 격차\"…내년 예산 확대",
+   "matters": [
+    "BUDGET27"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 90,
+   "id": "a48a3423-66b9-4388-a1bf-74d5eaa4771d",
+   "published_at": "2026-11-02T09:00:00+09:00",
+   "actor_name": "이재명",
+   "camp": "blue",
+   "title": "李대통령, 예산 3대 원칙 제시",
+   "matters": [
+    "BUDGET27"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 91,
+   "id": "9ec418c7-f219-4f31-97b3-31be842eb86a",
+   "published_at": "2026-11-03T09:00:00+09:00",
+   "actor_name": "이재명",
+   "camp": "blue",
+   "title": "이 대통령, 약자 지원책에 공정성 강조",
+   "matters": [],
+   "unsure": true
+  },
+  {
+   "gid": 92,
+   "id": "2f5c45ce-0df5-4e4a-9ac3-5daef4c21936",
+   "published_at": "2026-11-03T09:00:00+09:00",
+   "actor_name": "이재명",
+   "camp": "blue",
+   "title": "이 대통령, '사이버보안 차르' 구성 검토 지시",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 207,
+   "id": "062dddb1-f394-47b1-914f-8656f4743b32",
+   "published_at": "2026-11-03T09:00:00+09:00",
+   "actor_name": "이재명",
+   "camp": "blue",
+   "title": "李, 반도체 주52시간 예외 시행령 수정 검토",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 206,
+   "id": "7d6d5713-f833-4feb-a7b1-194a2df459b6",
+   "published_at": "2026-11-10T09:00:00+09:00",
+   "actor_name": "이재명",
+   "camp": "blue",
+   "title": "대통령 \"전광훈 교회 알박기 강력 대응\"",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 205,
+   "id": "b81e8d3c-ff7d-49f4-8480-05d6571f1b75",
+   "published_at": "2026-11-11T09:00:00+09:00",
+   "actor_name": "이재명",
+   "camp": "blue",
+   "title": "이 대통령, SNS 소통 자제론에 반박",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 203,
+   "id": "5ea76ac7-47b7-4519-8990-bcc54482394e",
+   "published_at": "2026-11-19T09:00:00+09:00",
+   "actor_name": "이재명",
+   "camp": "blue",
+   "title": "조작기소 특검법 공포, 즉시 시행",
+   "matters": [
+    "SPECPROS"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 204,
+   "id": "05707283-513b-4892-84db-e5789321a044",
+   "published_at": "2026-11-19T09:00:00+09:00",
+   "actor_name": "이재명",
+   "camp": "blue",
+   "title": "이 대통령, 해외 순방 중 조작기소 특검법 재가",
+   "matters": [
+    "SPECPROS"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 202,
+   "id": "3d2d4199-1924-4bb6-9f8d-9e45b523e224",
+   "published_at": "2026-11-26T09:00:00+09:00",
+   "actor_name": "이재명",
+   "camp": "blue",
+   "title": "이 대통령, 엑스에 대장동 해명 영상 재게시",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 201,
+   "id": "944878fe-2535-46b0-8a31-e82b4819110b",
+   "published_at": "2026-11-28T09:00:00+09:00",
+   "actor_name": "이재명",
+   "camp": "blue",
+   "title": "이 대통령 \"성형후기 조작 엄정 대응\"",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 27,
+   "id": "a8a4cbe7-1e73-430f-90ae-51280236a7a2",
+   "published_at": "2026-11-29T09:00:00+09:00",
+   "actor_name": "이재명",
+   "camp": "blue",
+   "title": "이용철 법무장관 임명안 27일 재가",
+   "matters": [
+    "MINISTER_LEE"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 42,
+   "id": "799db315-63f1-4541-9336-4b716cffce59",
+   "published_at": "2026-11-29T09:00:00+09:00",
+   "actor_name": "이재명",
+   "camp": "blue",
+   "title": "이용철 법무부 장관 임명안 재가",
+   "matters": [
+    "MINISTER_LEE"
+   ],
+   "unsure": false,
+   "summary": "대통령이 이용철 법무부 장관 후보자 임명안을 재가했고, 그는 24일 법사위 인사청문회에 출석했다."
+  },
+  {
+   "gid": 43,
+   "id": "448e20b2-38da-4fe0-a3f9-2f6dddf65fe8",
+   "published_at": "2026-11-29T09:00:00+09:00",
+   "actor_name": "이재명",
+   "camp": "blue",
+   "title": "李 대통령 \"부동산 고평가, 영끌·공포 끝물\"",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 191,
+   "id": "7366e180-6a63-4f72-818a-deab0cb355e8",
+   "published_at": "2026-11-29T09:00:00+09:00",
+   "actor_name": "이재명",
+   "camp": "blue",
+   "title": "통일교재 미발간 보도에 대책 마련 지시",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 192,
+   "id": "e330b766-cc1b-4af6-872f-34e162caf769",
+   "published_at": "2026-11-29T09:00:00+09:00",
+   "actor_name": "이재명",
+   "camp": "blue",
+   "title": "이재명 대통령, 참모진과 북악산 산행",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 193,
+   "id": "0649cc74-1124-469c-a3f6-255bc7cb39af",
+   "published_at": "2026-11-29T09:00:00+09:00",
+   "actor_name": "이재명",
+   "camp": "blue",
+   "title": "극초음속 미사일 첫 시험발사, 李대통령 참관",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 194,
+   "id": "77a31541-1077-40f1-9cd8-4b00d954f781",
+   "published_at": "2026-11-29T09:00:00+09:00",
+   "actor_name": "이재명",
+   "camp": "blue",
+   "title": "이재명 대통령, 민주당 내분에 말 아껴",
+   "matters": [
+    "SINCHEONJI"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 195,
+   "id": "f0f6ee12-d6ea-4379-a279-0eb334a0a27a",
+   "published_at": "2026-11-29T09:00:00+09:00",
+   "actor_name": "이재명",
+   "camp": "blue",
+   "title": "이재명 대통령, 출입기자단과 현안 간담회",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 196,
+   "id": "b864f3ff-e526-4153-ab1c-00f62167df4d",
+   "published_at": "2026-11-29T09:00:00+09:00",
+   "actor_name": "이재명",
+   "camp": "blue",
+   "title": "이 대통령, 출입기자단과 첫 동반 산행·간담회",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 197,
+   "id": "25f22d1e-82b9-4f38-bdc7-b76a6369403e",
+   "published_at": "2026-11-29T09:00:00+09:00",
+   "actor_name": "이재명",
+   "camp": "blue",
+   "title": "李, 강원 AIDC 착공식 참석…AI 투자 독려",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 198,
+   "id": "35636775-f8a7-4e3e-a027-bdf2bc77fcda",
+   "published_at": "2026-11-29T09:00:00+09:00",
+   "actor_name": "이재명",
+   "camp": "blue",
+   "title": "이용철 법무장관 임명안 재가",
+   "matters": [
+    "MINISTER_LEE"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 199,
+   "id": "88ea30ee-f832-42e1-8eb9-42313296c1ba",
+   "published_at": "2026-11-29T09:00:00+09:00",
+   "actor_name": "이재명",
+   "camp": "blue",
+   "title": "법무장관 공백 석 달여 만에 임명안 재가",
+   "matters": [
+    "MINISTER_LEE"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 200,
+   "id": "42983701-7c71-4e8d-8e7e-9a9dd1dd8c51",
+   "published_at": "2026-11-29T09:00:00+09:00",
+   "actor_name": "이재명",
+   "camp": "blue",
+   "title": "李대통령, 의무공개매수제 공개 토론 제안",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 270,
+   "id": "168e6629-fd12-47fa-8d5d-5cab516e9477",
+   "published_at": "2026-09-27T09:00:00+09:00",
+   "actor_name": "장동혁",
+   "camp": "red",
+   "title": "장동혁, 국방장관 접견해 DMZ 지뢰사고 추궁 예정",
+   "matters": [
+    "DMZ"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 271,
+   "id": "38acc5d0-6e4a-4b2a-ab18-76c56c6427bc",
+   "published_at": "2026-09-27T09:00:00+09:00",
+   "actor_name": "장동혁",
+   "camp": "red",
+   "title": "'당원 게시판' 공방, 이번엔 민주당이 소재로",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 272,
+   "id": "18b3f5af-babd-4df0-9f4d-27670e0f2899",
+   "published_at": "2026-09-27T09:00:00+09:00",
+   "actor_name": "장동혁",
+   "camp": "red",
+   "title": "DMZ 폭발 조사 지연 두고 야당 비판",
+   "matters": [
+    "DMZ"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 273,
+   "id": "1e10bb79-2578-477a-82b9-f3dd7c5d078b",
+   "published_at": "2026-09-27T09:00:00+09:00",
+   "actor_name": "장동혁",
+   "camp": "red",
+   "title": "장동혁 \"농지·부동산 정책 즉각 중지하라\"",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 274,
+   "id": "1071e58f-b85b-4321-9b14-f9bc1dbe3ffe",
+   "published_at": "2026-09-27T09:00:00+09:00",
+   "actor_name": "장동혁",
+   "camp": "red",
+   "title": "야권, 정부 DMZ 지뢰 폭발 대응 비판",
+   "matters": [
+    "DMZ"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 275,
+   "id": "6a15d790-c6fc-43ea-802f-7b05ad8803dd",
+   "published_at": "2026-09-27T09:00:00+09:00",
+   "actor_name": "장동혁",
+   "camp": "red",
+   "title": "장동혁 \"농지·부동산 수탈 중단해야\"",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 266,
+   "id": "4ec25435-a51b-430a-9924-be9fd7748e8b",
+   "published_at": "2026-09-28T09:00:00+09:00",
+   "actor_name": "장동혁",
+   "camp": "red",
+   "title": "장동혁 \"이 대통령, DMZ 지뢰 사건 외환죄\"",
+   "matters": [
+    "DMZ"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 267,
+   "id": "51de79cd-1472-46ef-91e2-f2894d1f8520",
+   "published_at": "2026-09-28T09:00:00+09:00",
+   "actor_name": "장동혁",
+   "camp": "red",
+   "title": "장동혁, 국방장관에 \"대통령보다 국민 먼저\"",
+   "matters": [
+    "DMZ"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 268,
+   "id": "763480b5-d51e-4443-aaeb-298b95881b13",
+   "published_at": "2026-09-28T09:00:00+09:00",
+   "actor_name": "장동혁",
+   "camp": "red",
+   "title": "장동혁 \"이재명 탄핵밖에 남지 않았다\"",
+   "matters": [
+    "DMZ"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 269,
+   "id": "8d5273d7-73d1-49cc-b0f0-c6a8d104f9ac",
+   "published_at": "2026-09-28T09:00:00+09:00",
+   "actor_name": "장동혁",
+   "camp": "red",
+   "title": "장동혁 \"지뢰 조사 지연, 대통령 지시 필요\"",
+   "matters": [
+    "DMZ"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 264,
+   "id": "50e9853f-290e-4592-b1f4-1f5f9211f0a5",
+   "published_at": "2026-09-29T09:00:00+09:00",
+   "actor_name": "장동혁",
+   "camp": "red",
+   "title": "장동혁, 백령도서 대여 공세 발언",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 265,
+   "id": "da6f8147-758a-4a68-baf9-d2731dbac29c",
+   "published_at": "2026-09-29T09:00:00+09:00",
+   "actor_name": "장동혁",
+   "camp": "red",
+   "title": "국힘 대표, 영화 ‘암살자들’ 음모론 비판",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 263,
+   "id": "0844c092-c44e-4d67-980b-0f3eb55de006",
+   "published_at": "2026-10-04T09:00:00+09:00",
+   "actor_name": "장동혁",
+   "camp": "red",
+   "title": "장동혁, 충주서 농지 전수조사 여론 청취",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 262,
+   "id": "ec013b52-74f2-4f0e-b8e5-14d79cf216f8",
+   "published_at": "2026-10-17T09:00:00+09:00",
+   "actor_name": "장동혁",
+   "camp": "red",
+   "title": "부천 화재 소방관 순직…국힘 애도 표명",
+   "matters": [
+    "FIRE"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 261,
+   "id": "eb926903-c873-48d3-926c-d5b910c5346e",
+   "published_at": "2026-11-10T09:00:00+09:00",
+   "actor_name": "장동혁",
+   "camp": "red",
+   "title": "용인갑 조직위원장 결선 재투표 결정",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 260,
+   "id": "5824d472-4d77-452c-a964-63522b368341",
+   "published_at": "2026-11-11T09:00:00+09:00",
+   "actor_name": "장동혁",
+   "camp": "red",
+   "title": "장동혁, 소방공무원 간담회서 처우 개선 언급",
+   "matters": [
+    "FIRE"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 110,
+   "id": "9c13eba0-58d1-4c04-afb8-9fe158d8955d",
+   "published_at": "2026-11-20T09:00:00+09:00",
+   "actor_name": "장동혁",
+   "camp": "red",
+   "title": "장동혁 \"코스피 급락, 지방선거용 주가조작\"",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 111,
+   "id": "3cce4929-37e1-43b5-a769-2073df41313f",
+   "published_at": "2026-11-21T09:00:00+09:00",
+   "actor_name": "장동혁",
+   "camp": "red",
+   "title": "장동혁 \"배임 부인하며 '탈옥법'은 왜\"",
+   "matters": [
+    "SPECPROS"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 112,
+   "id": "54189754-8b27-43ab-8206-9556a5537743",
+   "published_at": "2026-11-21T09:00:00+09:00",
+   "actor_name": "장동혁",
+   "camp": "red",
+   "title": "국민의힘 대구 집회 \"이재명 탄핵\" 주장",
+   "matters": [
+    "DAEGU",
+    "SPECPROS"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 113,
+   "id": "4a1a8da6-b5d6-4b2d-856a-69f36a313e67",
+   "published_at": "2026-11-21T09:00:00+09:00",
+   "actor_name": "장동혁",
+   "camp": "red",
+   "title": "국힘, 대구서 조작기소특검법 규탄 집회",
+   "matters": [
+    "DAEGU",
+    "SPECPROS"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 114,
+   "id": "4699379f-440c-4a24-8f6c-a1ecac34a780",
+   "published_at": "2026-11-21T09:00:00+09:00",
+   "actor_name": "장동혁",
+   "camp": "red",
+   "title": "장동혁 \"曺탄핵 추진은 정권 붕괴 시작\"",
+   "matters": [
+    "JHD"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 109,
+   "id": "11c5befb-69fd-4845-bf89-8c834efe8df8",
+   "published_at": "2026-11-22T09:00:00+09:00",
+   "actor_name": "장동혁",
+   "camp": "red",
+   "title": "장동혁 \"이재명, 헌법·국민 삶 찢어\" 발언",
+   "matters": [
+    "DAEGU",
+    "SPECPROS"
+   ],
+   "unsure": false,
+   "summary": "장동혁 대표가 조작기소 특검법 규탄 대구 집회에서 이재명 대통령을 강하게 비판했다."
+  },
+  {
+   "gid": 115,
+   "id": "nolink-115",
+   "published_at": "2026-11-22T09:00:00+09:00",
+   "actor_name": "장동혁",
+   "camp": "red",
+   "title": "장동혁 \"이재명, 헌법·국민 삶 찢어\" 발언",
+   "matters": [
+    "DAEGU",
+    "SPECPROS"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 116,
+   "id": "59705efa-0ec7-45fc-9287-807be75bcc8d",
+   "published_at": "2026-11-22T09:00:00+09:00",
+   "actor_name": "장동혁",
+   "camp": "red",
+   "title": "장동혁 \"조희대 탄핵 추진은 위헌·위법\"",
+   "matters": [
+    "JHD"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 117,
+   "id": "5ce226f9-b7dd-4fcc-8e30-e3038e2ce17c",
+   "published_at": "2026-11-22T09:00:00+09:00",
+   "actor_name": "장동혁",
+   "camp": "red",
+   "title": "국힘 \"수능 AI부정 대통령이 입장 표해야\"",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 118,
+   "id": "838e4a91-d81e-45cb-9b80-0c85756667ed",
+   "published_at": "2026-11-22T09:00:00+09:00",
+   "actor_name": "장동혁",
+   "camp": "red",
+   "title": "국민의힘, 대구서 李 탄핵 촉구 장외집회",
+   "matters": [
+    "DAEGU",
+    "SPECPROS"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 119,
+   "id": "1c1d53d5-e180-493c-8808-c1289a76ba0a",
+   "published_at": "2026-11-22T09:00:00+09:00",
+   "actor_name": "장동혁",
+   "camp": "red",
+   "title": "장동혁 \"조희대 탄핵은 이재명 탈옥 목적\"",
+   "matters": [
+    "JHD"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 120,
+   "id": "7bb10bbe-a8a0-4c2c-ab37-061453d09eab",
+   "published_at": "2026-11-22T09:00:00+09:00",
+   "actor_name": "장동혁",
+   "camp": "red",
+   "title": "장동혁 \"조희대 탄핵, 이재명 탈옥 목적\"",
+   "matters": [
+    "JHD"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 259,
+   "id": "2f7ac9af-fccc-4088-9b5b-dfba717d6250",
+   "published_at": "2026-11-22T09:00:00+09:00",
+   "actor_name": "장동혁",
+   "camp": "red",
+   "title": "국힘, 1호 청년정책 패키지 발표",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 124,
+   "id": "11032091-77b0-42cc-91f0-d26953d7108b",
+   "published_at": "2026-11-27T09:00:00+09:00",
+   "actor_name": "장동혁",
+   "camp": "red",
+   "title": "장동혁 \"한동훈 복당해도 재징계 가능\"",
+   "matters": [
+    "HDH_EXPEL"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 258,
+   "id": "604a2976-67db-4081-923c-6d706ecfcb00",
+   "published_at": "2026-11-27T09:00:00+09:00",
+   "actor_name": "장동혁",
+   "camp": "red",
+   "title": "국민의힘, 1호 청년정책 패키지 발표",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 123,
+   "id": "c636c5c1-782d-4b1a-af1a-5eeb486f5810",
+   "published_at": "2026-11-28T09:00:00+09:00",
+   "actor_name": "장동혁",
+   "camp": "red",
+   "title": "與野, 개각 인사청문회 앞두고 자격 공방",
+   "matters": [
+    "CABINET"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 257,
+   "id": "e7858690-02e9-45d8-976f-b10c8d8297d7",
+   "published_at": "2026-11-28T09:00:00+09:00",
+   "actor_name": "장동혁",
+   "camp": "red",
+   "title": "장동혁, 한동훈 장인상 조문",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 45,
+   "id": "4571dccf-8bbc-4287-83ab-6517a1c7ea24",
+   "published_at": "2026-11-29T09:00:00+09:00",
+   "actor_name": "장동혁",
+   "camp": "red",
+   "title": "장동혁 \"이재명 탄핵은 국민의 해고 방법\"",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 170,
+   "id": "1ae73e88-5a07-4de2-b653-39059d06d08a",
+   "published_at": "2026-09-30T09:00:00+09:00",
+   "actor_name": "정성호",
+   "camp": "blue",
+   "title": "정성호 \"장윤기 사건, 檢보완수사로 진상 규명\"",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 169,
+   "id": "20a34fce-6c6a-4bf4-a58f-cd826068a1e4",
+   "published_at": "2026-10-17T09:00:00+09:00",
+   "actor_name": "정성호",
+   "camp": "blue",
+   "title": "정성호 \"추미애 사과 잘했다\" SNS 평가",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 168,
+   "id": "16677cc6-f0a1-4e60-a361-c8bd690d3e39",
+   "published_at": "2026-10-20T09:00:00+09:00",
+   "actor_name": "정성호",
+   "camp": "blue",
+   "title": "한미전략투자공사 리스크관리 역량 질타",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 16,
+   "id": "5127237a-433f-44d7-9e48-14b42f3e5b54",
+   "published_at": "2026-11-06T09:00:00+09:00",
+   "actor_name": "정성호",
+   "camp": "blue",
+   "title": "정성호 \"조작기소 특검법, 숙의 부족\"",
+   "matters": [
+    "SPECPROS"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 17,
+   "id": "401ad23c-ce51-43f5-acdc-34c65e4fd4c4",
+   "published_at": "2026-11-06T09:00:00+09:00",
+   "actor_name": "정성호",
+   "camp": "blue",
+   "title": "조작기소 특검법 통과에 여권서도 우려",
+   "matters": [
+    "SPECPROS"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 167,
+   "id": "f609baa6-4b73-4f5f-96b0-af7a648bddba",
+   "published_at": "2026-11-06T09:00:00+09:00",
+   "actor_name": "정성호",
+   "camp": "blue",
+   "title": "정성호 \"조작기소 밝혀내기 쉽지 않아\"",
+   "matters": [
+    "SPECPROS"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 18,
+   "id": "ff808d0f-dbe9-46c5-ae9e-efb5a48588d7",
+   "published_at": "2026-11-12T09:00:00+09:00",
+   "actor_name": "정성호",
+   "camp": "blue",
+   "title": "정성호 \"보완수사권 폐지 급했다\" 발언",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 19,
+   "id": "a5977dd9-53e4-438c-88d6-82468506c859",
+   "published_at": "2026-11-19T09:00:00+09:00",
+   "actor_name": "정성호",
+   "camp": "blue",
+   "title": "정성호 \"최민희 징계 불가피\" 언급",
+   "matters": [
+    "CMH_DISC"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 20,
+   "id": "5262eb17-3f39-495f-a170-ff20ca245df5",
+   "published_at": "2026-11-24T09:00:00+09:00",
+   "actor_name": "정성호",
+   "camp": "blue",
+   "title": "정성호 \"최고위원들 부끄러움 몰라\" 비판",
+   "matters": [],
+   "unsure": true
+  },
+  {
+   "gid": 21,
+   "id": "08d385e5-40eb-4f40-a59f-a7bdc7ad6076",
+   "published_at": "2026-11-24T09:00:00+09:00",
+   "actor_name": "정성호",
+   "camp": "blue",
+   "title": "정성호 \"한준호 장관 임명, 차기 기반\"",
+   "matters": [
+    "CABINET"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 22,
+   "id": "87d6e7b5-1324-45b0-b7e1-c90047ca6332",
+   "published_at": "2026-11-25T09:00:00+09:00",
+   "actor_name": "정성호",
+   "camp": "blue",
+   "title": "정성호 \"조희대 탄핵, 여당이 후과 져야\"",
+   "matters": [
+    "JHD"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 15,
+   "id": "456ab2f2-8805-4716-adf3-30376b01fdcb",
+   "published_at": "2026-11-26T09:00:00+09:00",
+   "actor_name": "정성호",
+   "camp": "blue",
+   "title": "정성호 \"김민석·정청래 만나 앙금 풀어야\"",
+   "matters": [
+    "SINCHEONJI"
+   ],
+   "unsure": false,
+   "summary": "정성호 의원이 신천지 입당 의혹으로 번진 당내 갈등에 대해 김민석 대표와 정청래 전 대표가 만나 앙금을 풀어야 한다고 말했다."
+  },
+  {
+   "gid": 23,
+   "id": "nolink-23",
+   "published_at": "2026-11-26T09:00:00+09:00",
+   "actor_name": "정성호",
+   "camp": "blue",
+   "title": "정성호 \"김민석·정청래 만나 앙금 풀어야\"",
+   "matters": [
+    "SINCHEONJI"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 24,
+   "id": "34a9739b-7681-4a2c-a7b8-7c25178708d3",
+   "published_at": "2026-11-26T09:00:00+09:00",
+   "actor_name": "정성호",
+   "camp": "blue",
+   "title": "정성호 \"정청래, 통 큰 정치하라\"",
+   "matters": [
+    "SINCHEONJI"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 25,
+   "id": "6ec789c1-ce7a-4698-b6ad-dbd6fbd3f838",
+   "published_at": "2026-11-26T09:00:00+09:00",
+   "actor_name": "정성호",
+   "camp": "blue",
+   "title": "與 정성호 \"조희대 탄핵 후과, 여당이 책임\"",
+   "matters": [
+    "JHD"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 26,
+   "id": "bdf33f48-9d5f-4dba-a723-b0500ae3e033",
+   "published_at": "2026-11-29T09:00:00+09:00",
+   "actor_name": "정성호",
+   "camp": "blue",
+   "title": "정성호 \"조작 기소 밝혀지면 공소 취소해야\"",
+   "matters": [
+    "SPECPROS"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 213,
+   "id": "6b4878ce-a551-40b3-9eb2-12b48c6ed46d",
+   "published_at": "2026-09-01T09:00:00+09:00",
+   "actor_name": "최민희",
+   "camp": "blue",
+   "title": "국감 후 최민희 위원장 둘러싼 정치권 갈등",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 212,
+   "id": "6c9be1ad-ef09-4354-9358-f0fef34d29bb",
+   "published_at": "2026-09-21T09:00:00+09:00",
+   "actor_name": "최민희",
+   "camp": "blue",
+   "title": "최민희 \"추미애 관사·관용차 논란은 가짜뉴스\"",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 211,
+   "id": "f001e888-7ddb-4242-b237-b78943e7b7a3",
+   "published_at": "2026-10-13T09:00:00+09:00",
+   "actor_name": "최민희",
+   "camp": "blue",
+   "title": "최민희 \"대통령이 역술인이냐\" 반박",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 210,
+   "id": "7f3bccef-2a1b-41a1-8fab-f7a2b297773c",
+   "published_at": "2026-10-26T09:00:00+09:00",
+   "actor_name": "최민희",
+   "camp": "blue",
+   "title": "최민희 \"AI 판사 도입\" 사법부 비판",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 138,
+   "id": "6098dc04-94ae-488f-b9db-03cd6a894d86",
+   "published_at": "2026-11-16T09:00:00+09:00",
+   "actor_name": "최민희",
+   "camp": "blue",
+   "title": "최민희 최고위원 윤리심판원 징계 임박",
+   "matters": [
+    "CMH_DISC"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 139,
+   "id": "faba2020-38cd-474b-a17e-c6da2388c4ac",
+   "published_at": "2026-11-16T09:00:00+09:00",
+   "actor_name": "최민희",
+   "camp": "blue",
+   "title": "최민희, 공개 사과 뒤 김민석에 진상규명 요구",
+   "matters": [
+    "CMH_DISC"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 209,
+   "id": "231de12e-98d0-49ac-af7a-1a346476fccf",
+   "published_at": "2026-11-16T09:00:00+09:00",
+   "actor_name": "최민희",
+   "camp": "blue",
+   "title": "최민희, 기자 비하 발언 논란에 사과문 게재",
+   "matters": [
+    "CMH_DISC"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 140,
+   "id": "963bec41-f5da-4696-8a1d-88879705975b",
+   "published_at": "2026-11-17T09:00:00+09:00",
+   "actor_name": "최민희",
+   "camp": "blue",
+   "title": "최민희 비공개 간담회 녹취록 공개",
+   "matters": [
+    "CMH_DISC"
+   ],
+   "unsure": true
+  },
+  {
+   "gid": 137,
+   "id": "bf81ae34-88ec-4699-8a28-9fb639d9f3b4",
+   "published_at": "2026-11-20T09:00:00+09:00",
+   "actor_name": "최민희",
+   "camp": "blue",
+   "title": "최민희-정청래 악수, 민주유공자법 통과",
+   "matters": [
+    "MERIT_LAW"
+   ],
+   "unsure": false,
+   "summary": "최민희 최고위원이 본회의장에서 정청래 전 대표와 악수했고 같은 날 민주유공자법이 통과됐다."
+  },
+  {
+   "gid": 141,
+   "id": "5e36e826-3307-4aef-b3de-5dd47b21f51f",
+   "published_at": "2026-11-20T09:00:00+09:00",
+   "actor_name": "최민희",
+   "camp": "blue",
+   "title": "민주당 윤리심판원, 최민희 징계 심의 예정",
+   "matters": [
+    "CMH_DISC"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 142,
+   "id": "8d196c79-c6b2-47ff-8992-ad685edf847a",
+   "published_at": "2026-11-20T09:00:00+09:00",
+   "actor_name": "최민희",
+   "camp": "blue",
+   "title": "최민희 징계요구 안건 27일 심의",
+   "matters": [
+    "CMH_DISC"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 143,
+   "id": "nolink-143",
+   "published_at": "2026-11-20T09:00:00+09:00",
+   "actor_name": "최민희",
+   "camp": "blue",
+   "title": "최민희-정청래 악수, 민주유공자법 통과",
+   "matters": [
+    "MERIT_LAW"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 144,
+   "id": "34862b2c-46f9-4c01-bbc7-dc697c16cd9f",
+   "published_at": "2026-11-26T09:00:00+09:00",
+   "actor_name": "최민희",
+   "camp": "blue",
+   "title": "민주당 최민희 징계 안건 심의",
+   "matters": [
+    "CMH_DISC"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 46,
+   "id": "963042ac-dbc3-4002-a352-3f27cc52f4f9",
+   "published_at": "2026-11-27T09:00:00+09:00",
+   "actor_name": "최민희",
+   "camp": "blue",
+   "title": "최민희 최고위원 당원권 정지 2년 징계",
+   "matters": [
+    "CMH_DISC"
+   ],
+   "unsure": false,
+   "summary": "민주당 윤리심판원이 최민희 최고위원에게 당원 자격정지 2년을 결정했고 최 최고위원은 재심을 신청하겠다고 밝혔다."
+  },
+  {
+   "gid": 47,
+   "id": "d1851221-2047-43cf-92aa-7c30e5df6af0",
+   "published_at": "2026-11-27T09:00:00+09:00",
+   "actor_name": "최민희",
+   "camp": "blue",
+   "title": "최민희 최고위원 당원 자격정지 2년 의결",
+   "matters": [
+    "CMH_DISC"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 48,
+   "id": "4d52cb57-0792-496b-a096-70b39cd1b8d8",
+   "published_at": "2026-11-27T09:00:00+09:00",
+   "actor_name": "최민희",
+   "camp": "blue",
+   "title": "민주당 윤리심판원, 최민희 자격정지 2년",
+   "matters": [
+    "CMH_DISC"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 49,
+   "id": "9ad48d9e-6338-4dd4-a871-f6f30bcd4f8d",
+   "published_at": "2026-11-27T09:00:00+09:00",
+   "actor_name": "최민희",
+   "camp": "blue",
+   "title": "최민희 최고위원, 당원자격 2년 정지 중징계",
+   "matters": [
+    "CMH_DISC"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 50,
+   "id": "40bb140f-6f5f-4e22-aada-61517fa927fa",
+   "published_at": "2026-11-27T09:00:00+09:00",
+   "actor_name": "최민희",
+   "camp": "blue",
+   "title": "최민희, 당원 자격정지 2년 중징계",
+   "matters": [
+    "CMH_DISC"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 51,
+   "id": "bfabc3a5-aeb2-488c-ac4e-7fb71c217e84",
+   "published_at": "2026-11-27T09:00:00+09:00",
+   "actor_name": "최민희",
+   "camp": "blue",
+   "title": "최민희 최고위원, 당원권 2년 정지 중징계",
+   "matters": [
+    "CMH_DISC"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 52,
+   "id": "nolink-52",
+   "published_at": "2026-11-27T09:00:00+09:00",
+   "actor_name": "최민희",
+   "camp": "blue",
+   "title": "최민희 최고위원 당원권 정지 2년 징계",
+   "matters": [
+    "CMH_DISC"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 53,
+   "id": "c4aacac7-3e37-41ce-8c67-07ae67b11069",
+   "published_at": "2026-11-27T09:00:00+09:00",
+   "actor_name": "최민희",
+   "camp": "blue",
+   "title": "최민희 당원 자격정지 2년 중징계 의결",
+   "matters": [
+    "CMH_DISC"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 54,
+   "id": "58efb9cb-e05a-4234-bce3-9af411a14fd7",
+   "published_at": "2026-11-27T09:00:00+09:00",
+   "actor_name": "최민희",
+   "camp": "blue",
+   "title": "최민희 당원자격정지 2년 중징계 의결",
+   "matters": [
+    "CMH_DISC"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 55,
+   "id": "af9efa26-87ac-4c04-b4b1-abef5621e146",
+   "published_at": "2026-11-27T09:00:00+09:00",
+   "actor_name": "최민희",
+   "camp": "blue",
+   "title": "최민희, 당원권 2년 정지 중징계",
+   "matters": [
+    "CMH_DISC"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 56,
+   "id": "c6fc27fc-b465-43e2-9e0a-ebdccdfa1144",
+   "published_at": "2026-11-27T09:00:00+09:00",
+   "actor_name": "최민희",
+   "camp": "blue",
+   "title": "최민희 최고위원 당원자격정지 2년 중징계",
+   "matters": [
+    "CMH_DISC"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 57,
+   "id": "9537d903-27ec-44a5-913f-34fecaa0d67a",
+   "published_at": "2026-11-27T09:00:00+09:00",
+   "actor_name": "최민희",
+   "camp": "blue",
+   "title": "최민희 중징계에 재심 신청",
+   "matters": [
+    "CMH_DISC"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 145,
+   "id": "3aad6910-14f4-4c53-8d36-795086ec98b5",
+   "published_at": "2026-11-27T09:00:00+09:00",
+   "actor_name": "최민희",
+   "camp": "blue",
+   "title": "최민희, 윤리심판원 출석해 해명 예정",
+   "matters": [
+    "CMH_DISC"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 146,
+   "id": "e8fb50ba-512f-400c-86ec-1fcd885e70da",
+   "published_at": "2026-11-27T09:00:00+09:00",
+   "actor_name": "최민희",
+   "camp": "blue",
+   "title": "최민희 징계안, 민주당 윤리심판원 심의",
+   "matters": [
+    "CMH_DISC"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 147,
+   "id": "deaaaf3e-82a5-4c4d-8c02-c411646627a9",
+   "published_at": "2026-11-27T09:00:00+09:00",
+   "actor_name": "최민희",
+   "camp": "blue",
+   "title": "최민희 '당원권 2년 정지' 징계",
+   "matters": [
+    "CMH_DISC"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 148,
+   "id": "e498e6c6-e289-445a-8ee7-58b185853e52",
+   "published_at": "2026-11-27T09:00:00+09:00",
+   "actor_name": "최민희",
+   "camp": "blue",
+   "title": "최민희 의원 '당원권 2년 정지' 중징계",
+   "matters": [
+    "CMH_DISC"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 208,
+   "id": "422bdea2-c970-4b10-b29e-2e08766494b4",
+   "published_at": "2026-11-27T09:00:00+09:00",
+   "actor_name": "최민희",
+   "camp": "blue",
+   "title": "최민희, 사진기자들에 \"하이에나 떼들\" 발언",
+   "matters": [
+    "CMH_DISC"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 166,
+   "id": "6548f868-7804-4c2e-9637-caa8920fb52b",
+   "published_at": "2026-09-20T09:00:00+09:00",
+   "actor_name": "한동훈",
+   "camp": "red",
+   "title": "한동훈 관련 수사기록 유출 논란, 여당 경찰 수사 촉구",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 162,
+   "id": "ab887b98-5db3-438b-ab88-aa7107ad9720",
+   "published_at": "2026-09-24T09:00:00+09:00",
+   "actor_name": "한동훈",
+   "camp": "red",
+   "title": "한동훈 관련 수사 진행 중",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 163,
+   "id": "83a50a6c-ea5a-4c19-a624-0b8e1339d17f",
+   "published_at": "2026-09-24T09:00:00+09:00",
+   "actor_name": "한동훈",
+   "camp": "red",
+   "title": "한동훈, DMZ 지뢰 사고 현장조사 촉구 시위",
+   "matters": [
+    "DMZ"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 164,
+   "id": "c671f79f-2dd8-4ebe-b156-f2e90d04a624",
+   "published_at": "2026-09-24T09:00:00+09:00",
+   "actor_name": "한동훈",
+   "camp": "red",
+   "title": "한동훈 화법, 과장된 수사 비판 칼럼",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 165,
+   "id": "09080fb3-3397-438d-9584-1a32b84271dd",
+   "published_at": "2026-09-24T09:00:00+09:00",
+   "actor_name": "한동훈",
+   "camp": "red",
+   "title": "한동훈, 15일간 SNS 게시물 641건",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 160,
+   "id": "17dadc06-3b09-4ba3-852b-2d2e181b158d",
+   "published_at": "2026-09-25T09:00:00+09:00",
+   "actor_name": "한동훈",
+   "camp": "red",
+   "title": "한동훈 '김승원 저격' 행보, 평가 엇갈려",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 161,
+   "id": "67c79cea-3c74-442d-93c6-eb71f0c82a83",
+   "published_at": "2026-09-25T09:00:00+09:00",
+   "actor_name": "한동훈",
+   "camp": "red",
+   "title": "한동훈 '이재명 탄핵' 발언에 민주당 사과 요구",
+   "matters": [],
+   "unsure": true
+  },
+  {
+   "gid": 159,
+   "id": "4a90303b-76ae-4cb3-a86f-dfcd2f2643be",
+   "published_at": "2026-09-26T09:00:00+09:00",
+   "actor_name": "한동훈",
+   "camp": "red",
+   "title": "\"막말 정치인 근접\" 한동훈 비판 칼럼",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 156,
+   "id": "9f4735ea-62a5-4b42-8722-34dcf953061f",
+   "published_at": "2026-09-27T09:00:00+09:00",
+   "actor_name": "한동훈",
+   "camp": "red",
+   "title": "한동훈 vs 민주당 '왕자병' 논쟁",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 157,
+   "id": "031a833c-1072-410f-9064-3bf66c95c184",
+   "published_at": "2026-09-27T09:00:00+09:00",
+   "actor_name": "한동훈",
+   "camp": "red",
+   "title": "한동훈, DMZ 지뢰 사고 조사 지연 비판…\"증거 없어지면 책임질 건가\"",
+   "matters": [
+    "DMZ"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 158,
+   "id": "8b062233-520c-4c0a-9d8e-10d60fa684d6",
+   "published_at": "2026-09-27T09:00:00+09:00",
+   "actor_name": "한동훈",
+   "camp": "red",
+   "title": "한동훈 \"대통령, 유시민 상대 소송 황당\"",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 154,
+   "id": "457436f1-ac46-4c81-8cf8-db7c51e41d41",
+   "published_at": "2026-10-02T09:00:00+09:00",
+   "actor_name": "한동훈",
+   "camp": "red",
+   "title": "한동훈 '노무현 수수' 발언 팩트체크",
+   "matters": [
+    "NOMUHYUN"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 155,
+   "id": "59399747-1ba1-4132-bc65-69ab731a7659",
+   "published_at": "2026-10-02T09:00:00+09:00",
+   "actor_name": "한동훈",
+   "camp": "red",
+   "title": "한동훈 \"검찰제 폐지, 10월2일 시행\" 비판",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 153,
+   "id": "6b0826f3-545c-42d0-b27b-346e03181853",
+   "published_at": "2026-10-18T09:00:00+09:00",
+   "actor_name": "한동훈",
+   "camp": "red",
+   "title": "딸 스펙 수사 공조요청 반려 의혹 공방",
+   "matters": [
+    "HDH_DAUGHTER"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 152,
+   "id": "6fc95de0-0ca3-4176-8632-c4254cceef0e",
+   "published_at": "2026-10-30T09:00:00+09:00",
+   "actor_name": "한동훈",
+   "camp": "red",
+   "title": "한동훈, 오세훈 연대 가능성에 \"함께 가야\"",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 29,
+   "id": "c9b5cfb3-40f6-4b43-ae7f-e0cb8f52ae0d",
+   "published_at": "2026-11-06T09:00:00+09:00",
+   "actor_name": "한동훈",
+   "camp": "red",
+   "title": "한동훈 전 법무장관 3인, 조작기소 특검법 우려",
+   "matters": [
+    "SPECPROS"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 151,
+   "id": "6d252c2e-3e7f-4de8-b766-8f2648225fbb",
+   "published_at": "2026-11-11T09:00:00+09:00",
+   "actor_name": "한동훈",
+   "camp": "red",
+   "title": "한동훈 \"노무현 피해자 신화 주입\" 발언",
+   "matters": [
+    "NOMUHYUN"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 0,
+   "id": "e0978f29-57fc-4ff7-a636-e942aba53a57",
+   "published_at": "2026-11-20T09:00:00+09:00",
+   "actor_name": "한동훈",
+   "camp": "red",
+   "title": "한동훈, 민주당 조희대 탄핵 추진 비난",
+   "matters": [
+    "JHD"
+   ],
+   "unsure": false,
+   "summary": "한동훈 무소속 의원이 20일 국회 기자회견에서 조희대 대법원장 탄핵을 추진하는 민주당을 비판했다."
+  },
+  {
+   "gid": 1,
+   "id": "15b00105-730c-437c-b644-e10fecc37220",
+   "published_at": "2026-11-20T09:00:00+09:00",
+   "actor_name": "한동훈",
+   "camp": "red",
+   "title": "한동훈 \"제명 징계 조작 의혹, 진실 드러나\"",
+   "matters": [
+    "HDH_EXPEL"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 2,
+   "id": "nolink-2",
+   "published_at": "2026-11-20T09:00:00+09:00",
+   "actor_name": "한동훈",
+   "camp": "red",
+   "title": "한동훈, 민주당 조희대 탄핵 추진 비난",
+   "matters": [
+    "JHD"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 150,
+   "id": "2d26f3a8-9bb7-4561-b64f-4af8fd26ea2d",
+   "published_at": "2026-11-20T09:00:00+09:00",
+   "actor_name": "한동훈",
+   "camp": "red",
+   "title": "한동훈 딸 봉사실적 의혹, 안양시의회서 재조명",
+   "matters": [
+    "HDH_DAUGHTER"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 3,
+   "id": "c42a4e38-3230-4f56-aaff-8e5ba1de5a30",
+   "published_at": "2026-11-21T09:00:00+09:00",
+   "actor_name": "한동훈",
+   "camp": "red",
+   "title": "한동훈, 대법원장 탄핵 \"12월3일 강행하라\"",
+   "matters": [
+    "JHD"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 4,
+   "id": "0ccbaa91-ba3b-48e9-acc4-2788a7744eb7",
+   "published_at": "2026-11-23T09:00:00+09:00",
+   "actor_name": "한동훈",
+   "camp": "red",
+   "title": "한동훈 \"제명은 기획 숙청, 무효화해야\"",
+   "matters": [
+    "HDH_EXPEL"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 5,
+   "id": "b252b5d5-2b33-431f-874a-2db7ea6ed77f",
+   "published_at": "2026-11-23T09:00:00+09:00",
+   "actor_name": "한동훈",
+   "camp": "red",
+   "title": "한동훈 \"제명 징계 조작·기획\" 주장",
+   "matters": [
+    "HDH_EXPEL"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 6,
+   "id": "d19ca6c4-1e1b-4e24-9fe9-37085cbb568a",
+   "published_at": "2026-11-23T09:00:00+09:00",
+   "actor_name": "한동훈",
+   "camp": "red",
+   "title": "한동훈 \"내 제명은 조작…장동혁 책임져야\"",
+   "matters": [
+    "HDH_EXPEL"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 7,
+   "id": "195c2532-6916-437a-aaaf-f56761c1c436",
+   "published_at": "2026-11-25T09:00:00+09:00",
+   "actor_name": "한동훈",
+   "camp": "red",
+   "title": "한동훈 \"조희대 탄핵 인용시 의원직 사퇴\"",
+   "matters": [
+    "JHD"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 8,
+   "id": "c077ba25-947a-4e1e-b9a6-ab3d965e94dc",
+   "published_at": "2026-11-25T09:00:00+09:00",
+   "actor_name": "한동훈",
+   "camp": "red",
+   "title": "한동훈, 장동혁 '거짓말' 지적하며 법적대응 시사",
+   "matters": [
+    "HDH_EXPEL"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 9,
+   "id": "aee00d26-667f-4545-97a5-714e0cdbd5fa",
+   "published_at": "2026-11-25T09:00:00+09:00",
+   "actor_name": "한동훈",
+   "camp": "red",
+   "title": "한동훈 \"조희대 탄핵 인용 땐 사퇴\"",
+   "matters": [
+    "JHD"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 10,
+   "id": "f8d75e03-f84d-4188-9baf-884ede0adb02",
+   "published_at": "2026-11-26T09:00:00+09:00",
+   "actor_name": "한동훈",
+   "camp": "red",
+   "title": "한동훈 '조희대 탄핵 인용시 의원직 사퇴' 발언 논란",
+   "matters": [
+    "JHD"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 11,
+   "id": "07fcb85c-54cc-418c-be6d-f650d7250761",
+   "published_at": "2026-11-27T09:00:00+09:00",
+   "actor_name": "한동훈",
+   "camp": "red",
+   "title": "한동훈 \"경찰은 민주당 지팡이\" 비판",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 12,
+   "id": "7b49d28c-5aa8-4665-9ec7-3dff2ddc554d",
+   "published_at": "2026-11-29T09:00:00+09:00",
+   "actor_name": "한동훈",
+   "camp": "red",
+   "title": "한동훈, 제명 무효 소송·가처분 신청",
+   "matters": [
+    "HDH_EXPEL"
+   ],
+   "unsure": false,
+   "summary": "한동훈이 제명 처분 무효 소송을 내고 효력 정지 가처분도 신청했다."
+  },
+  {
+   "gid": 13,
+   "id": "nolink-13",
+   "published_at": "2026-11-29T09:00:00+09:00",
+   "actor_name": "한동훈",
+   "camp": "red",
+   "title": "한동훈, 제명 무효 소송·가처분 신청",
+   "matters": [
+    "HDH_EXPEL"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 14,
+   "id": "e854e99f-3ab3-4503-95ab-90b70a202181",
+   "published_at": "2026-11-29T09:00:00+09:00",
+   "actor_name": "한동훈",
+   "camp": "red",
+   "title": "한동훈, 국민의힘 제명 무효 소송 제기",
+   "matters": [
+    "HDH_EXPEL"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 122,
+   "id": "3dc9f012-3688-403c-95e2-883517ff3732",
+   "published_at": "2026-11-29T09:00:00+09:00",
+   "actor_name": "한동훈",
+   "camp": "red",
+   "title": "한동훈, 제명 무효 소송·효력정지 가처분 신청",
+   "matters": [
+    "HDH_EXPEL"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 183,
+   "id": "c05b28a3-4a0d-4081-b2dc-88365fac5cc7",
+   "published_at": "2026-09-21T09:00:00+09:00",
+   "actor_name": "한병도",
+   "camp": "blue",
+   "title": "한병도 국힘 비판…책임 전가 멈출 것 촉구",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 181,
+   "id": "2902d9de-8e6f-4a62-97dc-e796898ad78d",
+   "published_at": "2026-09-22T09:00:00+09:00",
+   "actor_name": "한병도",
+   "camp": "blue",
+   "title": "한병도, 순방 비판 국힘에 \"관광 아니다\" 반박",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 182,
+   "id": "3e3114d8-bc05-4036-a24a-d89527464576",
+   "published_at": "2026-09-22T09:00:00+09:00",
+   "actor_name": "한병도",
+   "camp": "blue",
+   "title": "한병도, 국힘 정권 실정대회 비판",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 180,
+   "id": "94190360-5d8e-4b9f-a82f-3bf1f4e89773",
+   "published_at": "2026-09-30T09:00:00+09:00",
+   "actor_name": "한병도",
+   "camp": "blue",
+   "title": "한병도, 지뢰사고 탄핵 거론에 비판",
+   "matters": [
+    "DMZ"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 179,
+   "id": "a81228c5-c555-4f69-9823-d1001b1ecd53",
+   "published_at": "2026-10-01T09:00:00+09:00",
+   "actor_name": "한병도",
+   "camp": "blue",
+   "title": "주택공급·재해예방법 내일 처리 예고",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 178,
+   "id": "4aa262e4-0648-4e63-a0f4-840d5d415c2d",
+   "published_at": "2026-10-02T09:00:00+09:00",
+   "actor_name": "한병도",
+   "camp": "blue",
+   "title": "민주당, 산안법·도시정비법 처리 방침",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 177,
+   "id": "7e8de905-b09e-4c16-9fc0-21c0febc6ead",
+   "published_at": "2026-10-17T09:00:00+09:00",
+   "actor_name": "한병도",
+   "camp": "blue",
+   "title": "민주당, 부천 화재 순직 소방관 애도",
+   "matters": [
+    "FIRE"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 176,
+   "id": "233d5dd6-0d04-4114-b638-005cd59387ac",
+   "published_at": "2026-10-20T09:00:00+09:00",
+   "actor_name": "한병도",
+   "camp": "blue",
+   "title": "메가특구법, 노동특례 포함·제외 2개안 동시 발의",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 172,
+   "id": "35ab779d-012d-410a-9216-f7b6a0228a9c",
+   "published_at": "2026-10-27T09:00:00+09:00",
+   "actor_name": "한병도",
+   "camp": "blue",
+   "title": "민주당, 조희대 대법원장 국정조사 추진",
+   "matters": [
+    "JHD"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 173,
+   "id": "912a0d37-1059-48c8-9fe3-d84fd991d0ca",
+   "published_at": "2026-10-27T09:00:00+09:00",
+   "actor_name": "한병도",
+   "camp": "blue",
+   "title": "한병도, 이진숙 5·18 입법 추진 비판",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 174,
+   "id": "7a32d998-fa87-4b44-a3c3-003bf7f1f2b4",
+   "published_at": "2026-10-27T09:00:00+09:00",
+   "actor_name": "한병도",
+   "camp": "blue",
+   "title": "민주당, 가상자산 과세 의견 정부 전달 예정",
+   "matters": [
+    "CRYPTO"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 175,
+   "id": "03b64373-f3a6-4624-9810-402b2283f21e",
+   "published_at": "2026-10-27T09:00:00+09:00",
+   "actor_name": "한병도",
+   "camp": "blue",
+   "title": "민주, 조희대 탄핵 대신 국정조사 검토",
+   "matters": [
+    "JHD"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 31,
+   "id": "31819c37-aec6-4db9-9333-308ec0f2ccb1",
+   "published_at": "2026-11-05T09:00:00+09:00",
+   "actor_name": "한병도",
+   "camp": "blue",
+   "title": "민주당, 조작기소 특검법 본회의 상정",
+   "matters": [
+    "SPECPROS"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 32,
+   "id": "6fa7c46f-354a-4c59-bcb9-153fb1696788",
+   "published_at": "2026-11-05T09:00:00+09:00",
+   "actor_name": "한병도",
+   "camp": "blue",
+   "title": "한병도 \"조작기소특검법 왜곡·날조\" 반발",
+   "matters": [
+    "SPECPROS"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 33,
+   "id": "e0dd6185-0a5c-4ed5-b21c-68a56fe45cb1",
+   "published_at": "2026-11-06T09:00:00+09:00",
+   "actor_name": "한병도",
+   "camp": "blue",
+   "title": "한병도 \"조작기소 특검법, 국힘은 정치투쟁 중단\"",
+   "matters": [
+    "SPECPROS"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 34,
+   "id": "ed095b30-67eb-42aa-bfee-68edd8a43b57",
+   "published_at": "2026-11-08T09:00:00+09:00",
+   "actor_name": "한병도",
+   "camp": "blue",
+   "title": "한병도 \"탄핵 거론 국힘 제정신 아냐\"",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 35,
+   "id": "64a5fea1-16a1-40d5-907e-9ed6656c8f35",
+   "published_at": "2026-11-10T09:00:00+09:00",
+   "actor_name": "한병도",
+   "camp": "blue",
+   "title": "한병도 \"탄핵 선동 멈추라\" 장동혁 비판",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 30,
+   "id": "1590fd6b-4a8d-4a8e-8940-4231fc08ed0d",
+   "published_at": "2026-11-12T09:00:00+09:00",
+   "actor_name": "한병도",
+   "camp": "blue",
+   "title": "한병도 \"당청 엇박자 없다\" 발언",
+   "matters": [],
+   "unsure": false,
+   "summary": "한병도 원내대표가 당정이 긴밀히 협력하고 있으며 당청 갈등은 없다고 밝혔다."
+  },
+  {
+   "gid": 36,
+   "id": "nolink-36",
+   "published_at": "2026-11-12T09:00:00+09:00",
+   "actor_name": "한병도",
+   "camp": "blue",
+   "title": "한병도 \"당청 엇박자 없다\" 발언",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 37,
+   "id": "ea1d3d3d-4b30-48ab-9918-4c4aa86714d0",
+   "published_at": "2026-11-12T09:00:00+09:00",
+   "actor_name": "한병도",
+   "camp": "blue",
+   "title": "한병도 \"국힘, 사과도 윤석열 결재받나\"",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 38,
+   "id": "ef45d8c4-b119-4ba3-b219-45dcfb19a6a5",
+   "published_at": "2026-11-17T09:00:00+09:00",
+   "actor_name": "한병도",
+   "camp": "blue",
+   "title": "한덕수 상고심 선고 19일…의원 비상대기 지시",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 39,
+   "id": "4736fc08-c0f0-4a7b-b42f-e71e93d11c44",
+   "published_at": "2026-11-19T09:00:00+09:00",
+   "actor_name": "한병도",
+   "camp": "blue",
+   "title": "한병도 \"野 필리버스터 예고는 입법 봉쇄\"",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 40,
+   "id": "6df37a41-4601-415d-afb1-b8777998dd9a",
+   "published_at": "2026-11-19T09:00:00+09:00",
+   "actor_name": "한병도",
+   "camp": "blue",
+   "title": "한병도 \"曺대법원장, 내란 면죄부 의구심\"",
+   "matters": [
+    "JHD"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 41,
+   "id": "0d1be84f-0158-44e7-9324-f186a301b344",
+   "published_at": "2026-11-19T09:00:00+09:00",
+   "actor_name": "한병도",
+   "camp": "blue",
+   "title": "한병도 \"추경호 무죄, 조희대 책임 크다\"",
+   "matters": [
+    "JHD"
+   ],
+   "unsure": false
+  },
+  {
+   "gid": 171,
+   "id": "7f6d9ace-354c-4a1f-a214-bb80265578d9",
+   "published_at": "2026-11-19T09:00:00+09:00",
+   "actor_name": "한병도",
+   "camp": "blue",
+   "title": "與 \"수능 AI 부정행위 사후 점검·조치\"",
+   "matters": [],
+   "unsure": false
+  },
+  {
+   "gid": 121,
+   "id": "cf5eb318-f208-4746-ae0e-c139019b15a5",
+   "published_at": "2026-11-29T09:00:00+09:00",
+   "actor_name": "한병도",
+   "camp": "blue",
+   "title": "한병도, 국힘 장외투쟁 '막말 유람' 비판",
+   "matters": [],
+   "unsure": false
+  }
+ ],
+ "issues": [
+  {
+   "current": 0,
+   "old_line": [
+    1,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "old_line_hidden": 13,
+   "old_stance": []
+  },
+  {
+   "current": 12,
+   "old_line": [
+    14
+   ],
+   "old_line_hidden": 0,
+   "old_stance": []
+  },
+  {
+   "current": 15,
+   "old_line": [
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    24,
+    25,
+    26
+   ],
+   "old_line_hidden": 1,
+   "old_stance": [
+    26,
+    27,
+    25,
+    22,
+    21,
+    28,
+    29
+   ]
+  },
+  {
+   "current": 30,
+   "old_line": [
+    31,
+    32,
+    33,
+    34,
+    35,
+    37,
+    38,
+    39,
+    40,
+    41
+   ],
+   "old_line_hidden": 12,
+   "old_stance": []
+  },
+  {
+   "current": 42,
+   "old_line": [],
+   "old_line_hidden": 0,
+   "old_stance": [
+    43,
+    44,
+    45
+   ]
+  },
+  {
+   "current": 46,
+   "old_line": [
+    47,
+    48,
+    49,
+    50,
+    51,
+    53,
+    54,
+    55,
+    56,
+    57
+   ],
+   "old_line_hidden": 9,
+   "old_stance": []
+  },
+  {
+   "current": 58,
+   "old_line": [
+    59,
+    60,
+    62,
+    63,
+    64
+   ],
+   "old_line_hidden": 0,
+   "old_stance": [
+    64,
+    63,
+    62,
+    59,
+    65,
+    66
+   ]
+  },
+  {
+   "current": 67,
+   "old_line": [
+    68
+   ],
+   "old_line_hidden": 0,
+   "old_stance": [
+    70,
+    71,
+    72,
+    73,
+    74,
+    75
+   ]
+  },
+  {
+   "current": 76,
+   "old_line": [],
+   "old_line_hidden": 0,
+   "old_stance": []
+  },
+  {
+   "current": 78,
+   "old_line": [
+    79
+   ],
+   "old_line_hidden": 0,
+   "old_stance": []
+  },
+  {
+   "current": 81,
+   "old_line": [
+    82,
+    83,
+    84,
+    85,
+    86,
+    88,
+    89,
+    90,
+    91,
+    92
+   ],
+   "old_line_hidden": 316,
+   "old_stance": [
+    43,
+    44,
+    45
+   ]
+  },
+  {
+   "current": 93,
+   "old_line": [
+    94,
+    95,
+    96,
+    97,
+    98,
+    99,
+    100
+   ],
+   "old_line_hidden": 0,
+   "old_stance": [
+    102,
+    103,
+    100,
+    104,
+    96,
+    7,
+    105
+   ]
+  },
+  {
+   "current": 106,
+   "old_line": [
+    108
+   ],
+   "old_line_hidden": 0,
+   "old_stance": []
+  },
+  {
+   "current": 109,
+   "old_line": [
+    110,
+    111,
+    112,
+    113,
+    114,
+    116,
+    117,
+    118,
+    119,
+    120
+   ],
+   "old_line_hidden": 166,
+   "old_stance": [
+    44,
+    121,
+    122,
+    45,
+    123,
+    124
+   ]
+  },
+  {
+   "current": 125,
+   "old_line": [
+    126,
+    127,
+    128,
+    129,
+    130,
+    132,
+    133,
+    134,
+    135,
+    136
+   ],
+   "old_line_hidden": 131,
+   "old_stance": []
+  },
+  {
+   "current": 137,
+   "old_line": [
+    138,
+    139,
+    140,
+    141,
+    142,
+    144,
+    145,
+    146,
+    147,
+    148
+   ],
+   "old_line_hidden": 1,
+   "old_stance": []
+  },
+  {
+   "current": 71,
+   "old_line": [],
+   "old_line_hidden": 0,
+   "old_stance": [
+    70,
+    67,
+    72,
+    73,
+    74,
+    75
+   ]
+  }
+ ]
+}
