@@ -10,7 +10,7 @@ import type { Stances, StanceItem, IssueFigure } from "@/lib/data";
 import { CATEGORY_MAP, CAMP_COLORS, SOURCE_TIER_LABEL, CRIMINAL_STAGE_LABEL, CRIMINAL_STAGE_WEIGHT } from "@/lib/constants";
 import { calculateIssueScore, calculateNetEventScore } from "@/lib/score";
 import { splitParagraphs } from "@/lib/paragraphs";
-import { FollowButton, CommentsSection } from "./issue-engagement";
+import { FollowButton, CommentsSection, ReactionPoll, IssueReadTracker } from "./issue-engagement";
 
 interface IssueDetailPageProps {
   issue: Issue;
@@ -495,6 +495,7 @@ export function IssueDetailPage({ issue, event, credits = [], stances = null, fi
   return (
     <>
       <Nav />
+      <IssueReadTracker issueId={issue.id} category={issue.category} />
 
       <main className="min-h-screen bg-[#0a0a0a] px-6 pb-[120px] text-[#e8e8e8]">
         <div className="mx-auto w-full max-w-[880px]">
@@ -550,6 +551,9 @@ export function IssueDetailPage({ issue, event, credits = [], stances = null, fi
                 className="text-[#7aa7ff] transition-opacity hover:opacity-80"
               >
                 원문 보기 ↗
+              </a>
+              <a href="#comments" className="text-[#b9b9b9] transition-colors hover:text-white">
+                의견 보기 ↓
               </a>
             </div>
 
@@ -608,6 +612,9 @@ export function IssueDetailPage({ issue, event, credits = [], stances = null, fi
             </section>
           )}
 
+          {/* 반응 한 표 — 다 읽기 전에 나가는 사람이 많아서 본문 바로 다음에 둔다 */}
+          <ReactionPoll issueId={issue.id} />
+
           {/* 이슈 라인 */}
           {event && <IssueLine event={event} currentId={issue.id} />}
 
@@ -616,6 +623,9 @@ export function IssueDetailPage({ issue, event, credits = [], stances = null, fi
 
           {/* 등장 정치인 */}
           {figures.length > 1 && <FigureSection figures={figures} />}
+
+          {/* 댓글 — 예전엔 맨 아래(유사 사건 뒤)라 거의 아무도 닿지 못했다 */}
+          <CommentsSection issueId={issue.id} />
 
           {/* 점수 근거 */}
           {isScored && (
@@ -659,8 +669,6 @@ export function IssueDetailPage({ issue, event, credits = [], stances = null, fi
           {/* 같은 카테고리 사건 */}
           {similarCasesSlot && <section style={{ paddingTop: 52 }}>{similarCasesSlot}</section>}
 
-          {/* 댓글 */}
-          <CommentsSection issueId={issue.id} />
         </div>
       </main>
     </>

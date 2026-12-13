@@ -11,7 +11,11 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { track } from "@/lib/analytics";
 import { loginHref, currentPath } from "@/lib/login";
-import { COMMENT_MAX, type CommentsResponse, type IssueCommentDto, type CommentSort } from "@/lib/engagement";
+import {
+  COMMENT_MAX, REACTION_CHOICES, REACTION_LABEL, REACTION_CAMP_MIN,
+  type CommentsResponse, type IssueCommentDto, type CommentSort,
+  type ReactionChoice, type ReactionsResponse,
+} from "@/lib/engagement";
 
 // 상세 페이지와 같은 토큰
 const CAMP_BADGE: Record<IssueCommentDto["camp"], { label: string; color: string; bg: string }> = {
@@ -282,4 +286,155 @@ export function CommentsSection({ issueId }: { issueId: string }) {
       </p>
     </section>
   );
+}
+
+
+// ── 반응 한 표 ──────────────────────────────────────────────────────────────
+//
+// 읽고 바로 나가는 사람에게 댓글보다 가벼운 첫 걸음을 준다. 누르면 결과가 열리고
+// "본인이 고른 성향"별로 갈리는 지점을 보여 준 뒤 댓글로 잇는다.
+
+const CAMP_ROW: { key: "blue" | "red" | "free"; label: string; color: string }[] = [
+  { key: "blue", label: "진보라고 밝힌 분", color: "#7aa7ff" },
+  { key: "red",  label: "보수라고 밝힌 분", color: "#ff8a8a" },
+  { key: "free", label: "중도·무관",        color: "#a8a8a8" },
+];
+
+function pct(n: number, total: number): number {
+  return total > 0 ? Math.round((n / total) * 100) : 0;
+}
+
+export function ReactionPoll({ issueId }: { issueId: string }) {
+  const [data, setData] = useState<ReactionsResponse | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    fetch(`/api/issues/${issueId}/reactions`)
+      .then(r => r.json())
+      .then((j: ReactionsResponse) => { if (alive) setData(j); })
+      .catch(() => { if (alive) setData(null); });
+    return () => { alive = false; };
+  }, [issueId]);
+
+  if (!data?.available) return null;
+
+  const vote = async (choice: ReactionChoice) => {
+    if (busy) return;
+    setBusy(true); setError(null);
+    try {
+      const res = await fetch(`/api/issues/${issueId}/reactions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ choice }),
+      });
+      const j = await res.json() as ReactionsResponse & { error?: string };
+      if (!res.ok || !j.available) { setError(j.error ?? "저장하지 못했습니다"); return; }
+      setData(j);
+      track("issue_reaction", { issue_id: issueId, choice, changed: data.mine !== null });
+    } catch {
+      setError("네트워크 오류. 다시 눌러 주세요");
+    } finally { setBusy(false); }
+  };
+
+  const voted = data.mine !== null;
+  const campRows = CAMP_ROW.filter(c => data.byCamp[c.key]);
+
+  return (
+    <section className="pt-12" aria-labelledby="reaction-title">
+      <div className="rounded-[14px] border border-[#1c1c1f] bg-[#0e0e10] px-5 py-5">
+        <div className="flex items-baseline gap-3">
+          <h2 id="reaction-title" className="m-0 text-[17px] font-bold text-white">이 사건, 어떻게 보세요?</h2>
+          {voted && <span className="text-xs tabular-nums text-[#6f6f6f]">{data.total.toLocaleString()}명 참여</span>}
+        </div>
+        {!voted && <p className="mt-1 text-xs text-[#6f6f6f]">한 번 누르면 다른 사람들의 생각이 열립니다. 로그인하지 않아도 됩니다.</p>}
+
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          {REACTION_CHOICES.map(c => {
+            const mine = data.mine === c;
+            const share = pct(data.counts[c], data.total);
+            return (
+              <button
+                key={c}
+                type="button"
+                onClick={() => vote(c)}
+                disabled={busy}
+                aria-pressed={mine}
+                className={
+                  "relative overflow-hidden rounded-xl border px-3.5 py-3 text-left text-[14px] font-semibold transition-colors " +
+                  (mine ? "border-[#e8e8e8] text-white" : "border-[#242424] text-[#c4c4c4] hover:border-[#3a3a3a]")
+                }
+              >
+                {voted && (
+                  <span aria-hidden className="absolute inset-y-0 left-0 bg-white/[0.06]" style={{ width: `${share}%` }} />
+                )}
+                <span className="relative flex items-baseline justify-between gap-2">
+                  <span>{REACTION_LABEL[c]}</span>
+                  {voted && <span className="text-xs tabular-nums text-[#8a8a8a]">{share}%</span>}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        {error && <p className="mt-2.5 text-xs text-[#ff8a8a]">{error}</p>}
+
+        {voted && campRows.length > 0 && (
+          <div className="mt-5 border-t border-[#1a1a1a] pt-4">
+            <p className="mb-2.5 text-xs text-[#6f6f6f]">본인이 고른 성향별로 보면 (로그인 사용자, {REACTION_CAMP_MIN}명 이상 모인 쪽만)</p>
+            <div className="space-y-2">
+              {campRows.map(c => {
+                const b = data.byCamp[c.key]!;
+                const top = REACTION_CHOICES.reduce((a, k) => (b.counts[k] > b.counts[a] ? k : a), REACTION_CHOICES[0]);
+                return (
+                  <p key={c.key} className="m-0 flex items-baseline gap-2 text-[13px]">
+                    <span className="font-semibold" style={{ color: c.color }}>{c.label}</span>
+                    <span className="text-[#c4c4c4]">&lsquo;{REACTION_LABEL[top]}&rsquo; {pct(b.counts[top], b.total)}%</span>
+                    <span className="ml-auto text-xs tabular-nums text-[#5f5f5f]">{b.total}명</span>
+                  </p>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {voted && (
+          <a
+            href="#comments"
+            onClick={() => track("issue_comment_focus", { issue_id: issueId, from: "reaction" })}
+            className="mt-5 inline-block rounded-full bg-[#e8e8e8] px-4 py-2 text-[13px] font-bold text-[#0a0a0a]"
+          >
+            왜 그렇게 보셨어요? 한 줄 남기기
+          </a>
+        )}
+      </div>
+    </section>
+  );
+}
+
+// ── 읽기 측정 ───────────────────────────────────────────────────────────────
+//
+// "들어왔다가 바로 나간다" 를 숫자로 보려면 어디까지 읽는지가 필요하다.
+// 25/50/75/100% 지점을 한 번씩만 보낸다.
+
+export function IssueReadTracker({ issueId, category }: { issueId: string; category: string }) {
+  useEffect(() => {
+    track("issue_view", { issue_id: issueId, category });
+    const sent = new Set<number>();
+    const marks = [25, 50, 75, 100];
+    const onScroll = () => {
+      const doc = document.documentElement;
+      const max = doc.scrollHeight - window.innerHeight;
+      const depth = max <= 0 ? 100 : Math.round((window.scrollY / max) * 100);
+      for (const m of marks) {
+        if (depth >= m && !sent.has(m)) {
+          sent.add(m);
+          track("issue_read_depth", { issue_id: issueId, percent: m });
+        }
+      }
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [issueId, category]);
+  return null;
 }

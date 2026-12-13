@@ -49,3 +49,34 @@ export interface CommentsResponse {
 
 export const COMMENT_MAX = 500;
 export const COMMENT_PAGE = 20;
+
+// ── 기사 반응 한 표 (031) ───────────────────────────────────────────────────
+
+export const REACTION_CHOICES = ["serious", "watch", "overblown", "unsure"] as const;
+export type ReactionChoice = typeof REACTION_CHOICES[number];
+
+/** 보기 문구 — 사이트가 평가하지 않는다. 읽는 사람의 생각을 묻는 말만 쓴다. */
+export const REACTION_LABEL: Record<ReactionChoice, string> = {
+  serious:   "심각한 문제다",
+  watch:     "더 지켜봐야 한다",
+  overblown: "과하게 다뤄진다",
+  unsure:    "잘 모르겠다",
+};
+
+export type ReactionCamp = "blue" | "red" | "free" | "none";
+
+/** 성향별 분포는 표가 이만큼 모여야 보여 준다 — 적을 때는 누가 눌렀는지 짐작될 수 있다 */
+export const REACTION_CAMP_MIN = 5;
+
+export interface ReactionsResponse {
+  available: boolean;
+  total: number;
+  counts: Record<ReactionChoice, number>;
+  /** 표가 REACTION_CAMP_MIN 미만인 성향은 빠진다 */
+  byCamp: Partial<Record<ReactionCamp, { total: number; counts: Record<ReactionChoice, number> }>>;
+  mine: ReactionChoice | null;
+}
+
+export function emptyReactionCounts(): Record<ReactionChoice, number> {
+  return { serious: 0, watch: 0, overblown: 0, unsure: 0 };
+}
