@@ -9,6 +9,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { track } from "@/lib/analytics";
+import { loginHref, currentPath } from "@/lib/login";
 import { COMMENT_MAX, type CommentsResponse, type IssueCommentDto, type CommentSort } from "@/lib/engagement";
 
 // 상세 페이지와 같은 토큰
@@ -49,7 +51,7 @@ export function FollowButton({ issueId }: { issueId: string }) {
   if (!state?.available) return null;
 
   const onClick = async () => {
-    if (!state.loggedIn) { router.push("/auth/login"); return; }
+    if (!state.loggedIn) { track("issue_login_prompt", { from: "follow" }); router.push(loginHref(currentPath())); return; }
     if (busy) return;
     const next = !state.following;
     setState({ ...state, following: next });   // 낙관적
@@ -93,6 +95,7 @@ export function CommentsSection({ issueId }: { issueId: string }) {
   const [draft, setDraft] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [focusTracked, setFocusTracked] = useState(false);
 
   const load = useCallback((s: CommentSort) => {
     fetch(`/api/issues/${issueId}/comments?sort=${s}`)
@@ -103,12 +106,27 @@ export function CommentsSection({ issueId }: { issueId: string }) {
 
   useEffect(() => { load(sort); }, [load, sort]);
 
+  const draftKey = `minnat:comment-draft:${issueId}`;
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem(draftKey);
+      if (saved) setDraft(saved);
+    } catch {}
+  }, [draftKey]);
+
   if (!data?.available) return null;
 
   const submit = async () => {
     const body = draft.trim();
-    if (body.length < 2 || submitting) return;
-    if (!data.loggedIn) { router.push("/auth/login"); return; }
+    if (submitting) return;
+    if (!data.loggedIn) {
+      // 로그인하고 돌아오면 쓰던 글이 그대로 있게 한다
+      try { sessionStorage.setItem(draftKey, draft); } catch {}
+      track("issue_login_prompt", { from: "comment" });
+      router.push(loginHref(currentPath() + "#comments"));
+      return;
+    }
+    if (body.length < 2) return;
 
     setSubmitting(true); setError(null);
     try {
@@ -120,6 +138,8 @@ export function CommentsSection({ issueId }: { issueId: string }) {
       const j = await res.json() as { item?: IssueCommentDto; error?: string };
       if (!res.ok || !j.item) { setError(j.error ?? "등록하지 못했습니다"); return; }
       setDraft("");
+      try { sessionStorage.removeItem(draftKey); } catch {}
+      track("issue_comment_submit", { issue_id: issueId });
       setSort("new");
       setData(d => (d ? { ...d, total: d.total + 1, items: [j.item!, ...d.items] } : d));
     } catch {
@@ -128,7 +148,7 @@ export function CommentsSection({ issueId }: { issueId: string }) {
   };
 
   const toggleLike = async (c: IssueCommentDto) => {
-    if (!data.loggedIn) { router.push("/auth/login"); return; }
+    if (!data.loggedIn) { router.push(loginHref(currentPath() + "#comments")); return; }
     const next = !c.likedByMe;
     setData(d => d ? {
       ...d,
@@ -153,10 +173,11 @@ export function CommentsSection({ issueId }: { issueId: string }) {
     }
   };
 
-  const canSubmit = draft.trim().length >= 2 && !submitting;
+  // 로그인 전에도 버튼은 살려 둔다 — 누르면 쓰던 글을 저장하고 로그인으로 간다
+  const canSubmit = !data.loggedIn || (draft.trim().length >= 2 && !submitting);
 
   return (
-    <section className="mt-14 border-t border-[#1e1e1e] pt-16">
+    <section id="comments" className="mt-14 scroll-mt-20 border-t border-[#1e1e1e] pt-16">
       <div className="mb-6 flex items-baseline gap-3">
         <h2 className="m-0 text-[22px] font-bold tracking-[-0.01em] text-white">댓글</h2>
         <span className="text-[15px] font-semibold tabular-nums text-[#6f6f6f]">{data.total}</span>
@@ -185,7 +206,8 @@ export function CommentsSection({ issueId }: { issueId: string }) {
           rows={3}
           value={draft}
           onChange={e => setDraft(e.target.value.slice(0, COMMENT_MAX))}
-          placeholder="이 사건에 대한 생각을 남겨주세요. 근거 없는 비방은 삭제됩니다."
+          onFocus={() => { if (!focusTracked) { setFocusTracked(true); track("issue_comment_focus", { issue_id: issueId }); } }}
+          placeholder="이 사건, 어떻게 보세요? 한 줄이어도 좋습니다. 근거 없는 비방은 삭제됩니다."
           className="block w-full resize-y border-0 bg-transparent p-0 text-[15px] leading-[1.65] text-[#e8e8e8] outline-none placeholder:text-[#4f4f4f]"
         />
         <div className="mt-4 flex items-center gap-3 border-t border-[#1a1a1a] pt-3.5">
@@ -202,7 +224,7 @@ export function CommentsSection({ issueId }: { issueId: string }) {
               (canSubmit ? "cursor-pointer bg-[#e8e8e8] text-[#0a0a0a]" : "cursor-default bg-[#1c1c1f] text-[#6f6f6f]")
             }
           >
-            {submitting ? "등록 중…" : "등록"}
+            {submitting ? "등록 중…" : data.loggedIn ? "등록" : "로그인하고 등록"}
           </button>
         </div>
         {error && <p className="mt-2.5 text-xs text-[#ff8a8a]">{error}</p>}

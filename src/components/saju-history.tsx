@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { currentPath, loginHref } from "@/lib/login";
 import type { SajuHistoryItem } from "@/app/api/saju/history/route";
 
 // ── Design tokens ──
@@ -50,14 +51,21 @@ function relativeTime(iso: string): string {
 interface SajuHistoryProps {
   maxItems?: number;
   variant?: 'standalone' | 'sidebar';
+  /** 마이페이지 — 삭제 버튼, 더 보기, 빈 상태 안내를 켠다 */
+  manage?: boolean;
 }
 
-export function SajuHistory({ maxItems = 5, variant = 'standalone' }: SajuHistoryProps) {
+const PAGE = 20;
+
+export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = false }: SajuHistoryProps) {
   const [status, setStatus] = useState<Status>('loading');
   const [items, setItems] = useState<SajuHistoryItem[]>([]);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [deleting, setDeleting] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch('/api/saju/history')
+    fetch(`/api/saju/history?limit=${manage ? PAGE : Math.min(maxItems, 100)}`)
       .then(r => {
         if (r.status === 401) { setStatus('unauthed'); return null; }
         return r.ok ? r.json() : null;
@@ -65,9 +73,41 @@ export function SajuHistory({ maxItems = 5, variant = 'standalone' }: SajuHistor
       .then(d => {
         if (d === null) return;
         setItems(d?.items ?? []);
+        setHasMore(Boolean(d?.hasMore));
         setStatus(d?.items?.length > 0 ? 'loaded' : 'empty');
       })
       .catch(() => setStatus('empty'));
+  }, [manage, maxItems]);
+
+  const loadMore = useCallback(async () => {
+    if (loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const r = await fetch(`/api/saju/history?limit=${PAGE}&offset=${items.length}`);
+      const d = r.ok ? await r.json() : null;
+      if (d?.items) {
+        setItems(prev => [...prev, ...d.items.filter((n: SajuHistoryItem) => !prev.some(p => p.id === n.id))]);
+        setHasMore(Boolean(d.hasMore));
+      }
+    } finally { setLoadingMore(false); }
+  }, [items.length, loadingMore]);
+
+  const remove = useCallback(async (item: SajuHistoryItem) => {
+    const what = item.type === 'compat' ? '이 궁합 풀이와 상대방 출생 정보' : '이 풀이';
+    if (!window.confirm(`${what}를 삭제할까요? 되돌릴 수 없습니다.`)) return;
+    setDeleting(item.id);
+    try {
+      const r = await fetch(`/api/saju/readings/${item.id}`, { method: 'DELETE' });
+      if (r.ok) {
+        setItems(prev => {
+          const next = prev.filter(i => i.id !== item.id);
+          if (next.length === 0) setStatus('empty');
+          return next;
+        });
+      } else {
+        window.alert('삭제하지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
+      }
+    } finally { setDeleting(null); }
   }, []);
 
   const isSidebar = variant === 'sidebar';
@@ -109,7 +149,7 @@ export function SajuHistory({ maxItems = 5, variant = 'standalone' }: SajuHistor
         }}>
           로그인하면 열람한 사주가<br />여기에 기록됩니다
         </p>
-        <Link href="/auth/login" style={{
+        <Link href={loginHref(currentPath())} style={{
           display: 'inline-block',
           fontFamily: MONO, fontSize: 11, letterSpacing: 0.8,
           color: INK.gold,
@@ -125,7 +165,14 @@ export function SajuHistory({ maxItems = 5, variant = 'standalone' }: SajuHistor
   }
 
   // ── 로그인은 됐지만 이력 없음 ──
-  if (status === 'empty') return null;
+  if (status === 'empty') {
+    if (!manage) return null;
+    return (
+      <p style={{ fontFamily: SERIF, fontSize: 13, color: INK.ink45, padding: '24px 4px', textAlign: 'center' }}>
+        아직 본 풀이가 없어요. 풀이를 보면 여기에 쌓입니다.
+      </p>
+    );
+  }
 
   // ── 이력 목록 ──
   const rowGap = isSidebar ? 14 : 12;
@@ -134,22 +181,27 @@ export function SajuHistory({ maxItems = 5, variant = 'standalone' }: SajuHistor
 
   const rows = (
     <div>
-      {items.slice(0, maxItems).map((item, idx) => {
+      {(manage ? items : items.slice(0, maxItems)).map((item, idx) => {
         const el = item.day_element ? OH[item.day_element] : null;
         const elColor = el?.color ?? INK.ink45;
         const elSoft = el?.soft ?? 'rgba(232,223,200,0.06)';
         const typeColor = item.type === 'today' ? INK.gold : elColor;
 
         return (
+          <div key={item.id} style={{
+            display: 'flex', alignItems: 'center',
+            borderTop: idx === 0 ? 'none' : `1px solid ${INK.hair}`,
+            opacity: deleting === item.id ? 0.4 : 1,
+          }}>
           <Link
-            key={item.id}
             href={`/saju/${item.type}/${item.id}`}
             style={{
               display: 'flex',
+              flex: 1,
+              minWidth: 0,
               alignItems: 'center',
               gap: rowGap,
               padding: `${rowPadV}px ${rowPadH}px`,
-              borderTop: idx === 0 ? 'none' : `1px solid ${INK.hair}`,
               cursor: 'pointer',
               textDecoration: 'none',
             }}
@@ -208,6 +260,22 @@ export function SajuHistory({ maxItems = 5, variant = 'standalone' }: SajuHistor
               {relativeTime(item.last_viewed_at)}
             </span>
           </Link>
+          {manage && (
+            <button
+              type="button"
+              onClick={() => remove(item)}
+              disabled={deleting === item.id}
+              aria-label="이 풀이 삭제"
+              style={{
+                flexShrink: 0, marginLeft: 4, padding: '8px 10px',
+                fontFamily: MONO, fontSize: 11, color: INK.ink28,
+                background: 'transparent', border: 'none', cursor: 'pointer',
+              }}
+            >
+              삭제
+            </button>
+          )}
+          </div>
         );
       })}
     </div>
@@ -216,8 +284,22 @@ export function SajuHistory({ maxItems = 5, variant = 'standalone' }: SajuHistor
   if (isSidebar) return rows;
 
   return (
-    <div style={{ marginTop: 40 }}>
+    <div style={{ marginTop: manage ? 0 : 40 }}>
       {rows}
+      {manage && hasMore && (
+        <button
+          type="button"
+          onClick={loadMore}
+          disabled={loadingMore}
+          style={{
+            display: 'block', width: '100%', marginTop: 12, padding: '10px 0',
+            fontFamily: MONO, fontSize: 12, color: INK.ink45,
+            background: 'transparent', border: `1px solid ${INK.hair}`, borderRadius: 8, cursor: 'pointer',
+          }}
+        >
+          {loadingMore ? '불러오는 중…' : '더 보기'}
+        </button>
+      )}
     </div>
   );
 }

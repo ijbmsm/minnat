@@ -3,6 +3,7 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { ipHashFrom } from "@/lib/saju/credits";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { safeNext } from "@/lib/login";
 
 /**
  * OAuth 콜백. 세션 교환 후:
@@ -13,7 +14,8 @@ import { NextResponse } from "next/server";
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
-  const next = searchParams.get("next") ?? "/";
+  // 같은 사이트 경로만 받는다 — "@evil.com" 같은 값이 origin 뒤에 붙으면 외부로 나간다
+  const next = safeNext(searchParams.get("next")) ?? "/";
 
   if (code) {
     const supabase = await createClient();

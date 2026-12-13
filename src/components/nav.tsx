@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { createClient } from "@/lib/supabase/client";
 import type { DisplayCamp } from "@/types";
+import { loginHref } from "@/lib/login";
 
 const CAMP_COLOR: Record<DisplayCamp, string> = {
   red:  "#ef4444",
@@ -94,7 +95,7 @@ export function Nav() {
                 </button>
               </>
             ) : (
-              <Link href="/auth/login"
+              <Link href={loginHref(pathname)}
                 className="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-sm text-white/70 hover:bg-white/10 hover:text-white transition-all">
                 로그인
               </Link>
@@ -163,7 +164,7 @@ export function Nav() {
                     </div>
                   </div>
                 ) : (
-                  <Link href="/auth/login" onClick={() => setOpen(false)}
+                  <Link href={loginHref(pathname)} onClick={() => setOpen(false)}
                     className="block rounded-2xl border border-white/15 bg-white/5 px-5 py-3.5 text-center text-base text-white/70 hover:bg-white/10 hover:text-white transition-all">
                     카카오 로그인
                   </Link>
