@@ -1,11 +1,15 @@
 import Link from "next/link";
 import { Nav } from "@/components/nav";
+import { pageMeta } from "@/lib/seo";
 
 export const metadata = {
   // 루트 page 에는 layout 의 title.template 이 적용되지 않는다 — 여기서 완성된 제목을 준다
-  title: "술자리 — 정치 팩트체크 · 무료 사주팔자",
-  description: "술자리에서 나누는 두 가지 주제 — 정치 팩트체크와 사주팔자",
-  alternates: { canonical: "https://drinkplace.kr" },
+  ...pageMeta({
+    title: "술자리 — 정치 팩트체크 · 무료 사주팔자",
+    description:
+      "공식 처분(기소·판결·징계)만 모은 정치 사건 기록과 전통 명리학 계산 기반 무료 사주 풀이.",
+    path: "/",
+  }),
 };
 
 // 사주 무료 여부는 서버 설정(SAJU_FREE_MODE)을 따른다 — credits.ts 의 isSajuFree 와 같은 규칙

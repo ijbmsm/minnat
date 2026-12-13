@@ -44,7 +44,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // 사안 페이지는 검색 유입의 실제 착지점이다 — 목록만 넣으면 개별 사안이 안 잡힌다
   const stories = await listStories();
-  const storyUrls = stories.map((s) => ({
+  // 근거 기사가 없는 사안은 noindex 다 (stories/[slug]) — 사이트맵에도 넣지 않는다
+  const storyUrls = stories.filter((s) => s.article_count > 0).map((s) => ({
     url: `${baseUrl}/stories/${s.slug}`,
     lastModified: s.updated_at ? new Date(s.updated_at) : undefined,
     changeFrequency: "weekly" as const,
@@ -80,6 +81,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${baseUrl}/politicians/presidents`, changeFrequency: "weekly",  priority: 0.8 },
     { url: `${baseUrl}/about`,                  changeFrequency: "monthly", priority: 0.7 },
     { url: `${baseUrl}/explore`,                changeFrequency: "weekly",  priority: 0.6 },
+    { url: `${baseUrl}/llms.txt`,               lastModified: latestStory, changeFrequency: "daily",   priority: 0.5 },
     ...storyUrls,
     ...presidentUrls,
     ...issueUrls,

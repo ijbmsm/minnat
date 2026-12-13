@@ -1,0 +1,57 @@
+/**
+ * GET /api/og/card?title=...&kicker=...
+ * 페이지 공유 카드 (1200×630). 사안·사주·목록 페이지의 og:image 로 쓴다 (lib/seo.ts pageMeta).
+ * 제목만 받는다 — 개인정보·출생정보는 절대 받지 않는다.
+ */
+import { ImageResponse } from "@vercel/og";
+import { NextRequest } from "next/server";
+
+export const runtime = "edge";
+
+async function loadFont(req: NextRequest): Promise<ArrayBuffer | null> {
+  try {
+    const res = await fetch(new URL("/fonts/ShillaCulture-Bold.otf", req.url));
+    return res.ok ? await res.arrayBuffer() : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function GET(req: NextRequest) {
+  const s = req.nextUrl.searchParams;
+  const title = (s.get("title") ?? "술자리").slice(0, 80);
+  const kicker = (s.get("kicker") ?? "").slice(0, 20);
+  const fontData = await loadFont(req);
+  // 긴 제목은 글자를 줄여 두세 줄에 담는다
+  const size = title.length > 40 ? 52 : title.length > 22 ? 64 : 76;
+
+  return new ImageResponse(
+    (
+      <div
+        style={{
+          width: "100%",
+          height: "100%",
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "space-between",
+          padding: "72px 88px",
+          backgroundColor: "#0a0a0c",
+          color: "rgba(255,255,255,0.92)",
+          fontFamily: fontData ? "ShillaKR, sans-serif" : "sans-serif",
+        }}
+      >
+        <div style={{ display: "flex", fontSize: 28, color: "rgba(255,255,255,0.4)", letterSpacing: "0.12em" }}>
+          {kicker ? `술자리 · ${kicker}` : "술자리"}
+        </div>
+        <div style={{ display: "flex", fontSize: size, lineHeight: 1.3, maxWidth: 1024 }}>{title}</div>
+        <div style={{ display: "flex", fontSize: 24, color: "rgba(255,255,255,0.3)" }}>drinkplace.kr</div>
+      </div>
+    ),
+    {
+      width: 1200,
+      height: 630,
+      fonts: fontData ? [{ name: "ShillaKR", data: fontData, weight: 700 as const, style: "normal" as const }] : [],
+      headers: { "Cache-Control": "public, max-age=86400, s-maxage=604800, immutable" },
+    },
+  );
+}

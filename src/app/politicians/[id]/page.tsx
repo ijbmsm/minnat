@@ -8,6 +8,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
 import type { IssueEvent } from "@/types";
+import { pageMeta } from "@/lib/seo";
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -29,16 +30,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const desc = [politician.name, partyName, politician.position]
     .filter(Boolean)
     .join(" · ");
-  return {
+  return pageMeta({
     title: `${politician.name} 행보`,
     description: `${desc} 관련 이슈 기록. 공식 처분 기반 팩트만.`,
-    alternates: { canonical: `https://drinkplace.kr/politicians/${id}` },
-    openGraph: {
-      title: `${politician.name} — 술자리`,
-      description: `${politician.name} 이슈 기록`,
-      url: `https://drinkplace.kr/politicians/${id}`,
-    },
-  };
+    path: `/politicians/${id}`,
+    kicker: "정치인",
+  });
 }
 
 function EventCard({ event, colors }: { event: IssueEvent; colors: (typeof CAMP_COLORS)[keyof typeof CAMP_COLORS] }) {

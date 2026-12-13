@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { StoryPage } from "@/components/story-page";
-import { BreadcrumbJsonLd } from "@/components/json-ld";
+import { ArticleJsonLd, BreadcrumbJsonLd } from "@/components/json-ld";
+import { pageMeta, ogImageUrl } from "@/lib/seo";
 import { getStory } from "@/lib/stories";
 
 interface Props {
@@ -23,19 +24,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const story = await getStory(slug);
   if (!story) return { title: "사안을 찾을 수 없습니다" };
 
-  const url = `https://drinkplace.kr/stories/${slug}`;
-  return {
+  return pageMeta({
     title: `${story.title} — 전체 흐름`,
     description: story.blurb,
-    alternates: { canonical: url },
-    openGraph: {
-      title: `${story.title} — 전체 흐름`,
-      description: story.blurb,
-      type: "article",
-      url,
-    },
-    twitter: { card: "summary_large_image", title: story.title, description: story.blurb },
-  };
+    path: `/stories/${slug}`,
+    type: "article",
+    kicker: "사건 추적",
+    publishedTime: story.started_at || undefined,
+    modifiedTime: story.updated_at,
+    // 근거 기사가 하나도 이어지지 않은 사안은 원문으로 확인할 길이 없다 — 검색·AI 답변에 싣지 않는다.
+    // 페이지는 그대로 열리고, 기사가 이어지면 다음 재검증(5분) 때 색인 대상이 된다.
+    noindex: story.article_count === 0,
+  });
 }
 
 export default async function Page({ params }: Props) {
@@ -51,6 +51,26 @@ export default async function Page({ params }: Props) {
           { name: "사건 추적", url: "https://drinkplace.kr/stories" },
           { name: story.title, url: `https://drinkplace.kr/stories/${slug}` },
         ]}
+      />
+      <ArticleJsonLd
+        title={story.title}
+        description={story.blurb}
+        datePublished={story.started_at || story.updated_at || ""}
+        dateModified={story.updated_at}
+        url={`https://drinkplace.kr/stories/${slug}`}
+        image={ogImageUrl(`${story.title} — 전체 흐름`, "사건 추적")}
+        section="정치"
+        about={story.people.slice(0, 10).map((p) => ({ name: p.name, role: p.role }))}
+        citations={story.chapters
+          .flatMap((c) => c.articles)
+          .filter((a) => a.source_url)
+          .slice(0, 20)
+          .map((a) => ({
+            title: a.title,
+            url: a.source_url!,
+            publisher: a.source_name,
+            date: a.published_at || undefined,
+          }))}
       />
       <StoryPage story={story} />
     </>

@@ -2,12 +2,15 @@ import { Suspense } from "react";
 import { ExplorePage } from "@/components/explore-page";
 import { getIssues, getEvents } from "@/lib/data";
 import { Nav } from "@/components/nav";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata = {
+export const metadata = pageMeta({
   title: "탐색",
-  description: "이슈 버블 맵, 타임라인, 전체 사건 탐색",
-  alternates: { canonical: "https://drinkplace.kr/explore" },
-};
+  description:
+    "이슈 버블 맵, 타임라인, 전체 사건 탐색",
+  path: "/explore",
+  kicker: "탐색",
+});
 
 export const revalidate = 300;
 

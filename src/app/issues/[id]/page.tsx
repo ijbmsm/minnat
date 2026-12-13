@@ -7,6 +7,7 @@ import { getIssueById, getEventByIssueId, getCreditsForEvent, getIssueFlow, getI
 import { getStoryForIssue } from "@/lib/stories";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { pageMeta, ogImageUrl } from "@/lib/seo";
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -24,30 +25,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const issue = await getIssueById(id);
   if (!issue) return { title: "이슈를 찾을 수 없습니다" };
-  return {
+  return pageMeta({
     title: issue.title,
     description: issue.summary,
-    alternates: {
-      canonical: `https://drinkplace.kr/issues/${id}`,
-    },
-    openGraph: {
-      title: issue.title,
-      description: issue.summary,
-      type: "article",
-      publishedTime: issue.published_at,
-      url: `https://drinkplace.kr/issues/${id}`,
-      images: [{
-        url: `https://drinkplace.kr/api/og?issueId=${id}`,
-        width: 1200,
-        height: 630,
-      }],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: issue.title,
-      description: issue.summary,
-    },
-  };
+    path: `/issues/${id}`,
+    type: "article",
+    kicker: "이슈",
+    publishedTime: issue.published_at,
+  });
 }
 
 export default async function Page({ params }: Props) {
@@ -72,6 +57,15 @@ export default async function Page({ params }: Props) {
         description={issue.summary}
         datePublished={issue.published_at}
         url={`https://drinkplace.kr/issues/${id}`}
+        image={ogImageUrl(issue.title, "이슈")}
+        section="정치"
+        about={issue.politician?.name ? [{ name: issue.politician.name }] : undefined}
+        citations={issue.source_url ? [{
+          title: issue.title,
+          url: issue.source_url,
+          publisher: issue.source_name,
+          date: issue.published_at,
+        }] : undefined}
       />
       <BreadcrumbJsonLd
         items={[
