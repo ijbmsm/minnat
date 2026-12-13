@@ -142,6 +142,16 @@ describe("mergeJudged — 판정으로 이은 연결 덧붙이기", () => {
     expect(mergeJudged(cur, empty, [row({ item: appeal, kind: "earlier" })]).earlier).toHaveLength(0);
   });
 
+  it("모델이 '같은 일 아님'이라고 본 쌍은 규칙 연결이라도 지운다 — 게이트에서 버린 쌍은 지우지 않는다", () => {
+    const rules = { ...empty, later: [{ item: appeal, kind: "later" as const, shared: ["최민희"], days: 10, score: 1, copies: [] }] };
+    const vetoed = mergeJudged(cur, rules, [row({ item: appeal, kind: "none", said: "none" })]);
+    expect(vetoed.later).toHaveLength(0);
+    const gated = mergeJudged(cur, rules, [row({ item: appeal, kind: "none", said: "later" })]);
+    expect(gated.later.map((x) => x.item.id)).toEqual(["c"]);
+    const unknown = mergeJudged(cur, rules, [row({ item: appeal, kind: "none" })]);
+    expect(unknown.later).toHaveLength(1);
+  });
+
   it("자리가 차면 규칙 결과가 먼저다", () => {
     const rule = (id: string, d: string) => ({ item: { ...speech, id, published_at: d }, kind: "earlier" as const, shared: ["x"], days: -1, score: 1, copies: [] });
     const rules = { ...empty, earlier: [rule("r1", "2026-11-01T00:00:00Z"), rule("r2", "2026-11-02T00:00:00Z")] };

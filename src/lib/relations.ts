@@ -290,8 +290,10 @@ export function relateIssues<T extends RelItem>(current: RelItem, pool: T[], opt
 // ── 판정으로 이은 연결 덧붙이기 ─────────────────────────────────────────
 //
 // 규칙은 겹치는 말이 있어야만 잇는다. 말이 안 겹치는 원인→결과·반론은 크롤러가
-// Sonnet 5.5 로 판정해 issue_relations 에 쌓는다(근거 인용·확신 high·날짜 방향 검사를 통과한 것만).
-// 여기서는 그 결과를 규칙 결과에 덧붙이기만 한다 — 규칙이 이미 보여주는 기사는 건드리지 않는다.
+// Sonnet 5.5 로 판정해 issue_relations 에 쌓는다(근거 인용·확신 high/medium·날짜 방향 검사를 통과한 것만).
+// 여기서는 그 결과를 규칙 결과에 덧붙인다. 그리고 모델이 직접 "같은 일 아님"(said='none')이라고 본 쌍은
+// 규칙이 겹치는 말로 이었더라도 지운다 — 2026-12-13 새 표본에서 규칙이 이은 15쌍 중 7쌍이 틀렸고
+// ("TF" 가 겹친 다른 TF, 같은 당 이름만 겹친 다른 일 등), 모델은 그 7쌍을 전부 none 으로 봤다.
 
 export interface JudgedRow<T extends RelItem = RelItem> {
   /** 판정할 때 기준이었던 기사 id */
@@ -300,6 +302,8 @@ export interface JudgedRow<T extends RelItem = RelItem> {
   kind: RelKind | "none";
   anchor_quote: string | null;
   related_quote: string | null;
+  /** 모델이 실제로 한 답. kind 가 none 인데 said 가 관계면 게이트(확신·인용·날짜)에서 버린 것이다 */
+  said?: string | null;
   /** 상대 기사 — issue_id 와 related_id 중 지금 기사가 아닌 쪽 */
   item: T;
 }
@@ -312,6 +316,10 @@ export function mergeJudged<T extends RelItem>(
   rows: JudgedRow<T>[],
   maxPerKind = REL_DEFAULTS.maxPerKind,
 ): Relations<T> {
+  // 모델이 보고 "같은 일 아님"이라고 한 기사 — 규칙 연결에서 뺀다
+  const vetoed = new Set(rows.filter((r) => r.kind === "none" && r.said === "none").map((r) => r.item.id));
+  const keep = (list: Relation<T>[]) => list.filter((r) => !vetoed.has(r.item.id));
+  rules = { ...rules, earlier: keep(rules.earlier), later: keep(rules.later), otherSide: keep(rules.otherSide) };
   const shown = new Set<string>([
     ...rules.sameReport.map((x) => x.id),
     ...[...rules.earlier, ...rules.later, ...rules.otherSide].flatMap((r) => [r.item.id, ...r.copies.map((c) => c.id)]),

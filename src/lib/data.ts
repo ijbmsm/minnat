@@ -404,10 +404,11 @@ type JudgedRaw = Omit<JudgedRow<FlowItem>, "item">;
 /** 크롤러가 Sonnet 5.5 로 판정해 둔 연결 (supabase/032). 테이블이 없거나 실패하면 빈 배열 — 규칙 결과만 보인다. */
 async function getJudgedRelations(issueId: string): Promise<JudgedRow<FlowItem>[]> {
   const supabase = createPublicClient();
-  const cols = "issue_id, related_id, kind, anchor_quote, related_quote";
+  // none 도 읽는다 — said='none' 인 쌍은 규칙 연결을 지우는 데 쓴다 (mergeJudged)
+  const cols = "issue_id, related_id, kind, anchor_quote, related_quote, said";
   const [a, b] = await Promise.all([
-    supabase.from("issue_relations").select(cols).eq("issue_id", issueId).neq("kind", "none").limit(40),
-    supabase.from("issue_relations").select(cols).eq("related_id", issueId).neq("kind", "none").limit(40),
+    supabase.from("issue_relations").select(cols).eq("issue_id", issueId).limit(80),
+    supabase.from("issue_relations").select(cols).eq("related_id", issueId).limit(80),
   ]);
   if (a.error || b.error) return [];
   const rows = [...((a.data ?? []) as JudgedRaw[]), ...((b.data ?? []) as JudgedRaw[])];
