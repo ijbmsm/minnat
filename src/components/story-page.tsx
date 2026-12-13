@@ -12,8 +12,8 @@ import type { Storyline, StoryArticle, StoryChapter } from "@/types";
 import { arcStage } from "@/lib/story-arc";
 
 const EASE = [0.32, 0.72, 0, 1] as const;
-/** 고정 헤더(56) + 서브내비(40) + 사안 레일(≈60) */
-const STICK_OFFSET = 156;
+/** 고정 헤더(56) + 서브내비(40) + 사안 레일(≈78, 단계 이름 줄 포함) */
+const STICK_OFFSET = 174;
 
 interface Props {
   story: Storyline;
@@ -153,26 +153,42 @@ export function StoryPage({ story }: Props) {
               {active + 1} / {story.chapters.length}
             </span>
           </div>
+          {/* 기승전결 단계 — 막대 아래에 역할 이름을 붙인다. 같은 역할이 이어지면 첫 칸에만 */}
           <div className="mt-2 flex gap-1">
-            {story.chapters.map((c, i) => (
-              <button
-                key={c.id}
-                type="button"
-                onClick={() => jump(c.id)}
-                aria-label={`${c.ordinal} ${c.title}`}
-                aria-current={i === active}
-                className="h-1 flex-1 rounded-full transition-colors"
-                style={{ backgroundColor: i <= active ? "#d3a24a" : "#26262a" }}
-              />
-            ))}
+            {story.chapters.map((c, i) => {
+              const stage = arcStage(i, story.chapters.length, story.status);
+              const showLabel = i === 0 || arcStage(i - 1, story.chapters.length, story.status) !== stage;
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => jump(c.id)}
+                  aria-label={`${stage} · ${c.ordinal} ${c.title}`}
+                  aria-current={i === active}
+                  className="group flex min-w-0 flex-1 flex-col gap-1 text-left"
+                >
+                  <span
+                    aria-hidden
+                    className="h-1 w-full rounded-full transition-colors"
+                    style={{ backgroundColor: i <= active ? "#d3a24a" : "#26262a" }}
+                  />
+                  <span
+                    className="h-[14px] truncate text-[10.5px] leading-[14px] transition-colors"
+                    style={{ color: i === active ? "#d3a24a" : "rgba(255,255,255,.38)" }}
+                  >
+                    {showLabel ? stage : ""}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
 
       <main className="min-h-screen bg-[#0a0a0a] px-5 pb-28 text-[#e8e8e8]">
         <div className="mx-auto w-full max-w-[680px]">
-          {/* 레일(≈60px)만큼 더 띄운다 */}
-          <div className="pt-[152px]">
+          {/* 레일(≈78px, 단계 이름 줄 포함)만큼 더 띄운다 */}
+          <div className="pt-[170px]">
             <Link href="/stories" className="text-[13px] text-[#8a8a8a] transition-colors hover:text-white">
               ← 사건 추적
             </Link>
