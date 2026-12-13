@@ -6,10 +6,9 @@ import { motion, AnimatePresence } from "framer-motion";
 import type { CompatResponse, CompatSection } from "@/app/api/saju/compat/route";
 import type { InviteCreateResponse } from "@/app/api/saju/compat/invite/route";
 import type { SavedReading } from "@/app/api/saju/readings/[id]/route";
-import { compareCharts, RELATION_LABEL, type CompatAnalysis, type CompatRelation } from "@/lib/saju/compat";
+import { analyzeCompat, RELATION_LABEL, type CompatAnalysis, type CompatRelation } from "@/lib/saju/compat";
 import { buildSeolgiIndex, type SeolgiIndex, type SeolgiRow } from "@/lib/saju/seolgi-loader";
 import { computeFourPillars, fromKST, type FourPillars } from "@/lib/saju/engine";
-import { analyzeAdvanced } from "@/lib/saju/advanced";
 import { COMPAT_SECTION_TITLES, COMPAT_SECTION_SUBTITLES } from "@/lib/saju/sections";
 import { track } from "@/lib/analytics";
 import { Bokchae } from "./bokchae";
@@ -26,10 +25,6 @@ async function loadSeolgi(): Promise<SeolgiIndex> {
 
 function calcLocal(index: SeolgiIndex, p: { year: number; month: number; day: number; hour: number | null; sex: 'male' | 'female' }): FourPillars {
   return computeFourPillars(index, fromKST(p.year, p.month, p.day, p.hour, 0, 127.0, 'midnight'), p.sex);
-}
-
-function daysFromJie(fp: FourPillars): number {
-  return Math.max(0, Math.floor((new Date(fp.trace.birthUTC).getTime() - new Date(fp.trace.jieUTC).getTime()) / 86_400_000));
 }
 
 // ── 디자인 토큰 (saju-page와 동일 팔레트) ──
@@ -409,9 +404,7 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
       .then(r => r.ok ? r.json() : null)
       .then((d: SavedReading | null) => {
         if (!d?.chart || !d.partner?.chart || !d.ai_sections) return;
-        const advA = analyzeAdvanced(d.chart, daysFromJie(d.chart));
-        const advB = analyzeAdvanced(d.partner.chart, daysFromJie(d.partner.chart));
-        const analysis = compareCharts(d.chart, d.partner.chart, advA.strengths.ratios, advB.strengths.ratios);
+        const { analysis } = analyzeCompat(d.chart, d.partner.chart);
         setSaved(d);
         setRelation(d.partner.relation);
         setResult({ cacheKey: '', cached: true, sections: d.ai_sections, analysis, tier: 'free', readingId: d.id });
@@ -491,9 +484,7 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
       const index = await loadSeolgi();
       const fpA = calcLocal(index, { year: yA, month: mA, day: dA, hour: formA.unknownHour ? null : toNum(formA.hour), sex: formA.sex });
       const fpB = calcLocal(index, { year: yB, month: mB, day: dB, hour: formB.unknownHour ? null : toNum(formB.hour), sex: formB.sex });
-      const advA = analyzeAdvanced(fpA, daysFromJie(fpA));
-      const advB = analyzeAdvanced(fpB, daysFromJie(fpB));
-      setLocal({ analysis: compareCharts(fpA, fpB, advA.strengths.ratios, advB.strengths.ratios) });
+      setLocal({ analysis: analyzeCompat(fpA, fpB).analysis });
     } catch (e) {
       setError(`계산 오류: ${e instanceof Error ? e.message : '알 수 없는 오류'}`);
       setLoading(false);

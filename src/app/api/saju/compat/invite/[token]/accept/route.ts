@@ -12,7 +12,8 @@ import { cacheGet, cacheSet, cacheDel } from '@/lib/saju/cache';
 import { grantCredit } from '@/lib/saju/credits';
 import { reserveLLMCall, releaseLLMCall, MonthlyCapError } from '@/lib/saju/spend';
 import { loadInvite } from '@/lib/saju/invite-server';
-import { computeCompat, saveCompatReading, parseCompatSections, PersonSchema, COMPAT_MAX_TOKENS } from '@/lib/saju/compat-server';
+import { computeCompat, saveCompatReading, PersonSchema, COMPAT_MAX_TOKENS, type CompatSectionLike } from '@/lib/saju/compat-server';
+import { generateSections, parseSections } from '@/lib/saju/pipeline';
 import type { CompatResponse } from '@/app/api/saju/compat/route';
 
 const RequestSchema = z.object({ person: PersonSchema });
@@ -48,33 +49,20 @@ export async function POST(
   catch (err) { return NextResponse.json({ error: `사주 계산 오류: ${err instanceof Error ? err.message : err}` }, { status: 500 }); }
   const { fpA, fpB, analysis, cacheKey, system, user: userMsg } = computed;
 
-  // 풀이 원문: 캐시 → LLM
-  let sections: ReturnType<typeof parseCompatSections> | null = null;
-  let cached = false;
-  {
-    const hit = await cacheGet(cacheKey);
-    if (hit) { try { sections = parseCompatSections(hit); cached = true; } catch { await cacheDel(cacheKey); } }
-  }
-  if (!sections) {
-    try { await reserveLLMCall(user.id); }
-    catch (err) {
-      if (err instanceof MonthlyCapError) {
-        return NextResponse.json({ error: 'monthly_cap', message: '이번 달 준비된 풀이가 다 나갔어. 다음 달 1일에 다시 열려.' }, { status: 503 });
-      }
-      throw err;
-    }
-    let raw: string;
-    try {
-      const { text } = await callSajuLLM({ label: `compat:invite:${invite.relation}`, system, user: userMsg, maxTokens: COMPAT_MAX_TOKENS });
-      raw = text;
-    } catch (err) {
-      await releaseLLMCall(user.id);
-      return NextResponse.json({ error: `AI 해석 실패: ${err instanceof Error ? err.message : err}` }, { status: 502 });
-    }
-    try { sections = parseCompatSections(raw); }
-    catch { return NextResponse.json({ error: 'AI 응답 파싱 실패', raw }, { status: 502 }); }
-    await cacheSet(cacheKey, raw);
-  }
+  // 풀이 원문: 캐시 → LLM (pipeline 의 ③④ 와 같은 단계. 초대 경유는 크레딧을 쓰지 않아 되돌릴 것도 없다)
+  const gen = await generateSections<CompatSectionLike>({
+    cacheKey, useCache: true,
+    cacheGet, cacheSet, cacheDel,
+    reserveLLM: async () => {
+      try { await reserveLLMCall(user.id); return 'ok'; }
+      catch (err) { if (err instanceof MonthlyCapError) return 'cap'; throw err; }
+    },
+    releaseLLM: () => releaseLLMCall(user.id),
+    callLLM: async () => (await callSajuLLM({ label: `compat:invite:${invite.relation}`, system, user: userMsg, maxTokens: COMPAT_MAX_TOKENS })).text,
+    parse: parseSections,
+  });
+  if (!gen.ok) return NextResponse.json(gen.body, { status: gen.status });
+  const { sections, cached } = gen;
 
   // 양쪽 저장 — B 는 세션 클라이언트, A 는 service 클라이언트 (RLS 상 남의 행)
   const svc = createServiceClient();

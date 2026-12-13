@@ -215,26 +215,25 @@ minnat 레포 내 `/saju` 경로에 독립적으로 존재. 정치 플랫폼과 
 
 ## 프로덕션 파이프라인
 
+모든 사주 기능(종합·오늘·연애·직업·궁합)은 **입구·출구만 다르고 엔진은 하나**다.
+기능별 설계·새 기능 추가 순서: `docs/saju-feature-design.md`
+
 ```
-POST /api/saju/reading
-  │
-  ├── 입력 검증 (zod: year/month/day/hour/sex/tier/type/longitudeE)
-  │
-  ├── calcSajuServer()        ← server.ts
-  │     ├── getSeolgiIndex()  ← seolgi.json 1회 로드 후 모듈 캐시
-  │     ├── fromKST()         ← engine.ts: KST → BirthInput(UTC + 진태양시)
-  │     └── computeFourPillars() ← engine.ts: 연/월/일/시주 + 대운
-  │
-  ├── buildFactSheet()        ← factsheet.ts: LLM 앵커링용 정형 데이터
-  │     ├── analyzeAdvanced() ← advanced.ts: 사령·합화·신강·격국·용신
-  │     ├── 십신맵, 신살, 세운, 대운
-  │     └── notableSignals[]  ← LLM 프롬프트 핵심 신호
-  │
-  ├── Upstash Redis 캐시      ← 동일 출생정보 재요청 시 즉시 반환
-  │     캐시키: saju:r:{version}:{tier}:{type}:{y.gz}-{m.gz}-{d.gz}-{h.gz|'x'}
-  │
-  └── Anthropic Claude 호출   ← factsheet → 프롬프트 → 풀이 스트림
+입구 (기능별)                 공통 엔진                              기능 스펙 (features/)          출구 (기능별)
+──────────────               ──────────────────────────────         ──────────────────────          ─────────────
+/api/saju/reading   ─┐       calcSajuServer()   ← server.ts         NATAL_FEATURES[type]            ReadingResponse
+                     ├──→    analyzeChart()     ← chart.ts          · 페르소나·섹션·분량             saju-page 탭
+/api/saju/compat    ─┤         ├ analyzeAdvanced (사령·신강·격국·용신)  · 초점 신호(focus.ts)           CompatResponse
+초대 수락            ─┘         ├ 신살·대운·세운·절입일                 · 캐시 범위(연도/날짜)          saju-compat-page
+                             buildFactSheet()   ← factsheet.ts      COMPAT_FEATURE
+                             analyzeCompat()    ← compat.ts          · 관계별 페르소나·섹션
+
+요청 처리 순서는 pipeline.ts 하나: 이미 본 풀이(DB) → 크레딧 → Redis → 킬스위치 → LLM → parseSections → 저장
+캐시키: saju:r:{version}:{tier}:{type}:{y.gz}-{m.gz}-{d.gz}-{h.gz|'x'} + (:y{KST연도} | :{KST YYYYMMDD}) + :q{고민}
 ```
+
+> 화면(클라이언트)도 같은 엔진을 쓴다: `saju-page` 의 오행·신살·세운·궁합 탭은 `chart.ts`·`compat.ts` 함수를 그대로 호출한다.
+> 화면 전용으로 계산을 다시 짜지 말 것 — 예전에 신살·궁합이 화면과 AI 에서 달랐던 원인이다.
 
 ---
 
@@ -250,9 +249,13 @@ POST /api/saju/reading
 | `constants.ts` | STEMS/BRANCHES/ELEMENTS/STEM_DATA/BRANCH_DATA/GENERATES/CONTROLS | ✅ 안정 |
 | `sipshin.ts` | 십신(十神) 계산. `getSipshin()` / `getBranchSipshin()` | ✅ 안정 |
 | `advanced.ts` | 사령·오행세력·합화·신강/신약·격국·용신(억부법). `analyzeAdvanced()` | ✅ 테스트 44케이스 |
-| `factsheet.ts` | LLM 앵커링용 `SajuFactSheet` 빌드. 신살·세운·대운·notableSignals | ✅ 안정 |
+| `chart.ts` | **공통 원국 분석** `analyzeChart()` — 절입일·advanced·오행 개수·십신 분포·신살·대운. `seyunPillar`·`sinsalOf`·`dayPillarOn`·`currentDaeun`. 서버·화면 공용 | ✅ 안정 |
+| `time.ts` | KST "지금" (`kstYear`·`kstDate`·`kstDateKey`). 서버 UTC 와 섞지 말 것 | ✅ 안정 |
+| `factsheet.ts` | LLM 앵커링용 `SajuFactSheet` 빌드 (chart.ts 위에 notableSignals·cautions) | ✅ 안정 |
+| `features/` | 기능 스펙 레지스트리 — 섹션 라벨·부제·지시문, 페르소나, 분량, 초점 신호, 캐시 범위. `sections.ts`·`prompt.ts`·`compat.ts` 가 여기서 읽는다 | ✅ 안정 |
+| `pipeline.ts` | 요청 처리 순서(재열람→크레딧→캐시→LLM→저장)·`parseSections`. IO 는 주입 | ✅ 테스트 |
 | `server.ts` | `getSeolgiIndex()` (모듈 캐시) + `calcSajuServer()` 진입점 | ✅ 안정 |
-| `interpret.ts` | `DAY_MASTER_PROFILE` (일간별 성격) + `SIPSHIN_DESC` + `getCompat()` | ✅ 안정 |
+| `interpret.ts` | `DAY_MASTER_PROFILE` (일간별 성격) + `SIPSHIN_DESC`. (`getCompat()` 는 레거시 — 궁합은 `compat.analyzeCompat()`) | ✅ 안정 |
 | `lunar.ts` | `lunarToSolar()` — korean-lunar-calendar 래퍼 | ✅ 안정 |
 
 ### 레거시 파일 (프로덕션 미사용, @deprecated 완료)

@@ -1,24 +1,28 @@
 /**
  * POST /api/saju/reading
  *
- * 서버사이드 사주 AI 해석 엔드포인트.
- * seolgi.json → engine → factsheet → LLM (Anthropic) → JSON 응답
+ * 원국 풀이(종합·오늘·연애·직업)의 입구와 출구만 가진다.
+ *   입구: 요청 검증 → 엔진(calcSajuServer → buildFactSheet) → 기능 스펙(features/) 으로 캐시 키·프롬프트
+ *   처리: pipeline.runPaidReading (이미 본 풀이 → 크레딧 → 캐시 → LLM → 저장) — 궁합과 공용
+ *   출구: ReadingResponse
  *
- * 캐시 키: saju:r:{version}:{tier}:{type}:{year.gz}-{month.gz}-{day.gz}-{hour.gz|'x'}
- * 차트 = 불변 → 동일 출생정보 재요청 시 캐시 반환
+ * 캐시 키: saju:r:{version}:{tier}:{type}:{year.gz}-{month.gz}-{day.gz}-{hour.gz|'x'} + 범위(:y연도 | :YYYYMMDD) + 고민 해시
  */
 
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { calcSajuServer } from '@/lib/saju/server';
+import { calcSajuServer, getSeolgiIndex } from '@/lib/saju/server';
 import { buildFactSheet, FACTSHEET_VERSION, type SajuFactSheet } from '@/lib/saju/factsheet';
 import { STEM_DATA } from '@/lib/saju/constants';
 import { getSipshin, getBranchSipshin } from '@/lib/saju/sipshin';
 import { createClient } from '@/lib/supabase/server';
 import { callSajuLLM } from '@/lib/saju/llm';
 import { cacheGet, cacheSet, cacheDel, rateLimitOk } from '@/lib/saju/cache';
-import { buildPrompt, TOKEN_BUDGET, type ReadingType } from '@/lib/saju/prompt';
-import { parseJsonArrayLoose } from '@/lib/saju/json-repair';
+import { buildPrompt } from '@/lib/saju/prompt';
+import { NATAL_FEATURES, READING_TYPES, readingCacheKey, type ReadingType } from '@/lib/saju/features';
+import { dayPillarOn } from '@/lib/saju/chart';
+import { kstDate } from '@/lib/saju/time';
+import { parseSections, runPaidReading } from '@/lib/saju/pipeline';
 import { chargeForReading, refundCredit, maybeRewardReferrer, isSajuFree, type ChargeVia } from '@/lib/saju/credits';
 import { reserveLLMCall, releaseLLMCall, MonthlyCapError } from '@/lib/saju/spend';
 
@@ -34,7 +38,7 @@ const RequestSchema = z.object({
   applyHapHwa:      z.boolean().default(false),
   sex:              z.enum(['male', 'female']),
   tier:        z.enum(['free', 'paid']).default('free'),
-  type:        z.enum(['full', 'today', 'love', 'career']).default('full'),
+  type:        z.enum(READING_TYPES).default('full'),
   longitudeE:  z.number().min(-180).max(180).default(127.0),
   name:        z.string().max(20).optional(),
   concern:     z.string().max(200).optional(),
@@ -93,35 +97,9 @@ async function callLLM(
   // 프롬프트는 "총 N토큰 이내"로 content 분량을 지시한다. max_tokens는 그보다
   // 작으면 JSON이 닫히기 전에 강제 절단되어 파싱이 깨진다(특히 5섹션 love/career).
   // 한국어는 글자당 토큰이 많으므로 지시 분량 위에 헤드룸을 둔다.
-  const maxToks = Math.round(TOKEN_BUDGET[opts.type][opts.tier] * 1.45);
+  const maxToks = Math.round(NATAL_FEATURES[opts.type].tokenBudget[opts.tier] * 1.45);
   const { text } = await callSajuLLM({ label: `reading:${opts.type}`, system, user, maxTokens: maxToks });
   return text;
-}
-
-// ── JSON 파싱 헬퍼 ──
-
-/** LLM 이 준 섹션 원형 — 필드가 문자열이 아닐 수 있어 String() 으로 정규화한다 */
-interface RawSection { label?: string | number | null; title?: string | number | null; body?: string | number | null }
-
-function parsesections(raw: string): ReadingSection[] {
-  // 코드블록 제거 → 본문 속 날 줄바꿈 이스케이프 → 절단 복구까지 한 번에.
-  // (본문이 여러 문단이라 모델이 문자열 안에 진짜 줄바꿈을 써서 보내는 일이 잦다)
-  const parsed = parseJsonArrayLoose<RawSection>(raw);
-
-  if (!Array.isArray(parsed)) throw new Error('LLM이 배열을 반환하지 않음');
-  const sections = parsed
-    .map((s: RawSection) => {
-      // label 은 선택 필드다. LLM 이 대괄호를 떼지 않고 보내는 경우가 있어 벗겨둔다.
-      const label = String(s?.label ?? '').replace(/^\[|\]$/g, '').trim();
-      return {
-        ...(label ? { label } : {}),
-        title: String(s?.title ?? ''),
-        body:  String(s?.body  ?? ''),
-      };
-    })
-    .filter(s => s.title || s.body);
-  if (sections.length === 0) throw new Error('파싱된 섹션 없음');
-  return sections;
 }
 
 // ── Route Handler ──
@@ -171,16 +149,14 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   // 팩트시트 — daysFromJie는 buildFactSheet가 fp.trace.birthUTC(canonical UTC)로 직접 계산
   const fs = buildFactSheet(fp, tier, type, { name, concern, applyHapHwa: applyHapHwa ?? false });
 
-  // 오늘의 사주: 일진 계산 (KST 기준)
+  const spec = NATAL_FEATURES[type];
+
+  // 오늘의 사주: 일진 계산 (KST 오늘)
   let todayPillar: { stem: string; branch: string; sipshinStem: string; sipshinBranch: string } | undefined;
-  let todayDateStr = '';
-  if (type === 'today') {
-    const now = new Date(Date.now() + 9 * 60 * 60 * 1000); // KST
-    const ty = now.getUTCFullYear(), tm = now.getUTCMonth() + 1, td = now.getUTCDate();
-    todayDateStr = `:${ty}${String(tm).padStart(2,'0')}${String(td).padStart(2,'0')}`;
+  if (spec.needsTodayPillar) {
+    const { year: ty, month: tm, day: td } = kstDate();
     try {
-      const todayFp = calcSajuServer(ty, tm, td, 12, 'male', 127.0);
-      const ts = todayFp.day.stem, tb = todayFp.day.branch;
+      const { stem: ts, branch: tb } = dayPillarOn(getSeolgiIndex(), ty, tm, td);
       todayPillar = {
         stem: ts, branch: tb,
         sipshinStem:   getSipshin(fp.day.stem, ts) ?? ts,
@@ -189,114 +165,50 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     } catch { /* 일진 계산 실패 시 무시 */ }
   }
 
-  // concern이 있으면 캐시 키에 포함 (고민 다르면 다른 해석)
-  const concernHash = concern
-    ? `:q${Buffer.from(concern).toString('base64').slice(0, 12)}`
-    : '';
+  // 원국 키 + 범위(연도: 세운이 바뀌면 새 풀이 / 날짜: 오늘의 사주) + 고민(다르면 다른 해석)
+  const cacheKey = readingCacheKey(fs.meta.cacheKey, spec, { concern });
+  const cacheTtl = spec.cache.ttlSeconds;
+  const save = (sections?: ReadingSection[]) =>
+    saveReading({ supabaseGetter: createClient, year, month, day, hour, minute, sex, longitudeE, name, concern, type, cacheKey, fp, sections });
 
-  // natal 타입(full/love/career): 세운이 연도 의존적 → 매년 새 해석 생성
-  // today: 날짜 키 이미 포함 (todayDateStr)
-  const yearSuffix = (type !== 'today')
-    ? `:y${new Date().getFullYear()}`
-    : '';
-
-  const cacheKey = fs.meta.cacheKey + yearSuffix + todayDateStr + concernHash;
-
-  const respond = (sections: ReadingSection[], cached: boolean, readingId: string | null, credit: ReadingCredit) => {
-    const response: ReadingResponse = {
-      cacheKey, cached, sections, tier, cautions: fs.cautions,
-      ...(todayPillar ? { todayPillar } : {}),
-      ...(readingId ? { readingId } : {}),
-      credit,
-    };
-    return NextResponse.json(response);
-  };
-
-  // 1) 내 DB 에 같은 풀이가 있으면 크레딧 판정 없이 그대로 (이미 본 것 = 무료 재열람)
-  if (!refresh) {
-    const fromDb = await loadSavedSections(cacheKey);
-    if (fromDb) {
+  const result = await runPaidReading<ReadingSection, ReadingCredit>({
+    refresh, cacheKey, cacheTtl,
+    cacheGet, cacheSet, cacheDel,
+    loadSeen: () => loadSavedSections(cacheKey),
+    onSeen: async (sections) => {
       console.info('[saju cache] db-fallback', cacheKey);
-      await cacheSet(cacheKey, JSON.stringify(fromDb.sections), type === 'today' ? 86400 : undefined);
-      await saveReading({ supabaseGetter: createClient, year, month, day, hour, minute, sex, longitudeE, name, concern, type, cacheKey, fp, sections: fromDb.sections });
-      return respond(fromDb.sections, true, fromDb.id, { via: 'seen', balance: -1, free: isSajuFree() });
-    }
-  }
+      await cacheSet(cacheKey, JSON.stringify(sections), cacheTtl);
+      await save(sections);
+    },
+    seenCredit: () => ({ via: 'seen', balance: -1, free: isSajuFree() }),
+    // 결정 ①②⑨: 계정당 1회 무료 → 日 매일 무료 → 획득 크레딧 → 402
+    charge: async () => {
+      const c = await chargeForReading({ supabase, userId: authUser.id, type, cacheKey, refresh });
+      if (!c.ok) return c;
+      const credit: ReadingCredit = { via: c.via, balance: c.balance, free: isSajuFree(), ...(c.streak !== undefined ? { streak: c.streak } : {}), ...(c.streakReward ? { streakReward: true } : {}) };
+      return { ok: true, credit, refundable: c.via === 'credit' };
+    },
+    creditMessage: '크레딧을 다 썼어. 자정에 1개 채워져.',
+    refund: () => refundCredit(authUser.id, cacheKey),
+    reserveLLM: async () => {
+      try { await reserveLLMCall(authUser.id); return 'ok'; }
+      catch (err) { if (err instanceof MonthlyCapError) return 'cap'; throw err; }
+    },
+    releaseLLM: () => releaseLLMCall(authUser.id),
+    callLLM: () => callLLM(fs, { tier, type, sex, todayPillar }),
+    parse: parseSections,
+    save,
+    rewardReferrer: () => { void maybeRewardReferrer(authUser.id); },
+  });
 
-  // 2) 크레딧 판정 (결정 ①②⑨: 계정당 1회 무료 → 日 매일 무료 → 획득 크레딧 → 402)
-  const charge = await chargeForReading({ supabase, userId: authUser.id, type, cacheKey, refresh });
-  if (!charge.ok && charge.reason === 'daily_limit') {
-    return NextResponse.json(
-      { error: 'daily_limit', message: '오늘은 새 풀이를 많이 보셨어요. 내일 다시 열려요. 이미 보신 풀이는 지금도 다시 볼 수 있어요.' },
-      { status: 429 },
-    );
-  }
-  if (!charge.ok) {
-    return NextResponse.json(
-      { error: 'credit', message: '크레딧을 다 썼어. 자정에 1개 채워져.', balance: charge.balance, earn: charge.earn },
-      { status: 402 },
-    );
-  }
-  const credit: ReadingCredit = { via: charge.via, balance: charge.balance, free: isSajuFree(), ...(charge.streak !== undefined ? { streak: charge.streak } : {}), ...(charge.streakReward ? { streakReward: true } : {}) };
-  // 크레딧을 실제로 깎은 경우만 되돌린다. 일일 무료는 되돌리지 않는다
-  // (되돌리면 같은 날 무한 재시도가 가능해진다 — 실패는 캐시 미스이므로 재시도 비용이 곧 LLM 비용).
-  const undoCharge = async () => {
-    if (charge.via === 'credit') await refundCredit(authUser.id, cacheKey);
+  if (!result.ok) return NextResponse.json(result.body, { status: result.status });
+  const response: ReadingResponse = {
+    cacheKey, cached: result.cached, sections: result.sections, tier, cautions: fs.cautions,
+    ...(todayPillar ? { todayPillar } : {}),
+    ...(result.readingId ? { readingId: result.readingId } : {}),
+    credit: result.credit,
   };
-
-  // 3) Redis 캐시 (같은 차트를 다른 사람이 이미 풀었으면 LLM 없이 — 크레딧은 위에서 판정됨)
-  if (!refresh) {
-    const hit = await cacheGet(cacheKey);
-    if (hit) {
-      try {
-        const sections = parsesections(hit);
-        const readingId = await saveReading({ supabaseGetter: createClient, year, month, day, hour, minute, sex, longitudeE, name, concern, type, cacheKey, fp, sections });
-        void maybeRewardReferrer(authUser.id);
-        return respond(sections, true, readingId, credit);
-      } catch {
-        // 캐시 손상 → 재생성
-        await cacheDel(cacheKey);
-      }
-    }
-  }
-
-  // 4) 월 비용 킬스위치 → LLM 호출
-  try {
-    await reserveLLMCall(authUser.id);
-  } catch (err) {
-    await undoCharge();
-    if (err instanceof MonthlyCapError) {
-      return NextResponse.json({ error: 'monthly_cap', message: '이번 달 준비된 풀이가 다 나갔어. 다음 달 1일에 다시 열려.' }, { status: 503 });
-    }
-    throw err;
-  }
-
-  let raw: string;
-  try {
-    raw = await callLLM(fs, { tier, type, sex, todayPillar });
-  } catch (err) {
-    await releaseLLMCall(authUser.id);
-    await undoCharge();
-    return NextResponse.json({ error: `AI 해석 실패: ${err instanceof Error ? err.message : err}` }, { status: 502 });
-  }
-
-  // 결과 파싱
-  let sections: ReadingSection[];
-  try {
-    sections = parsesections(raw);
-  } catch {
-    await undoCharge();
-    return NextResponse.json({ error: 'AI 응답 파싱 실패', raw }, { status: 502 });
-  }
-
-  // 캐시 저장 (today = 24h TTL, 나머지 영구)
-  await cacheSet(cacheKey, raw, type === 'today' ? 86400 : undefined);
-
-  // DB 저장
-  const readingId = await saveReading({ supabaseGetter: createClient, year, month, day, hour, minute, sex, longitudeE, name, concern, type, cacheKey, fp, sections });
-  void maybeRewardReferrer(authUser.id);
-
-  return respond(sections, false, readingId, credit);
+  return NextResponse.json(response);
 }
 
 // ── DB 폴백: 로그인 유저의 동일 cacheKey 풀이 ──
