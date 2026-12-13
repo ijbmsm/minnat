@@ -25,7 +25,9 @@ export async function GET(): Promise<Response> {
 
   const storyLines = stories.map((s) => {
     const state = s.status === "ongoing" ? "진행중" : "종결";
-    const label = s.status_label ? `, ${oneLine(s.status_label)}` : "";
+    // status_label 이 "진행 중" 이면 상태와 같은 말이 두 번 붙는다
+    const raw = oneLine(s.status_label ?? "");
+    const label = raw && raw.replace(/\s/g, "") !== state ? `, ${raw}` : "";
     return `- [${oneLine(s.title)}](${SITE_URL}/stories/${s.slug}): ${oneLine(s.blurb)} (${state}${label}, 근거 기사 ${s.article_count}건)`;
   });
 

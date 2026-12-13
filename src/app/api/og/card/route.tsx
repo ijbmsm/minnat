@@ -51,7 +51,8 @@ export async function GET(req: NextRequest) {
       width: 1200,
       height: 630,
       fonts: fontData ? [{ name: "ShillaKR", data: fontData, weight: 700 as const, style: "normal" as const }] : [],
-      headers: { "Cache-Control": "public, max-age=86400, s-maxage=604800, immutable" },
+      // 폰트를 못 읽으면 빈 이미지가 나온다 — immutable 로 오래 묶지 않는다
+      headers: { "Cache-Control": "public, max-age=3600, s-maxage=86400" },
     },
   );
 }
