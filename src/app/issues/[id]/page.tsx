@@ -4,6 +4,7 @@ import { ArticleJsonLd, BreadcrumbJsonLd } from "@/components/json-ld";
 import { SimilarCasesLoader } from "@/components/similar-cases-loader";
 import { SimilarCasesSkeleton } from "@/components/similar-cases-section";
 import { getIssueById, getEventByIssueId, getCreditsForEvent, getStances, getIssueFigures } from "@/lib/data";
+import { getStoryForIssue } from "@/lib/stories";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 
@@ -55,10 +56,11 @@ export default async function Page({ params }: Props) {
   if (!issue) notFound();
 
   // 병렬 로딩: 이벤트 + 감경 + 맞불 구도
-  const [event, credits, stances] = await Promise.all([
+  const [event, credits, stances, story] = await Promise.all([
     getEventByIssueId(id),
     issue.event_id ? getCreditsForEvent(issue.event_id) : Promise.resolve([]),
     getStances(issue),
+    getStoryForIssue(id).catch(() => null),   // 027 미적용이어도 기사는 열려야 한다
   ]);
   // 등장 정치인은 맞불 결과에 의존하므로 그 다음
   const figures = await getIssueFigures(issue, stances);
@@ -84,6 +86,7 @@ export default async function Page({ params }: Props) {
         credits={credits}
         stances={stances}
         figures={figures}
+        story={story}
         similarCasesSlot={
           event ? (
             <Suspense fallback={<SimilarCasesSkeleton />}>

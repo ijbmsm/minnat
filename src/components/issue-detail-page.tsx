@@ -11,6 +11,8 @@ import { CATEGORY_MAP, CAMP_COLORS, SOURCE_TIER_LABEL, CRIMINAL_STAGE_LABEL, CRI
 import { calculateIssueScore, calculateNetEventScore } from "@/lib/score";
 import { splitParagraphs } from "@/lib/paragraphs";
 import { FollowButton, CommentsSection, ReactionPoll, IssueReadTracker } from "./issue-engagement";
+import type { IssueStoryLink } from "@/lib/stories";
+import { track } from "@/lib/analytics";
 
 interface IssueDetailPageProps {
   issue: Issue;
@@ -20,6 +22,8 @@ interface IssueDetailPageProps {
   stances?: Stances | null;
   figures?: IssueFigure[];
   similarCasesSlot?: ReactNode;
+  /** 이 기사가 들어 있는 사안 — 있으면 "처음부터 흐름 보기" 로 잇는다 */
+  story?: IssueStoryLink | null;
 }
 
 /**
@@ -454,7 +458,7 @@ function AiAnalysisBlock({ issue, crossNames }: { issue: Issue; crossNames: stri
 
 // ── 페이지 ──
 
-export function IssueDetailPage({ issue, event, credits = [], stances = null, figures = [], similarCasesSlot }: IssueDetailPageProps) {
+export function IssueDetailPage({ issue, event, credits = [], stances = null, figures = [], similarCasesSlot, story = null }: IssueDetailPageProps) {
   const [scoreMode, setScoreMode] = useState<"gross" | "net">("net");
 
   const config = CATEGORY_MAP[issue.category];
@@ -610,6 +614,21 @@ export function IssueDetailPage({ issue, event, credits = [], stances = null, fi
                 ))}
               </div>
             </section>
+          )}
+
+          {/* 사안으로 잇기 — 기사 한 건만 보고는 앞뒤 맥락을 몰라 나가기 쉽다 */}
+          {story && (
+            <Link
+              href={`/stories/${story.slug}`}
+              onClick={() => track("issue_next_click", { issue_id: issue.id, to: "story", slug: story.slug })}
+              className="mt-10 block rounded-[14px] border border-[#2a2a2e] bg-[#111113] px-5 py-4 transition-colors hover:border-[#3a3a3e]"
+            >
+              <p className="m-0 text-[12px] font-semibold text-[#d3a24a]">
+                {story.status === "closed" ? "끝난 사안" : "진행 중인 사안"} · 처음부터 흐름 보기 →
+              </p>
+              <p className="m-0 mt-1.5 text-[17px] font-bold leading-snug text-white">{story.title}</p>
+              {story.blurb && <p className="m-0 mt-1 text-[14px] leading-relaxed text-[#9a9a9a] line-clamp-2">{story.blurb}</p>}
+            </Link>
           )}
 
           {/* 반응 한 표 — 다 읽기 전에 나가는 사람이 많아서 본문 바로 다음에 둔다 */}

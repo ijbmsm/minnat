@@ -8,15 +8,20 @@ export const metadata = {
   alternates: { canonical: "https://drinkplace.kr" },
 };
 
+// 사주 무료 여부는 서버 설정(SAJU_FREE_MODE)을 따른다 — credits.ts 의 isSajuFree 와 같은 규칙
+const SAJU_FREE = process.env.SAJU_FREE_MODE !== "0";
+
 const CARDS = [
   {
     href:  "/politics",
     label: "정치",
+    desc:  "공식 처분만 모은 사건 기록",
     glow:  "radial-gradient(ellipse at 20% 0%, rgba(255,255,255,0.04) 0%, transparent 60%)",
   },
   {
     href:  "/saju",
     label: "사주",
+    desc:  SAJU_FREE ? "지금은 모든 풀이 무료" : "원국은 로그인 없이 무료",
     glow:  "radial-gradient(ellipse at 80% 0%, rgba(255,255,255,0.04) 0%, transparent 60%)",
   },
 ];
@@ -35,11 +40,12 @@ export default function LandingPage() {
           >
             술자리
           </h1>
+          <p className="mt-4 text-sm text-white/45">술자리에서 꼭 나오는 두 이야기, 정치와 사주</p>
         </div>
 
         {/* 카드 */}
         <div className="grid grid-cols-2 gap-3 w-full max-w-[440px]">
-          {CARDS.map(({ href, label, glow }) => (
+          {CARDS.map(({ href, label, desc, glow }) => (
             <Link
               key={href}
               href={href}
@@ -60,6 +66,8 @@ export default function LandingPage() {
                   {label}
                 </p>
               </div>
+              {/* 카드만 봐서는 뭘 하는 곳인지 몰라 그냥 나가는 경우가 있어 한 줄 설명을 단다 */}
+              <p className="relative mt-3 text-center text-[13px] leading-snug text-white/55">{desc}</p>
 
             </Link>
           ))}

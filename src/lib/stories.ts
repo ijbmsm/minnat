@@ -195,3 +195,39 @@ async function countArticlesBySlug(ids: string[]) {
   return out;
 }
 
+
+/** 기사 → 그 기사가 들어 있는 사안(스토리). 기사 상세에서 "이 사건의 전체 흐름" 으로 잇는다. */
+export interface IssueStoryLink {
+  slug:   string;
+  title:  string;
+  status: "ongoing" | "closed";
+  blurb:  string | null;
+}
+
+export async function getStoryForIssue(issueId: string): Promise<IssueStoryLink | null> {
+  const supabase = createPublicClient();
+  const { data: rows, error } = await supabase
+    .from("storyline_articles")
+    .select("storyline_id")
+    .eq("issue_id", issueId)
+    .eq("hidden", false)
+    .limit(5);
+  if (error || !rows?.length) return null;
+
+  const ids = [...new Set(rows.map(r => r.storyline_id as string))];
+  const { data: stories } = await supabase
+    .from("storylines")
+    .select("slug, title, status, blurb, updated_at")
+    .in("id", ids)
+    .eq("hidden", false)
+    .order("updated_at", { ascending: false })
+    .limit(1);
+  const s = stories?.[0];
+  if (!s) return null;
+  return {
+    slug: s.slug as string,
+    title: s.title as string,
+    status: s.status === "closed" ? "closed" : "ongoing",
+    blurb: (s.blurb as string | null) ?? null,
+  };
+}

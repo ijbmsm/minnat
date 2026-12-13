@@ -9,6 +9,7 @@ import { CampChip } from "./camp-chip";
 import { EVIDENCE_GRADE, EVIDENCE_GRADE_ORDER } from "@/lib/constants";
 import { storyDuration } from "@/lib/story-format";
 import type { Storyline, StoryArticle, StoryChapter } from "@/types";
+import { arcStage } from "@/lib/story-arc";
 
 const EASE = [0.32, 0.72, 0, 1] as const;
 /** 고정 헤더(56) + 서브내비(40) + 사안 레일(≈60) */
@@ -145,6 +146,7 @@ export function StoryPage({ story }: Props) {
           <div className="flex items-center gap-2.5 text-[12.5px]">
             <span className="shrink-0 font-semibold text-white/85">{story.title}</span>
             <span className="min-w-0 flex-1 truncate text-white/45">
+              {current && <span className="mr-1.5 text-[#d3a24a]/80">{arcStage(active, story.chapters.length, story.status)}</span>}
               {current?.ordinal} {current?.title}
             </span>
             <span className="shrink-0 tabular-nums text-white/40">
@@ -206,18 +208,26 @@ export function StoryPage({ story }: Props) {
           <section className="mt-7 rounded-2xl border border-[#1c1c1f] bg-[#0e0e10] px-6 py-6">
             <p className="m-0 text-[11px] font-bold tracking-[0.14em] text-[#d3a24a]">30초 요약</p>
             <div className="mt-4 flex flex-col gap-4">
-              {story.lead.map((p, i) => (
-                <p
-                  key={i}
-                  className={
-                    i === 0
-                      ? "m-0 text-[20px] font-bold leading-[1.6] tracking-[-0.015em] text-white [text-wrap:pretty]"
-                      : "m-0 text-[16px] leading-[1.85] text-[#a8a8a8] [text-wrap:pretty]"
-                  }
-                >
-                  {p}
-                </p>
-              ))}
+              {story.lead.map((p, i) => {
+                // 원고가 발단·전개·지금(결말) 세 문단으로 오면 문단마다 표지를 붙인다
+                const tag = story.lead.length === 3
+                  ? ["처음", "그 뒤", story.status === "closed" ? "결말" : "지금"][i]
+                  : null;
+                return (
+                  <div key={i}>
+                    {tag && <p className="m-0 mb-1 text-[11.5px] font-semibold text-[#6f6f6f]">{tag}</p>}
+                    <p
+                      className={
+                        i === 0
+                          ? "m-0 text-[20px] font-bold leading-[1.6] tracking-[-0.015em] text-white [text-wrap:pretty]"
+                          : "m-0 text-[17px] leading-[1.85] text-[#c8c8c8] [text-wrap:pretty]"
+                      }
+                    >
+                      {p}
+                    </p>
+                  </div>
+                );
+              })}
             </div>
 
             {story.figures.length > 0 && (
@@ -283,6 +293,7 @@ export function StoryPage({ story }: Props) {
               <ChapterBlock
                 key={chapter.id}
                 chapter={chapter}
+                stage={arcStage(i, story.chapters.length, story.status)}
                 isLast={i === story.chapters.length - 1}
                 onOpen={openArticle}
               />
@@ -410,10 +421,12 @@ export function StoryPage({ story }: Props) {
 
 function ChapterBlock({
   chapter,
+  stage,
   isLast,
   onOpen,
 }: {
   chapter: StoryChapter;
+  stage: string;
   isLast: boolean;
   onOpen: (id: string) => void;
 }) {
@@ -433,6 +446,9 @@ function ChapterBlock({
 
         <div className="px-5 py-5 sm:px-6">
           <div className="flex items-center gap-2.5">
+            <span className="rounded-md border border-[#2c2c31] px-2 py-0.5 text-[11.5px] font-semibold text-[#c8c8c8]">
+              {stage}
+            </span>
             <span className="text-[17px] font-bold" style={{ color: grade.ink }}>
               {chapter.ordinal}
             </span>
@@ -448,7 +464,7 @@ function ChapterBlock({
           <h3 className="m-0 mt-3 text-[23px] font-bold leading-[1.4] tracking-[-0.025em] text-white [text-wrap:pretty]">
             {chapter.title}
           </h3>
-          <p className="m-0 mt-3.5 text-[16px] leading-[1.9] text-[#a8a8a8] [text-wrap:pretty]">{chapter.body}</p>
+          <p className="m-0 mt-3.5 max-w-[62ch] text-[17px] leading-[1.85] text-[#c4c4c4] [text-wrap:pretty]">{chapter.body}</p>
 
           {/* 근거 기사 — 접지 않는다. 한 건을 누르면 모달에서 끝까지 읽는다 */}
           <div className="mt-6 border-t border-[#1c1c1f] pt-4">
