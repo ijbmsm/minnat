@@ -9,7 +9,6 @@ import { calcSajuServer } from '@/lib/saju/server';
 import { FACTSHEET_VERSION } from '@/lib/saju/factsheet';
 import { analyzeCompat, buildCompatPrompt, type CompatAnalysis, type CompatRelation } from '@/lib/saju/compat';
 import { COMPAT_FEATURE, COMPAT_RELATIONS } from '@/lib/saju/features';
-import { kstYear } from '@/lib/saju/time';
 import { parseSections } from '@/lib/saju/pipeline';
 import { STEM_DATA } from '@/lib/saju/constants';
 import type { FourPillars } from '@/lib/saju/engine';
@@ -52,28 +51,65 @@ export interface CompatComputed {
   fpB: FourPillars;
   analysis: CompatAnalysis;
   cacheKey: string;
+  /** 같은 두 사람·같은 관계의 예전 키(옛 프롬프트 버전, 연도가 붙던 키)까지 찾는 LIKE 패턴 */
+  seenPattern: string;
   system: string;
   user: string;
 }
 
 export const COMPAT_PROMPT_VERSION = COMPAT_FEATURE.promptVersion;
 
+/** 궁합 캐시 키 — 연도 없음. s1 ≤ s2 로 정렬된 두 원국 서명. */
+export function compatCacheKey(relation: CompatRelation, s1: string, s2: string): string {
+  return `saju:compat:${COMPAT_PROMPT_VERSION}:${relation}:${s1}:${s2}`;
+}
+
+/** 프롬프트 버전·연도와 상관없이 같은 두 사람·같은 관계의 궁합 키를 찾는 LIKE 패턴. */
+export function compatSeenPattern(relation: CompatRelation, s1: string, s2: string): string {
+  return `saju:compat:%:${relation}:${s1}:${s2}%`;
+}
+
+/**
+ * 이 사용자가 같은 두 사람·같은 관계의 궁합을 이미 봤는지.
+ * exact: 지금 키로 저장된 풀이 (그대로 다시 보여준다)
+ * earlier: 예전 키(옛 버전·옛 연도)로만 봤음 → 새 점수 기준으로 다시 쓰되 차감하지 않는다
+ */
+export async function findSeenCompat(
+  client: SupabaseClient, userId: string, cacheKey: string, seenPattern: string,
+): Promise<{ exact: { id: string; sections: CompatSectionLike[] } | null; earlier: boolean }> {
+  const { data } = await client
+    .from('saju_readings').select('id, cache_key, ai_sections')
+    .eq('user_id', userId).eq('type', 'compat').like('cache_key', seenPattern)
+    .not('ai_sections', 'is', null)
+    .limit(20);
+  const rows = ((data ?? []) as { id: string; cache_key: string; ai_sections: CompatSectionLike[] | null }[])
+    .filter(r => r.ai_sections?.length);
+  const hit = rows.find(r => r.cache_key === cacheKey);
+  return {
+    exact: hit ? { id: hit.id, sections: hit.ai_sections! } : null,
+    earlier: !hit && rows.length > 0,
+  };
+}
+
 export function computeCompat(personA: CompatPerson, personB: CompatPerson, relation: CompatRelation, tier: 'free' | 'paid' = 'free'): CompatComputed {
   const fpA = calcSajuServer(personA.year, personA.month, personA.day, personA.hour, personA.sex, personA.longitudeE, personA.minute, personA.dayBoundaryRule);
   const fpB = calcSajuServer(personB.year, personB.month, personB.day, personB.hour, personB.sex, personB.longitudeE, personB.minute, personB.dayBoundaryRule);
   // 궁합에 필요한 건 일간·신강약·용신·세력 비율뿐 — 원국 분석(analyzeChart)만 돌리고 풀이용 팩트시트는 만들지 않는다.
-  const { analysis, chartA, chartB } = analyzeCompat(fpA, fpB);
+  // 점수는 관계 유형별 기준으로, 연인이면 각자의 성별로 배우자성까지 본다.
+  const { analysis, chartA, chartB } = analyzeCompat(fpA, fpB, { relation, sexA: personA.sex, sexB: personB.sex });
   const advA = chartA.advanced;
   const advB = chartB.advanced;
 
   const hA = fpA.hour ? String(fpA.hour.gz) : 'x';
   const hB = fpB.hour ? String(fpB.hour.gz) : 'x';
-  const year = kstYear();
   // A/B 순서가 바뀌어도 같은 키 — 두 차트 문자열을 정렬해 붙인다 (초대: 양쪽이 같은 풀이를 본다)
+  // 궁합 풀이는 연도와 무관하므로 키에 연도를 넣지 않는다 — 해가 바뀌어도 같은 두 사람은 다시 무료.
+  // (1.2 까지는 끝에 :y{연도} 가 붙었다. 그 키로 본 사람은 seenPattern 으로 찾아 무료 처리한다.)
   const sigA = `${fpA.year.gz}-${fpA.month.gz}-${fpA.day.gz}-${hA}`;
   const sigB = `${fpB.year.gz}-${fpB.month.gz}-${fpB.day.gz}-${hB}`;
   const [s1, s2] = [sigA, sigB].sort();
-  const cacheKey = `saju:compat:${COMPAT_PROMPT_VERSION}:${relation}:${s1}:${s2}:y${year}`;
+  const cacheKey = compatCacheKey(relation, s1, s2);
+  const seenPattern = compatSeenPattern(relation, s1, s2);
 
   const { system, user } = buildCompatPrompt({
     personA: { stem: fpA.day.stem, branch: fpA.day.branch, element: STEM_DATA[fpA.day.stem].element, bodyStrength: advA.bodyStrength, yongsin: advA.yongSin.yongsin },
@@ -82,7 +118,7 @@ export function computeCompat(personA: CompatPerson, personB: CompatPerson, rela
     relation,
   });
 
-  return { fpA, fpB, analysis, cacheKey, system, user };
+  return { fpA, fpB, analysis, cacheKey, seenPattern, system, user };
 }
 
 /** saju_readings.partner — 상대 정보 (결정 ③: 저장하되 이름은 선택, 삭제 가능) */

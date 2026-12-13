@@ -24,7 +24,7 @@ export interface CompatFeatureSpec {
 export const COMPAT_FEATURE: CompatFeatureSpec = {
   type: 'compat',
   ui: { title: '궁합', sub: '두 사람의 일간·일지·오행으로 보는 관계' },
-  promptVersion: '1.2',
+  promptVersion: '1.3',
   maxTokens: 4400,
   relations: {
     lover:    { label: '연인', persona: '두 사람의 사주 데이터를 보고 연애·결혼 궁합을 분석해줘.' },

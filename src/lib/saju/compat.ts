@@ -67,6 +67,72 @@ const SIPSHIN_COMPAT_SCORE: Partial<Record<Sipshin, number>> = {
   식신: 0, 상관: -1,
 };
 
+// ── 관계별 점수 기준 ──
+// 같은 두 사람이라도 무엇으로 만나느냐에 따라 중요한 축이 다르다.
+//   연인: 배우자궁(일지)·배우자성(성별) 비중 — 예전 점수식 + 배우자성 가산
+//   친구: 일간 결(같은 기운·상생)과 오행 보완 — 일지충은 덜 아프다
+//   동료: 서로에게 어떤 십신인지(역할 분담)와 오행 보완 — 일지는 덜 본다
+//   가족: 네 축 고르게, 인성(돌봄)·식신(표현)에 가중
+interface RelationProfile {
+  weights: { branch: number; stem: number; sipshin: number; element: number };
+  sipshin: Partial<Record<Sipshin, number>>;
+  /** 십신 합계 정규화: (합계 + offset) / span */
+  sipshinOffset: number;
+  sipshinSpan: number;
+  /** 일지충 원점수 (기본 -3) */
+  chungScore: number;
+}
+
+const RELATION_PROFILES: Record<CompatRelation, RelationProfile> = {
+  lover: {
+    weights: { branch: 30, stem: 20, sipshin: 25, element: 25 },
+    sipshin: SIPSHIN_COMPAT_SCORE,
+    sipshinOffset: 2, sipshinSpan: 10,
+    chungScore: -3,
+  },
+  friend: {
+    weights: { branch: 20, stem: 30, sipshin: 20, element: 30 },
+    sipshin: { 비견: 2, 겁재: 0, 식신: 2, 상관: 1, 정재: 1, 편재: 1, 정관: 0, 편관: -1, 정인: 1, 편인: 0 },
+    sipshinOffset: 4, sipshinSpan: 10,
+    chungScore: -2,
+  },
+  coworker: {
+    weights: { branch: 15, stem: 20, sipshin: 35, element: 30 },
+    sipshin: { 정관: 2, 편관: 0, 정재: 2, 편재: 1, 정인: 2, 편인: 1, 식신: 2, 상관: -1, 비견: 1, 겁재: -2 },
+    sipshinOffset: 4, sipshinSpan: 10,
+    chungScore: -2,
+  },
+  family: {
+    weights: { branch: 25, stem: 25, sipshin: 25, element: 25 },
+    sipshin: { 정인: 3, 편인: 1, 식신: 2, 상관: 0, 비견: 1, 겁재: 0, 정관: 1, 편관: -1, 정재: 1, 편재: 1 },
+    sipshinOffset: 4, sipshinSpan: 10,
+    chungScore: -3,
+  },
+};
+
+/** 배우자성: 여자는 관성(정관·편관), 남자는 재성(정재·편재) */
+function isSpouseStar(sex: 'male' | 'female', s: Sipshin): boolean {
+  return sex === 'female' ? (s === '정관' || s === '편관') : (s === '정재' || s === '편재');
+}
+
+function spouseStarFact(fp1: FourPillars, fp2: FourPillars, sexA?: 'male' | 'female', sexB?: 'male' | 'female'): SpouseStarFact {
+  const aSees = !!sexA && isSpouseStar(sexA, getSipshin(fp1.day.stem, fp2.day.stem));
+  const bSees = !!sexB && isSpouseStar(sexB, getSipshin(fp2.day.stem, fp1.day.stem));
+  const aInBranch = !!sexA && isSpouseStar(sexA, getBranchSipshin(fp1.day.stem, fp2.day.branch));
+  const bInBranch = !!sexB && isSpouseStar(sexB, getBranchSipshin(fp2.day.stem, fp1.day.branch));
+  const bonus = (aSees ? 2 : 0) + (bSees ? 2 : 0) + (aInBranch ? 1 : 0) + (bInBranch ? 1 : 0);
+  const parts: string[] = [];
+  if (aSees && bSees) parts.push('서로의 일간이 서로의 배우자성 — 상대를 배우자감으로 느끼기 쉬운 구조');
+  else if (aSees) parts.push('B의 일간이 A의 배우자성 — A가 B를 배우자감으로 느끼기 쉬움');
+  else if (bSees) parts.push('A의 일간이 B의 배우자성 — B가 A를 배우자감으로 느끼기 쉬움');
+  if (aInBranch || bInBranch) {
+    const who = aInBranch && bInBranch ? '서로의' : aInBranch ? 'B의' : 'A의';
+    parts.push(`${who} 일지(배우자궁)에 상대의 배우자성이 앉아 있음`);
+  }
+  const label = parts.length ? `배우자성: ${parts.join(', ')}` : '배우자성: 두 일간·일지에 서로의 배우자성은 뚜렷하지 않음';
+  return { aSeesSpouse: aSees, bSeesSpouse: bSees, aSpouseInPartnerBranch: aInBranch, bSpouseInPartnerBranch: bInBranch, bonus, label };
+}
+
 // ── 타입 ──
 
 export interface StemRelation {
@@ -102,6 +168,25 @@ export interface SipshinDynamic {
   label: string;
 }
 
+export interface SpouseStarFact {
+  /** B 의 일간이 A 의 배우자성인가 (A 의 성별 기준) */
+  aSeesSpouse: boolean;
+  /** A 의 일간이 B 의 배우자성인가 (B 의 성별 기준) */
+  bSeesSpouse: boolean;
+  /** 상대 일지 정기가 내 배우자성인가 (배우자궁에 배우자성이 앉음) */
+  aSpouseInPartnerBranch: boolean;
+  bSpouseInPartnerBranch: boolean;
+  /** 십신 점수에 더한 가산점 */
+  bonus: number;
+  label: string;
+}
+
+export interface CompatOptions {
+  relation?: CompatRelation;
+  sexA?: 'male' | 'female';
+  sexB?: 'male' | 'female';
+}
+
 export type CompatLevel = '천생연분' | '좋음' | '보통' | '노력 필요' | '주의';
 
 export interface CompatAnalysis {
@@ -113,6 +198,11 @@ export interface CompatAnalysis {
   dayBranchRelation: BranchRelation;
   elementComplement: ElementComplement;
   sipshinDynamic:  SipshinDynamic;
+
+  /** 점수를 낸 관계 기준. 없으면 관계를 모르는 일반 궁합 (예전 점수식 그대로) */
+  relation?: CompatRelation;
+  /** 연인 궁합에서만 — 상대 일간이 각자의 배우자성(여: 관성, 남: 재성)인지 */
+  spouseStar?: SpouseStarFact;
 
   /** 종합 점수 (0~100) */
   score: number;
@@ -211,13 +301,13 @@ function elementComplement(
   return { meScore: normMe, theirScore: normThem, mutual, label };
 }
 
-function sipshinDynamic(myDayStem: Stem, theirDayStem: Stem): SipshinDynamic {
+function sipshinDynamic(myDayStem: Stem, theirDayStem: Stem, table: Partial<Record<Sipshin, number>> = SIPSHIN_COMPAT_SCORE): SipshinDynamic {
   const theyToMe = getSipshin(myDayStem, theirDayStem);
   const meToThem = getSipshin(theirDayStem, myDayStem);
 
   const rawScore =
-    (SIPSHIN_COMPAT_SCORE[theyToMe] ?? 0) +
-    (SIPSHIN_COMPAT_SCORE[meToThem] ?? 0);
+    (table[theyToMe] ?? 0) +
+    (table[meToThem] ?? 0);
 
   const label = (() => {
     if (rawScore >= 5) return `${theyToMe}·${meToThem} 관계 — 강한 인연 구조`;
@@ -231,26 +321,37 @@ function sipshinDynamic(myDayStem: Stem, theirDayStem: Stem): SipshinDynamic {
 
 // ── 메인 함수 ──
 
+/**
+ * 두 원국 비교. opts.relation 이 없으면 관계를 모르는 일반 궁합(예전 점수식 그대로).
+ * relation 이 있으면 관계별 가중치·십신 표를 쓰고, 연인이면 각자의 성별로 배우자성을 본다.
+ */
 export function compareCharts(
   fp1: FourPillars,
   fp2: FourPillars,
   fp1StrengthRatios: Record<Element, number>,
   fp2StrengthRatios: Record<Element, number>,
+  opts: CompatOptions = {},
 ): CompatAnalysis {
   const stemA = fp1.day.stem, stemB = fp2.day.stem;
   const branchA = fp1.day.branch, branchB = fp2.day.branch;
+  const relation = opts.relation;
+  const profile = relation ? RELATION_PROFILES[relation] : RELATION_PROFILES.lover;
 
   const stemRel   = stemRelation(stemA, stemB);
   const branchRel = dayBranchRelation(branchA, branchB);
   const elComp    = elementComplement(fp1StrengthRatios, fp2StrengthRatios);
-  const sipshinD  = sipshinDynamic(stemA, stemB);
+  const sipshinD  = sipshinDynamic(stemA, stemB, profile.sipshin);
+  const spouse    = relation === 'lover' ? spouseStarFact(fp1, fp2, opts.sexA, opts.sexB) : undefined;
 
   // 종합 점수 산출 (가중 합산 → 0~100)
-  // 일지(30) + 일간(20) + 십신역학(25) + 오행보완(25)
-  const branchScore  = Math.max(0, Math.min(10, branchRel.score + 5)) / 10 * 30;
-  const stemScore    = Math.max(0, Math.min(8,  stemRel.score  + 2)) / 8  * 20;
-  const sipshinScore = Math.max(0, Math.min(10, sipshinD.score + 2)) / 10 * 25;
-  const elemScore    = elComp.mutual * 25;
+  // 관계 미지정·연인: 일지(30) + 일간(20) + 십신역학(25) + 오행보완(25)
+  const w = profile.weights;
+  const branchRaw    = branchRel.type === 'chung' ? profile.chungScore : branchRel.score;
+  const sipshinRaw   = sipshinD.score + (spouse?.bonus ?? 0);
+  const branchScore  = Math.max(0, Math.min(10, branchRaw + 5)) / 10 * w.branch;
+  const stemScore    = Math.max(0, Math.min(8,  stemRel.score  + 2)) / 8  * w.stem;
+  const sipshinScore = Math.max(0, Math.min(profile.sipshinSpan, sipshinRaw + profile.sipshinOffset)) / profile.sipshinSpan * w.sipshin;
+  const elemScore    = elComp.mutual * w.element;
 
   const total = Math.round(branchScore + stemScore + sipshinScore + elemScore);
 
@@ -268,11 +369,18 @@ export function compareCharts(
     `십신 역학: ${sipshinD.label}`,
     `오행 보완: ${elComp.label}`,
   ];
+  if (spouse) summary.push(spouse.label);
 
+  // 일지 코멘트 — 배우자궁 해석은 연인(또는 관계 미지정)일 때만
+  const spouseFrame = !relation || relation === 'lover';
   if (branchRel.type === 'chung') {
-    summary.push('일지충으로 배우자궁 불안정 — 연애 중 갈등·변동 경향. 서로의 성장 방향이 다를 수 있음.');
+    summary.push(spouseFrame
+      ? '일지충으로 배우자궁 불안정 — 연애 중 갈등·변동 경향. 서로의 성장 방향이 다를 수 있음.'
+      : '일지충 — 생활 리듬과 습관이 부딪히기 쉬움. 거리와 역할을 정해 두면 덜 부딪힘.');
   } else if (branchRel.type === 'yukhap') {
-    summary.push('일지 육합 — 가장 강한 배우자궁 합. 서로 자연스럽게 이끌리고 안정된 동반자 구조.');
+    summary.push(spouseFrame
+      ? '일지 육합 — 가장 강한 배우자궁 합. 서로 자연스럽게 이끌리고 안정된 동반자 구조.'
+      : '일지 육합 — 생활 리듬이 잘 맞아 같이 있을 때 편한 구조.');
   }
 
   // 일간합이면 특별 코멘트
@@ -287,6 +395,8 @@ export function compareCharts(
     dayBranchRelation: branchRel,
     elementComplement: elComp,
     sipshinDynamic:    sipshinD,
+    ...(relation ? { relation } : {}),
+    ...(spouse ? { spouseStar: spouse } : {}),
     score: total,
     level,
     summary,
@@ -297,10 +407,10 @@ export function compareCharts(
  * 궁합 엔진 단일 진입점 — 두 원국을 공통 엔진(analyzeChart)으로 각각 분석한 뒤 비교한다.
  * 서버(compat-server)·궁합 화면·종합 풀이의 궁합 탭이 모두 이 함수를 쓴다.
  */
-export function analyzeCompat(fpA: FourPillars, fpB: FourPillars): { analysis: CompatAnalysis; chartA: ChartFacts; chartB: ChartFacts } {
+export function analyzeCompat(fpA: FourPillars, fpB: FourPillars, opts: CompatOptions = {}): { analysis: CompatAnalysis; chartA: ChartFacts; chartB: ChartFacts } {
   const chartA = analyzeChart(fpA);
   const chartB = analyzeChart(fpB);
-  const analysis = compareCharts(fpA, fpB, chartA.advanced.strengths.ratios, chartB.advanced.strengths.ratios);
+  const analysis = compareCharts(fpA, fpB, chartA.advanced.strengths.ratios, chartB.advanced.strengths.ratios, opts);
   return { analysis, chartA, chartB };
 }
 
