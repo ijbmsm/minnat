@@ -15,10 +15,11 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+// 굵기를 6개 나열하면 빌드 때 한글 조각 파일을 굵기마다(×6) 내려받다가 하나라도 실패하면 배포가 깨졌다
+// (2026-12-13 운영 빌드 2번 실패). 가변 폰트 한 벌로 받으면 내려받는 파일이 1/6 이고 굵기는 그대로 다 쓴다.
 const notoSerifKR = Noto_Serif_KR({
   variable: "--font-noto-serif-kr",
   subsets: ["latin"],
-  weight: ["200", "300", "400", "500", "600", "700"],
   display: "swap",
 });
 
