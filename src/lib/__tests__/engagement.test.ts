@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { maskName, isMissingTable } from '../engagement';
+import { safeNext, loginHref } from '../login';
 
 describe('maskName', () => {
   it('앞 한 글자만 남기고 가린다', () => {
@@ -41,5 +42,23 @@ describe('isMissingTable', () => {
     expect(isMissingTable({ code: '23505', message: 'duplicate key value' })).toBe(false);
     expect(isMissingTable(null)).toBe(false);
     expect(isMissingTable(undefined)).toBe(false);
+  });
+});
+
+
+describe("safeNext / loginHref", () => {
+  it("같은 사이트 경로만 통과", () => {
+    expect(safeNext("/issues/abc#comments")).toBe("/issues/abc#comments");
+    expect(safeNext("//evil.com")).toBeNull();
+    expect(safeNext("/\\evil.com")).toBeNull();
+    expect(safeNext("@evil.com")).toBeNull();
+    expect(safeNext("https://evil.com")).toBeNull();
+    expect(safeNext("/auth/login")).toBeNull();
+    expect(safeNext(null)).toBeNull();
+  });
+  it("loginHref 는 next 를 인코딩해 붙인다", () => {
+    expect(loginHref("/mypage?tab=comments")).toBe("/auth/login?next=%2Fmypage%3Ftab%3Dcomments");
+    expect(loginHref("/")).toBe("/auth/login");
+    expect(loginHref("//evil.com")).toBe("/auth/login");
   });
 });

@@ -4,15 +4,18 @@ import { Nav } from "@/components/nav";
 import { createClient } from "@/lib/supabase/client";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
+import { safeNext } from "@/lib/login";
 
 function LoginForm() {
   const searchParams = useSearchParams();
-  const next = searchParams.get("next") ?? "/";
+  const next = safeNext(searchParams.get("next")) ?? "/";
   const hasError = searchParams.get("error") === "true";
 
   const subtitle =
     next.startsWith("/saju")  ? "사주팔자를 보려면 로그인이 필요합니다" :
     next.startsWith("/board") ? "게시판에 참여하려면 로그인이 필요합니다" :
+    next.startsWith("/issues") ? "로그인하면 보던 기사로 돌아와 댓글을 이어 쓸 수 있어요" :
+    next.startsWith("/mypage") ? "내 사주 기록과 댓글을 보려면 로그인이 필요합니다" :
     "술자리에 참여하려면 로그인이 필요합니다";
   const [loading, setLoading] = useState(false);
 

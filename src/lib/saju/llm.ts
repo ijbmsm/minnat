@@ -1,13 +1,17 @@
 /**
  * 사주 LLM 호출 공통 — 서버 전용.
  *
- * 결정 (SAJU_PLAN_V2 §1 ⑤): 무료·유료 구분 없이 Sonnet 5 단일. effort medium 으로 시작.
+ * 결정 (SAJU_PLAN_V2 §1 ⑤): 무료·유료 구분 없이 Sonnet 단일. effort medium.
+ * 2026-12: Sonnet 5 → Sonnet 5.5 (같은 단가 $2/$10, 캐시 읽기 $0.10). 사주 풀이는 문장 품질이 곧 제품이라 Haiku 로 내리지 않는다.
+ * Sonnet 5.5 는 드물게 안전 분류기가 응답을 거절(stop_reason=refusal)한다 — 그때는 Sonnet 5 로 한 번 다시 부른다.
  * 시스템 프롬프트(불변부)에 prompt cache 를 걸고, 사용자별 데이터는 전부 user 메시지로 보낸다.
  * 매 호출 usage 를 로그로 남겨 실제 비용을 실측한다 (STATUS.md: 지금까지 비용은 전부 추정).
  */
 import Anthropic from '@anthropic-ai/sdk';
 
-export const SAJU_MODEL = 'claude-sonnet-5';
+export const SAJU_MODEL = 'claude-sonnet-5-5';
+/** 거절 시 한 번만 다시 부를 모델 */
+export const SAJU_FALLBACK_MODEL = 'claude-sonnet-5';
 export type SajuEffort = 'low' | 'medium' | 'high';
 export const SAJU_EFFORT: SajuEffort = 'medium';
 
@@ -42,13 +46,22 @@ export async function callSajuLLM(args: {
 }): Promise<SajuLLMResult> {
   const { label, system, user, maxTokens, effort = SAJU_EFFORT } = args;
 
-  const msg = await getAnthropic().messages.create({
-    model: SAJU_MODEL,
+  const call = (model: string) => getAnthropic().messages.create({
+    model,
     max_tokens: maxTokens,
     output_config: { effort },
     system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
     messages: [{ role: 'user', content: user }],
   });
+
+  let model = SAJU_MODEL;
+  let msg = await call(model);
+  if ((msg.stop_reason as string) === 'refusal') {
+    console.warn(`[saju usage] ${label} ${model} refusal → ${SAJU_FALLBACK_MODEL} 로 재시도`);
+    model = SAJU_FALLBACK_MODEL;
+    msg = await call(model);
+    if ((msg.stop_reason as string) === 'refusal') throw new Error('AI 가 이 요청에 답하지 않았습니다');
+  }
 
   const usage: SajuLLMUsage = {
     input:         msg.usage.input_tokens,
@@ -56,14 +69,15 @@ export async function callSajuLLM(args: {
     cacheCreation: msg.usage.cache_creation_input_tokens ?? 0,
     output:        msg.usage.output_tokens,
   };
-  // Sonnet 5 기준 $2/$10 per 1M, 캐시 읽기 0.1배·쓰기 1.25배. 대략치 — 실제 청구는 콘솔 기준.
-  const estUsd = (usage.input * 2 + usage.cacheRead * 0.2 + usage.cacheCreation * 2.5 + usage.output * 10) / 1_000_000;
-  console.info(`[saju usage] ${label} model=${SAJU_MODEL} effort=${effort} in=${usage.input} cacheRead=${usage.cacheRead} cacheWrite=${usage.cacheCreation} out=${usage.output} est=$${estUsd.toFixed(4)} stop=${msg.stop_reason}`);
+  // Sonnet 5.5 기준 $2/$10 per 1M, 캐시 읽기 $0.10·쓰기 1.25배. 대략치 — 실제 청구는 콘솔 기준.
+  const estUsd = (usage.input * 2 + usage.cacheRead * 0.1 + usage.cacheCreation * 2.5 + usage.output * 10) / 1_000_000;
+  console.info(`[saju usage] ${label} model=${model} effort=${effort} in=${usage.input} cacheRead=${usage.cacheRead} cacheWrite=${usage.cacheCreation} out=${usage.output} est=$${estUsd.toFixed(4)} stop=${msg.stop_reason}`);
   if (usage.cacheRead === 0 && usage.cacheCreation === 0) {
     console.warn(`[saju usage] ${label} prompt cache 미적용 — system 이 최소 캐시 길이 미만이거나 매번 바뀜`);
   }
 
-  const textBlock = msg.content.find(b => b.type === 'text');
-  if (!textBlock || textBlock.type !== 'text') throw new Error('LLM 응답 없음');
-  return { text: textBlock.text.trim(), usage };
+  // 생각(thinking) 블록이 앞에 올 수 있다 — 텍스트 블록만 모은다
+  const text = msg.content.map(b => (b.type === 'text' ? b.text : '')).join('').trim();
+  if (!text) throw new Error('LLM 응답 없음');
+  return { text, usage };
 }

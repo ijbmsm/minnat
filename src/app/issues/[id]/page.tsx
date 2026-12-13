@@ -3,7 +3,8 @@ import { IssueDetailPage } from "@/components/issue-detail-page";
 import { ArticleJsonLd, BreadcrumbJsonLd } from "@/components/json-ld";
 import { SimilarCasesLoader } from "@/components/similar-cases-loader";
 import { SimilarCasesSkeleton } from "@/components/similar-cases-section";
-import { getIssueById, getEventByIssueId, getCreditsForEvent, getStances, getIssueFigures } from "@/lib/data";
+import { getIssueById, getEventByIssueId, getCreditsForEvent, getIssueFlow, getIssueFigures } from "@/lib/data";
+import { getStoryForIssue } from "@/lib/stories";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 
@@ -54,14 +55,15 @@ export default async function Page({ params }: Props) {
   const issue = await getIssueById(id);
   if (!issue) notFound();
 
-  // 병렬 로딩: 이벤트 + 감경 + 맞불 구도
-  const [event, credits, stances] = await Promise.all([
+  // 병렬 로딩: 이벤트 + 감경 + 앞뒤 흐름
+  const [event, credits, flow, story] = await Promise.all([
     getEventByIssueId(id),
     issue.event_id ? getCreditsForEvent(issue.event_id) : Promise.resolve([]),
-    getStances(issue),
+    getIssueFlow(issue).catch(() => null),
+    getStoryForIssue(id).catch(() => null),   // 027 미적용이어도 기사는 열려야 한다
   ]);
-  // 등장 정치인은 맞불 결과에 의존하므로 그 다음
-  const figures = await getIssueFigures(issue, stances);
+  // 등장 정치인은 흐름에 나온 사람에서 뽑으므로 그 다음
+  const figures = await getIssueFigures(issue, flow);
 
   return (
     <>
@@ -82,8 +84,9 @@ export default async function Page({ params }: Props) {
         issue={issue}
         event={event}
         credits={credits}
-        stances={stances}
+        flow={flow}
         figures={figures}
+        story={story}
         similarCasesSlot={
           event ? (
             <Suspense fallback={<SimilarCasesSkeleton />}>

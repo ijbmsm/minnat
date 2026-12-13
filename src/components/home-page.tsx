@@ -286,10 +286,22 @@ export function HomePage({ scores, events }: HomePageProps) {
         )}
       </AnimatePresence>
       <main>
-        <SplitScreen score={score} view={view} onViewChange={setView} />
+        {/* 스코어보드가 화면 전체를 차지해서 기사 피드가 첫 화면에 안 보인다 —
+            바닥에 피드로 내려가는 버튼을 띄워 "읽을 게 있다" 는 걸 먼저 알린다 */}
+        <div className="relative">
+          <SplitScreen score={score} view={view} onViewChange={setView} />
+          {mainFeed.length > 0 && (
+            <a
+              href="#feed"
+              className="absolute bottom-6 left-1/2 z-10 -translate-x-1/2 rounded-full border border-white/15 bg-[#0c0c10]/85 px-4 py-2 text-[13px] font-medium text-white/85 backdrop-blur transition-colors hover:text-white"
+            >
+              최신 이슈 {mainFeed.length}건 보기 ↓
+            </a>
+          )}
+        </div>
 
         {/* ── 뉴스 피드 ── */}
-        <section className="mx-auto max-w-7xl px-4 py-24 md:px-8">
+        <section id="feed" className="mx-auto max-w-7xl scroll-mt-16 px-4 py-24 md:px-8">
           {/* 섹션 헤더 */}
           <motion.div
             className="mb-12 flex items-end justify-between"

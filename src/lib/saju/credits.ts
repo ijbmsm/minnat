@@ -16,8 +16,25 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createServiceClient } from '@/lib/supabase/service';
+import { rateLimitOk } from '@/lib/saju/cache';
 
-export type ChargeVia = 'admin' | 'seen' | 'daily' | 'credit' | 'invite';
+export type ChargeVia = 'admin' | 'seen' | 'daily' | 'credit' | 'invite' | 'free';
+
+/**
+ * 무료 모드 (2026-12). 기본값은 켜짐 — SAJU_FREE_MODE=0 일 때만 크레딧 규칙으로 돌아간다.
+ *
+ * 무료 모드에서는 크레딧을 깎지 않는다. 대신 남용과 비용 폭주를 막는 장치 두 개는 그대로 둔다:
+ *   · 월 비용 킬스위치 (spend.ts, SAJU_MONTHLY_CALL_LIMIT)
+ *   · 계정당 하루 새 풀이 상한 (SAJU_FREE_DAILY_LIMIT, 기본 20) — 이미 본 풀이 재열람은 세지 않는다
+ */
+export function isSajuFree(): boolean {
+  return (process.env.SAJU_FREE_MODE ?? '1').trim() !== '0';
+}
+
+export function freeDailyLimit(): number {
+  const n = Number((process.env.SAJU_FREE_DAILY_LIMIT ?? '').trim());
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 20;
+}
 
 /** 자정마다 여기까지 채워준다. 화면의 N/1 에서 분모. */
 export const DAILY_CAP = 1;
@@ -37,7 +54,7 @@ export const EARN_HINTS: EarnHint[] = [
 
 export type ChargeOutcome =
   | { ok: true;  via: ChargeVia; balance: number; streak?: number; streakReward?: boolean }
-  | { ok: false; balance: number; earn: EarnHint[] };
+  | { ok: false; balance: number; earn: EarnHint[]; reason?: 'daily_limit' };
 
 export interface CreditState {
   /**
@@ -57,6 +74,8 @@ export interface CreditState {
   readTypes: SajuReadingType[];
   /** 어드민이면 크레딧을 쓰지 않는다 — 배지를 "관리자" 로 바꿔 우회가 실제로 걸렸는지 보이게 한다 */
   admin:     boolean;
+  /** 무료 모드 — 크레딧 배지 대신 "지금은 무료" 를 보여준다 */
+  free:      boolean;
 }
 
 export function kstToday(now = new Date()): string {
@@ -118,6 +137,7 @@ export async function getCreditState(supabase: SupabaseClient, userId: string): 
     streak:    credits.data?.streak_count ?? 0,
     readTypes: ALL_READING_TYPES.filter(t => seen.has(t)),
     admin:     isAdmin(userId),
+    free:      isSajuFree(),
   };
 }
 
@@ -135,6 +155,14 @@ export async function chargeForReading(args: {
   // 이미 본 풀이는 몇 번을 다시 열어도 무료 — LLM 호출도 없다
   if (!refresh && await hasSeen(supabase, userId, cacheKey)) {
     return { ok: true, via: 'seen', balance: await currentBalance(supabase, userId) };
+  }
+
+  // 무료 모드 — 크레딧은 건드리지 않고 하루 새 풀이 수만 센다
+  if (isSajuFree()) {
+    const ok = await rateLimitOk(`saju:free:${userId}:${kstToday()}`, freeDailyLimit(), 26 * 3600);
+    const balance = await currentBalance(supabase, userId);
+    if (!ok) return { ok: false, balance, earn: [], reason: 'daily_limit' };
+    return { ok: true, via: 'free', balance };
   }
 
   // 1) 자정 충전 — 잔액을 DAILY_CAP 까지 끌어올린다. 하루 한 번만 걸린다.

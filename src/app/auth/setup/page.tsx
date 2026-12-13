@@ -6,6 +6,7 @@ import { Nav } from "@/components/nav";
 import { createClient } from "@/lib/supabase/client";
 import { CAMP_COLORS } from "@/lib/constants";
 import type { DisplayCamp } from "@/types";
+import { loginHref, safeNext } from "@/lib/login";
 
 const CAMP_OPTIONS: { value: DisplayCamp; label: string; description: string; color: string }[] = [
   { value: "red", label: "국민의힘", description: "보수", color: CAMP_COLORS.red.primary },
@@ -16,7 +17,7 @@ const CAMP_OPTIONS: { value: DisplayCamp; label: string; description: string; co
 function SetupForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const next = searchParams.get("next") ?? "/";
+  const next = safeNext(searchParams.get("next")) ?? "/";
   const [selected, setSelected] = useState<DisplayCamp | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -27,7 +28,7 @@ function SetupForm() {
     const supabase = createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
-      router.push("/auth/login");
+      router.push(loginHref(next));
       return;
     }
 

@@ -19,7 +19,7 @@ import { callSajuLLM } from '@/lib/saju/llm';
 import { cacheGet, cacheSet, cacheDel, rateLimitOk } from '@/lib/saju/cache';
 import { buildPrompt, TOKEN_BUDGET, type ReadingType } from '@/lib/saju/prompt';
 import { parseJsonArrayLoose } from '@/lib/saju/json-repair';
-import { chargeForReading, refundCredit, maybeRewardReferrer, type ChargeVia } from '@/lib/saju/credits';
+import { chargeForReading, refundCredit, maybeRewardReferrer, isSajuFree, type ChargeVia } from '@/lib/saju/credits';
 import { reserveLLMCall, releaseLLMCall, MonthlyCapError } from '@/lib/saju/spend';
 
 // ── 요청 스키마 ──
@@ -67,6 +67,8 @@ export interface ReadingCredit {
   streak?: number;
   /** 이번 열람으로 7일 연속 보상이 지급됐으면 true */
   streakReward?: boolean;
+  /** 무료 모드 — 화면에서 크레딧 문구를 숨긴다 */
+  free?: boolean;
 }
 
 export interface ReadingResponse {
@@ -217,19 +219,25 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       console.info('[saju cache] db-fallback', cacheKey);
       await cacheSet(cacheKey, JSON.stringify(fromDb.sections), type === 'today' ? 86400 : undefined);
       await saveReading({ supabaseGetter: createClient, year, month, day, hour, minute, sex, longitudeE, name, concern, type, cacheKey, fp, sections: fromDb.sections });
-      return respond(fromDb.sections, true, fromDb.id, { via: 'seen', balance: -1 });
+      return respond(fromDb.sections, true, fromDb.id, { via: 'seen', balance: -1, free: isSajuFree() });
     }
   }
 
   // 2) 크레딧 판정 (결정 ①②⑨: 계정당 1회 무료 → 日 매일 무료 → 획득 크레딧 → 402)
   const charge = await chargeForReading({ supabase, userId: authUser.id, type, cacheKey, refresh });
+  if (!charge.ok && charge.reason === 'daily_limit') {
+    return NextResponse.json(
+      { error: 'daily_limit', message: '오늘은 새 풀이를 많이 보셨어요. 내일 다시 열려요. 이미 보신 풀이는 지금도 다시 볼 수 있어요.' },
+      { status: 429 },
+    );
+  }
   if (!charge.ok) {
     return NextResponse.json(
       { error: 'credit', message: '크레딧을 다 썼어. 자정에 1개 채워져.', balance: charge.balance, earn: charge.earn },
       { status: 402 },
     );
   }
-  const credit: ReadingCredit = { via: charge.via, balance: charge.balance, ...(charge.streak !== undefined ? { streak: charge.streak } : {}), ...(charge.streakReward ? { streakReward: true } : {}) };
+  const credit: ReadingCredit = { via: charge.via, balance: charge.balance, free: isSajuFree(), ...(charge.streak !== undefined ? { streak: charge.streak } : {}), ...(charge.streakReward ? { streakReward: true } : {}) };
   // 크레딧을 실제로 깎은 경우만 되돌린다. 일일 무료는 되돌리지 않는다
   // (되돌리면 같은 날 무한 재시도가 가능해진다 — 실패는 캐시 미스이므로 재시도 비용이 곧 LLM 비용).
   const undoCharge = async () => {

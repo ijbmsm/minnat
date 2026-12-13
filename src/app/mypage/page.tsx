@@ -4,6 +4,7 @@ import { Nav } from "@/components/nav";
 import { SajuHistory } from "@/components/saju-history";
 import { TodayButton } from "@/components/today-button";
 import { createClient } from "@/lib/supabase/server";
+import { MyComments, MyFollows } from "@/components/mypage-activity";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "마이페이지" };
@@ -33,14 +34,25 @@ const SAJU_TYPES = [
   { href: '/saju/today',  label: '오늘의 사주' },
 ] as const;
 
-export default async function MyPage() {
+const TABS = [
+  { key: 'saju',     label: '내 사주' },
+  { key: 'comments', label: '내 댓글' },
+  { key: 'follows',  label: '팔로우한 사건' },
+] as const;
+type TabKey = typeof TABS[number]['key'];
+
+const CAMP_LABEL: Record<string, string> = { red: '국민의힘', blue: '더불어민주당', free: '무관' };
+
+export default async function MyPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const { tab: rawTab } = await searchParams;
+  const tab: TabKey = TABS.some(t => t.key === rawTab) ? (rawTab as TabKey) : 'saju';
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect('/auth/login?next=/mypage');
+  if (!user) redirect(tab === 'saju' ? '/auth/login?next=/mypage' : `/auth/login?next=${encodeURIComponent(`/mypage?tab=${tab}`)}`);
 
   const { data: profile } = await supabase
     .from('user_profiles')
-    .select('kakao_nickname, profile_image, birth_year, birth_month, birth_day, birth_hour, birth_minute, birth_sex, birth_name, birth_longitude')
+    .select('kakao_nickname, profile_image, display_camp, birth_year, birth_month, birth_day, birth_hour, birth_minute, birth_sex, birth_name, birth_longitude')
     .eq('id', user.id)
     .single();
 
@@ -65,13 +77,38 @@ export default async function MyPage() {
                 <span className="text-white/30 text-lg">☿</span>
               </div>
             )}
-            <div>
+            <div className="min-w-0 flex-1">
               <p className="text-white font-medium text-lg leading-tight">
                 {profile?.kakao_nickname ?? '사용자'}
               </p>
-              <p className="text-white/30 text-xs mt-0.5">마이페이지</p>
+              <p className="text-white/35 text-xs mt-0.5">
+                댓글에 보이는 성향: {CAMP_LABEL[profile?.display_camp ?? 'free'] ?? '무관'}
+                {' · '}
+                <Link href="/auth/setup?next=/mypage" className="underline underline-offset-2 hover:text-white">바꾸기</Link>
+              </p>
             </div>
           </div>
+
+          {/* 탭 — 주소에 남아서 뒤로가기·공유해도 같은 탭이 열린다 */}
+          <nav className="flex gap-1 border-b border-white/[0.07]" aria-label="마이페이지 메뉴">
+            {TABS.map(t => (
+              <Link
+                key={t.key}
+                href={t.key === 'saju' ? '/mypage' : `/mypage?tab=${t.key}`}
+                aria-current={tab === t.key ? 'page' : undefined}
+                className={`-mb-px border-b-2 px-3 py-2.5 text-sm transition-colors ${
+                  tab === t.key ? 'border-white text-white font-medium' : 'border-transparent text-white/45 hover:text-white/80'
+                }`}
+              >
+                {t.label}
+              </Link>
+            ))}
+          </nav>
+
+          {tab === 'comments' && <section><MyComments /></section>}
+          {tab === 'follows' && <section><MyFollows /></section>}
+
+          {tab === 'saju' && (<>
 
           {/* 오늘의 사주 빠른 접근 */}
           {hasBirth && profile && (
@@ -134,8 +171,10 @@ export default async function MyPage() {
 
           {/* 열람 내역 */}
           <section>
-            <SajuHistory maxItems={20} />
+            <p className="text-[10px] text-white/25 tracking-widest mb-3">내가 본 풀이</p>
+            <SajuHistory manage />
           </section>
+          </>)}
 
         </div>
       </main>
