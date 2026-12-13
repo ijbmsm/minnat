@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import path from 'path';
-import { tokens, sameWord, queryTerms, relateIssues, type RelItem } from '../relations';
+import { tokens, sameWord, queryTerms, relateIssues, mergeJudged, type RelItem, type JudgedRow } from '../relations';
 import { evaluate, rate, type Sample } from '../relations-eval';
 
 const sample: Sample = JSON.parse(
@@ -103,5 +103,49 @@ describe('관계 회귀 평가 (라벨 표본)', () => {
 
   it('절반 넘는 기사에서 무언가를 보여준다 (아무것도 안 보이는 쪽으로 도망가지 않는다)', () => {
     expect(r.new.shownIssues).toBeGreaterThan(sample.issues.length / 2);
+  });
+});
+
+describe("mergeJudged — 판정으로 이은 연결 덧붙이기", () => {
+  const cur = { id: "a", title: "윤리심판원, 최민희 징계", summary: "", camp: "blue" as const, actor_name: "최민희", published_at: "2026-11-10T00:00:00Z" };
+  const speech = { ...cur, id: "b", title: "최민희 '하이에나' 발언", published_at: "2026-10-28T00:00:00Z" };
+  const appeal = { ...cur, id: "c", title: "최민희 재심 청구", published_at: "2026-11-20T00:00:00Z" };
+  const empty = { sameReport: [], earlier: [], later: [], otherSide: [] };
+  const row = (o: Partial<JudgedRow<typeof cur>> & { item: typeof cur }) =>
+    ({ issue_id: "a", related_id: o.item.id, kind: "earlier" as const, anchor_quote: "징계", related_quote: "발언", ...o });
+
+  it("판정 결과를 앞뒤로 나눠 붙이고 인용을 남긴다", () => {
+    const r = mergeJudged(cur, empty, [row({ item: speech }), row({ item: appeal, kind: "later", related_quote: "재심 청구" })]);
+    expect(r.earlier.map((x) => x.item.id)).toEqual(["b"]);
+    expect(r.later.map((x) => x.item.id)).toEqual(["c"]);
+    expect(r.earlier[0].judged).toEqual({ quote: "징계", relatedQuote: "발언" });
+    expect(r.earlier[0].days).toBeLessThan(0);
+  });
+
+  it("지금 기사가 상대 쪽이면 앞뒤를 뒤집고 인용도 바꾼다", () => {
+    // 발언 기사(b)를 기준으로 판정할 때 징계(a)는 later 였다. a 에서 보면 b 는 earlier.
+    const r = mergeJudged(cur, empty, [{ issue_id: "b", related_id: "a", kind: "later", anchor_quote: "발언", related_quote: "징계", item: speech }]);
+    expect(r.earlier.map((x) => x.item.id)).toEqual(["b"]);
+    expect(r.earlier[0].judged).toEqual({ quote: "징계", relatedQuote: "발언" });
+  });
+
+  it("규칙이 이미 보여주는 기사, none, 날짜가 어긋난 판정은 넣지 않는다", () => {
+    const rules = { ...empty, later: [{ item: appeal, kind: "later" as const, shared: ["재심"], days: 10, score: 1, copies: [] }] };
+    const r = mergeJudged(cur, rules, [
+      row({ item: appeal, kind: "later" }),
+      row({ item: speech, kind: "none" }),
+      row({ item: appeal, kind: "earlier" }),
+    ]);
+    expect(r.later).toHaveLength(1);
+    expect(r.later[0].judged).toBeUndefined();
+    expect(r.earlier).toHaveLength(0);
+    expect(mergeJudged(cur, empty, [row({ item: appeal, kind: "earlier" })]).earlier).toHaveLength(0);
+  });
+
+  it("자리가 차면 규칙 결과가 먼저다", () => {
+    const rule = (id: string, d: string) => ({ item: { ...speech, id, published_at: d }, kind: "earlier" as const, shared: ["x"], days: -1, score: 1, copies: [] });
+    const rules = { ...empty, earlier: [rule("r1", "2026-11-01T00:00:00Z"), rule("r2", "2026-11-02T00:00:00Z")] };
+    const r = mergeJudged(cur, rules, [row({ item: speech })], 2);
+    expect(r.earlier.map((x) => x.item.id)).toEqual(["r1", "r2"]);
   });
 });

@@ -41,6 +41,8 @@ export interface Relation<T extends RelItem = RelItem> {
   score: number;
   /** 같은 날 같은 내용으로 보이는 다른 매체 보도 (이 항목 하나로 합쳐 보여준다) */
   copies: T[];
+  /** 겹치는 말 대신 판정(크롤러 Sonnet 5.5)으로 이은 연결이면, 두 기사에서 그대로 인용한 근거 */
+  judged?: { quote: string | null; relatedQuote: string | null };
 }
 
 export interface Relations<T extends RelItem = RelItem> {
@@ -283,4 +285,66 @@ export function relateIssues<T extends RelItem>(current: RelItem, pool: T[], opt
       .sort((a, b) => new Date(a.item.published_at).getTime() - new Date(b.item.published_at).getTime());
 
   return { sameReport, earlier: pick("earlier"), later: pick("later"), otherSide: pick("other_side") };
+}
+
+// ── 판정으로 이은 연결 덧붙이기 ─────────────────────────────────────────
+//
+// 규칙은 겹치는 말이 있어야만 잇는다. 말이 안 겹치는 원인→결과·반론은 크롤러가
+// Sonnet 5.5 로 판정해 issue_relations 에 쌓는다(근거 인용·확신 high·날짜 방향 검사를 통과한 것만).
+// 여기서는 그 결과를 규칙 결과에 덧붙이기만 한다 — 규칙이 이미 보여주는 기사는 건드리지 않는다.
+
+export interface JudgedRow<T extends RelItem = RelItem> {
+  /** 판정할 때 기준이었던 기사 id */
+  issue_id: string;
+  related_id: string;
+  kind: RelKind | "none";
+  anchor_quote: string | null;
+  related_quote: string | null;
+  /** 상대 기사 — issue_id 와 related_id 중 지금 기사가 아닌 쪽 */
+  item: T;
+}
+
+const FLIP: Record<RelKind, RelKind> = { earlier: "later", later: "earlier", other_side: "other_side" };
+
+export function mergeJudged<T extends RelItem>(
+  current: RelItem,
+  rules: Relations<T>,
+  rows: JudgedRow<T>[],
+  maxPerKind = REL_DEFAULTS.maxPerKind,
+): Relations<T> {
+  const shown = new Set<string>([
+    ...rules.sameReport.map((x) => x.id),
+    ...[...rules.earlier, ...rules.later, ...rules.otherSide].flatMap((r) => [r.item.id, ...r.copies.map((c) => c.id)]),
+  ]);
+  const add: Record<RelKind, Relation<T>[]> = { earlier: [], later: [], other_side: [] };
+  for (const row of rows) {
+    if (row.kind === "none" || row.item.id === current.id || shown.has(row.item.id)) continue;
+    // 판정은 issue_id 쪽에서 본 관계다. 지금 기사가 상대 쪽이면 앞뒤를 뒤집는다.
+    const fromHere = row.issue_id === current.id;
+    const kind = fromHere ? row.kind : FLIP[row.kind];
+    const gap = days(row.item.published_at, current.published_at);
+    // 날짜와 어긋나면 보여주지 않는다 (판정 뒤에 날짜가 고쳐졌을 수 있다)
+    if ((kind === "earlier" && gap > 0) || (kind === "later" && gap < 0)) continue;
+    shown.add(row.item.id);
+    add[kind].push({
+      item: row.item, kind, shared: [], days: Math.round(gap), score: 0, copies: [],
+      judged: fromHere
+        ? { quote: row.anchor_quote, relatedQuote: row.related_quote }
+        : { quote: row.related_quote, relatedQuote: row.anchor_quote },
+    });
+  }
+  const byDate = (a: Relation<T>, b: Relation<T>) =>
+    new Date(a.item.published_at).getTime() - new Date(b.item.published_at).getTime();
+  const fill = (base: Relation<T>[], extra: Relation<T>[]) => {
+    // 규칙 결과가 먼저 자리를 차지하고, 남는 자리를 판정 결과 중 날짜가 가까운 것으로 채운다
+    const room = Math.max(0, maxPerKind - base.length);
+    const near = [...extra].sort((a, b) => Math.abs(a.days) - Math.abs(b.days)).slice(0, room);
+    return [...base, ...near].sort(byDate);
+  };
+  return {
+    sameReport: rules.sameReport,
+    earlier: fill(rules.earlier, add.earlier),
+    later: fill(rules.later, add.later),
+    otherSide: fill(rules.otherSide, add.other_side),
+  };
 }

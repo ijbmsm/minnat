@@ -1,5 +1,5 @@
 import { createPublicClient } from "@/lib/supabase/public";
-import { relateIssues, queryTerms, REL_DEFAULTS, type Relation } from "@/lib/relations";
+import { relateIssues, mergeJudged, queryTerms, REL_DEFAULTS, type Relation, type JudgedRow } from "@/lib/relations";
 import type { Issue, IssueEvent, MemberIssue, Politician, ScoreSnapshot, PresidentProfile, PresidentFull, CreditEvent, SimilarCase, Camp } from "@/types";
 
 export async function getIssues(options?: {
@@ -399,6 +399,29 @@ export interface IssueFlow {
 
 const FLOW_COLS = "id, title, summary, camp, actor_name, published_at";
 
+type JudgedRaw = Omit<JudgedRow<FlowItem>, "item">;
+
+/** 크롤러가 Sonnet 5.5 로 판정해 둔 연결 (supabase/032). 테이블이 없거나 실패하면 빈 배열 — 규칙 결과만 보인다. */
+async function getJudgedRelations(issueId: string): Promise<JudgedRow<FlowItem>[]> {
+  const supabase = createPublicClient();
+  const cols = "issue_id, related_id, kind, anchor_quote, related_quote";
+  const [a, b] = await Promise.all([
+    supabase.from("issue_relations").select(cols).eq("issue_id", issueId).neq("kind", "none").limit(40),
+    supabase.from("issue_relations").select(cols).eq("related_id", issueId).neq("kind", "none").limit(40),
+  ]);
+  if (a.error || b.error) return [];
+  const rows = [...((a.data ?? []) as JudgedRaw[]), ...((b.data ?? []) as JudgedRaw[])];
+  if (rows.length === 0) return [];
+  const otherId = (r: JudgedRaw) => (r.issue_id === issueId ? r.related_id : r.issue_id);
+  const { data, error } = await supabase.from("issues").select(FLOW_COLS).in("id", [...new Set(rows.map(otherId))]);
+  if (error) return [];
+  const byId = new Map(((data ?? []) as FlowItem[]).map((x) => [x.id, x]));
+  return rows.flatMap((r) => {
+    const item = byId.get(otherId(r));
+    return item ? [{ ...r, item }] : [];
+  });
+}
+
 export async function getIssueFlow(issue: Issue): Promise<IssueFlow | null> {
   const supabase = createPublicClient();
   const at = new Date(issue.published_at).getTime();
@@ -442,7 +465,7 @@ export async function getIssueFlow(issue: Issue): Promise<IssueFlow | null> {
   }
 
   const pool = [...((own.data ?? []) as FlowItem[]), ...others];
-  const r = relateIssues<FlowItem>(issue, pool);
+  const r = mergeJudged<FlowItem>(issue, relateIssues<FlowItem>(issue, pool), await getJudgedRelations(issue.id));
   if (r.earlier.length + r.later.length + r.otherSide.length === 0) return null;
   return { earlier: r.earlier, later: r.later, otherSide: r.otherSide, sameReportCount: r.sameReport.length };
 }

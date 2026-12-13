@@ -121,7 +121,12 @@ function FlowRow({ rel, side }: { rel: Relation<FlowItem>; side?: boolean }) {
       <p className="m-0 text-base font-semibold leading-[1.45] tracking-[-0.01em] text-[#d4d4d4]">{it.title}</p>
       <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px] text-[#7d7d7d]">
         <span className="text-[#5f5f5f]">이어진 근거</span>
-        {rel.shared.slice(0, 4).map((w) => (
+        {rel.judged ? (
+          // 겹치는 말이 없어 판정으로 이은 연결 — 두 기사에서 그대로 옮긴 구절을 보여준다
+          <span className="text-[#a8a8a8]">
+            {rel.judged.relatedQuote ? `“${rel.judged.relatedQuote}”` : "내용으로 이어짐"}
+          </span>
+        ) : rel.shared.slice(0, 4).map((w) => (
           <span key={w} className="rounded-full border border-[#26262b] bg-[#131316] px-2 py-[2px] text-[#a8a8a8]">{w}</span>
         ))}
         {rel.copies.length > 0 && <span className="ml-1">· 같은 내용 보도 {rel.copies.length + 1}건</span>}
