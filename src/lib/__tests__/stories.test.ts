@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { deriveGrade, storyDuration, campBalance } from "../story-format";
+import { deriveGrade, storyDuration, campBalance, pickSuccessor } from "../story-format";
 import type { StorylineSummary } from "@/types";
 
 /**
@@ -102,5 +102,15 @@ describe("campBalance", () => {
     expect(campBalance([mk("blue"), mk("blue"), mk("red"), mk("both")])).toEqual({
       blue: 2, red: 1, both: 1,
     });
+  });
+});
+
+describe("pickSuccessor — 내려간 사안의 주소를 이어받을 사안", () => {
+  it("가장 많이 겹친 사안", () => {
+    expect(pickSuccessor(["a", "b", "b", null, "c", "b", "a"])).toBe("b");
+  });
+  it("겹친 게 없으면 null", () => {
+    expect(pickSuccessor([])).toBeNull();
+    expect(pickSuccessor([null, undefined])).toBeNull();
   });
 });

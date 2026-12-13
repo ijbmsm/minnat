@@ -92,3 +92,13 @@ export function campBalance(list: StorylineSummary[]): Record<Camp | "both", num
   for (const s of list) out[s.camp] += 1;
   return out;
 }
+
+/** 가장 많이 겹친 사안의 slug. 동률이면 먼저 나온 쪽. */
+export function pickSuccessor(slugs: (string | undefined | null)[]): string | null {
+  const counts = new Map<string, number>();
+  for (const s of slugs) if (s) counts.set(s, (counts.get(s) ?? 0) + 1);
+  let best: string | null = null;
+  let n = 0;
+  for (const [s, c] of counts) if (c > n) { best = s; n = c; }
+  return best;
+}
