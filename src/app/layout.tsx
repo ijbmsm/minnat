@@ -29,6 +29,8 @@ const ibmPlexMono = IBM_Plex_Mono({
   display: "swap",
 });
 
+const GA_ID = process.env.NEXT_PUBLIC_GA_ID?.trim();
+
 export const metadata: Metadata = {
   metadataBase: new URL("https://drinkplace.kr"),
   title: {
@@ -45,9 +47,10 @@ export const metadata: Metadata = {
     locale: "ko_KR",
     type: "website",
     url: "https://drinkplace.kr",
+    images: [{ url: "/api/og/card?title=%EC%88%A0%EC%9E%90%EB%A6%AC%20%E2%80%94%20%EC%A0%95%EC%B9%98%20%C2%B7%20%EC%82%AC%EC%A3%BC", width: 1200, height: 630 }],
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "술자리 — 정치 · 사주",
     description: "술자리에서 나누는 두 가지 주제 — 정치 팩트와 사주팔자",
   },
@@ -101,9 +104,8 @@ export default function RootLayout({
         <PoliticsSubNav />
         {children}
       </body>
-      {process.env.NEXT_PUBLIC_GA_ID && (
-        <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_ID} />
-      )}
+      {/* Vercel 에 넣은 값 끝에 공백이 붙어 있어 gtag 주소가 깨졌다 (2026-12-13) — trim 한다 */}
+      {GA_ID && <GoogleAnalytics gaId={GA_ID} />}
     </html>
   );
 }

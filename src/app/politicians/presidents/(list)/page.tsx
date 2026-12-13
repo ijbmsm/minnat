@@ -3,12 +3,15 @@ import { getPresidents } from "@/lib/data";
 import { CAMP_COLORS } from "@/lib/constants";
 import Link from "next/link";
 import type { TermEndReason } from "@/types";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata = {
+export const metadata = pageMeta({
   title: "역대 대통령",
-  description: "역대 대통령의 사법 기록, 관련인물 기록, 사면, 경제 성적표를 팩트 기반으로 정리합니다",
-  alternates: { canonical: "https://drinkplace.kr/politicians/presidents" },
-};
+  description:
+    "역대 대통령의 사법 기록, 관련인물 기록, 사면, 경제 성적표를 팩트 기반으로 정리합니다",
+  path: "/politicians/presidents",
+  kicker: "역대 대통령",
+});
 
 export const revalidate = 300;
 

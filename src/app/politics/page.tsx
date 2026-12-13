@@ -2,15 +2,18 @@ import { HomePage } from "@/components/home-page";
 import { getEvents } from "@/lib/data";
 import { calculateEventScores, type ScoreView } from "@/lib/score";
 import type { IssueEvent } from "@/types";
+import { pageMeta } from "@/lib/seo";
 
 const VIEWS: ScoreView[] = ["hot", "recent", "midterm", "alltime"];
 const refTime = (e: IssueEvent) => new Date(e.last_reported_at || e.created_at).getTime();
 
-export const metadata = {
+export const metadata = pageMeta({
   title: "정치 스코어보드",
-  description: "검찰 기소·법원 판결·윤리위 처분 같은 공식 처분만 모아 이슈 단위로 기록합니다. 정치인 개인 점수와 랭킹은 만들지 않습니다.",
-  alternates: { canonical: "https://drinkplace.kr/politics" },
-};
+  description:
+    "검찰 기소·법원 판결·윤리위 처분 같은 공식 처분만 모아 이슈 단위로 기록합니다. 정치인 개인 점수와 랭킹은 만들지 않습니다.",
+  path: "/politics",
+  kicker: "정치",
+});
 
 export const revalidate = 300;
 

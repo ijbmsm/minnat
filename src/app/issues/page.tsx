@@ -2,13 +2,15 @@ import { Suspense } from "react";
 import { IssuesPage } from "@/components/issues-page";
 import { getEvents } from "@/lib/data";
 import { Nav } from "@/components/nav";
-import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata = pageMeta({
   title: "이슈 타임라인",
-  description: "공식 처분 기반 정치 사건 타임라인. 검찰·법원·윤리위·감사원·팩트체크 기관 처분만.",
-  alternates: { canonical: "https://drinkplace.kr/issues" },
-};
+  description:
+    "공식 처분 기반 정치 사건 타임라인. 검찰·법원·윤리위·감사원·팩트체크 기관 처분만.",
+  path: "/issues",
+  kicker: "이슈 타임라인",
+});
 
 export const revalidate = 300;
 

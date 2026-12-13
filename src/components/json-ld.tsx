@@ -1,3 +1,5 @@
+import { jsonLd, SITE_URL, SITE_NAME } from "@/lib/seo";
+
 export function OrganizationJsonLd() {
   const data = {
     "@context": "https://schema.org",
@@ -6,13 +8,13 @@ export function OrganizationJsonLd() {
     url: "https://drinkplace.kr",
     description: "팩트 기반 대한민국 정치 스코어보드. 공신력 있는 출처만으로 진영별 점수를 투명하게 공개합니다.",
     foundingDate: "2026",
-    sameAs: [],
+    logo: { "@type": "ImageObject", url: `${SITE_URL}/icon-512.png`, width: 512, height: 512 },
   };
 
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
+      dangerouslySetInnerHTML={{ __html: jsonLd(data) }}
     />
   );
 }
@@ -30,7 +32,7 @@ export function WebsiteJsonLd() {
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
+      dangerouslySetInnerHTML={{ __html: jsonLd(data) }}
     />
   );
 }
@@ -50,10 +52,17 @@ export function BreadcrumbJsonLd({ items }: { items: { name: string; url: string
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
+      dangerouslySetInnerHTML={{ __html: jsonLd(data) }}
     />
   );
 }
+
+const PUBLISHER = {
+  "@type": "Organization",
+  name: SITE_NAME,
+  url: SITE_URL,
+  logo: { "@type": "ImageObject", url: `${SITE_URL}/icon-512.png`, width: 512, height: 512 },
+};
 
 export function ArticleJsonLd({
   title,
@@ -61,33 +70,60 @@ export function ArticleJsonLd({
   datePublished,
   dateModified,
   url,
+  image,
+  section,
+  about,
+  citations,
 }: {
   title: string;
   description: string;
   datePublished: string;
   dateModified?: string;
   url: string;
+  image?: string;
+  section?: string;
+  /** 기사·사안이 다루는 사람 — 이름과 역할만 (평가어 없이) */
+  about?: { name: string; role?: string }[];
+  /** 근거 기사 — 원문 주소가 있는 것만 */
+  citations?: { title: string; url: string; publisher?: string; date?: string }[];
 }) {
-  const data = {
+  const data: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "NewsArticle",
-    headline: title,
+    headline: title.slice(0, 110),
     description,
     datePublished,
     dateModified: dateModified ?? datePublished,
     url,
-    publisher: {
-      "@type": "Organization",
-      name: "술자리",
-      url: "https://drinkplace.kr",
-    },
+    mainEntityOfPage: { "@type": "WebPage", "@id": url },
+    author: { "@type": "Organization", name: SITE_NAME, url: SITE_URL },
+    publisher: PUBLISHER,
     inLanguage: "ko-KR",
+    isAccessibleForFree: true,
   };
+  if (image) data.image = [image];
+  if (section) data.articleSection = section;
+  if (about?.length) {
+    data.about = about.map((p) => ({
+      "@type": "Person",
+      name: p.name,
+      ...(p.role ? { description: p.role } : {}),
+    }));
+  }
+  if (citations?.length) {
+    data.citation = citations.map((c) => ({
+      "@type": "NewsArticle",
+      headline: c.title,
+      url: c.url,
+      ...(c.publisher ? { publisher: { "@type": "Organization", name: c.publisher } } : {}),
+      ...(c.date ? { datePublished: c.date } : {}),
+    }));
+  }
 
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
+      dangerouslySetInnerHTML={{ __html: jsonLd(data) }}
     />
   );
 }
@@ -115,7 +151,7 @@ export function PersonJsonLd({
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
+      dangerouslySetInnerHTML={{ __html: jsonLd(data) }}
     />
   );
 }
@@ -145,7 +181,7 @@ export function WebApplicationJsonLd({
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
+      dangerouslySetInnerHTML={{ __html: jsonLd(data) }}
     />
   );
 }
@@ -171,7 +207,7 @@ export function FaqPageJsonLd({
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
+      dangerouslySetInnerHTML={{ __html: jsonLd(data) }}
     />
   );
 }
@@ -197,7 +233,7 @@ export function DatasetJsonLd({
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
+      dangerouslySetInnerHTML={{ __html: jsonLd(data) }}
     />
   );
 }

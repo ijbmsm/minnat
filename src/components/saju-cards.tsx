@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useEffect } from "react";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { SajuHistory } from "@/components/saju-history";
 import type { CreditsResponse } from "@/app/api/saju/credits/route";
@@ -167,7 +167,6 @@ function SectionHead({ ko, en }: { ko: string; en: string }) {
 }
 
 export function SajuCards() {
-  const router = useRouter();
   const isMobile = useBp(940);
   const isSmall = useBp(760);
   const [hovered, setHovered] = useState<string | null>(null);
@@ -185,11 +184,7 @@ export function SajuCards() {
     });
   }, []);
 
-  // 비로그인도 바로 폼으로 (P1-1). 로그인은 AI 풀이 단계에서.
-  const handleClick = useCallback(
-    (href: string) => { router.push(href); },
-    [router],
-  );
+  // 비로그인도 바로 폼으로 (P1-1). 로그인은 AI 풀이 단계에서. 카드는 <Link> 다.
 
   const sealSize = isSmall ? 42 : 48;
   const titleSize = isSmall ? '18px' : '21px';
@@ -278,9 +273,10 @@ export function SajuCards() {
             <SectionHead ko="무엇을 볼까" en="READINGS" />
             <div style={{ borderTop: `1px solid ${INK.hair}` }}>
               {SAJU_TYPES.map(t => (
-                <div
+                // <a href> 라야 검색엔진이 기능별 페이지(/saju/full …)로 따라간다. onClick div 는 링크로 안 읽힌다
+                <Link
                   key={t.id}
-                  onClick={() => handleClick(t.href)}
+                  href={t.href}
                   onMouseEnter={() => setHovered(t.id)}
                   onMouseLeave={() => setHovered(null)}
                   style={{
@@ -290,6 +286,8 @@ export function SajuCards() {
                     alignItems: 'center',
                     gap: rowGap,
                     cursor: 'pointer',
+                    color: 'inherit',
+                    textDecoration: 'none',
                     background: hovered === t.id ? 'rgba(232,223,200,0.02)' : 'transparent',
                     transition: 'background 0.15s',
                   }}
@@ -349,7 +347,7 @@ export function SajuCards() {
                   <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style={{ flexShrink: 0 }}>
                     <path d="M5 3l5 5-5 5" stroke={INK.ink28} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
-                </div>
+                </Link>
               ))}
             </div>
 

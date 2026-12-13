@@ -5,6 +5,7 @@ import { calculateEventScore } from "@/lib/score";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import type { CriminalStage, PresidentFull, PromiseStatus, TermEndReason } from "@/types";
+import { pageMeta } from "@/lib/seo";
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -23,11 +24,12 @@ export async function generateMetadata({ params }: Props) {
   const pres = await getPresidentById(id);
   if (!pres) return { title: "대통령을 찾을 수 없습니다" };
   const pol = pres.politician;
-  return {
+  return pageMeta({
     title: `${pol?.name} — 역대 대통령`,
     description: `${pres.term_number}대 대통령 ${pol?.name}의 사법 기록, 관련인물 기록, 사면, 경제 성적표`,
-    alternates: { canonical: `https://drinkplace.kr/politicians/presidents/${id}` },
-  };
+    path: `/politicians/presidents/${id}`,
+    kicker: "역대 대통령",
+  });
 }
 
 const TERM_END_LABEL: Record<TermEndReason, string> = {

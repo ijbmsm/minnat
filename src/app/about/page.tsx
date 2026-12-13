@@ -1,13 +1,15 @@
 import { Nav } from "@/components/nav";
 import { DatasetJsonLd } from "@/components/json-ld";
 import { SCORED_CATEGORIES, ARCHIVE_CATEGORIES, CRIMINAL_STAGE_LABEL, CRIMINAL_STAGE_WEIGHT } from "@/lib/constants";
-import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata = pageMeta({
   title: "방법론",
-  description: "술자리의 점수 산출 방법론, 데이터 수집 기준, 신뢰도 게이트를 전체 공개합니다.",
-  alternates: { canonical: "https://drinkplace.kr/about" },
-};
+  description:
+    "술자리의 점수 산출 방법론, 데이터 수집 기준, 신뢰도 게이트를 전체 공개합니다.",
+  path: "/about",
+  kicker: "방법론",
+});
 
 export default function AboutPage() {
   return (

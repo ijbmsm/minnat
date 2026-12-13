@@ -181,17 +181,38 @@ function toSummary(row: StoryRow, counts: { chapters: number; articles: number }
   };
 }
 
+/**
+ * storyline_id 만 1000행씩 끊어서 전부 읽는다.
+ * 한 번에 읽으면 PostgREST 기본 상한(1000행)에서 잘려, 뒤쪽 사안이 "근거 기사 0건" 으로 보였다
+ * (2026-12-13: 176개 사안의 기사 수 합이 정확히 1000, 118개가 0건).
+ */
+async function allStorylineIds(
+  table: "storyline_chapters" | "storyline_articles",
+  ids: string[],
+): Promise<string[]> {
+  const supabase = createPublicClient();
+  const PAGE = 1000;
+  const out: string[] = [];
+  for (let from = 0; ; from += PAGE) {
+    let q = supabase.from(table).select("id, storyline_id").in("storyline_id", ids);
+    if (table === "storyline_articles") q = q.eq("hidden", false);
+    const { data, error } = await q.order("id").range(from, from + PAGE - 1);
+    if (error || !data) return out;
+    for (const r of data) out.push(r.storyline_id as string);
+    if (data.length < PAGE) return out;
+  }
+}
+
 async function countArticlesBySlug(ids: string[]) {
   const out = new Map<string, { chapters: number; articles: number }>();
   if (ids.length === 0) return out;
-  const supabase = createPublicClient();
-  const [{ data: chapters }, { data: articles }] = await Promise.all([
-    supabase.from("storyline_chapters").select("storyline_id").in("storyline_id", ids),
-    supabase.from("storyline_articles").select("storyline_id").in("storyline_id", ids).eq("hidden", false),
+  const [chapters, articles] = await Promise.all([
+    allStorylineIds("storyline_chapters", ids),
+    allStorylineIds("storyline_articles", ids),
   ]);
   for (const id of ids) out.set(id, { chapters: 0, articles: 0 });
-  for (const c of chapters ?? []) out.get(c.storyline_id)!.chapters += 1;
-  for (const a of articles ?? []) out.get(a.storyline_id)!.articles += 1;
+  for (const sid of chapters) { const c = out.get(sid); if (c) c.chapters += 1; }
+  for (const sid of articles) { const c = out.get(sid); if (c) c.articles += 1; }
   return out;
 }
 
