@@ -15,7 +15,7 @@ import { callSajuLLM } from '@/lib/saju/llm';
 import { cacheGet, cacheSet, cacheDel } from '@/lib/saju/cache';
 import { chargeForReading, refundCredit, maybeRewardReferrer, isSajuFree } from '@/lib/saju/credits';
 import { reserveLLMCall, releaseLLMCall, MonthlyCapError } from '@/lib/saju/spend';
-import { computeCompat, saveCompatReading, PersonSchema, RelationSchema, COMPAT_MAX_TOKENS, type CompatPerson } from '@/lib/saju/compat-server';
+import { computeCompat, saveCompatReading, findSeenCompat, PersonSchema, RelationSchema, COMPAT_MAX_TOKENS, type CompatPerson } from '@/lib/saju/compat-server';
 import { parseSections, runPaidReading } from '@/lib/saju/pipeline';
 import type { ReadingCredit } from '@/app/api/saju/reading/route';
 
@@ -76,7 +76,9 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   } catch (err) {
     return NextResponse.json({ error: `사주 계산 오류: ${err instanceof Error ? err.message : err}` }, { status: 500 });
   }
-  const { fpA, fpB, analysis, cacheKey, system, user: userMsg } = computed;
+  const { fpA, fpB, analysis, cacheKey, seenPattern, system, user: userMsg } = computed;
+  // 같은 두 사람·같은 관계는 해가 바뀌어도, 점수 기준이 바뀌어도 다시 무료 (예전 키로 본 것도 포함)
+  const seen = refresh ? null : await findSeenCompat(supabase, user.id, cacheKey, seenPattern);
 
   const save = (sections: CompatSection[]) => saveCompatReading({
     client: supabase, userId: user.id, self: a, fpSelf: fpA, partner: b, fpPartner: fpB, relation, cacheKey, sections,
@@ -85,17 +87,13 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   const result = await runPaidReading<CompatSection, ReadingCredit>({
     refresh, cacheKey,
     cacheGet, cacheSet, cacheDel,
-    loadSeen: async () => {
-      const { data: mine } = await supabase
-        .from('saju_readings').select('id, ai_sections')
-        .eq('user_id', user.id).eq('cache_key', cacheKey)
-        .maybeSingle<{ id: string; ai_sections: CompatSection[] | null }>();
-      return mine?.ai_sections?.length ? { id: mine.id, sections: mine.ai_sections } : null;
-    },
+    loadSeen: async () => (seen?.exact ? { id: seen.exact.id, sections: seen.exact.sections as CompatSection[] } : null),
     // 궁합은 이미 본 풀이를 다시 저장하지 않는다 (상대 정보가 같은 행에 이미 있다)
     onSeen: async (sections) => { await cacheSet(cacheKey, JSON.stringify(sections)); },
     seenCredit: () => ({ via: 'seen', balance: -1, free: isSajuFree() }),
     charge: async () => {
+      // 예전 키로 이미 본 두 사람 — 새 기준으로 다시 쓰지만 차감·하루 한도 없이
+      if (seen?.earlier) return { ok: true, credit: { via: 'seen', balance: -1, free: isSajuFree() }, refundable: false };
       const c = await chargeForReading({ supabase, userId: user.id, type: 'compat', cacheKey, refresh });
       if (!c.ok) return c;
       return { ok: true, credit: { via: c.via, balance: c.balance, free: isSajuFree() }, refundable: c.via === 'credit' };

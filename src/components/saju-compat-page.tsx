@@ -404,7 +404,8 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
       .then(r => r.ok ? r.json() : null)
       .then((d: SavedReading | null) => {
         if (!d?.chart || !d.partner?.chart || !d.ai_sections) return;
-        const { analysis } = analyzeCompat(d.chart, d.partner.chart);
+        const sexSelf = d.birth_sex === 'male' || d.birth_sex === 'female' ? d.birth_sex : undefined;
+        const { analysis } = analyzeCompat(d.chart, d.partner.chart, { relation: d.partner.relation, sexA: sexSelf, sexB: d.partner.sex });
         setSaved(d);
         setRelation(d.partner.relation);
         setResult({ cacheKey: '', cached: true, sections: d.ai_sections, analysis, tier: 'free', readingId: d.id });
@@ -484,7 +485,7 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
       const index = await loadSeolgi();
       const fpA = calcLocal(index, { year: yA, month: mA, day: dA, hour: formA.unknownHour ? null : toNum(formA.hour), sex: formA.sex });
       const fpB = calcLocal(index, { year: yB, month: mB, day: dB, hour: formB.unknownHour ? null : toNum(formB.hour), sex: formB.sex });
-      setLocal({ analysis: analyzeCompat(fpA, fpB).analysis });
+      setLocal({ analysis: analyzeCompat(fpA, fpB, { relation, sexA: formA.sex, sexB: formB.sex }).analysis });
     } catch (e) {
       setError(`계산 오류: ${e instanceof Error ? e.message : '알 수 없는 오류'}`);
       setLoading(false);
