@@ -3,6 +3,7 @@ import { SajuCompatPage } from "@/components/saju-compat-page";
 import { createClient } from "@/lib/supabase/server";
 import { pageMeta } from "@/lib/seo";
 import { SAJU_PAGES } from "@/lib/saju-pages";
+import { SajuGuide } from "@/components/saju-guide";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +25,7 @@ export default async function CompatPage({ searchParams }: { searchParams: Promi
     <>
       <Nav />
       <SajuCompatPage loggedIn={!!user} initialMode={mode === 'invite' ? 'invite' : 'both'} />
+      <SajuGuide type="compat" />
     </>
   );
 }
