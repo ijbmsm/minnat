@@ -11,7 +11,7 @@ import type { SectionSpec } from './types';
 import { kstDateKey, kstYear } from '../time';
 import type { NatalFeatureSpec } from './types';
 
-export type { SectionSpec, NatalFeatureSpec } from './types';
+export type { SectionSpec, NatalFeatureSpec, ResultTab } from './types';
 export { NATAL_FEATURES, READING_TYPES, type ReadingType } from './natal';
 export { COMPAT_FEATURE, COMPAT_RELATIONS, type CompatRelation, type CompatFeatureSpec } from './compat';
 export { loveFocusSignals, careerFocusSignals, HONGYEOM_MAP } from './focus';

@@ -15,7 +15,7 @@ import { lunarToSolar } from "@/lib/saju/lunar";
 import { findRoots, JIJANGGAN, type AdvancedAnalysis } from "@/lib/saju/advanced";
 import { analyzeChart, sinsalOf, seyunPillar } from "@/lib/saju/chart";
 import { analyzeCompat, dayBranchRelation, type CompatAnalysis } from "@/lib/saju/compat";
-import { NATAL_FEATURES } from "@/lib/saju/features";
+import { NATAL_FEATURES, type ResultTab } from "@/lib/saju/features";
 import { kstYear } from "@/lib/saju/time";
 import { SECTION_TITLES, SECTION_SUBTITLES } from "@/lib/saju/sections";
 import type { SajuHistoryItem } from "@/app/api/saju/history/route";
@@ -2163,7 +2163,7 @@ function GunghapTab({ result }: { result: SajuUIResult }) {
 }
 
 // ── ResultView ──
-type TabId = 'ai' | 'manse' | 'ohaeng' | 'daeun' | 'olhae' | 'gunghap';
+type TabId = ResultTab;
 
 const TABS: { id: TabId; ko: string; mark?: string }[] = [
   { id: 'ai',      ko: '풀이',   mark: '✦' },
@@ -2189,7 +2189,9 @@ function ResultView({ result, defaultType = 'full', cachedSections, onReadingId,
   onLogin?: () => void;
 }) {
   const m = useIsMobile();
-  const isLeanType = defaultType === 'love' || defaultType === 'today' || defaultType === 'career';
+  // 기능 스펙이 탭 구성을 정한다. 만세력 탭이 없는 풀이(오늘·연애·직업)는 AI 탭에서 시작한다.
+  const visibleTabs = NATAL_FEATURES[defaultType].ui.tabs;
+  const isLeanType = !visibleTabs.includes('manse');
   // 비로그인은 게이트가 바로 보이도록 AI 탭에서 시작
   const [tab, setTab] = useState<TabId>(isLeanType || !loggedIn ? 'ai' : 'manse');
   const [detail, setDetail] = useState<DetailPayload | null>(null);
@@ -2278,10 +2280,7 @@ function ResultView({ result, defaultType = 'full', cachedSections, onReadingId,
             borderRadius: 10, border: `1px solid ${INK.cardLine}`,
             background: 'rgba(232,223,200,0.02)',
             overflowX: m ? 'auto' : 'visible', scrollbarWidth: 'none' }}>
-            {(defaultType === 'today'  ? TABS.filter(t => t.id === 'ai') :
-              defaultType === 'love'   ? TABS.filter(t => t.id === 'ai' || t.id === 'gunghap') :
-              defaultType === 'career' ? TABS.filter(t => t.id === 'ai') :
-              TABS).map(t => {
+            {visibleTabs.map(id => TABS.find(t => t.id === id)!).map(t => {
               const on = tab === t.id;
               return (
                 <button key={t.id} onClick={() => setTab(t.id)}

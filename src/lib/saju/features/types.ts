@@ -17,11 +17,14 @@ export interface SectionSpec {
   instruction: string;
 }
 
+/** 결과 화면 탭. 'ai' = AI 풀이, 나머지는 엔진 계산만으로 그리는 탭 (LLM 비용 0). */
+export type ResultTab = 'ai' | 'manse' | 'ohaeng' | 'daeun' | 'olhae' | 'gunghap';
+
 /** 한 사람의 원국을 읽는 풀이 (종합·오늘·연애·직업). */
 export interface NatalFeatureSpec<T extends string = string> {
   type: T;
-  /** 화면 표시용 */
-  ui: { title: string; sub: string };
+  /** 화면 표시용. tabs = 결과 화면에 보이는 탭과 순서 */
+  ui: { title: string; sub: string; tabs: ResultTab[] };
   /** system 프롬프트 첫 줄에 붙는 페르소나 */
   persona: string;
   /** 섹션 목록보다 앞에 오는 공통 지시 (예: 오늘의 사주의 분량 규칙) */
