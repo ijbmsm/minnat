@@ -1,7 +1,7 @@
 import { Nav } from "@/components/nav";
 import { IssueCard } from "@/components/issue-card";
 import { PersonJsonLd, BreadcrumbJsonLd } from "@/components/json-ld";
-import { getPoliticianById, getIssuesByPolitician, getEventsByPolitician } from "@/lib/data";
+import { getPoliticianById, getIssuesByPolitician, getEventsByPolitician, countIssuesByPolitician } from "@/lib/data";
 import { CAMP_COLORS, CATEGORY_MAP, SOURCE_TIER_LABEL } from "@/lib/constants";
 import { calculateEventScore } from "@/lib/score";
 import { notFound } from "next/navigation";
@@ -30,11 +30,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const desc = [politician.name, partyName, politician.position]
     .filter(Boolean)
     .join(" · ");
+  const issueCount = await countIssuesByPolitician(politician.name);
   return pageMeta({
     title: `${politician.name} 행보`,
-    description: `${desc} 관련 이슈 기록. 공식 처분 기반 팩트만.`,
+    description:
+      issueCount > 0
+        ? `${desc} 관련 이슈 기록 ${issueCount}건. 공식 처분 기반, 원문 출처 링크 포함.`
+        : `${desc} 관련 이슈 기록. 공식 처분 기반 팩트만.`,
     path: `/politicians/${id}`,
     kicker: "정치인",
+    // 기록이 하나도 없는 정치인 페이지는 이름만 있는 빈 페이지다 — 검색·AI 답변에 싣지 않는다.
+    // 조회가 실패하면(-1) 색인을 막지 않는다. 사이트맵도 같은 기준(이슈 1건 이상)으로 넣는다.
+    noindex: issueCount === 0,
   });
 }
 

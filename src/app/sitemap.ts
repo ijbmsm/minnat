@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { getPresidents } from "@/lib/data";
+import { getPoliticians, getPresidents } from "@/lib/data";
 import { listStories } from "@/lib/stories";
 import { createPublicClient } from "@/lib/supabase/public";
 
@@ -7,14 +7,16 @@ import { createPublicClient } from "@/lib/supabase/public";
  * 사이트맵용 이슈 목록 — id·created_at 만, 1000행씩 끊어서 전부.
  * getIssues() 를 쓰면 PostgREST 기본 상한(1000행)에 걸려 3천여 건 중 1000건만 들어갔다 (2026-11-02).
  */
-async function allIssueStamps(): Promise<{ id: string; created_at: string }[]> {
+type IssueStamp = { id: string; created_at: string; actor_name: string | null };
+
+async function allIssueStamps(): Promise<IssueStamp[]> {
   const supabase = createPublicClient();
   const PAGE = 1000;
-  const out: { id: string; created_at: string }[] = [];
+  const out: IssueStamp[] = [];
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await supabase
       .from("issues")
-      .select("id, created_at")
+      .select("id, created_at, actor_name")
       .order("created_at", { ascending: false })
       .range(from, from + PAGE - 1);
     if (error) throw error;
@@ -26,11 +28,16 @@ async function allIssueStamps(): Promise<{ id: string; created_at: string }[]> {
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = "https://drinkplace.kr";
 
-  let issues: { id: string; created_at: string }[] = [];
+  let issues: IssueStamp[] = [];
   let presidents: Awaited<ReturnType<typeof getPresidents>> = [];
+  let politicians: Awaited<ReturnType<typeof getPoliticians>> = [];
 
   try {
-    [issues, presidents] = await Promise.all([allIssueStamps(), getPresidents()]);
+    [issues, presidents, politicians] = await Promise.all([
+      allIssueStamps(),
+      getPresidents(),
+      getPoliticians(false),
+    ]);
   } catch (e) {
     console.warn("sitemap: DB 조회 실패, 정적 페이지만 반환", e);
   }
@@ -51,6 +58,23 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     changeFrequency: "weekly" as const,
     priority: 0.9,
   }));
+
+  // 정치인 페이지 — 사람 이름으로 묻는 검색·AI 질문의 착지점. 이슈 기록이 하나라도 있는 사람만 넣는다
+  // (기록 없는 페이지는 politicians/[id] 에서 noindex). lastmod 는 그 사람 이슈 중 가장 최근 것.
+  const lastIssueByActor = new Map<string, string>();
+  for (const i of issues) {
+    if (!i.actor_name) continue;
+    const prev = lastIssueByActor.get(i.actor_name);
+    if (!prev || i.created_at > prev) lastIssueByActor.set(i.actor_name, i.created_at);
+  }
+  const politicianUrls = politicians
+    .filter((p) => lastIssueByActor.has(p.name))
+    .map((p) => ({
+      url: `${baseUrl}/politicians/${p.id}`,
+      lastModified: new Date(lastIssueByActor.get(p.name)!),
+      changeFrequency: "weekly" as const,
+      priority: 0.8,
+    }));
 
   const presidentUrls = presidents.map((p) => ({
     url: `${baseUrl}/politicians/presidents/${p.id}`,
@@ -83,6 +107,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${baseUrl}/explore`,                changeFrequency: "weekly",  priority: 0.6 },
     { url: `${baseUrl}/llms.txt`,               lastModified: latestStory, changeFrequency: "daily",   priority: 0.5 },
     ...storyUrls,
+    ...politicianUrls,
     ...presidentUrls,
     ...issueUrls,
   ];

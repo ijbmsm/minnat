@@ -96,6 +96,20 @@ export async function getIssuesByPolitician(name: string): Promise<Issue[]> {
   return data as Issue[];
 }
 
+/** 이 정치인 이름으로 잡힌 이슈 수 — 행은 받지 않는다 (메타데이터·색인 여부 판단용) */
+export async function countIssuesByPolitician(name: string): Promise<number> {
+  const supabase = createPublicClient();
+  const { count, error } = await supabase
+    .from("issues")
+    .select("id", { count: "exact", head: true })
+    .eq("actor_name", name);
+  if (error) {
+    console.error("[data] countIssuesByPolitician error:", error.message);
+    return -1;
+  }
+  return count ?? 0;
+}
+
 // ── Event 조회 ──
 
 const MEMBER_ISSUE_COLUMNS = "id, title, summary, camp, published_at, source_name";
