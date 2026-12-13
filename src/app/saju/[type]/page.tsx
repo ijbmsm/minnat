@@ -7,6 +7,7 @@ import type { ReadingType } from "@/components/saju-page";
 import { createClient } from "@/lib/supabase/server";
 import { pageMeta } from "@/lib/seo";
 import { SAJU_PAGES, type SajuPageKey } from "@/lib/saju-pages";
+import { SajuGuide } from "@/components/saju-guide";
 
 export const dynamic = "force-dynamic";
 
@@ -41,6 +42,7 @@ export default async function SajuTypePage({ params }: { params: Promise<{ type:
       <Suspense fallback={<Skeleton />}>
         <SajuPage fixedType={type as ReadingType} loggedIn={!!user} />
       </Suspense>
+      <SajuGuide type={type as SajuPageKey} />
     </>
   );
 }
