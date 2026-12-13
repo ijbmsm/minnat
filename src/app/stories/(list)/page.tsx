@@ -1,5 +1,5 @@
 import { Nav } from "@/components/nav";
-import { BreadcrumbJsonLd } from "@/components/json-ld";
+import { BreadcrumbJsonLd, ItemListJsonLd } from "@/components/json-ld";
 import { listStories } from "@/lib/stories";
 import { campBalance } from "@/lib/story-format";
 import { StoryCard } from "@/components/story-card";
@@ -34,6 +34,14 @@ export default async function Page() {
           { name: "술자리", url: "https://drinkplace.kr" },
           { name: "사건 추적", url: "https://drinkplace.kr/stories" },
         ]}
+      />
+      {/* 첫 화면은 30건만 그리고 나머지는 "더 보기"로 받는다 — 근거 기사가 있는 사안 전체를 크롤러에 알린다 */}
+      <ItemListJsonLd
+        name="사건 추적"
+        url="https://drinkplace.kr/stories"
+        items={stories
+          .filter((s) => s.article_count > 0)
+          .map((s) => ({ name: s.title, url: `https://drinkplace.kr/stories/${s.slug}` }))}
       />
       <Nav />
       <main className="min-h-screen bg-[#0a0a0a] px-5 pb-28 text-[#e8e8e8]">

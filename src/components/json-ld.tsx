@@ -128,6 +128,37 @@ export function ArticleJsonLd({
   );
 }
 
+/** 목록 페이지 — 화면엔 앞 몇 개만 그려도 크롤러는 전체 주소를 받는다 */
+export function ItemListJsonLd({
+  name,
+  url,
+  items,
+}: {
+  name: string;
+  url: string;
+  items: { name: string; url: string }[];
+}) {
+  const data = {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name,
+    url,
+    numberOfItems: items.length,
+    itemListElement: items.map((it, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name: it.name,
+      url: it.url,
+    })),
+  };
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: jsonLd(data) }}
+    />
+  );
+}
+
 export function PersonJsonLd({
   name,
   jobTitle,
