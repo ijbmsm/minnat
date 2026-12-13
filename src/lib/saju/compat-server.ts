@@ -1,15 +1,18 @@
 /**
  * 궁합 서버 공통 — /api/saju/compat 와 초대 수락 라우트가 같이 쓴다.
- * 계산(엔진) → 캐시 키 → 프롬프트 → 저장(양쪽 saju_readings, type='compat', partner JSONB).
+ * 계산(공통 엔진: calcSajuServer → analyzeChart → compareCharts) → 캐시 키 → 프롬프트 → 저장(양쪽 saju_readings, type='compat', partner JSONB).
+ * 요청 처리 순서(크레딧·캐시·LLM)는 pipeline.ts 가 원국 풀이와 같이 쓴다.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { calcSajuServer } from '@/lib/saju/server';
-import { buildFactSheet, FACTSHEET_VERSION } from '@/lib/saju/factsheet';
-import { compareCharts, buildCompatPrompt, type CompatAnalysis, type CompatRelation } from '@/lib/saju/compat';
+import { FACTSHEET_VERSION } from '@/lib/saju/factsheet';
+import { analyzeCompat, buildCompatPrompt, type CompatAnalysis, type CompatRelation } from '@/lib/saju/compat';
+import { COMPAT_FEATURE, COMPAT_RELATIONS } from '@/lib/saju/features';
+import { kstYear } from '@/lib/saju/time';
+import { parseSections } from '@/lib/saju/pipeline';
 import { STEM_DATA } from '@/lib/saju/constants';
 import type { FourPillars } from '@/lib/saju/engine';
-import { parseJsonArrayLoose } from '@/lib/saju/json-repair';
 
 export const PersonSchema = z.object({
   year:           z.number().int().min(1880).max(2100),
@@ -23,9 +26,9 @@ export const PersonSchema = z.object({
   name:           z.string().max(20).optional(),
 });
 
-export const RelationSchema = z.enum(['lover', 'friend', 'coworker', 'family']).default('lover');
+export const RelationSchema = z.enum(COMPAT_RELATIONS).default('lover');
 
-export const COMPAT_MAX_TOKENS = 4400;
+export const COMPAT_MAX_TOKENS = COMPAT_FEATURE.maxTokens;
 
 /** 초대 토큰 — 12자 base62. */
 export function newInviteToken(): string {
@@ -53,18 +56,19 @@ export interface CompatComputed {
   user: string;
 }
 
-export const COMPAT_PROMPT_VERSION = '1.2';
+export const COMPAT_PROMPT_VERSION = COMPAT_FEATURE.promptVersion;
 
 export function computeCompat(personA: CompatPerson, personB: CompatPerson, relation: CompatRelation, tier: 'free' | 'paid' = 'free'): CompatComputed {
   const fpA = calcSajuServer(personA.year, personA.month, personA.day, personA.hour, personA.sex, personA.longitudeE, personA.minute, personA.dayBoundaryRule);
   const fpB = calcSajuServer(personB.year, personB.month, personB.day, personB.hour, personB.sex, personB.longitudeE, personB.minute, personB.dayBoundaryRule);
-  const fsA = buildFactSheet(fpA, tier, 'love', { name: personA.name });
-  const fsB = buildFactSheet(fpB, tier, 'love', { name: personB.name });
-  const analysis = compareCharts(fpA, fpB, fsA.advanced.strengths.ratios, fsB.advanced.strengths.ratios);
+  // 궁합에 필요한 건 일간·신강약·용신·세력 비율뿐 — 원국 분석(analyzeChart)만 돌리고 풀이용 팩트시트는 만들지 않는다.
+  const { analysis, chartA, chartB } = analyzeCompat(fpA, fpB);
+  const advA = chartA.advanced;
+  const advB = chartB.advanced;
 
   const hA = fpA.hour ? String(fpA.hour.gz) : 'x';
   const hB = fpB.hour ? String(fpB.hour.gz) : 'x';
-  const year = new Date(Date.now() + 9 * 60 * 60 * 1000).getUTCFullYear();
+  const year = kstYear();
   // A/B 순서가 바뀌어도 같은 키 — 두 차트 문자열을 정렬해 붙인다 (초대: 양쪽이 같은 풀이를 본다)
   const sigA = `${fpA.year.gz}-${fpA.month.gz}-${fpA.day.gz}-${hA}`;
   const sigB = `${fpB.year.gz}-${fpB.month.gz}-${fpB.day.gz}-${hB}`;
@@ -72,8 +76,8 @@ export function computeCompat(personA: CompatPerson, personB: CompatPerson, rela
   const cacheKey = `saju:compat:${COMPAT_PROMPT_VERSION}:${relation}:${s1}:${s2}:y${year}`;
 
   const { system, user } = buildCompatPrompt({
-    personA: { stem: fpA.day.stem, branch: fpA.day.branch, element: fsA.dayMaster.element, bodyStrength: fsA.bodyStrength, yongsin: fsA.advanced.yongSin.yongsin },
-    personB: { stem: fpB.day.stem, branch: fpB.day.branch, element: fsB.dayMaster.element, bodyStrength: fsB.bodyStrength, yongsin: fsB.advanced.yongSin.yongsin },
+    personA: { stem: fpA.day.stem, branch: fpA.day.branch, element: STEM_DATA[fpA.day.stem].element, bodyStrength: advA.bodyStrength, yongsin: advA.yongSin.yongsin },
+    personB: { stem: fpB.day.stem, branch: fpB.day.branch, element: STEM_DATA[fpB.day.stem].element, bodyStrength: advB.bodyStrength, yongsin: advB.yongSin.yongsin },
     analysis,
     relation,
   });
@@ -137,16 +141,7 @@ export async function saveCompatReading(args: {
   } catch { return null; }
 }
 
+/** 원국 풀이와 같은 파서 (pipeline.parseSections). 기존 import 경로용 별칭. */
 export function parseCompatSections(raw: string): CompatSectionLike[] {
-  interface RawSection { label?: string | number | null; title?: string | number | null; body?: string | number | null }
-  const parsed = parseJsonArrayLoose<RawSection>(raw);
-  if (!Array.isArray(parsed)) throw new Error('LLM 응답이 배열이 아님');
-  const out = parsed
-    .map(s => {
-      const label = String(s?.label ?? '').replace(/^\[|\]$/g, '').trim();
-      return { ...(label ? { label } : {}), title: String(s?.title ?? ''), body: String(s?.body ?? '') };
-    })
-    .filter(s => s.title || s.body);
-  if (out.length === 0) throw new Error('파싱된 섹션 없음');
-  return out;
+  return parseSections(raw);
 }

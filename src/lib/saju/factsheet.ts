@@ -2,209 +2,25 @@
  * SajuFactSheet — 룰 엔진 결과를 LLM 입력용 구조화 데이터로 변환.
  *
  * 이 파일은 순수 함수: 외부 IO 없음, 타입스크립트만.
+ * 계산은 chart.ts(analyzeChart) 가 하고, 여기서는 LLM 이 읽을 모양(notableSignals·cautions·세운)으로만 바꾼다.
  * LLM이 generic 출력을 뱉지 않도록 notableSignals에 차트 고유 팩트를 3-8개 뽑음.
  */
 
-import type { FourPillars, Pillar } from './engine';
-import {
-  STEMS, BRANCHES, ELEMENTS, STEM_DATA, BRANCH_DATA,
-  type Element, type Stem, type Branch, type Sipshin,
-} from './constants';
-import { getSipshin, getBranchSipshin } from './sipshin';
+import type { FourPillars } from './engine';
+import { ELEMENTS, STEM_DATA, type Element, type Stem, type Branch, type Sipshin } from './constants';
 import { DAY_MASTER_PROFILE, SIPSHIN_DESC } from './interpret';
-import { analyzeAdvanced, type AdvancedAnalysis } from './advanced';
+import type { AdvancedAnalysis } from './advanced';
+import { analyzeChart, seyunFacts, type ChartFacts, type PillarFact, type SinsalResult } from './chart';
+import { kstYear } from './time';
 
-// ── 세운(년운) 계산 헬퍼 ──
-function makeSeyunPillar(year: number): Pillar {
-  const mod = (n: number, m: number) => ((n % m) + m) % m;
-  const gz = mod(year - 4, 60);
-  return { stem: STEMS[gz % 10], branch: BRANCHES[gz % 12], gz };
-}
+// 신살·기둥 타입은 chart.ts 로 옮겼다 — 기존 import 경로를 위해 다시 내보낸다.
+export type { PillarFact, SinsalResult } from './chart';
 
 // ── 버전 (캐시 키 일부) ──
 export const FACTSHEET_VERSION = '2.2.0';
 
-// ── 신살 테이블 ──
-
-// 역마살: 연지 기준
-const YEOKMA_MAP: Partial<Record<Branch, Branch>> = {
-  인:'신', 오:'신', 술:'신', 신:'인', 자:'인', 진:'인',
-  사:'해', 유:'해', 축:'해', 해:'사', 묘:'사', 미:'사',
-};
-// 도화살: 연지 기준
-const DOHWA_MAP: Partial<Record<Branch, Branch>> = {
-  인:'묘', 오:'묘', 술:'묘', 사:'오', 유:'오', 축:'오',
-  신:'유', 자:'유', 진:'유', 해:'자', 묘:'자', 미:'자',
-};
-// 양인살: 일간 기준 (신살용 — 건록격 판정과 동일 테이블 활용)
-const YANGIN_SINSAL_MAP: Partial<Record<Stem, Branch>> = {
-  갑:'묘', 병:'오', 무:'오', 경:'유', 임:'자',
-};
-// 화개살: 연지 기준
-const HWAGAE_MAP: Partial<Record<Branch, Branch>> = {
-  인:'술', 오:'술', 술:'술', 사:'축', 유:'축', 축:'축',
-  신:'진', 자:'진', 진:'진', 해:'미', 묘:'미', 미:'미',
-};
-// 천을귀인: 일간 기준
-const GUI_MAP: Partial<Record<Stem, Branch[]>> = {
-  갑:['축','미'], 무:['축','미'], 경:['축','미'],
-  을:['자','신'], 기:['자','신'],
-  병:['해','유'], 정:['해','유'],
-  신:['인','오'],
-  임:['묘','사'], 계:['묘','사'],
-};
-// 백호대살: 일주(day pillar) 간지 조합 — 특정 간지 자체가 백호대살
-const BAEKHO_PILLARS = new Set<string>([
-  '갑진','을미','병술','정축','무진','임술','계축',
-]);
-// 원진살: 지지 쌍 (양방향)
-const WONJIN_PAIRS: [Branch, Branch][] = [
-  ['자','미'], ['축','오'], ['인','유'], ['묘','신'], ['진','해'], ['사','술'],
-];
-// 귀문관살: 지지 쌍 (양방향) — 자평진전 계열
-const GWIMUN_PAIRS: [Branch, Branch][] = [
-  ['자','유'], ['축','오'], ['인','미'], ['묘','신'], ['진','해'], ['사','술'],
-];
-
-// ── 12신살(十二神煞) 삼합 기반 사이클 ──
-// 삼합국 계열별 12살 순서 (겁살→재살→천살→지살→년살→월살→망신살→장성살→반안살→역마살→육해살→화개살)
-// 인오술(火局): 겁=亥 재=子 천=丑 지=寅 년(도화)=卯 월=辰 망신=巳 장성=午 반안=未 역마=申 육해=酉 화개=戌
-// 신자진(水局): 겁=巳 재=午 천=未 지=申 년=酉 월=戌 망신=亥 장성=子 반안=丑 역마=寅 육해=卯 화개=辰
-// 사유축(金局): 겁=寅 재=卯 천=辰 지=巳 년=午 월=未 망신=申 장성=酉 반안=戌 역마=亥 육해=子 화개=丑
-// 해묘미(木局): 겁=申 재=酉 천=戌 지=亥 년=子 월=丑 망신=寅 장성=卯 반안=辰 역마=巳 육해=午 화개=未
-
-type ShinsalName12 =
-  | '겁살' | '재살' | '천살' | '지살' | '망신살'
-  | '장성살' | '반안살' | '육해살';
-
-interface ShinsalDef12 {
-  name: ShinsalName12;
-  desc: string;
-  idx: number;  // 12신살 순서 인덱스 (0=겁살..11=화개살)
-}
-
-const SINSAL12_DEFS: readonly ShinsalDef12[] = [
-  { name: '겁살',   desc: '외부 충격·횡재·사고 변수',    idx: 0  },
-  { name: '재살',   desc: '관재·구설·법적 분쟁 위험',     idx: 1  },
-  { name: '천살',   desc: '예기치 않은 재난·하늘의 시련', idx: 2  },
-  { name: '지살',   desc: '이동·출장·지방 이민 기질',      idx: 3  },
-  // 년살(도화) = idx 4 → 기존 도화살과 통합
-  // 월살(고초살) = idx 5 → 별도 추가하지 않음 (실용성 낮음)
-  { name: '망신살', desc: '명예 손상·수치심 사건 경향',   idx: 6  },
-  { name: '장성살', desc: '권위·강한 의지·리더 기질',     idx: 7  },
-  { name: '반안살', desc: '안정 추구·현실 안주·보수 성향', idx: 8  },
-  // 역마살 = idx 9 → 기존 역마살과 통합
-  { name: '육해살', desc: '인간관계 갈등·배신·악연 경향', idx: 10 },
-  // 화개살 = idx 11 → 기존 화개살과 통합
-] as const;
-
-// 삼합 계열별 겁살 시작지지 (年支 기준)
-const SAMHAP_GEOP_START: Partial<Record<Branch, Branch>> = {
-  인: '해', 오: '해', 술: '해',   // 인오술 계열 → 겁살=亥
-  신: '사', 자: '사', 진: '사',   // 신자진 계열 → 겁살=巳
-  사: '인', 유: '인', 축: '인',   // 사유축 계열 → 겁살=寅
-  해: '신', 묘: '신', 미: '신',   // 해묘미 계열 → 겁살=申
-};
-
-function compute12Sinsal(fp: FourPillars): SinsalResult[] {
-  const result: SinsalResult[] = [];
-  const allBranches = [
-    fp.year.branch, fp.month.branch, fp.day.branch,
-    ...(fp.hour ? [fp.hour.branch] : []),
-  ] as Branch[];
-
-  const yb = fp.year.branch;
-  const geopStart = SAMHAP_GEOP_START[yb];
-  if (!geopStart) return result;
-
-  const startIdx = BRANCHES.indexOf(geopStart);
-  if (startIdx === -1) return result;
-
-  for (const def of SINSAL12_DEFS) {
-    const targetBranch = BRANCHES[(startIdx + def.idx) % 12] as Branch;
-    const found = allBranches.filter(b => b === targetBranch);
-    if (found.length) {
-      result.push({ name: def.name, desc: def.desc, branches: found });
-    }
-  }
-
-  return result;
-}
-
-function computeSinsal(fp: FourPillars): SinsalResult[] {
-  const result: SinsalResult[] = [];
-  const allBranches = [
-    fp.year.branch, fp.month.branch, fp.day.branch,
-    ...(fp.hour ? [fp.hour.branch] : []),
-  ] as Branch[];
-  const yb = fp.year.branch;
-  const dm = fp.day.stem;
-
-  // 역마살
-  const ym = YEOKMA_MAP[yb];
-  if (ym) { const f = allBranches.filter(b => b === ym); if (f.length) result.push({ name: '역마살', desc: '이동·변화·활동성', branches: f }); }
-
-  // 도화살
-  const dh = DOHWA_MAP[yb];
-  if (dh) { const f = allBranches.filter(b => b === dh); if (f.length) result.push({ name: '도화살', desc: '매력·인기·예술성', branches: f }); }
-
-  // 천을귀인
-  const gt = (GUI_MAP[dm] ?? []) as Branch[];
-  const gf = allBranches.filter(b => gt.includes(b));
-  if (gf.length) result.push({ name: '천을귀인', desc: '귀인 도움·위기 극복', branches: gf });
-
-  // 양인살
-  const yi = YANGIN_SINSAL_MAP[dm];
-  if (yi) { const f = allBranches.filter(b => b === yi); if (f.length) result.push({ name: '양인살', desc: '강한 의지·공격성', branches: f }); }
-
-  // 화개살
-  const hg = HWAGAE_MAP[yb];
-  if (hg) { const f = allBranches.filter(b => b === hg); if (f.length) result.push({ name: '화개살', desc: '예술·학문·종교 기질', branches: f }); }
-
-  // 백호대살: 일주 간지 조합 체크
-  const dayKey = `${fp.day.stem}${fp.day.branch}` as string;
-  if (BAEKHO_PILLARS.has(dayKey)) {
-    result.push({ name: '백호대살', desc: '강렬한 에너지·돌발 변수 (일주 기준)', branches: [fp.day.branch] });
-  }
-
-  // 원진살: 모든 지지 쌍 조합 검사
-  for (const [a, b] of WONJIN_PAIRS) {
-    if (allBranches.includes(a) && allBranches.includes(b)) {
-      result.push({ name: '원진살', desc: '갈등·반목·소원 관계', branches: [a, b] });
-    }
-  }
-
-  // 귀문관살: 모든 지지 쌍 조합 검사
-  for (const [a, b] of GWIMUN_PAIRS) {
-    if (allBranches.includes(a) && allBranches.includes(b)) {
-      result.push({ name: '귀문관살', desc: '직관·예민함·집착 성향', branches: [a, b] });
-    }
-  }
-
-  // 12신살 사이클 (겁살·재살·천살·지살·망신살·장성살·반안살·육해살)
-  result.push(...compute12Sinsal(fp));
-
-  return result;
-}
 
 // ── 타입 ──
-
-export interface SinsalResult {
-  name:     string;
-  desc:     string;
-  branches: Branch[];
-}
-
-export interface PillarFact {
-  palace:        '년' | '월' | '일' | '시';
-  stem:          Stem;
-  branch:        Branch;
-  stemElement:   Element;
-  branchElement: Element;
-  /** null = 일간 본인 (일주 천간) */
-  sipshinStem:   Sipshin | null;
-  sipshinBranch: Sipshin;
-}
 
 export interface SajuFactSheet {
   meta: {
@@ -283,77 +99,23 @@ export function buildFactSheet(
   fp: FourPillars,
   tier: 'free' | 'paid' = 'free',
   readingType: 'full' | 'today' | 'love' | 'career' = 'full',
-  opts: { name?: string; concern?: string; applyHapHwa?: boolean } = {},
+  opts: { name?: string; concern?: string; applyHapHwa?: boolean; chart?: ChartFacts } = {},
 ): SajuFactSheet {
   const dm       = fp.day.stem;
   const dmData   = STEM_DATA[dm];
   const dmProfile = DAY_MASTER_PROFILE[dm];
 
-  // ── daysFromJie: trace의 canonical birthUTC 사용 (KST 재입력 금지)
-  // Math.floor = 사령신은 "완성된 일수" 기준
-  const daysFromJie = Math.max(
-    0,
-    Math.floor(
-      (new Date(fp.trace.birthUTC).getTime() - new Date(fp.trace.jieUTC).getTime()) / 86_400_000
-    ),
-  );
-
-  // ── advanced 분석 ──
-  const adv = analyzeAdvanced(fp, daysFromJie, undefined, opts.applyHapHwa ?? false);
-
-  // ── 주 배열 ──
-  const rawPillars: Array<[typeof fp.year, '년' | '월' | '일' | '시']> = [
-    [fp.year,  '년'],
-    [fp.month, '월'],
-    [fp.day,   '일'],
-    ...(fp.hour ? [[fp.hour, '시'] as [typeof fp.hour, '시']] : []),
-  ];
-
-  const pillars: PillarFact[] = rawPillars.map(([p, palace]) => ({
-    palace,
-    stem:          p.stem,
-    branch:        p.branch,
-    stemElement:   STEM_DATA[p.stem].element,
-    branchElement: BRANCH_DATA[p.branch].element,
-    sipshinStem:   palace === '일' ? null : getSipshin(dm, p.stem),
-    sipshinBranch: getBranchSipshin(dm, p.branch),
-  }));
-
-  // ── 오행 카운트 ──
-  const elements: Record<Element, number> = { 목:0, 화:0, 토:0, 금:0, 수:0 };
-  for (const p of pillars) {
-    elements[p.stemElement]++;
-    elements[p.branchElement]++;
-  }
-  const elementTotal = pillars.length * 2;
-
-  // ── 십신 카운트 ──
-  const tenGodCounts: Partial<Record<Sipshin, number>> = {};
-  for (const p of pillars) {
-    if (p.sipshinStem) {
-      tenGodCounts[p.sipshinStem] = (tenGodCounts[p.sipshinStem] ?? 0) + 1;
-    }
-    tenGodCounts[p.sipshinBranch] = (tenGodCounts[p.sipshinBranch] ?? 0) + 1;
-  }
+  // ── 공통 엔진 출력 (chart.ts) — 이미 계산해 둔 게 있으면 그대로 쓴다
+  const chart = opts.chart ?? analyzeChart(fp, { applyHapHwa: opts.applyHapHwa ?? false });
+  const adv = chart.advanced;
+  const { pillars, elements, elementTotal, tenGodCounts } = chart;
 
   // ── 신강/신약 — advanced 정량화 결과 사용 ──
   const bodyStrength = adv.bodyStrength;
 
-  // ── 세운 (올해 + 내년) — KST 기준 (UTC+9)
-  const kstNow = new Date(Date.now() + 9 * 60 * 60 * 1000);
-  const currentYear = kstNow.getUTCFullYear();
-  const seyun = [currentYear, currentYear + 1].map(y => {
-    const p = makeSeyunPillar(y);
-    return {
-      year:          y,
-      stem:          p.stem,
-      branch:        p.branch,
-      stemElement:   STEM_DATA[p.stem].element,
-      branchElement: BRANCH_DATA[p.branch].element,
-      sipshinStem:   getSipshin(dm, p.stem),
-      sipshinBranch: getBranchSipshin(dm, p.branch),
-    };
-  });
+  // ── 세운 (올해 + 내년) — KST 기준
+  const currentYear = kstYear();
+  const seyun = seyunFacts(dm, [currentYear, currentYear + 1]);
 
   // ── notableSignals ──
   const notableSignals: string[] = [];
@@ -442,7 +204,7 @@ export function buildFactSheet(
   }
 
   // 신살
-  const sinsal = computeSinsal(fp);
+  const sinsal = chart.sinsal;
   for (const s of sinsal) {
     notableSignals.push(`${s.name}(${s.branches.join('')}): ${s.desc}`);
   }
@@ -497,14 +259,7 @@ export function buildFactSheet(
     tenGodCounts,
     bodyStrength,
     daeunStartAge: daeunAge,
-    daeun: fp.daeun.map(d => ({
-      startAge:      d.startAge,
-      startYear:     d.startYear,
-      stem:          d.pillar.stem,
-      branch:        d.pillar.branch,
-      sipshinStem:   getSipshin(dm, d.pillar.stem),
-      sipshinBranch: getBranchSipshin(dm, d.pillar.branch),
-    })),
+    daeun: chart.daeun,
     seyun,
     advanced: adv,
     name:    opts.name    || undefined,

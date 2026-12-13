@@ -6,13 +6,17 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { buildSeolgiIndex, type SeolgiIndex, type SeolgiRow } from "@/lib/saju/seolgi-loader";
 import { computeFourPillars, fromKST, type FourPillars, type Pillar } from "@/lib/saju/engine";
-import { STEM_DATA, BRANCH_DATA, ELEMENT_COLOR, SIPSHIN_DESC, getCompat } from "@/lib/saju";
+import { STEM_DATA, BRANCH_DATA, ELEMENT_COLOR } from "@/lib/saju/constants";
 import { getSipshin, getBranchSipshin } from "@/lib/saju/sipshin";
-import { DAY_MASTER_PROFILE, ELEMENT_COMMENT } from "@/lib/saju/interpret";
+import { DAY_MASTER_PROFILE, ELEMENT_COMMENT, SIPSHIN_DESC } from "@/lib/saju/interpret";
 import type { Element, Stem, Branch } from "@/lib/saju/constants";
 import type { ReadingSection, ReadingResponse } from "@/app/api/saju/reading/route";
 import { lunarToSolar } from "@/lib/saju/lunar";
-import { analyzeAdvanced, findRoots, JIJANGGAN, type AdvancedAnalysis } from "@/lib/saju/advanced";
+import { findRoots, JIJANGGAN, type AdvancedAnalysis } from "@/lib/saju/advanced";
+import { analyzeChart, sinsalOf, seyunPillar } from "@/lib/saju/chart";
+import { analyzeCompat, dayBranchRelation, type CompatAnalysis } from "@/lib/saju/compat";
+import { NATAL_FEATURES, type ResultTab } from "@/lib/saju/features";
+import { kstYear } from "@/lib/saju/time";
 import { SECTION_TITLES, SECTION_SUBTITLES } from "@/lib/saju/sections";
 import type { SajuHistoryItem } from "@/app/api/saju/history/route";
 import type { SavedReading } from "@/app/api/saju/readings/[id]/route";
@@ -369,13 +373,10 @@ function buildUIResult(fp: FourPillars, birth: BirthParams | null): SajuUIResult
   const dm = fp.day.stem;
   const dmData = STEM_DATA[dm];
 
-  const active = [fp.year, fp.month, fp.day, ...(fp.hour ? [fp.hour] : [])];
-  const elemCount: Record<Element, number> = { 목:0, 화:0, 토:0, 금:0, 수:0 };
-  for (const p of active) {
-    elemCount[STEM_DATA[p.stem].element]++;
-    elemCount[BRANCH_DATA[p.branch].element]++;
-  }
-  const total = Object.values(elemCount).reduce((s,v)=>s+v,0);
+  // 공통 엔진 — 서버 팩트시트와 같은 함수로 원국을 분석한다 (오행 개수·절입일·격국/용신)
+  const chart = analyzeChart(fp, { applyHapHwa: birth?.applyHapHwa ?? false });
+  const elemCount = chart.elements;
+  const total = chart.elementTotal;
 
   const elements = (['목','화','토','금','수'] as Element[]).map(el => {
     const count = elemCount[el];
@@ -397,14 +398,7 @@ function buildUIResult(fp: FourPillars, birth: BirthParams | null): SajuUIResult
     hourBranch:  fp.hour ? getBranchSipshin(dm, fp.hour.branch) : null,
   };
 
-  // daysFromJie: trace의 canonical birthUTC 사용 (KST 재조립 금지 — 9시간 오차 방지)
-  const daysFromJie = Math.max(
-    0,
-    Math.floor(
-      (new Date(fp.trace.birthUTC).getTime() - new Date(fp.trace.jieUTC).getTime()) / 86_400_000
-    ),
-  );
-  const advanced = analyzeAdvanced(fp, daysFromJie, undefined, birth?.applyHapHwa ?? false);
+  const advanced = chart.advanced;
 
   return {
     pillars: fp,
@@ -438,65 +432,7 @@ function getGongmang(dayGz: number): Branch[] {
   return pairs[g % 6];
 }
 
-// ── 신살 ──
-interface Sinsal { name: string; desc: string; branches: Branch[] }
-
-function calcSinsal(fp: FourPillars): Sinsal[] {
-  const result: Sinsal[] = [];
-  const all = [fp.year.branch, fp.month.branch, fp.day.branch, ...(fp.hour ? [fp.hour.branch] : [])] as Branch[];
-  const yb  = fp.year.branch;
-  const dm  = fp.day.stem;
-
-  const yeokmaMap: Partial<Record<Branch, Branch>> = {
-    인:'신', 오:'신', 술:'신', 신:'인', 자:'인', 진:'인',
-    사:'해', 유:'해', 축:'해', 해:'사', 묘:'사', 미:'사',
-  };
-  const ym = yeokmaMap[yb];
-  if (ym) { const f = all.filter(b=>b===ym); if(f.length) result.push({ name:'역마살', desc:'이동·변화·활동성', branches:f }); }
-
-  const dohwaMap: Partial<Record<Branch, Branch>> = {
-    인:'묘', 오:'묘', 술:'묘', 사:'오', 유:'오', 축:'오',
-    신:'유', 자:'유', 진:'유', 해:'자', 묘:'자', 미:'자',
-  };
-  const dh = dohwaMap[yb];
-  if (dh) { const f = all.filter(b=>b===dh); if(f.length) result.push({ name:'도화살', desc:'매력·인기·예술성', branches:f }); }
-
-  const guiMap: Partial<Record<Stem, Branch[]>> = {
-    갑:['축','미'], 무:['축','미'], 경:['축','미'],
-    을:['자','신'], 기:['자','신'],
-    병:['해','유'], 정:['해','유'],
-    신:['인','오'],
-    임:['묘','사'], 계:['묘','사'],
-  };
-  const gt = (guiMap[dm] ?? []) as Branch[];
-  const gf = all.filter(b=>gt.includes(b));
-  if (gf.length) result.push({ name:'천을귀인', desc:'귀인 도움·위기 극복', branches:gf });
-
-  const yanginMap: Partial<Record<Stem, Branch>> = { 갑:'묘', 병:'오', 무:'오', 경:'유', 임:'자' };
-  const yi = yanginMap[dm];
-  if (yi) { const f = all.filter(b=>b===yi); if(f.length) result.push({ name:'양인살', desc:'강한 의지·공격성·고집', branches:f }); }
-
-  const hwagaeMap: Partial<Record<Branch, Branch>> = {
-    인:'술', 오:'술', 술:'술', 사:'축', 유:'축', 축:'축',
-    신:'진', 자:'진', 진:'진', 해:'미', 묘:'미', 미:'미',
-  };
-  const hw = hwagaeMap[yb];
-  if (hw) { const f = all.filter(b=>b===hw); if(f.length) result.push({ name:'화개살', desc:'예술·종교·고독·집중력', branches:f }); }
-
-  return result;
-}
-
-// ── 세운 계산 ──
-const STEMS_ARR  = ['갑','을','병','정','무','기','경','신','임','계'] as const;
-const BRANCHES_ARR = ['자','축','인','묘','진','사','오','미','신','유','술','해'] as const;
-const mod = (n: number, m: number) => ((n % m) + m) % m;
-
-function calcSeyunPillar(year: number) {
-  const gz = mod(year - 4, 60);
-  const stem   = STEMS_ARR[gz % 10];
-  const branch = BRANCHES_ARR[gz % 12];
-  return { stem, branch, gz };
-}
+// 신살·세운 간지는 공통 엔진(chart.ts)의 sinsalOf·seyunPillar 를 쓴다 — AI 풀이가 보는 목록과 같다.
 
 // ── POS_LABEL ──
 const POS_LABEL = { jeongi: '정기', junggi: '중기', yeogi: '여기' } as const;
@@ -815,12 +751,10 @@ function TodayCards({ sections, todayPillar, streak, streakReward }: {
 }
 
 // ── 오늘의 궁합 한 줄 (P3-4) — 저장된 궁합 상대가 있으면 일진×두 일지 관계 ──
-const BRANCH_CHUNG: Record<string, string> = { 자:'오', 오:'자', 축:'미', 미:'축', 인:'신', 신:'인', 묘:'유', 유:'묘', 진:'술', 술:'진', 사:'해', 해:'사' };
-const BRANCH_YUKHAP: Record<string, string> = { 자:'축', 축:'자', 인:'해', 해:'인', 묘:'술', 술:'묘', 진:'유', 유:'진', 사:'신', 신:'사', 오:'미', 미:'오' };
+// 일진×일지 관계는 궁합 엔진(compat.dayBranchRelation)과 같은 판정을 쓴다. 여기선 육합·육충만 표시한다.
 function branchRel(today: string, mine: string): '합' | '충' | null {
-  if (BRANCH_YUKHAP[today] === mine) return '합';
-  if (BRANCH_CHUNG[today] === mine) return '충';
-  return null;
+  const t = dayBranchRelation(today as Branch, mine as Branch).type;
+  return t === 'yukhap' ? '합' : t === 'chung' ? '충' : null;
 }
 function TodayCompatLine({ todayPillar }: { todayPillar?: ReadingResponse['todayPillar'] }) {
   const [partner, setPartner] = useState<{ name: string | null; branch: string; myBranch: string; readingId: string } | null | undefined>(undefined);
@@ -872,7 +806,7 @@ function TimingTimeline({ result, type }: { result: SajuUIResult; type: ReadingT
   const fp = result.pillars;
   const dm = fp.day.stem;
   const sex = result.birth?.sex ?? 'male';
-  const currentYear = new Date().getFullYear();
+  const currentYear = kstYear(); // AI 풀이(세운)와 같은 KST 연도
   const birthYear = fp.trace.sajuYear;
   const currentAge = currentYear - birthYear;
 
@@ -895,7 +829,7 @@ function TimingTimeline({ result, type }: { result: SajuUIResult; type: ReadingT
   }));
   const nowMark = marks.find(x => x.current);
   const years = [0, 1, 2, 3, 4].map(k => {
-    const y = currentYear + k; const sp = calcSeyunPillar(y);
+    const y = currentYear + k; const sp = seyunPillar(y);
     return { y, gz: `${sp.stem}${sp.branch}`, tag: label(getSipshin(dm, sp.stem), getBranchSipshin(dm, sp.branch)) };
   });
   const hitYears = years.filter(y => y.tag);
@@ -1471,7 +1405,7 @@ function ManseTab({ result }: { result: SajuUIResult }) {
   ];
   const allBranches = pillarsAll.map(p => p.branch) as Branch[];
   const gongmang = getGongmang(fp.day.gz);
-  const sinsal   = calcSinsal(fp);
+  const sinsal   = sinsalOf(fp);
 
   const hapParts: string[] = [];
   hapChung.stemCombines.forEach(sc => hapParts.push(`${sc.a}${sc.b}합→${sc.transformed}${sc.formed ? '' : '(불화)'}`));
@@ -1742,7 +1676,7 @@ function ManseTab({ result }: { result: SajuUIResult }) {
               {sinsal.length > 0 && (
                 <>
                   <span>· 신살</span>
-                  {sinsal.map(s => <span key={s.name} title={s.desc}>{s.name}({s.branches.join('')})</span>)}
+                  {sinsal.map(s => <span key={`${s.name}${s.branches.join('')}`} title={s.desc}>{s.name}({s.branches.join('')})</span>)}
                 </>
               )}
             </div>
@@ -1955,7 +1889,7 @@ function DaeunTab({ result }: { result: SajuUIResult }) {
   const { m, openDetail } = useContext(SajuUICtx);
   const { pillars: fp } = result;
   const dm = fp.day.stem;
-  const currentYear = new Date().getFullYear();
+  const currentYear = kstYear(); // AI 풀이(세운)와 같은 KST 연도
   const birthYear = fp.trace.sajuYear;
   const currentAge = currentYear - birthYear;
 
@@ -2109,10 +2043,10 @@ function DaeunTab({ result }: { result: SajuUIResult }) {
 function OlhaeTab({ result }: { result: SajuUIResult }) {
   const { m } = useContext(SajuUICtx);
   const dm = result.pillars.day.stem;
-  const currentYear = new Date().getFullYear();
+  const currentYear = kstYear(); // AI 풀이(세운)와 같은 KST 연도
 
-  const { stem: curStem, branch: curBranch } = calcSeyunPillar(currentYear);
-  const { stem: nextStem, branch: nextBranch } = calcSeyunPillar(currentYear + 1);
+  const { stem: curStem, branch: curBranch } = seyunPillar(currentYear);
+  const { stem: nextStem, branch: nextBranch } = seyunPillar(currentYear + 1);
 
   const curStemEl   = STEM_DATA[curStem].element;
   const curBranchEl = BRANCH_DATA[curBranch].element;
@@ -2168,19 +2102,20 @@ function OlhaeTab({ result }: { result: SajuUIResult }) {
 }
 
 // ── GunghapTab ──
+// 궁합 페이지·서버와 같은 궁합 엔진(analyzeCompat)으로 점수를 낸다. 예전엔 일간 오행 하나만 비교하는
+// 별도 표(getCompat)를 써서 같은 두 사람이 이 탭과 궁합 페이지에서 다른 결과를 받았다.
 function GunghapTab({ result }: { result: SajuUIResult }) {
   const { m } = useContext(SajuUICtx);
-  const myElement = result.dayMaster.element;
   const [form, setForm] = useState({ year: '', month: '', day: '' });
-  const [res, setRes] = useState<{ compat: ReturnType<typeof getCompat>; dm: string } | null>(null);
+  const [res, setRes] = useState<{ analysis: CompatAnalysis; dm: string } | null>(null);
 
   async function check() {
     const y=parseInt(form.year), mm=parseInt(form.month), d=parseInt(form.day);
     if (!y||!mm||!d) return;
     const index = await loadSeolgi();
     const fp2 = computeFourPillars(index, fromKST(y,mm,d,null), 'male');
-    const otherEl = STEM_DATA[fp2.day.stem].element;
-    setRes({ compat: getCompat(myElement, otherEl), dm: `${fp2.day.stem}(${STEM_DATA[fp2.day.stem].hanja}) · ${otherEl}` });
+    const { analysis } = analyzeCompat(result.pillars, fp2);
+    setRes({ analysis, dm: `${fp2.day.stem}(${STEM_DATA[fp2.day.stem].hanja}) · ${STEM_DATA[fp2.day.stem].element}` });
   }
 
   return (
@@ -2190,7 +2125,7 @@ function GunghapTab({ result }: { result: SajuUIResult }) {
         fontFamily: SERIF, fontSize: 28, fontWeight: 500 }}>合</span>
       <div style={{ fontSize: m ? 18 : 20, fontWeight: 600, marginTop: 22, color: INK.ink }}>궁합 볼 상대를 추가해 주세요</div>
       <p style={{ fontSize: m ? 14 : 15, lineHeight: 1.75, color: INK.ink70, maxWidth: 420, margin: '12px auto 28px' }}>
-        상대의 생년월일을 입력하시면 두 사람의 오행이 어떻게 만나는지 읽어 드립니다.
+        상대의 생년월일을 입력하시면 두 사람의 일간·일지·오행이 어떻게 만나는지 읽어 드립니다.
       </p>
       <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap', marginBottom: 16 }}>
         {([['년도','year','80px'],['월','month','60px'],['일','day','60px']] as [string,string,string][]).map(([ph,k,w])=>(
@@ -2210,14 +2145,17 @@ function GunghapTab({ result }: { result: SajuUIResult }) {
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
           style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 8, padding: '20px 24px',
             textAlign: 'left', background: INK.card, maxWidth: 420, margin: '0 auto' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 }}>
-            <span style={{ fontSize: 28 }}>{res.compat.emoji}</span>
-            <div>
-              <span style={{ fontSize: 16, fontWeight: 700, color: INK.ink }}>{res.compat.level}</span>
-              <span style={{ marginLeft: 12, fontSize: 12, color: INK.ink45, fontFamily: MONO }}>{res.dm}</span>
-            </div>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 10 }}>
+            <span style={{ fontSize: 28, fontFamily: SERIF, color: INK.gold }}>{res.analysis.score}</span>
+            <span style={{ fontSize: 16, fontWeight: 700, color: INK.ink }}>{res.analysis.level}</span>
+            <span style={{ marginLeft: 'auto', fontSize: 12, color: INK.ink45, fontFamily: MONO }}>{res.dm}</span>
           </div>
-          <p style={{ fontSize: 14, color: INK.ink70, lineHeight: 1.7, margin: 0 }}>{res.compat.comment}</p>
+          <ul style={{ fontSize: 14, color: INK.ink70, lineHeight: 1.7, margin: 0, paddingLeft: 18 }}>
+            {res.analysis.summary.slice(0, 3).map(line => <li key={line}>{line}</li>)}
+          </ul>
+          <Link href="/saju/compat" style={{ display: 'inline-block', marginTop: 14, fontSize: 13, color: INK.gold, textDecoration: 'none' }}>
+            태어난 시간까지 넣고 AI 궁합 풀이 보기 →
+          </Link>
         </motion.div>
       )}
     </Panel>
@@ -2225,7 +2163,7 @@ function GunghapTab({ result }: { result: SajuUIResult }) {
 }
 
 // ── ResultView ──
-type TabId = 'ai' | 'manse' | 'ohaeng' | 'daeun' | 'olhae' | 'gunghap';
+type TabId = ResultTab;
 
 const TABS: { id: TabId; ko: string; mark?: string }[] = [
   { id: 'ai',      ko: '풀이',   mark: '✦' },
@@ -2251,7 +2189,9 @@ function ResultView({ result, defaultType = 'full', cachedSections, onReadingId,
   onLogin?: () => void;
 }) {
   const m = useIsMobile();
-  const isLeanType = defaultType === 'love' || defaultType === 'today' || defaultType === 'career';
+  // 기능 스펙이 탭 구성을 정한다. 만세력 탭이 없는 풀이(오늘·연애·직업)는 AI 탭에서 시작한다.
+  const visibleTabs = NATAL_FEATURES[defaultType].ui.tabs;
+  const isLeanType = !visibleTabs.includes('manse');
   // 비로그인은 게이트가 바로 보이도록 AI 탭에서 시작
   const [tab, setTab] = useState<TabId>(isLeanType || !loggedIn ? 'ai' : 'manse');
   const [detail, setDetail] = useState<DetailPayload | null>(null);
@@ -2340,10 +2280,7 @@ function ResultView({ result, defaultType = 'full', cachedSections, onReadingId,
             borderRadius: 10, border: `1px solid ${INK.cardLine}`,
             background: 'rgba(232,223,200,0.02)',
             overflowX: m ? 'auto' : 'visible', scrollbarWidth: 'none' }}>
-            {(defaultType === 'today'  ? TABS.filter(t => t.id === 'ai') :
-              defaultType === 'love'   ? TABS.filter(t => t.id === 'ai' || t.id === 'gunghap') :
-              defaultType === 'career' ? TABS.filter(t => t.id === 'ai') :
-              TABS).map(t => {
+            {visibleTabs.map(id => TABS.find(t => t.id === id)!).map(t => {
               const on = tab === t.id;
               return (
                 <button key={t.id} onClick={() => setTab(t.id)}
@@ -2399,10 +2336,10 @@ function ResultView({ result, defaultType = 'full', cachedSections, onReadingId,
 
 // ── 타입 메타 (SEO / 라우팅용) ──
 const TYPE_META: Record<ReadingType, { title: string; sub: string }> = {
-  full:   { title: '종합 풀이',  sub: '성격부터 올해 세운까지' },
-  today:  { title: '오늘의 사주', sub: '오늘 일진으로 보는 하루' },
-  love:   { title: '연애운',     sub: '내 인연은 누구? 언제 만날까?' },
-  career: { title: '직업·재물운', sub: '어울리는 일과 재물 성향' },
+  full:   NATAL_FEATURES.full.ui,
+  today:  NATAL_FEATURES.today.ui,
+  love:   NATAL_FEATURES.love.ui,
+  career: NATAL_FEATURES.career.ui,
 };
 
 export type { ReadingType };

@@ -1,0 +1,49 @@
+/**
+ * 궁합(compat) 기능 스펙 — 두 사람 원국을 엔진에서 각각 계산한 뒤 compareCharts 결과를 읽는다.
+ * 직접 입력 궁합(/api/saju/compat)과 초대 수락 궁합이 같은 스펙·같은 캐시 키를 쓴다.
+ *
+ * 섹션 지시문·관계별 페르소나는 프롬프트에 그대로 들어간다.
+ * 바꾸면 COMPAT_FEATURE.promptVersion 을 올려서 캐시를 갈라야 한다.
+ */
+import type { SectionSpec } from './types';
+
+export type CompatRelation = 'lover' | 'friend' | 'coworker' | 'family';
+
+export const COMPAT_RELATIONS = ['lover', 'friend', 'coworker', 'family'] as const satisfies readonly CompatRelation[];
+
+export interface CompatFeatureSpec {
+  type: 'compat';
+  ui: { title: string; sub: string };
+  /** 캐시 키에 들어가는 프롬프트 버전 */
+  promptVersion: string;
+  maxTokens: number;
+  relations: Record<CompatRelation, { label: string; persona: string }>;
+  sections: SectionSpec[];
+}
+
+export const COMPAT_FEATURE: CompatFeatureSpec = {
+  type: 'compat',
+  ui: { title: '궁합', sub: '두 사람의 일간·일지·오행으로 보는 관계' },
+  promptVersion: '1.2',
+  maxTokens: 4400,
+  relations: {
+    lover:    { label: '연인', persona: '두 사람의 사주 데이터를 보고 연애·결혼 궁합을 분석해줘.' },
+    friend:   { label: '친구', persona: '두 사람의 사주 데이터를 보고 친구로서의 궁합을 분석해줘. 연애·결혼 언급 금지. 같이 놀 때·힘들 때·오래 갈 때 어떤지.' },
+    coworker: { label: '동료', persona: '두 사람의 사주 데이터를 보고 일로 만난 사이(동료·상사·파트너)의 궁합을 분석해줘. 연애 언급 금지. 협업 방식·역할 분담·의사결정 충돌 중심.' },
+    family:   { label: '가족', persona: '두 사람의 사주 데이터를 보고 가족(부모·자녀·형제) 사이의 궁합을 분석해줘. 연애 언급 금지. 기대·거리감·대화 방식 중심.' },
+  },
+  sections: [
+    { label: '케미', subtitle: '첫인상과 기본 에너지 호환',
+      instruction: '일간·일지 관계로 보는 첫인상·끌림·기본 에너지 호환.' },
+    { label: '속도', subtitle: '일과 감정의 리듬 차이',
+      instruction: '두 사람의 리듬 차이 — 결정 속도, 감정 표현 속도, 일 처리 방식이 어디서 엇갈리는지.' },
+    { label: '갈등', subtitle: '부딪히는 상황과 푸는 법',
+      instruction: '마찰이 생기기 쉬운 구체적 상황과 그때 각자 할 수 있는 것.' },
+    { label: '영향', subtitle: '서로를 어떻게 바꾸는지',
+      instruction: 'A가 B를 어떻게 변화시키는지, B가 A에게 어떤 존재인지 (십신 역학 기반).' },
+    { label: '시너지', subtitle: '함께하면 잘 되는 영역',
+      instruction: '오행 보완으로 성과가 나는 영역. 이 조합이 실제로 뭘 잘 만들어내는지.' },
+    { label: '오래가려면', subtitle: '장기적으로 지켜야 할 규칙',
+      instruction: '이 관계가 길어질 때 닳는 지점과, 그걸 막기 위해 미리 정해둘 규칙 1가지.' },
+  ],
+};

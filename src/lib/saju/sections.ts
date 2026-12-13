@@ -1,35 +1,27 @@
 /**
- * 풀이 타입별 섹션 제목 — 비로그인 미리보기(블러) 와 이력 UI 가 공유한다.
- * 실제 LLM 섹션 정의는 reading/route.ts buildPrompt 의 system 에 있고, 제목은 여기와 같은 순서·의미다.
+ * 풀이 타입별 섹션 제목·부제 — 비로그인 미리보기(블러)·이력·로딩 화면이 쓴다.
+ * 원본은 features/ 의 기능 스펙 하나뿐이다. 프롬프트도 같은 스펙에서 섹션을 만들므로
+ * 화면 라벨과 LLM 이 돌려주는 라벨이 어긋날 수 없다.
  */
-export type SajuReadingType = 'full' | 'today' | 'love' | 'career';
+import { NATAL_FEATURES, COMPAT_FEATURE, sectionLabels, sectionSubtitles, type ReadingType } from './features';
+
+export type SajuReadingType = ReadingType;
 
 export const SECTION_TITLES: Record<SajuReadingType, string[]> = {
-  full:   ['총평', '기질', '오행', '강점', '약점', '관계', '일과 돈', '올해', '내년', '처방'],
-  today:  ['에너지', '집중', '주의'],
-  love:   ['민낯', '인연', '타이밍', '피할 유형', '무기'],
-  career: ['직업', '직장 vs 사업', '재물', '타이밍', '환경'],
+  full:   sectionLabels(NATAL_FEATURES.full.sections),
+  today:  sectionLabels(NATAL_FEATURES.today.sections),
+  love:   sectionLabels(NATAL_FEATURES.love.sections),
+  career: sectionLabels(NATAL_FEATURES.career.sections),
 };
 
 /** 미리보기·이력에서 라벨만으로는 뭘 읽는지 모르니 한 줄 설명을 같이 둔다. */
 export const SECTION_SUBTITLES: Record<SajuReadingType, string[]> = {
-  full:   ['이 사주를 한 문장으로', '일주가 만드는 본래 성격', '넘치는 기운과 비어 있는 기운',
-           '남들이 부러워하는 무기', '반복해서 발목 잡는 지점', '사람 관계에서 나오는 패턴',
-           '빛나는 일과 새는 돈', '올해 흐름', '내년에 미리 알아둘 것', '색·숫자·방향·오늘 할 것'],
-  today:  ['오늘 일진과 내 원국', '오늘 유리하게 쓰이는 행동', '마찰이 생기기 쉬운 상황'],
-  love:   ['연애에서 반복되는 진짜 원인', '상대의 성향·직업군·만남 시기', '인연이 열리는 해와 흔들리는 해',
-           '끌리지만 나를 망치는 상대', '나의 이성 무기와 어필법'],
-  career: ['직업군 3개 이상', '창업 적합도 판정', '돈 버는 방식과 새는 구멍',
-           '움직이기 유리한 나이·연도', '빛나는 환경 / 소진되는 환경'],
+  full:   sectionSubtitles(NATAL_FEATURES.full.sections),
+  today:  sectionSubtitles(NATAL_FEATURES.today.sections),
+  love:   sectionSubtitles(NATAL_FEATURES.love.sections),
+  career: sectionSubtitles(NATAL_FEATURES.career.sections),
 };
 
-export const COMPAT_SECTION_TITLES = ['케미', '속도', '갈등', '영향', '시너지', '오래가려면'];
+export const COMPAT_SECTION_TITLES = sectionLabels(COMPAT_FEATURE.sections);
 
-export const COMPAT_SECTION_SUBTITLES = [
-  '첫인상과 기본 에너지 호환',
-  '일과 감정의 리듬 차이',
-  '부딪히는 상황과 푸는 법',
-  '서로를 어떻게 바꾸는지',
-  '함께하면 잘 되는 영역',
-  '장기적으로 지켜야 할 규칙',
-];
+export const COMPAT_SECTION_SUBTITLES = sectionSubtitles(COMPAT_FEATURE.sections);

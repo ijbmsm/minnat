@@ -17,7 +17,10 @@ import {
   type Element, type Stem, type Branch,
 } from './constants';
 import { getSipshin, getBranchSipshin } from './sipshin';
+import { analyzeChart, type ChartFacts } from './chart';
 import type { Sipshin } from './constants';
+import { COMPAT_FEATURE, type CompatRelation } from './features/compat';
+import { sectionsPromptBlock } from './features';
 
 // ── 천간합 쌍 ──
 const STEM_COMBINE_PAIRS: readonly [Stem, Stem, Element][] = [
@@ -146,7 +149,8 @@ function stemRelation(a: Stem, b: Stem): StemRelation {
   return { type: 'neutral', label: `${elA}×${elB} 무관`, score: 0 };
 }
 
-function dayBranchRelation(a: Branch, b: Branch): BranchRelation {
+/** 두 지지의 관계 (육합 → 삼합(반합) → 육충 → 같은 오행 순). 일지끼리·일진×일지 비교에 쓴다. */
+export function dayBranchRelation(a: Branch, b: Branch): BranchRelation {
   // 육합
   for (const [x, y, el] of BRANCH_YUKHAP_PAIRS) {
     if ((a === x && b === y) || (a === y && b === x)) {
@@ -289,19 +293,27 @@ export function compareCharts(
   };
 }
 
+/**
+ * 궁합 엔진 단일 진입점 — 두 원국을 공통 엔진(analyzeChart)으로 각각 분석한 뒤 비교한다.
+ * 서버(compat-server)·궁합 화면·종합 풀이의 궁합 탭이 모두 이 함수를 쓴다.
+ */
+export function analyzeCompat(fpA: FourPillars, fpB: FourPillars): { analysis: CompatAnalysis; chartA: ChartFacts; chartB: ChartFacts } {
+  const chartA = analyzeChart(fpA);
+  const chartB = analyzeChart(fpB);
+  const analysis = compareCharts(fpA, fpB, chartA.advanced.strengths.ratios, chartB.advanced.strengths.ratios);
+  return { analysis, chartA, chartB };
+}
+
 // ── 궁합 LLM 프롬프트 빌더 ──
 
-export type CompatRelation = 'lover' | 'friend' | 'coworker' | 'family';
+// 관계 유형·페르소나·섹션은 features/compat.ts 의 기능 스펙에서 온다.
+export type { CompatRelation } from './features/compat';
 
 export const RELATION_LABEL: Record<CompatRelation, string> = {
-  lover: '연인', friend: '친구', coworker: '동료', family: '가족',
-};
-
-const RELATION_PERSONA: Record<CompatRelation, string> = {
-  lover:    '두 사람의 사주 데이터를 보고 연애·결혼 궁합을 분석해줘.',
-  friend:   '두 사람의 사주 데이터를 보고 친구로서의 궁합을 분석해줘. 연애·결혼 언급 금지. 같이 놀 때·힘들 때·오래 갈 때 어떤지.',
-  coworker: '두 사람의 사주 데이터를 보고 일로 만난 사이(동료·상사·파트너)의 궁합을 분석해줘. 연애 언급 금지. 협업 방식·역할 분담·의사결정 충돌 중심.',
-  family:   '두 사람의 사주 데이터를 보고 가족(부모·자녀·형제) 사이의 궁합을 분석해줘. 연애 언급 금지. 기대·거리감·대화 방식 중심.',
+  lover:    COMPAT_FEATURE.relations.lover.label,
+  friend:   COMPAT_FEATURE.relations.friend.label,
+  coworker: COMPAT_FEATURE.relations.coworker.label,
+  family:   COMPAT_FEATURE.relations.family.label,
 };
 
 export interface CompatFactSheet {
@@ -329,7 +341,7 @@ export function buildCompatPrompt(cfs: CompatFactSheet): { system: string; user:
 
   // system 은 관계 유형별 4종 — 사용자 데이터를 넣지 않아 prompt cache 가 걸린다.
   const system = `너는 한국 전통 사주명리 궁합 전문가야.
-${RELATION_PERSONA[relation]}
+${COMPAT_FEATURE.relations[relation].persona}
 규칙:
 1. 두 사람은 '첫 번째 사람(A)', '두 번째 사람(B)'으로 불러. 이름 금지.
 2. 팩트 기반으로만. 없는 사실 지어내지 마.
@@ -352,7 +364,7 @@ ${analysis.summary.map(s => `- ${s}`).join('\n')}
 
 종합 궁합 점수: ${analysis.score}/100 (${analysis.level})
 
-아래 6개 섹션으로, 라벨과 순서를 그대로 지켜서 분석해줘.
+아래 ${COMPAT_FEATURE.sections.length}개 섹션으로, 라벨과 순서를 그대로 지켜서 분석해줘.
 
 출력 형식: JSON 배열만. 앞뒤에 다른 말 붙이지 마.
 [{"label":"...", "title":"...", "body":"..."}, ...]
@@ -362,12 +374,7 @@ ${analysis.summary.map(s => `- ${s}`).join('\n')}
   예) "제련되지 않은 원석과 뜨거운 용광로"
 - body: 규칙 5의 3문단 구조. 문단 사이 줄바꿈은 JSON 문자열 안에서 반드시 \\n 으로 이스케이프해.
 
-[케미] 일간·일지 관계로 보는 첫인상·끌림·기본 에너지 호환.
-[속도] 두 사람의 리듬 차이 — 결정 속도, 감정 표현 속도, 일 처리 방식이 어디서 엇갈리는지.
-[갈등] 마찰이 생기기 쉬운 구체적 상황과 그때 각자 할 수 있는 것.
-[영향] A가 B를 어떻게 변화시키는지, B가 A에게 어떤 존재인지 (십신 역학 기반).
-[시너지] 오행 보완으로 성과가 나는 영역. 이 조합이 실제로 뭘 잘 만들어내는지.
-[오래가려면] 이 관계가 길어질 때 닳는 지점과, 그걸 막기 위해 미리 정해둘 규칙 1가지.`;
+${sectionsPromptBlock(COMPAT_FEATURE.sections)}`;
 
   return { system, user };
 }
