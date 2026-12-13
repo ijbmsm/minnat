@@ -2,7 +2,7 @@ import { createPublicClient } from "@/lib/supabase/public";
 import type {
   Camp, EvidenceGrade, IssueCategory, Storyline, StorylineSummary, StoryChapter, StoryArticle,
 } from "@/types";
-import { deriveGrade } from "@/lib/story-format";
+import { deriveGrade, pickSuccessor } from "@/lib/story-format";
 import { CATEGORY_MAP } from "@/lib/constants";
 
 export { deriveGrade, storyDuration, campBalance } from "@/lib/story-format";
@@ -251,4 +251,46 @@ export async function getStoryForIssue(issueId: string): Promise<IssueStoryLink 
     status: s.status === "closed" ? "closed" : "ongoing",
     blurb: (s.blurb as string | null) ?? null,
   };
+}
+
+/**
+ * 내려간 사안의 주소를 이어받은 사안.
+ *
+ * 크롤러는 사건 묶음이 바뀌면 옛 사안을 지우지 않고 내린다(hidden). 그 주소로 들어오던
+ * 검색·공유 유입이 404 로 끊기지 않게, 같은 기사를 가장 많이 품은 보이는 사안으로 보낸다.
+ * 겹치는 기사가 없으면 null — 억지로 아무 사안으로나 보내지 않는다.
+ */
+export async function findSuccessorSlug(slug: string): Promise<string | null> {
+  const supabase = createPublicClient();
+  const { data: gone } = await supabase
+    .from("storylines")
+    .select("id")
+    .eq("slug", slug)
+    .eq("hidden", true)
+    .maybeSingle<{ id: string }>();
+  if (!gone) return null;
+
+  const { data: mine } = await supabase
+    .from("storyline_articles")
+    .select("issue_id")
+    .eq("storyline_id", gone.id)
+    .limit(500);
+  const issueIds = [...new Set((mine ?? []).map((r) => r.issue_id as string))];
+  if (issueIds.length === 0) return null;
+
+  const { data: shared } = await supabase
+    .from("storyline_articles")
+    .select("storyline_id, storylines!inner(slug, hidden)")
+    .in("issue_id", issueIds.slice(0, 200))
+    .eq("hidden", false)
+    .eq("storylines.hidden", false)
+    .neq("storyline_id", gone.id)
+    .limit(1000);
+
+  return pickSuccessor(
+    (shared ?? []).map((r) => {
+      const s = r.storylines as unknown as { slug: string } | { slug: string }[] | null;
+      return Array.isArray(s) ? s[0]?.slug : s?.slug;
+    }),
+  );
 }
