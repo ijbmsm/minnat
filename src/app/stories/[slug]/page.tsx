@@ -34,7 +34,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     modifiedTime: story.updated_at,
     // 근거 기사가 하나도 이어지지 않은 사안은 원문으로 확인할 길이 없다 — 검색·AI 답변에 싣지 않는다.
     // 페이지는 그대로 열리고, 기사가 이어지면 다음 재검증(5분) 때 색인 대상이 된다.
-    noindex: story.article_count === 0,
+    noindex: story.chapters.every((c) => c.articles.length === 0),
   });
 }
 
