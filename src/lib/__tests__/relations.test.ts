@@ -152,6 +152,14 @@ describe("mergeJudged — 판정으로 이은 연결 덧붙이기", () => {
     expect(unknown.later).toHaveLength(1);
   });
 
+  it("모델이 '같은 일 다른 보도'(same)라고 본 쌍은 앞뒤·반론에서 빼고 같은 소식으로 옮긴다", () => {
+    const twin = { ...cur, id: "d", title: "최민희 징계, 윤리심판원 결정", published_at: "2026-11-10T03:00:00Z" };
+    const rules = { ...empty, otherSide: [{ item: twin, kind: "other_side" as const, shared: ["최민희"], days: 0, score: 1, copies: [] }] };
+    const r = mergeJudged(cur, rules, [row({ item: twin, kind: "none", said: "same" }), row({ item: twin, kind: "none", said: "same", issue_id: "d", related_id: "a" })]);
+    expect(r.otherSide).toHaveLength(0);
+    expect(r.sameReport.map((x) => x.id)).toEqual(["d"]);
+  });
+
   it("자리가 차면 규칙 결과가 먼저다", () => {
     const rule = (id: string, d: string) => ({ item: { ...speech, id, published_at: d }, kind: "earlier" as const, shared: ["x"], days: -1, score: 1, copies: [] });
     const rules = { ...empty, earlier: [rule("r1", "2026-11-01T00:00:00Z"), rule("r2", "2026-11-02T00:00:00Z")] };
