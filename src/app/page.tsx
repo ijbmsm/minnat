@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Nav } from "@/components/nav";
 import { pageMeta } from "@/lib/seo";
 import { STATUS_LABEL, listRadarIssues } from "@/lib/radar";
+import { RadarSpark } from "@/components/radar-spark";
 
 export const metadata = {
   // 루트 page 에는 layout 의 title.template 이 적용되지 않는다 — 여기서 완성된 제목을 준다
@@ -56,7 +57,10 @@ export default async function LandingPage() {
         {now.length > 0 && (
           <section className="mb-6 w-full max-w-[440px]">
             <div className="mb-2 flex items-baseline justify-between px-1">
-              <h2 className="m-0 text-meta font-semibold text-fg-2">지금 뜨는 이슈</h2>
+              <h2 className="m-0 flex items-center gap-2 text-meta font-semibold text-fg-2">
+                <span aria-hidden className="live-dot h-1.5 w-1.5 rounded-full bg-accent" />
+                지금 뜨는 이슈
+              </h2>
               <Link href="/now" className="text-meta text-fg-3 hover:text-white">전체 보기</Link>
             </div>
             <ol className="m-0 flex list-none flex-col gap-2 p-0">
@@ -76,6 +80,7 @@ export default async function LandingPage() {
                         {STATUS_LABEL[i.status]} · {i.section}
                       </span>
                     </span>
+                    <RadarSpark hours={i.signals.hourly} className="mt-1 shrink-0" />
                   </Link>
                 </li>
               ))}

@@ -8,6 +8,9 @@ import { SITE_URL } from "@/lib/seo";
 import { StoryArticleModal, type ModalTarget } from "./story-article-modal";
 import { StoryDebate } from "./story-debate";
 import { StoryCommunity } from "./story-community";
+import { FlowMap, FlowMapNote } from "./flow-map";
+import { CountUp } from "./count-up";
+import { StoryQuiz } from "./story-quiz";
 import type { CommunityBlock } from "@/lib/community-rules";
 import { EasyBlock, GlossaryProvider, GlossText, useFirsts } from "./glossary";
 import type { Debate } from "@/lib/debate-rules";
@@ -161,6 +164,41 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
     [order, openArticle],
   );
 
+  // 흐름 지도·퀴즈가 "그날로 가기" 를 할 때 접힌 날이면 먼저 펼친다
+  const [expanded, setExpanded] = useState(false);
+  const [activeDay, setActiveDay] = useState<string | null>(null);
+  const jumpToDay = useCallback((date: string) => {
+    const go = () => {
+      const el = document.getElementById(`day-${date}`);
+      if (!el) return;
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+      setActiveDay(date);
+    };
+    if (document.getElementById(`day-${date}`)) go();
+    else {
+      setExpanded(true);
+      requestAnimationFrame(() => requestAnimationFrame(go));
+    }
+  }, []);
+
+  // 지금 읽고 있는 날 — 화면 위쪽 띠에 걸린 날 가운데 가장 위의 것
+  useEffect(() => {
+    const els = Array.from(document.querySelectorAll<HTMLElement>("[data-flow-day]"));
+    if (!els.length) return;
+    const inBand = new Map<string, boolean>();
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) inBand.set((e.target as HTMLElement).dataset.flowDay!, e.isIntersecting);
+        const top = els.find((el) => inBand.get(el.dataset.flowDay!));
+        if (top) setActiveDay(top.dataset.flowDay!);
+      },
+      { rootMargin: "-170px 0px -55% 0px" },
+    );
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [expanded, flow.days]);
+
   const duration = storyDuration(story);
   const { stats, summary } = flow;
   // 한눈에 카드 안에서 낱말마다 처음 나온 곳만 밑줄
@@ -261,7 +299,7 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
                   {story.figures.slice(0, 3).map((f) => (
                     <div key={f.label}>
                       <div className="text-title font-bold leading-none tracking-[-0.02em] tabular-nums text-white">
-                        {f.value}
+                        <CountUp value={f.value} />
                       </div>
                       <div className="mt-1.5 text-caption leading-[1.4] text-fg-3">{f.label}</div>
                     </div>
@@ -279,7 +317,20 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
                 ? "누가 무엇을 했고 누구 말에 어떻게 답했는지. 줄을 누르면 그날 기사를 봅니다."
                 : "보도 날짜순으로 같은 날 같은 사람 기사를 묶었습니다. 줄을 누르면 기사를 봅니다."}
             </p>
-            <Timeline days={flow.days} onOpen={openArticle} />
+            {flow.days.length >= 3 && (
+              <>
+                {/* 지도는 흐름을 읽는 동안 위에 붙어 있다 — 지금 어느 날을 읽는지 보이게 */}
+                <div
+                  className="sticky z-20 -mx-5 mt-4 border-b border-line bg-canvas/90 px-5 pb-2 pt-2.5 backdrop-blur-md"
+                  style={{ top: variant.backHref.startsWith("/stories") ? 97 : 57 }}
+                >
+                  <FlowMap days={flow.days} active={activeDay} onJump={jumpToDay} />
+                </div>
+                <FlowMapNote days={flow.days} />
+              </>
+            )}
+            <Timeline days={flow.days} onOpen={openArticle} expanded={expanded} onExpand={() => setExpanded(true)} active={activeDay} />
+            <StoryQuiz days={flow.days} seed={story.slug} onJump={jumpToDay} />
           </section>
 
           {debate && <StoryDebate debate={debate} findArticle={findArticle} openArticle={openFromDebate} />}
@@ -381,8 +432,19 @@ function Dot({ party, className = "" }: { party: string; className?: string }) {
   );
 }
 
-function Timeline({ days, onOpen }: { days: FlowDay[]; onOpen: (id: string) => void }) {
-  const [expanded, setExpanded] = useState(false);
+function Timeline({
+  days,
+  onOpen,
+  expanded,
+  onExpand,
+  active,
+}: {
+  days: FlowDay[];
+  onOpen: (id: string) => void;
+  expanded: boolean;
+  onExpand: () => void;
+  active: string | null;
+}) {
   const fold = !expanded && days.length > FOLD_AFTER;
   const head = fold ? days.slice(0, HEAD_DAYS) : days;
   const tail = fold ? days.slice(days.length - TAIL_DAYS) : [];
@@ -398,30 +460,47 @@ function Timeline({ days, onOpen }: { days: FlowDay[]; onOpen: (id: string) => v
 
   return (
     <ol className="m-0 mt-5 list-none p-0">
-      {head.map((d) => <Day key={d.date} day={d} onOpen={onOpen} withYear={multiYear} firsts={firstsById} />)}
+      {head.map((d) => <Day key={d.date} day={d} onOpen={onOpen} withYear={multiYear} firsts={firstsById} active={d.date === active} />)}
       {fold && (
         <li className="relative pb-7 pl-6">
           <span aria-hidden className="absolute bottom-0 left-[5px] top-0 w-px border-l border-dashed border-line-strong" />
           <button
             type="button"
-            onClick={() => setExpanded(true)}
+            onClick={onExpand}
             className="rounded-lg border border-line px-3.5 py-2 text-meta text-fg-2 transition-colors hover:bg-card"
           >
             {shortDate(hidden[0].date)} – {shortDate(hidden[hidden.length - 1].date)} · {hiddenBeats}줄 펼치기
           </button>
         </li>
       )}
-      {tail.map((d) => <Day key={d.date} day={d} onOpen={onOpen} withYear={multiYear} firsts={firstsById} />)}
+      {tail.map((d) => <Day key={d.date} day={d} onOpen={onOpen} withYear={multiYear} firsts={firstsById} active={d.date === active} />)}
     </ol>
   );
 }
 
-function Day({ day, onOpen, withYear, firsts }: { day: FlowDay; onOpen: (id: string) => void; withYear: boolean; firsts: Map<string, Set<string>> }) {
+function Day({
+  day,
+  onOpen,
+  withYear,
+  firsts,
+  active,
+}: {
+  day: FlowDay;
+  onOpen: (id: string) => void;
+  withYear: boolean;
+  firsts: Map<string, Set<string>>;
+  active: boolean;
+}) {
   return (
-    <li className="relative pb-7 pl-6 last:pb-0">
-      {/* 세로줄과 날짜 점 */}
+    <li id={`day-${day.date}`} data-flow-day={day.date} className="flow-reveal relative scroll-mt-[180px] pb-7 pl-6 last:pb-0">
+      {/* 세로줄과 날짜 점 — 지금 읽는 날은 점이 채워진다 */}
       <span aria-hidden className="absolute bottom-0 left-[5px] top-[10px] w-px bg-line" />
-      <span aria-hidden className="absolute left-0 top-[6px] h-[11px] w-[11px] rounded-full border-2 border-accent bg-canvas" />
+      <span
+        aria-hidden
+        className={`absolute left-0 top-[6px] h-[11px] w-[11px] rounded-full border-2 border-accent transition-[background-color,box-shadow] duration-300 ${
+          active ? "bg-accent shadow-[0_0_0_4px_var(--accent-soft)]" : "bg-canvas"
+        }`}
+      />
       <p className="m-0 text-small font-bold tabular-nums text-accent">{dayLabel(day.date, withYear)}</p>
       <ul className="m-0 mt-2 flex list-none flex-col gap-1 p-0">
         {day.beats.map((b) => (
