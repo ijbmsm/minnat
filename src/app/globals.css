@@ -206,3 +206,13 @@ p, li, blockquote {
   75%  { transform: scaleX(1.02) scaleY(0.97); }
   100% { transform: scaleX(1) scaleY(1); }
 }
+
+/* 섹션 제목 — 읽는 화면의 h2 는 모두 이 모양. 섹션 사이는 48px(mt-12) */
+@utility section-title {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.4;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--fg);
+}

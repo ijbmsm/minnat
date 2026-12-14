@@ -104,7 +104,7 @@ export default async function Page() {
               </p>
               <ul className="m-0 mt-4 flex list-none flex-col gap-2.5 p-0">
                 {near.map((n) => (
-                  <li key={n.title} className="rounded-2xl border border-dashed border-[#26262a] px-5 py-4">
+                  <li key={n.title} className="rounded-2xl border border-dashed border-line px-5 py-4">
                     {n.category && <span className="text-caption text-fg-3">{n.category}</span>}
                     <p className="m-0 mt-1 text-body font-semibold leading-[1.45] tracking-[-0.015em] text-fg">{n.title}</p>
                     <p className="m-0 mt-2 text-meta tabular-nums text-fg-3">

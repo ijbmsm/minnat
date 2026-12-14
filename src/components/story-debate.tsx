@@ -28,7 +28,7 @@ interface Props {
 }
 
 const SIDES: DebateSide[] = ["a", "b"];
-const SIDE_TONE: Record<DebateSide, string> = { a: "#d9d9d9", b: "#8a8a90" };
+const SIDE_TONE: Record<DebateSide, string> = { a: "var(--fg)", b: "var(--fg-3)" };
 
 type Filter = "all" | DebateSide;
 
@@ -122,7 +122,7 @@ export function StoryDebate({ debate, findArticle, openArticle }: Props) {
 
   return (
     <section id="debate" className="mt-12 scroll-mt-20">
-      <h2 className="m-0 text-lead font-bold tracking-[-0.015em] text-white">쟁점 토론</h2>
+      <h2 className="section-title">쟁점 토론</h2>
       <p className="m-0 mt-1 text-meta text-fg-3">
         양쪽의 가장 강한 논거를 같은 수만큼 놓았습니다. 근거 기사를 눌러 원문을 확인하세요.
       </p>
@@ -135,8 +135,8 @@ export function StoryDebate({ debate, findArticle, openArticle }: Props) {
           <p className="m-0 mt-2.5 text-small leading-[1.75] text-fg-3">{debate.background}</p>
         )}
         {debate.conclusion && (
-          <div className="mt-4 rounded-xl border border-[#2e3a2e] bg-[#101510] px-4 py-3.5">
-            <p className="m-0 text-small leading-[1.7] text-[#dfe8df]">
+          <div className="mt-4 rounded-xl border border-[#2e3a2e] bg-card px-4 py-3.5">
+            <p className="m-0 text-small leading-[1.7] text-fg">
               <span className="mr-1.5 font-bold text-[#a8d5a8]">결론:</span>
               {debate.conclusion.text}
             </p>
@@ -161,7 +161,7 @@ export function StoryDebate({ debate, findArticle, openArticle }: Props) {
                 <span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: SIDE_TONE[s] }} />
                 <span className="text-body font-bold text-white">{d.label}</span>
               </div>
-              {d.position && <p className="m-0 mt-2 text-small leading-[1.7] text-[#c9c9c9]">{d.position}</p>}
+              {d.position && <p className="m-0 mt-2 text-small leading-[1.7] text-fg">{d.position}</p>}
               <ol className="m-0 mt-3 flex list-none flex-col gap-3 p-0">
                 {d.arguments.map((arg, i) => {
                   const sources = arg.issue_ids
@@ -222,7 +222,7 @@ export function StoryDebate({ debate, findArticle, openArticle }: Props) {
                 return (
                   <div key={s}>
                     <div className="flex items-baseline justify-between text-meta">
-                      <span className="text-[#c9c9c9]">{side(s).label}</span>
+                      <span className="text-fg">{side(s).label}</span>
                       <span className="tabular-nums text-fg-3">{pct}%</span>
                     </div>
                     <div className="mt-1 h-2 overflow-hidden rounded-full bg-raised">
@@ -293,7 +293,7 @@ export function StoryDebate({ debate, findArticle, openArticle }: Props) {
               value={draft}
               onChange={(e) => setDraft(e.target.value.slice(0, COMMENT_MAX))}
               placeholder="논거에 대한 생각을 남겨 주세요. 상대를 향한 비방은 삭제됩니다."
-              className="mt-3 block w-full resize-y border-0 bg-transparent p-0 text-body leading-[1.65] text-fg outline-none placeholder:text-[#4f4f4f]"
+              className="mt-3 block w-full resize-y border-0 bg-transparent p-0 text-body leading-[1.65] text-fg outline-none placeholder:text-fg-4"
             />
             <div className="mt-3 flex items-center gap-3 border-t border-line pt-3">
               <span className="text-xs text-fg-3">
@@ -325,9 +325,9 @@ export function StoryDebate({ debate, findArticle, openArticle }: Props) {
                         {side(c.side).label}
                       </span>
                     )}
-                    <span className="ml-auto tabular-nums text-[#555]">{c.createdAt.slice(5, 10).replace("-", ".")}</span>
+                    <span className="ml-auto tabular-nums text-fg-4">{c.createdAt.slice(5, 10).replace("-", ".")}</span>
                   </div>
-                  <p className="m-0 mt-1.5 whitespace-pre-wrap text-small leading-[1.7] text-[#c9c9c9]">{c.body}</p>
+                  <p className="m-0 mt-1.5 whitespace-pre-wrap text-small leading-[1.7] text-fg">{c.body}</p>
                 </li>
               ))}
             </ul>

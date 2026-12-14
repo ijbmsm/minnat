@@ -21,7 +21,7 @@ import {
 const CAMP_BADGE: Record<IssueCommentDto["camp"], { label: string; color: string; bg: string }> = {
   blue: { label: "진보", color: "#7aa7ff", bg: "rgba(59,130,246,.14)" },
   red:  { label: "보수", color: "#ff8a8a", bg: "rgba(239,68,68,.14)" },
-  free: { label: "중도", color: "var(--fg-2)", bg: "#1a1a1a" },
+  free: { label: "중도", color: "var(--fg-2)", bg: "var(--raised)" },
 };
 
 function relTime(iso: string): string {
@@ -181,9 +181,9 @@ export function CommentsSection({ issueId }: { issueId: string }) {
   const canSubmit = !data.loggedIn || (draft.trim().length >= 2 && !submitting);
 
   return (
-    <section id="comments" className="mt-14 scroll-mt-20 border-t border-[#1e1e1e] pt-16">
+    <section id="comments" className="mt-12 scroll-mt-20 border-t border-line pt-12">
       <div className="mb-6 flex items-baseline gap-3">
-        <h2 className="m-0 text-title font-bold tracking-[-0.01em] text-white">댓글</h2>
+        <h2 className="section-title">댓글</h2>
         <span className="text-body font-semibold tabular-nums text-fg-2">{data.total}</span>
         <div className="ml-auto flex gap-1.5" role="tablist" aria-label="댓글 정렬">
           {(["top", "new"] as const).map(s => (
@@ -212,7 +212,7 @@ export function CommentsSection({ issueId }: { issueId: string }) {
           onChange={e => setDraft(e.target.value.slice(0, COMMENT_MAX))}
           onFocus={() => { if (!focusTracked) { setFocusTracked(true); track("issue_comment_focus", { issue_id: issueId }); } }}
           placeholder="이 사건, 어떻게 보세요? 한 줄이어도 좋습니다. 근거 없는 비방은 삭제됩니다."
-          className="block w-full resize-y border-0 bg-transparent p-0 text-body leading-[1.65] text-fg outline-none placeholder:text-[#4f4f4f]"
+          className="block w-full resize-y border-0 bg-transparent p-0 text-body leading-[1.65] text-fg outline-none placeholder:text-fg-4"
         />
         <div className="mt-4 flex items-center gap-3 border-t border-line pt-3.5">
           <span className="text-xs text-fg-3">
@@ -345,7 +345,7 @@ export function ReactionPoll({ issueId }: { issueId: string }) {
     <section className="pt-12" aria-labelledby="reaction-title">
       <div className="rounded-2xl border border-line bg-card px-5 py-5">
         <div className="flex items-baseline gap-3">
-          <h2 id="reaction-title" className="m-0 text-lead font-bold text-white">이 사건, 어떻게 보세요?</h2>
+          <h2 id="reaction-title" className="section-title">이 사건, 어떻게 보세요?</h2>
           {voted && <span className="text-xs tabular-nums text-fg-3">{data.total.toLocaleString()}명 참여</span>}
         </div>
         {!voted && <p className="mt-1 text-xs text-fg-3">한 번 누르면 다른 사람들의 생각이 열립니다. 로그인하지 않아도 됩니다.</p>}

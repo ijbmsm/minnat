@@ -129,7 +129,7 @@ export function StoryArticleModal({ target, onClose, onStep }: Props) {
             exit={{ opacity: 0 }}
             transition={{ duration: reduce ? 0 : 0.18 }}
             onClick={onClose}
-            className="absolute inset-0 bg-[#050505]/80 backdrop-blur-sm"
+            className="absolute inset-0 bg-canvas/80 backdrop-blur-sm"
           />
 
           {/* 패널 — 모바일은 아래에서 올라오는 시트, 데스크톱은 가운데 다이얼로그 */}
@@ -177,7 +177,7 @@ function ModalBody({ target, onClose, onStep }: { target: ModalTarget } & Omit<P
 
   return (
     <>
-      <div aria-hidden className="mx-auto mt-2.5 h-1 w-9 shrink-0 rounded-full bg-[#2c2c31] sm:hidden" />
+      <div aria-hidden className="mx-auto mt-2.5 h-1 w-9 shrink-0 rounded-full bg-line-strong sm:hidden" />
 
       {/* 흐름 위치 — 이 기사가 흐름의 어느 줄 근거인지 */}
       <div className="flex shrink-0 items-start gap-2.5 border-b border-line px-5 py-3 sm:px-6">
@@ -190,7 +190,7 @@ function ModalBody({ target, onClose, onStep }: { target: ModalTarget } & Omit<P
               <p className="m-0 mt-0.5 flex items-start gap-2 text-meta leading-[1.5] text-fg-2">
                 <span aria-hidden className="mt-[6px] h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: partyColor(beat.party) }} />
                 <span className="line-clamp-2">
-                  {beat.who && <span className="font-semibold text-[#d6d6d6]">{beat.who} </span>}
+                  {beat.who && <span className="font-semibold text-fg">{beat.who} </span>}
                   {beat.text}
                 </span>
               </p>
@@ -214,7 +214,7 @@ function ModalBody({ target, onClose, onStep }: { target: ModalTarget } & Omit<P
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6 pt-5 sm:px-6">
         {/* 누가 언제 — 기사를 읽기 전에 먼저 알아야 하는 것 */}
         <p className="m-0 text-meta text-fg-3">
-          <span className="font-semibold text-[#e0e0e0]">{article.source_name}</span>
+          <span className="font-semibold text-fg">{article.source_name}</span>
           <span className="mx-1.5 text-fg-4">·</span>
           <span className="tabular-nums">{dayLabel(article.published_at, true)}</span>
         </p>
@@ -229,11 +229,11 @@ function ModalBody({ target, onClose, onStep }: { target: ModalTarget } & Omit<P
         {paragraphs.length > 0 && (
           <div className="mt-5">
             <p className="m-0 text-caption font-semibold text-fg-3">
-              요약 <span className="font-normal text-[#4f4f4f]">· 원문을 자동으로 줄인 글</span>
+              요약 <span className="font-normal text-fg-4">· 원문을 자동으로 줄인 글</span>
             </p>
-            <div className="mt-2 flex flex-col gap-3 border-l-2 border-[#26262a] pl-3.5">
+            <div className="mt-2 flex flex-col gap-3 border-l-2 border-line pl-3.5">
               {paragraphs.map((p, i) => (
-                <p key={i} className="m-0 text-body leading-[1.85] text-[#cfcfcf] [text-wrap:pretty]">
+                <p key={i} className="m-0 text-body leading-[1.85] text-fg [text-wrap:pretty]">
                   <GlossText text={p} only={firsts[i]} />
                 </p>
               ))}

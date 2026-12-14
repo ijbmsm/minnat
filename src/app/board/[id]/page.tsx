@@ -11,7 +11,7 @@ import Link from "next/link";
 const CAMP_BAR_COLOR: Record<DisplayCamp, string> = {
   red: CAMP_COLORS.red.primary,
   blue: CAMP_COLORS.blue.primary,
-  free: "#555",
+  free: "#5d5d65",
 };
 
 const CAMP_LABEL: Record<DisplayCamp, string> = {

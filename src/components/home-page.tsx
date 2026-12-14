@@ -211,7 +211,7 @@ function CampSetupModal({ userId, onDone }: { userId: string; onDone: () => void
         initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }}
         transition={{ type: "spring", damping: 28, stiffness: 300 }}
         onClick={e => e.stopPropagation()}
-        className="w-full max-w-md rounded-t-3xl border-t border-line bg-[#0e0e12] px-6 pt-6 pb-10"
+        className="w-full max-w-md rounded-t-3xl border-t border-line bg-card px-6 pt-6 pb-10"
       >
         <div className="mx-auto mb-5 h-1 w-10 rounded-full bg-white/15" />
         <p className="mb-1 text-lg font-bold text-white">정치 성향을 알려주세요</p>

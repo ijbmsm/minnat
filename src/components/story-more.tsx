@@ -33,7 +33,7 @@ export function StoryMore({ offset, total }: { offset: number; total: number }) 
           type="button"
           onClick={more}
           disabled={loading}
-          className="mt-2 rounded-2xl border border-dashed border-line-strong py-4 text-small text-fg-3 transition-colors hover:border-[#3a3a44] hover:text-fg disabled:opacity-60"
+          className="mt-2 rounded-2xl border border-dashed border-line-strong py-4 text-small text-fg-3 transition-colors hover:border-line-strong hover:text-fg disabled:opacity-60"
         >
           {loading ? "불러오는 중…" : `더 보기 (${total - shown}건 남음)`}
         </button>

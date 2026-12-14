@@ -11,7 +11,7 @@ import { loginHref, safeNext } from "@/lib/login";
 const CAMP_OPTIONS: { value: DisplayCamp; label: string; description: string; color: string }[] = [
   { value: "red", label: "국민의힘", description: "보수", color: CAMP_COLORS.red.primary },
   { value: "blue", label: "더불어민주당", description: "진보", color: CAMP_COLORS.blue.primary },
-  { value: "free", label: "무관", description: "중립 / 기타", color: "#666" },
+  { value: "free", label: "무관", description: "중립 / 기타", color: "var(--fg-3)" },
 ];
 
 function SetupForm() {
@@ -58,7 +58,7 @@ function SetupForm() {
                 : "bg-card border border-line hover:bg-raised"
             }`}
           >
-            <p className="text-sm font-semibold" style={{ color: opt.color === "#666" ? "rgba(255,255,255,0.9)" : opt.color }}>{opt.label}</p>
+            <p className="text-sm font-semibold" style={{ color: opt.color === "var(--fg-3)" ? "rgba(255,255,255,0.9)" : opt.color }}>{opt.label}</p>
             <p className="mt-0.5 text-caption text-fg-2">{opt.description}</p>
           </button>
         ))}

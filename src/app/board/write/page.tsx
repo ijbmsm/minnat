@@ -11,7 +11,7 @@ import Link from "next/link";
 const CAMP_OPTIONS: { value: DisplayCamp; label: string; color: string }[] = [
   { value: "red", label: "국민의힘", color: CAMP_COLORS.red.primary },
   { value: "blue", label: "더불어민주당", color: CAMP_COLORS.blue.primary },
-  { value: "free", label: "자유", color: "#666" },
+  { value: "free", label: "자유", color: "var(--fg-3)" },
 ];
 
 export default function BoardWritePage() {
@@ -75,7 +75,7 @@ export default function BoardWritePage() {
             <p className="mb-6 text-xs text-fg-2">카카오 계정으로 간편하게 시작하세요</p>
             <Link
               href="/auth/login?next=/board/write"
-              className="inline-block rounded-full bg-[#FEE500] px-8 py-3 text-sm font-semibold text-[#191919] transition-opacity hover:opacity-90"
+              className="inline-block rounded-full bg-[#FEE500] px-8 py-3 text-sm font-semibold text-fg-4 transition-opacity hover:opacity-90"
             >
               카카오로 로그인
             </Link>
