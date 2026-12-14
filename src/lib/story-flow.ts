@@ -55,6 +55,11 @@ export function dayLabel(date: string, withYear = false): string {
   return `${withYear ? `${+m[1]}년 ` : ""}${+m[2]}월 ${+m[3]}일 (${wd})`;
 }
 
+/** 올해(KST)가 아닌 날짜인가 — 지난해 사안은 날짜에 연도를 붙인다 */
+export function notThisYear(date: string | null | undefined, now: Date = new Date()): boolean {
+  return !!date && /^\d{4}/.test(date) && date.slice(0, 4) !== kstDate(now.toISOString()).slice(0, 4);
+}
+
 /** "2026-09-24" → "9.24" */
 function dateAlreadySaid(text: string, date: string): boolean {
   const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(date);

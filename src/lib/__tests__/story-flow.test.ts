@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildStoryFlow, dayLabel, flowFromArticles, kstDate, outletLine, readingOrder } from "../story-flow";
+import { buildStoryFlow, dayLabel, flowFromArticles, kstDate, notThisYear, outletLine, readingOrder } from "../story-flow";
 import type { StoryArticle } from "@/types";
 
 const art = (id: string, date: string, over: Partial<StoryArticle> = {}): StoryArticle => ({
@@ -100,5 +100,22 @@ describe("buildStoryFlow", () => {
   it("읽는 순서는 흐름 순서, 그 뒤 나머지", () => {
     const flow = buildStoryFlow(raw, articles);
     expect(readingOrder(flow).map((o) => o.article.issue_id)).toEqual(["u1", "u2", "u3", "u4"]);
+  });
+});
+
+describe("notThisYear", () => {
+  const now = new Date("2026-12-14T05:00:00Z");
+  it("올해 날짜는 연도를 붙이지 않는다", () => {
+    expect(notThisYear("2026-09-24", now)).toBe(false);
+  });
+  it("지난해 사안은 연도를 붙인다", () => {
+    expect(notThisYear("2021-01-14", now)).toBe(true);
+  });
+  it("빈 값은 아니다", () => {
+    expect(notThisYear("", now)).toBe(false);
+    expect(notThisYear(null, now)).toBe(false);
+  });
+  it("KST 로 해가 바뀐 직후를 올해로 본다", () => {
+    expect(notThisYear("2027-01-01", new Date("2026-12-31T16:00:00Z"))).toBe(false);
   });
 });
