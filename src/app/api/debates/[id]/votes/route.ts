@@ -92,9 +92,11 @@ export async function POST(req: Request, { params }: Params) {
 
   try {
     const svc = createServiceClient();
-    // 숨겨진 토론에는 표를 받지 않는다
-    const { data: debate } = await svc.from("story_debates").select("id").eq("id", id).eq("hidden", false).maybeSingle();
+    // 숨겨진 토론에는 표를 받지 않는다. 결론이 난 토론은 투표가 닫혔다 (037)
+    const { data: debate } = await svc.from("story_debates").select("*").eq("id", id).eq("hidden", false)
+      .maybeSingle<{ status?: string | null }>();
     if (!debate) return NextResponse.json({ error: "not found" }, { status: 404 });
+    if (debate.status === "concluded") return NextResponse.json({ error: "결론이 나서 투표를 닫았습니다" }, { status: 409 });
 
     const { error } = await svc.from("debate_votes").upsert({
       debate_id: id,

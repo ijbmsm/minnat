@@ -28,12 +28,21 @@ export interface DebateSideDto {
   arguments: DebateArgument[];
 }
 
+export interface DebateConclusion {
+  /** 무엇이 언제 확정됐는지 사실 한 문장 */
+  text: string;
+  issue_ids: string[];
+  concludedAt: string | null;
+}
+
 export interface Debate {
   id: string;
   question: string;
   background: string;
   side_a: DebateSideDto;
   side_b: DebateSideDto;
+  /** 결론이 났으면 투표를 닫고 결과를 모두에게 보여 준다 (037) */
+  conclusion: DebateConclusion | null;
 }
 
 export interface DebateVotesResponse {
@@ -60,9 +69,6 @@ export interface DebateCommentsResponse {
   loggedIn: boolean;
   items: DebateCommentDto[];
 }
-
-export const DEBATE_NOTE =
-  "독자 참여 투표입니다. 표본을 뽑은 여론조사가 아니라서 독자 전체나 국민 의견을 대표하지 않습니다.";
 
 export function electionDates(env: string | undefined = process.env.NEXT_PUBLIC_ELECTION_DATES): string[] {
   const list = (env ?? "").split(",").map((s) => s.trim()).filter((s) => /^\d{4}-\d{2}-\d{2}$/.test(s));
