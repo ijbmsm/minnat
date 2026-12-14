@@ -37,7 +37,7 @@ export async function GET(): Promise<Response> {
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
     <title>술자리 — 정치 이슈</title>
-    <link>https://drinkplace.kr/issues</link>
+    <link>https://drinkplace.kr/politics</link>
     <description>공식 처분 기반 정치 이슈 타임라인. 검찰·법원·윤리위·감사원·팩트체크 기관 처분만.</description>
     <language>ko</language>
     <atom:link href="https://drinkplace.kr/rss.xml" rel="self" type="application/rss+xml"/>
