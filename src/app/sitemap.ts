@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getPoliticians, getPresidents } from "@/lib/data";
 import { listStories } from "@/lib/stories";
+import { listBigStories } from "@/lib/big-stories";
 import { createPublicClient } from "@/lib/supabase/public";
 import { canonicalMap } from "@/lib/duplicates";
 
@@ -72,6 +73,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.9,
   }));
 
+  // 큰 이슈 (정치 아님)
+  const bigStories = await listBigStories(200);
+  const bigUrls = bigStories.map((s) => ({
+    url: `${baseUrl}/big/${s.slug}`,
+    lastModified: s.updated_at ? new Date(s.updated_at) : undefined,
+    changeFrequency: "daily" as const,
+    priority: 0.8,
+  }));
+  const bigStamps = bigStories.map((s) => s.updated_at).filter((t): t is string => !!t).sort();
+  const latestBig = bigStamps.length ? new Date(bigStamps[bigStamps.length - 1]) : undefined;
+
   // 정치인 페이지 — 사람 이름으로 묻는 검색·AI 질문의 착지점. 이슈 기록이 하나라도 있는 사람만 넣는다
   // (기록 없는 페이지는 politicians/[id] 에서 noindex). lastmod 는 그 사람 이슈 중 가장 최근 것.
   const lastIssueByActor = new Map<string, string>();
@@ -114,12 +126,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${baseUrl}/politics`,               lastModified: latestIssue, changeFrequency: "daily",   priority: 0.9 },
     { url: `${baseUrl}/issues`,                 lastModified: latestIssue, changeFrequency: "daily",   priority: 0.9 },
     { url: `${baseUrl}/stories`,                lastModified: latestStory, changeFrequency: "weekly",  priority: 0.9 },
+    { url: `${baseUrl}/big`,                    lastModified: latestBig,   changeFrequency: "daily",   priority: 0.8 },
     { url: `${baseUrl}/politicians`,            changeFrequency: "weekly",  priority: 0.8 },
     { url: `${baseUrl}/politicians/presidents`, changeFrequency: "weekly",  priority: 0.8 },
     { url: `${baseUrl}/about`,                  changeFrequency: "monthly", priority: 0.7 },
     { url: `${baseUrl}/explore`,                changeFrequency: "weekly",  priority: 0.6 },
     { url: `${baseUrl}/llms.txt`,               lastModified: latestStory, changeFrequency: "daily",   priority: 0.5 },
     ...storyUrls,
+    ...bigUrls,
     ...politicianUrls,
     ...presidentUrls,
     ...issueUrls,

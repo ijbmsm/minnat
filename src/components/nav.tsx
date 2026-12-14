@@ -15,6 +15,7 @@ const CAMP_COLOR: Record<DisplayCamp, string> = {
 };
 
 const isSajuPath     = (p: string) => p.startsWith("/saju");
+const isBigPath      = (p: string) => p.startsWith("/big");
 const isPoliticsPath = (p: string) => p.startsWith("/politics") || p.startsWith("/issues") || p.startsWith("/explore") || p.startsWith("/politicians") || p.startsWith("/report");
 
 export function Nav() {
@@ -46,6 +47,7 @@ export function Nav() {
 
   const onPolitics = isPoliticsPath(pathname);
   const onSaju     = isSajuPath(pathname);
+  const onBig      = isBigPath(pathname);
 
   return (
     <>
@@ -67,6 +69,12 @@ export function Nav() {
                   onPolitics ? "bg-white/10 text-white" : "text-white/50 hover:text-white"
                 }`}>
                 정치
+              </Link>
+              <Link href="/big"
+                className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+                  onBig ? "bg-white/10 text-white" : "text-white/50 hover:text-white"
+                }`}>
+                큰 이슈
               </Link>
               <Link href="/saju"
                 className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
@@ -126,6 +134,17 @@ export function Nav() {
                   }`}>
                   <span>정치</span>
                   <span className="text-sm text-white/30">스코어보드 · 이슈 · 정치인</span>
+                </Link>
+              </motion.div>
+
+              {/* 큰 이슈 — 정치가 아닌, 많이 보도된 일 */}
+              <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.075 }}>
+                <Link href="/big" onClick={() => setOpen(false)}
+                  className={`flex items-center justify-between rounded-2xl px-5 py-4 text-lg font-medium transition-colors ${
+                    onBig ? "bg-white/10 text-white" : "text-white/70 hover:text-white"
+                  }`}>
+                  <span>큰 이슈</span>
+                  <span className="text-sm text-white/30">경제 · 사회 · IT · 국제</span>
                 </Link>
               </motion.div>
 
