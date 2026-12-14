@@ -4,8 +4,8 @@ import { termsIn } from "@/lib/glossary";
 import type { GlossaryEntry, Storyline } from "@/types";
 
 /**
- * 용어 풀이 사전 전체 (038 glossary_terms, 숨김 제외). 수백 줄이라 한 번에 읽는다.
- * 038 이 안 깔렸거나 실패해도 화면은 열려야 하므로 빈 배열.
+ * 용어 풀이 사전 전체 (039 glossary_terms, 숨김 제외). 수백 줄이라 한 번에 읽는다.
+ * 039 가 안 깔렸거나 실패해도 화면은 열려야 하므로 빈 배열.
  */
 export const getGlossary = cache(async (): Promise<GlossaryEntry[]> => {
   const supabase = createPublicClient();

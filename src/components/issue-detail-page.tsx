@@ -26,7 +26,7 @@ interface IssueDetailPageProps {
   similarCasesSlot?: ReactNode;
   /** 이 기사가 들어 있는 사안 — 있으면 "처음부터 흐름 보기" 로 잇는다 */
   story?: IssueStoryLink | null;
-  /** 쉽게 보기 (038) */
+  /** 쉽게 보기 (039) */
   easy?: EasyText | null;
   /** 이 기사 글에 나오는 낱말 풀이 */
   glossary?: GlossaryEntry[];

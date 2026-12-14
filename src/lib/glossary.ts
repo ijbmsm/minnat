@@ -1,5 +1,5 @@
 /**
- * 쉽게 보기·용어 풀이 (038).
+ * 쉽게 보기·용어 풀이 (039).
  *
  * 크롤러 easy_explain.py 가 storylines.easy / issues.easy / glossary_terms 를 채운다.
  * 이 파일은 서버·클라이언트 양쪽에서 쓰는 순수 함수만 둔다 (DB 접근은 glossary-data.ts).

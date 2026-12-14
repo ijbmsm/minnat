@@ -92,7 +92,7 @@ export interface Politician {
 }
 
 export interface Issue {
-  /** 쉽게 보기 원본 JSON (038) — 화면에서는 cleanEasy 로 거른다 */
+  /** 쉽게 보기 원본 JSON (039) — 화면에서는 cleanEasy 로 거른다 */
   easy?: unknown;
   id: string;
   title: string;
@@ -411,12 +411,12 @@ export interface StoryArticle {
   actor?: string;
   party?: string;
   camp?: Camp | null;
-  /** 정치를 몰라도 읽히게 푼 한 줄·왜 중요해 (038 issues.easy) */
+  /** 정치를 몰라도 읽히게 푼 한 줄·왜 중요해 (039 issues.easy) */
   easy?: EasyText | null;
 }
 
 /**
- * 쉽게 보기 (038). 크롤러 easy_explain.py 가 쓴다 — 중학생이 읽는 말로.
+ * 쉽게 보기 (039). 크롤러 easy_explain.py 가 쓴다 — 중학생이 읽는 말로.
  * next_kind: scheduled = 자료에 나온 일정 / procedure = 이런 일이 보통 흘러가는 절차 / none = 남은 일 없음
  */
 export interface EasyText {
@@ -427,7 +427,7 @@ export interface EasyText {
   terms?: string[];
 }
 
-/** 용어 풀이 한 낱말 (038 glossary_terms) */
+/** 용어 풀이 한 낱말 (039 glossary_terms) */
 export interface GlossaryEntry {
   term: string;
   aliases: string[];
