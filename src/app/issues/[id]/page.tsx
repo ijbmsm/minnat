@@ -8,6 +8,7 @@ import { getStoryForIssue } from "@/lib/stories";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { pageMeta, ogImageUrl } from "@/lib/seo";
+import { canonicalIssueId } from "@/lib/duplicates";
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -25,6 +26,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const issue = await getIssueById(id);
   if (!issue) return { title: "이슈를 찾을 수 없습니다" };
+  // 같은 소식을 다른 언론사가 쓴 이슈면 먼저 올라온 대표 이슈로 canonical 을 모은다 (lib/duplicates)
+  const root = await canonicalIssueId(issue);
   return pageMeta({
     title: issue.title,
     description: issue.summary,
@@ -32,6 +35,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     type: "article",
     kicker: "이슈",
     publishedTime: issue.published_at,
+    canonicalPath: root !== id ? `/issues/${root}` : undefined,
   });
 }
 

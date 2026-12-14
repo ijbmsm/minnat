@@ -1,4 +1,5 @@
 import { createPublicClient } from "@/lib/supabase/public";
+import { canonicalMap, LOOKBACK_MS, type DupRow } from "@/lib/duplicates";
 
 /**
  * 뉴스 사이트맵 — 최근 48시간 안에 올라온 이슈만 (구글 뉴스 사이트맵 규칙: 2일 이내, 1000건 이하).
@@ -19,20 +20,26 @@ function escapeXml(str: string): string {
     .replace(/'/g, "&apos;");
 }
 
-type Row = { id: string; title: string | null; created_at: string };
+type Row = DupRow;
 
 export async function GET(): Promise<Response> {
   let rows: Row[] = [];
   try {
-    const since = new Date(Date.now() - WINDOW_MS).toISOString();
+    // 대표 이슈를 가리려면 48시간보다 앞선 이슈까지 읽어야 한다 (lib/duplicates — 이슈 페이지와 같은 계산)
+    const now = Date.now();
+    const readSince = new Date(now - WINDOW_MS - LOOKBACK_MS).toISOString();
     const { data, error } = await createPublicClient()
       .from("issues")
-      .select("id, title, created_at")
-      .gte("created_at", since)
+      .select("id, title, summary, created_at, actor_name")
+      .gte("created_at", readSince)
       .order("created_at", { ascending: false })
-      .limit(1000);
+      .limit(3000);
     if (error) throw error;
-    rows = (data ?? []).filter((r) => r.title);
+    const all = (data ?? []) as Row[];
+    const roots = canonicalMap(all);
+    const since = now - WINDOW_MS;
+    // 같은 소식은 먼저 올라온 대표 한 건만 — 나머지 페이지는 canonical 로 대표를 가리킨다
+    rows = all.filter((r) => r.title && new Date(r.created_at).getTime() >= since && roots.get(r.id) === r.id);
   } catch (e) {
     // 비어 있는 사이트맵도 유효하다 — 실패로 5xx 를 내면 검색엔진이 사이트맵 자체를 의심한다
     console.warn("news-sitemap: DB 조회 실패, 빈 목록 반환", e);
