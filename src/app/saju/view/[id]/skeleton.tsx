@@ -3,7 +3,7 @@
 const INK = {
   bg:    '#0c0907',
   hair:  'rgba(232,223,200,0.085)',
-  ink45: 'rgba(232,223,200,0.42)',
+  ink45: 'rgba(232,223,200,0.52)',
 };
 
 function Sk({ w, h, br = 6, style = {} }: { w: number | string; h: number; br?: number; style?: React.CSSProperties }) {

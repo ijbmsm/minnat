@@ -13,15 +13,8 @@
  */
 import { useState } from "react";
 import { track } from "@/lib/analytics";
+import { INK } from "@/lib/saju-ink";
 
-const INK = {
-  card:     'rgba(232,223,200,0.035)',
-  cardLine: 'rgba(232,223,200,0.10)',
-  ink:      'rgba(232,223,200,0.94)',
-  ink70:    'rgba(232,223,200,0.66)',
-  ink45:    'rgba(232,223,200,0.42)',
-  gold:     '#c2a35b',
-};
 const SERIF = 'var(--font-noto-serif-kr), "Apple SD Gothic Neo", serif';
 const MONO  = 'var(--font-ibm-plex-mono), "Courier New", monospace';
 
@@ -59,8 +52,8 @@ export function Bokchae({ type }: { type: string }) {
       border: `1px solid ${INK.cardLine}`, background: INK.card,
       display: 'flex', flexDirection: 'column', gap: 10,
     }}>
-      <p style={{ margin: 0, fontFamily: MONO, fontSize: 10.5, letterSpacing: 2, color: INK.gold }}>복채 · 선택</p>
-      <p style={{ margin: 0, fontFamily: SERIF, fontSize: 15.5, fontWeight: 600, color: INK.ink }}>
+      <p style={{ margin: 0, fontFamily: MONO, fontSize: 11, letterSpacing: 2, color: INK.gold }}>복채 · 선택</p>
+      <p style={{ margin: 0, fontFamily: SERIF, fontSize: 16, fontWeight: 600, color: INK.ink }}>
         풀이가 마음에 드셨다면 복채를 놓고 가셔도 좋습니다
       </p>
       <p style={{ margin: 0, fontFamily: SERIF, fontSize: 13, lineHeight: 1.7, color: INK.ink45 }}>
@@ -69,7 +62,7 @@ export function Bokchae({ type }: { type: string }) {
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginTop: 4 }}>
         <button type="button" onClick={copy}
           style={{ padding: '10px 16px', borderRadius: 10, border: 'none', cursor: 'pointer',
-            background: INK.gold, color: '#1a140c', fontFamily: SERIF, fontSize: 13.5, fontWeight: 600 }}>
+            background: INK.gold, color: '#1a140c', fontFamily: SERIF, fontSize: 14, fontWeight: 600 }}>
           {copied ? '계좌번호를 복사했어요' : '계좌번호 복사'}
         </button>
         <button type="button" onClick={() => setOpen(v => !v)}

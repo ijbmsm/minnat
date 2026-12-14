@@ -16,7 +16,7 @@ export const metadata = pageMeta({
 const ORDER: SajuPageKey[] = ["full", "today", "love", "career", "compat"];
 
 const INK = "rgba(232,223,200,0.94)";
-const INK70 = "rgba(232,223,200,0.66)";
+const INK70 = "rgba(232,223,200,0.70)";
 const HAIR = "rgba(232,223,200,0.085)";
 
 export default function SajuLandingPage() {
@@ -34,7 +34,7 @@ export default function SajuLandingPage() {
       <div style={{ background: "#0c0907" }}>
       <section
         aria-labelledby="saju-guide"
-        style={{ maxWidth: 880, margin: "0 auto", padding: "8px 24px 96px", color: INK70, fontSize: 14.5, lineHeight: 1.7 }}
+        style={{ maxWidth: 880, margin: "0 auto", padding: "8px 24px 96px", color: INK70, fontSize: 14, lineHeight: 1.7 }}
       >
         <h2 id="saju-guide" style={{ color: INK, fontSize: 18, fontWeight: 600, margin: "0 0 12px" }}>
           술자리 사주에서 볼 수 있는 풀이

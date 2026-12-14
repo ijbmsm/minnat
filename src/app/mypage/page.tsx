@@ -61,8 +61,8 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
   return (
     <>
       <Nav />
-      <main className="min-h-dvh pt-14 pb-20">
-        <div className="mx-auto max-w-[500px] px-4 py-10 space-y-8">
+      <main className="min-h-dvh pt-14 pb-24">
+        <div className="mx-auto max-w-[680px] space-y-10 px-5 pt-8">
 
           {/* 프로필 */}
           <div className="flex items-center gap-4">
@@ -113,7 +113,7 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
           {/* 오늘의 사주 빠른 접근 */}
           {hasBirth && profile && (
             <section>
-              <p className="text-tiny text-fg-4 tracking-widest mb-3">오늘</p>
+              <p className="eyebrow mb-3">오늘</p>
               <TodayButton profile={{
                 birth_year: profile.birth_year!,
                 birth_month: profile.birth_month!,
@@ -129,9 +129,8 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
 
           {/* 내 사주 정보 */}
           <section>
-            <p className="text-tiny text-fg-4 tracking-widest mb-3">내 사주 정보</p>
-            <div className="rounded-2xl border border-line p-5 space-y-4"
-              style={{ background: 'rgba(255,255,255,0.018)' }}>
+            <p className="eyebrow mb-3">내 사주 정보</p>
+            <div className="surface-card space-y-4 p-5">
               {hasBirth ? (
                 <>
                   <div>
@@ -171,7 +170,7 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
 
           {/* 열람 내역 */}
           <section>
-            <p className="text-tiny text-fg-4 tracking-widest mb-3">내가 본 풀이</p>
+            <p className="eyebrow mb-3">내가 본 풀이</p>
             <SajuHistory manage />
           </section>
           </>)}

@@ -13,6 +13,7 @@ import { COMPAT_SECTION_TITLES, COMPAT_SECTION_SUBTITLES } from "@/lib/saju/sect
 import { track } from "@/lib/analytics";
 import { splitParagraphs } from "@/lib/paragraphs";
 import { Bokchae } from "./bokchae";
+import { INK } from "@/lib/saju-ink";
 
 // ── 절기 인덱스 (클라이언트, 1회 로드) ──
 let seolgiCache: SeolgiIndex | null = null;
@@ -29,17 +30,6 @@ function calcLocal(index: SeolgiIndex, p: { year: number; month: number; day: nu
 }
 
 // ── 디자인 토큰 (saju-page와 동일 팔레트) ──
-const INK = {
-  bg:       '#0c0907',
-  card:     'rgba(232,223,200,0.035)',
-  cardLine: 'rgba(232,223,200,0.10)',
-  hair:     'rgba(232,223,200,0.085)',
-  ink:      'rgba(232,223,200,0.94)',
-  ink70:    'rgba(232,223,200,0.66)',
-  ink45:    'rgba(232,223,200,0.42)',
-  ink28:    'rgba(232,223,200,0.26)',
-  gold:     '#c2a35b',
-};
 
 const OH: Record<string, { color: string }> = {
   목: { color: '#7e9a6f' }, 화: { color: '#c4685a' },
@@ -152,13 +142,13 @@ function CompatScoreBar({ score, level, headline }: { score: number; level: stri
       </div>
       <div style={{ fontSize: 13, color: INK.ink45, fontFamily: MONO, marginTop: 4 }}>/100</div>
       <div style={{ display: 'inline-block', marginTop: 10, padding: '5px 14px', borderRadius: 20,
-        border: `1px solid ${color}`, color, fontFamily: SERIF, fontSize: 13.5, fontWeight: 600 }}>
+        border: `1px solid ${color}`, color, fontFamily: SERIF, fontSize: 14, fontWeight: 600 }}>
         {level}
       </div>
       {/* 숫자만 있으면 무슨 뜻인지 모른다 — 관계를 한 줄로 정의해 붙인다 */}
       {headline && (
         <p style={{ margin: '16px auto 0', maxWidth: 360, padding: '0 16px', fontFamily: SERIF,
-          fontSize: 17, fontWeight: 700, color: INK.ink, lineHeight: 1.5, wordBreak: 'keep-all' }}>
+          fontSize: 18, fontWeight: 700, color: INK.ink, lineHeight: 1.5, wordBreak: 'keep-all' }}>
           {headline}
         </p>
       )}
@@ -265,7 +255,7 @@ function AnalysisPanel({ analysis }: { analysis: CompatAnalysis }) {
         <div key={i} style={{ display: 'flex', padding: '12px 18px', gap: 14,
           borderTop: `1px solid ${INK.hair}` }}>
           <span style={{ fontFamily: SERIF, fontSize: 13, color: INK.ink45, minWidth: 64, flexShrink: 0, lineHeight: 1.6 }}>{label}</span>
-          <span style={{ fontFamily: SERIF, fontSize: 15, color: INK.ink, lineHeight: 1.6, wordBreak: 'keep-all' }}>{value}</span>
+          <span style={{ fontFamily: SERIF, fontSize: 16, color: INK.ink, lineHeight: 1.6, wordBreak: 'keep-all' }}>{value}</span>
         </div>
       ))}
     </div>
@@ -280,13 +270,13 @@ function CompatPreviewGate({ onLogin }: { onLogin: () => void }) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, filter: 'blur(3px)', opacity: 0.5, pointerEvents: 'none' }} aria-hidden>
         {COMPAT_SECTION_TITLES.map((t, i) => (
           <div key={i} style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 10, background: INK.card, padding: '14px 18px' }}>
-            <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: 2, color: INK.ink28 }}>
+            <span style={{ fontFamily: MONO, fontSize: 11, letterSpacing: 2, color: INK.ink28 }}>
               {String(i + 1).padStart(2, '0')}  {t}
             </span>
-            <p style={{ margin: '4px 0 0', fontFamily: SERIF, fontSize: 14.5, fontWeight: 600, color: INK.ink }}>
+            <p style={{ margin: '4px 0 0', fontFamily: SERIF, fontSize: 14, fontWeight: 600, color: INK.ink }}>
               {COMPAT_SECTION_SUBTITLES[i]}
             </p>
-            <p style={{ margin: '10px 0 0', fontFamily: SERIF, fontSize: 13.5, lineHeight: 1.8, color: INK.ink45 }}>
+            <p style={{ margin: '10px 0 0', fontFamily: SERIF, fontSize: 14, lineHeight: 1.8, color: INK.ink45 }}>
               두 사람의 일간·일지·십신 관계를 근거로 어떤 상황에서 끌리고 부딪히는지 구체적으로 써준다.
             </p>
           </div>
@@ -301,7 +291,7 @@ function CompatPreviewGate({ onLogin }: { onLogin: () => void }) {
           </p>
           <button onClick={onLogin}
             style={{ width: '100%', padding: '12px 0', borderRadius: 10, border: 'none', cursor: 'pointer',
-              background: INK.gold, color: '#1a140c', fontFamily: SERIF, fontSize: 14.5, fontWeight: 600, letterSpacing: 1 }}>
+              background: INK.gold, color: '#1a140c', fontFamily: SERIF, fontSize: 14, fontWeight: 600, letterSpacing: 1 }}>
             궁합 풀이 보기
           </button>
         </div>
@@ -351,7 +341,7 @@ function InviteLinkCard({ inv, onReset }: { inv: InviteCreateResponse; onReset: 
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
       style={{ border: `1px solid rgba(194,163,91,0.35)`, borderRadius: 14, background: 'rgba(194,163,91,0.06)', padding: '20px 18px' }}>
       <p style={{ margin: 0, fontFamily: MONO, fontSize: 11, letterSpacing: 1.5, color: INK.ink45 }}>초대 링크 · {RELATION_LABEL[inv.relation]} · 7일</p>
-      <p style={{ margin: '10px 0 0', fontFamily: SERIF, fontSize: 15, lineHeight: 1.6, color: INK.ink }}>
+      <p style={{ margin: '10px 0 0', fontFamily: SERIF, fontSize: 16, lineHeight: 1.6, color: INK.ink }}>
         <span style={{ color: INK.gold }}>{inv.hook.dayPillarHanja}</span> · {inv.hook.line}
       </p>
       <p style={{ margin: '6px 0 0', fontFamily: MONO, fontSize: 11, color: INK.ink28 }}>상대에게는 이 카드만 보입니다. 내 생년월일은 전달되지 않습니다.</p>
@@ -566,7 +556,7 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
             WebkitTextStroke: '0.5px currentColor', margin: 0, letterSpacing: 2 }}>
             궁합
           </h1>
-          <p style={{ fontFamily: SERIF, fontSize: 15, color: INK.ink70, marginTop: 8 }}>
+          <p style={{ fontFamily: SERIF, fontSize: 16, color: INK.ink70, marginTop: 8 }}>
             두 사람이 끌리는 이유, 부딪히는 이유
           </p>
         </div>
@@ -582,7 +572,7 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
             <div style={{ display: 'flex', borderRadius: 10, border: `1px solid ${INK.cardLine}`, padding: 4, background: 'rgba(232,223,200,0.02)' }}>
               {([['both', '둘 다 입력'], ['invite', '상대에게 링크 보내기']] as [Mode, string][]).map(([mv, label]) => (
                 <button key={mv} onClick={() => setMode(mv)}
-                  style={{ flex: 1, padding: '10px 0', borderRadius: 7, border: 'none', cursor: 'pointer', fontFamily: SERIF, fontSize: 13.5,
+                  style={{ flex: 1, padding: '10px 0', borderRadius: 7, border: 'none', cursor: 'pointer', fontFamily: SERIF, fontSize: 14,
                     background: mode === mv ? 'rgba(232,223,200,0.10)' : 'transparent', color: mode === mv ? INK.ink : INK.ink45, fontWeight: mode === mv ? 600 : 400 }}>
                   {label}
                 </button>
@@ -595,7 +585,7 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
 
             {mode === 'both' && (
               <>
-                <div style={{ textAlign: 'center', color: INK.ink28, fontFamily: SERIF, fontSize: 20 }}>×</div>
+                <div style={{ textAlign: 'center', color: INK.ink28, fontFamily: SERIF, fontSize: 21 }}>×</div>
                 <PersonInput label="두 번째 사람 (B)" form={formB} onChange={setFormB} />
               </>
             )}
@@ -612,7 +602,7 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
               style={{
                 marginTop: 8, padding: '14px', borderRadius: 10, border: 'none',
                 background: loading ? 'rgba(194,163,91,0.3)' : 'rgba(194,163,91,0.15)',
-                color: INK.gold, fontFamily: SERIF, fontSize: 15, cursor: loading ? 'default' : 'pointer',
+                color: INK.gold, fontFamily: SERIF, fontSize: 16, cursor: loading ? 'default' : 'pointer',
                 letterSpacing: 2, transition: 'background .2s', width: '100%',
                 borderWidth: 1, borderStyle: 'solid', borderColor: 'rgba(194,163,91,0.3)',
               }}
@@ -655,7 +645,7 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
               {result
                 ? result.sections.map((s, i) => <SectionCard key={i} section={s} index={i} />)
                 : loggedIn
-                  ? <p style={{ textAlign: 'center', fontFamily: SERIF, fontSize: 14.5, lineHeight: 1.6, color: INK.ink70, padding: '20px 0' }}>{loading ? '풀이를 쓰는 중입니다. 보통 20~40초 걸립니다.' : (error ?? '')}</p>
+                  ? <p style={{ textAlign: 'center', fontFamily: SERIF, fontSize: 14, lineHeight: 1.6, color: INK.ink70, padding: '20px 0' }}>{loading ? '풀이를 쓰는 중입니다. 보통 20~40초 걸립니다.' : (error ?? '')}</p>
                   : <CompatPreviewGate onLogin={handleLogin} />}
               {result && <Bokchae type="compat" />}
 
@@ -663,7 +653,7 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
               <button
                 onClick={() => { if (saved) { router.push('/saju/compat'); return; } setResult(null); setLocal(null); }}
                 style={{ minHeight: 48, borderRadius: 10, border: `1px solid ${INK.cardLine}`,
-                  background: 'transparent', color: INK.ink70, fontFamily: SERIF, fontSize: 15,
+                  background: 'transparent', color: INK.ink70, fontFamily: SERIF, fontSize: 16,
                   cursor: 'pointer', marginTop: 4 }}
               >
                 다시 입력
