@@ -1,4 +1,4 @@
-/** 사안 페이지의 커뮤니티 반응 읽기 (037). 표가 없는 DB 에서도 사안은 열린다 — 실패하면 null */
+/** 사안 페이지의 커뮤니티 반응 읽기 (038). 표가 없는 DB 에서도 사안은 열린다 — 실패하면 null */
 import { createPublicClient } from "@/lib/supabase/public";
 import { normalizeLeans, normalizeReactions, type CommunityBlock } from "@/lib/community-rules";
 
