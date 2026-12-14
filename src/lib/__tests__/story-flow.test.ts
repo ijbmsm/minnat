@@ -70,7 +70,7 @@ describe("buildStoryFlow", () => {
     const flow = buildStoryFlow(raw, articles);
     expect(flow.source).toBe("ai");
     expect(flow.days.map((d) => d.date)).toEqual(["2026-09-24", "2026-09-25", "2026-09-26"]);
-    expect(flow.days[2].beats[0].reacts_to).toEqual({ who: "장동혁", text: "조사가 늦다고 비판했다" });
+    expect(flow.days[2].beats[0].reacts_to).toEqual({ who: "장동혁", text: "조사가 늦다고 비판했다", date: "2026-09-24" });
   });
 
   it("딴 얘기 기사는 따로 두고 숫자에서 뺀다", () => {

@@ -422,7 +422,7 @@ export interface FlowBeat {
   party: string;
   text: string;
   /** 앞선 어느 줄에 대한 반응인가 */
-  reacts_to: { who: string; text: string } | null;
+  reacts_to: { who: string; text: string; date: string } | null;
   articles: StoryArticle[];
 }
 

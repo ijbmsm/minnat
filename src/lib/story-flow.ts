@@ -201,7 +201,7 @@ export function buildStoryFlow(raw: RawFlow | null | undefined, articles: StoryA
     // 반응 대상은 앞선 줄만. 번호가 틀리면 버린다
     rawBeats.forEach((b, i) => {
       const t = b.reacts_to ?? -1;
-      if (t >= 0 && t < i) beats[i].reacts_to = { who: beats[t].who, text: beats[t].text };
+      if (t >= 0 && t < i) beats[i].reacts_to = { who: beats[t].who, text: beats[t].text, date: beats[t].date };
     });
     const s = raw.summary;
     return {

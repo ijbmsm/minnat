@@ -343,7 +343,8 @@ function BeatRow({ beat, onOpen }: { beat: FlowBeat; onOpen: (id: string) => voi
     <>
       {beat.reacts_to && (
         <span className="mb-1 block truncate text-[12.5px] text-[#6f6f6f]">
-          ↳ {beat.reacts_to.who ? `${beat.reacts_to.who}: ` : ""}{beat.reacts_to.text}
+          ↳ {beat.reacts_to.date !== beat.date && `${shortDate(beat.reacts_to.date).replace(".", "월 ")}일 `}
+          {beat.reacts_to.who ? `${beat.reacts_to.who} 말에 대한 반응` : `"${beat.reacts_to.text}"에 대한 반응`}
         </span>
       )}
       <span className="flex gap-2.5">

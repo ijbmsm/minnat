@@ -5,6 +5,7 @@ import type {
 import { deriveGrade, pickSuccessor } from "@/lib/story-format";
 import { CATEGORY_MAP } from "@/lib/constants";
 import { buildStoryFlow, kstDate, normParty, type RawFlow } from "@/lib/story-flow";
+import { outletName } from "@/lib/outlet-names";
 
 export { deriveGrade, storyDuration, campBalance } from "@/lib/story-format";
 
@@ -170,14 +171,14 @@ function toArticle(rowId: string, issue: IssueJoin): StoryArticle {
     title: issue.title,
     // 한국 날짜로 — UTC 로 자르면 아침 기사가 전날로 보인다
     published_at: kstDate(issue.published_at),
-    source_name: issue.source_name ?? "출처 미상",
+    source_name: outletName(issue.source_name) ?? "출처 미상",
     // 내부 카테고리 키(criminal_conviction)를 그대로 노출하지 않는다
     source_kind: CATEGORY_MAP[(issue.category ?? "") as IssueCategory]?.label ?? "",
     grade: deriveGrade(issue),
     body: issue.summary ?? undefined,
     source_url: issue.source_url ?? undefined,
     issue_id: issue.id,
-    cross_verified: (issue.cross_verified_sources ?? []).map((s) => s.name).filter(Boolean),
+    cross_verified: (issue.cross_verified_sources ?? []).map((s) => outletName(s.name) ?? "").filter(Boolean),
     actor: issue.actor_name ?? undefined,
     party: normParty(issue.actor_party) || undefined,
     camp: issue.camp ?? null,
