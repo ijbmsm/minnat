@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Nav } from "./nav";
 import { StoryArticleModal, type ModalTarget } from "./story-article-modal";
 import { storyDuration } from "@/lib/story-format";
-import { dayLabel, outletLine, partyColor, readingOrder, shortDate } from "@/lib/story-flow";
+import { dayLabel, notThisYear, outletLine, partyColor, readingOrder, shortDate } from "@/lib/story-flow";
 import type { FlowBeat, FlowDay, StoryArticle, Storyline } from "@/types";
 
 interface Props {
@@ -97,8 +97,9 @@ export function StoryPage({ story }: Props) {
 
   const duration = storyDuration(story);
   const { stats, summary } = flow;
+  const rangeYear = notThisYear(stats.first) ? `${stats.first.slice(0, 4)}년 ` : "";
   const range = stats.first && stats.last
-    ? stats.first === stats.last ? shortDate(stats.first) : `${shortDate(stats.first)} – ${shortDate(stats.last)}`
+    ? rangeYear + (stats.first === stats.last ? shortDate(stats.first) : `${shortDate(stats.first)} – ${shortDate(stats.last)}`)
     : "";
 
   return (
@@ -140,7 +141,7 @@ export function StoryPage({ story }: Props) {
               <Label>무슨 일</Label>
               <p className="m-0 mt-1.5 text-[18px] font-semibold leading-[1.6] tracking-[-0.01em] text-white [text-wrap:pretty]">
                 {summary.what_date && (
-                  <span className="mr-1.5 text-[#d3a24a]">{dayLabel(summary.what_date).replace(/ \(.\)$/, "")}</span>
+                  <span className="mr-1.5 text-[#d3a24a]">{dayLabel(summary.what_date, notThisYear(summary.what_date)).replace(/ \(.\)$/, "")}</span>
                 )}
                 {summary.what}
               </p>
@@ -167,7 +168,7 @@ export function StoryPage({ story }: Props) {
                     {story.status === "closed" ? "결말" : "지금"}
                     {summary.as_of && (
                       <span className="ml-1.5 font-normal tracking-normal text-[#5f5f5f]">
-                        {dayLabel(summary.as_of).replace(/ \(.\)$/, "")} 보도 기준
+                        {dayLabel(summary.as_of, notThisYear(summary.as_of)).replace(/ \(.\)$/, "")} 보도 기준
                       </span>
                     )}
                   </Label>
@@ -225,7 +226,8 @@ export function StoryPage({ story }: Props) {
             </section>
           )}
 
-          {story.outcome && (
+          {/* 한눈에 카드가 이미 결말을 말하면 같은 내용을 두 번 싣지 않는다 */}
+          {story.outcome && !summary?.now && (
             <section className="mt-10 rounded-2xl border border-[#242428] bg-[#0e0e10] px-5 py-5">
               <Label>결말</Label>
               <p className="m-0 mt-2 text-[20px] font-bold leading-[1.4] tracking-[-0.02em] text-white">
@@ -305,7 +307,9 @@ function Timeline({ days, onOpen }: { days: FlowDay[]; onOpen: (id: string) => v
   const hidden = fold ? days.slice(HEAD_DAYS, days.length - TAIL_DAYS) : [];
   const hiddenBeats = hidden.reduce((n, d) => n + d.beats.length, 0);
   // 해가 바뀌는 사안이면 날짜에 연도를 붙인다
-  const multiYear = days.length > 0 && days[0].date.slice(0, 4) !== days[days.length - 1].date.slice(0, 4);
+  // 해가 바뀌는 사안이나 지난해 사안은 날짜 머리에 연도를 붙인다
+  const multiYear = days.length > 0
+    && (days[0].date.slice(0, 4) !== days[days.length - 1].date.slice(0, 4) || notThisYear(days[0].date));
 
   return (
     <ol className="m-0 mt-5 list-none p-0">
