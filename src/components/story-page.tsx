@@ -45,7 +45,7 @@ interface Props {
   debate?: Debate | null;
   /** 커뮤니티 반응 (037). 관련 글이 있는 사안에만 있다 */
   community?: CommunityBlock | null;
-  /** 이 사안 글에 나오는 낱말 풀이 (038) — 서버에서 골라 넘긴다 */
+  /** 이 사안 글에 나오는 낱말 풀이 (039) — 서버에서 골라 넘긴다 */
   glossary?: GlossaryEntry[];
 }
 
