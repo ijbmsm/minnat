@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import type { FlowDay } from "@/types";
 import { buildQuiz, type OrderQuestion, type QuizItem, type WhoQuestion } from "@/lib/story-quiz";
@@ -28,8 +28,18 @@ export function StoryQuiz({ days, seed, onJump }: Props) {
   const [step, setStep] = useState(0);
   const [results, setResults] = useState<{ ok: boolean; date: string }[]>([]);
   const reduce = useReducedMotion();
+  const boxRef = useRef<HTMLElement>(null);
 
   if (questions.length === 0) return null;
+
+  // 다음 문제로 넘어가며 카드가 짧아지면 문제 첫 줄이 화면 위로 사라질 수 있다 — 다시 보이게
+  const keepInView = () =>
+    requestAnimationFrame(() => {
+      const el = boxRef.current;
+      if (!el) return;
+      const top = el.getBoundingClientRect().top;
+      if (top < 110) window.scrollBy({ top: top - 110, behavior: reduce ? "auto" : "smooth" });
+    });
 
   const done = step >= questions.length;
   const score = results.filter((r) => r.ok).length;
@@ -38,14 +48,18 @@ export function StoryQuiz({ days, seed, onJump }: Props) {
   const finish = (ok: boolean, date: string) => {
     setResults((r) => [...r, { ok, date }]);
   };
-  const next = () => setStep((s) => s + 1);
+  const next = () => {
+    setStep((s) => s + 1);
+    keepInView();
+  };
   const restart = () => {
     setStep(0);
     setResults([]);
+    keepInView();
   };
 
   return (
-    <section className="mt-8 overflow-hidden rounded-2xl border border-accent-line bg-card" aria-label="흐름 퀴즈">
+    <section ref={boxRef} className="mt-8 scroll-mt-28 overflow-hidden rounded-2xl border border-accent-line bg-card" aria-label="흐름 퀴즈">
       {!open ? (
         <button
           type="button"

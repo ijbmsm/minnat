@@ -167,37 +167,61 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
   // 흐름 지도·퀴즈가 "그날로 가기" 를 할 때 접힌 날이면 먼저 펼친다
   const [expanded, setExpanded] = useState(false);
   const [activeDay, setActiveDay] = useState<string | null>(null);
-  const jumpToDay = useCallback((date: string) => {
-    const go = () => {
-      const el = document.getElementById(`day-${date}`);
-      if (!el) return;
-      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-      setActiveDay(date);
-    };
-    if (document.getElementById(`day-${date}`)) go();
-    else {
-      setExpanded(true);
-      requestAnimationFrame(() => requestAnimationFrame(go));
-    }
-  }, []);
+  // 위에 붙는 흐름 지도 — 붙었을 때 아래 끝 = 화면 위에서 가려지는 높이
+  const stickyRef = useRef<HTMLDivElement>(null);
+  const stickyTop = variant.backHref.startsWith("/stories") ? 97 : 57;
+  const coveredHeight = useCallback(
+    () => stickyTop + (stickyRef.current?.offsetHeight ?? 0),
+    [stickyTop],
+  );
+  const jumpToDay = useCallback(
+    (date: string) => {
+      const go = () => {
+        const el = document.getElementById(`day-${date}`);
+        if (!el) return;
+        const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const y = el.getBoundingClientRect().top + window.scrollY - coveredHeight() - 8;
+        window.scrollTo({ top: Math.max(0, y), behavior: reduce ? "auto" : "smooth" });
+        setActiveDay(date);
+      };
+      if (document.getElementById(`day-${date}`)) go();
+      else {
+        setExpanded(true);
+        requestAnimationFrame(() => requestAnimationFrame(go));
+      }
+    },
+    [coveredHeight],
+  );
 
-  // 지금 읽고 있는 날 — 화면 위쪽 띠에 걸린 날 가운데 가장 위의 것
+  // 지금 읽고 있는 날 — 지도 바로 아래 선을 지나간 날 가운데 마지막 것
   useEffect(() => {
     const els = Array.from(document.querySelectorAll<HTMLElement>("[data-flow-day]"));
     if (!els.length) return;
-    const inBand = new Map<string, boolean>();
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) inBand.set((e.target as HTMLElement).dataset.flowDay!, e.isIntersecting);
-        const top = els.find((el) => inBand.get(el.dataset.flowDay!));
-        if (top) setActiveDay(top.dataset.flowDay!);
-      },
-      { rootMargin: "-170px 0px -55% 0px" },
-    );
-    els.forEach((el) => io.observe(el));
-    return () => io.disconnect();
-  }, [expanded, flow.days]);
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const line = coveredHeight() + 24;
+      let current: string | null = null;
+      for (const el of els) {
+        if (el.getBoundingClientRect().top <= line) current = el.dataset.flowDay!;
+        else break;
+      }
+      const last = els[els.length - 1];
+      if (last.getBoundingClientRect().bottom < coveredHeight()) current = null;
+      setActiveDay(current);
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [expanded, flow.days, coveredHeight]);
 
   const duration = storyDuration(story);
   const { stats, summary } = flow;
@@ -317,12 +341,15 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
                 ? "누가 무엇을 했고 누구 말에 어떻게 답했는지. 줄을 누르면 그날 기사를 봅니다."
                 : "보도 날짜순으로 같은 날 같은 사람 기사를 묶었습니다. 줄을 누르면 기사를 봅니다."}
             </p>
+            {/* 지도는 흐름 목록이 끝나면 함께 떨어진다 — 퀴즈를 가리지 않게 */}
+            <div>
             {flow.days.length >= 3 && (
               <>
                 {/* 지도는 흐름을 읽는 동안 위에 붙어 있다 — 지금 어느 날을 읽는지 보이게 */}
                 <div
+                  ref={stickyRef}
                   className="sticky z-20 -mx-5 mt-4 border-b border-line bg-canvas/90 px-5 pb-2 pt-2.5 backdrop-blur-md"
-                  style={{ top: variant.backHref.startsWith("/stories") ? 97 : 57 }}
+                  style={{ top: stickyTop }}
                 >
                   <FlowMap days={flow.days} active={activeDay} onJump={jumpToDay} />
                 </div>
@@ -330,6 +357,7 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
               </>
             )}
             <Timeline days={flow.days} onOpen={openArticle} expanded={expanded} onExpand={() => setExpanded(true)} active={activeDay} />
+            </div>
             <StoryQuiz days={flow.days} seed={story.slug} onJump={jumpToDay} />
           </section>
 
@@ -492,7 +520,7 @@ function Day({
   active: boolean;
 }) {
   return (
-    <li id={`day-${day.date}`} data-flow-day={day.date} className="flow-reveal relative scroll-mt-[180px] pb-7 pl-6 last:pb-0">
+    <li id={`day-${day.date}`} data-flow-day={day.date} className="flow-reveal relative scroll-mt-[210px] pb-7 pl-6 last:pb-0">
       {/* 세로줄과 날짜 점 — 지금 읽는 날은 점이 채워진다 */}
       <span aria-hidden className="absolute bottom-0 left-[5px] top-[10px] w-px bg-line" />
       <span
