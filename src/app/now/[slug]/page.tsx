@@ -50,6 +50,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   });
 }
 
+/** 첫 문장 앞부분에 이미 "14일" 이 있으면 날짜 머리를 붙이지 않는다 */
+function dateSaid(text: string, iso: string): boolean {
+  const d = Number(kstDay(iso).slice(8, 10));
+  return new RegExp(`(^|[^0-9])${d}일`).test(text.slice(0, 30));
+}
+
+/** 수집을 그만둔 게시판(AI 수집 거부) 이름은 예전 신호에 남아 있어도 보이지 않게 */
+const DROPPED_BOARDS = new Set(["instiz", "theqoo", "dcbest", "인스티즈", "더쿠", "디시"]);
+
 function Label({ children }: { children: React.ReactNode }) {
   return <p className="m-0 text-caption font-bold tracking-[0.06em] text-accent">{children}</p>;
 }
@@ -178,7 +187,8 @@ function SpreadChart({ hours }: { hours: RadarHour[] }) {
 function SignalFacts({ s }: { s: RadarSignals }) {
   const rows: [string, string][] = [];
   if (s.articles) rows.push(["기사", `48시간 ${s.articles}건, 언론사 ${s.outlets ?? 0}곳`]);
-  if (s.board_names?.length) rows.push(["커뮤니티", s.board_names.join(", ")]);
+  const boards = (s.board_names ?? []).filter((b) => !DROPPED_BOARDS.has(b));
+  if (boards.length) rows.push(["커뮤니티", boards.join(", ")]);
   if (s.trend) rows.push(["구글 트렌드", `'${s.trend.keyword}' 검색 ${s.trend.traffic.toLocaleString()}회 이상`]);
   if (s.wiki) rows.push(["위키백과", `'${s.wiki.title}' 어제 ${s.wiki.views.toLocaleString()}회 조회`]);
   if (!rows.length) return null;
@@ -302,7 +312,7 @@ export default async function Page({ params }: Props) {
             <section className="mt-8 rounded-2xl border border-line bg-card px-5 py-5">
               <Label>무슨 일</Label>
               <p className="m-0 mt-1.5 text-lead font-semibold leading-[1.6] tracking-[-0.01em] text-white">
-                {ledeAt && <span className="mr-1.5 text-accent">{dayLabel(kstDay(ledeAt)).replace(/ \(.\)$/, "")}</span>}
+                {ledeAt && !dateSaid(ex.what[0]?.text ?? "", ledeAt) && <span className="mr-1.5 text-accent">{dayLabel(kstDay(ledeAt)).replace(/ \(.\)$/, "")}</span>}
                 {ex.what.map((x, i) => (
                   <span key={i}>
                     {i > 0 && " "}
@@ -372,7 +382,7 @@ export default async function Page({ params }: Props) {
           <Section title="어디서 얼마나 퍼졌나">
             {s.spread && s.spread.length > 0 && (
               <p className="m-0 mt-3 text-meta leading-[1.8] text-fg-2">
-                {s.spread.map((x, i) => (
+                {s.spread.filter((x) => !DROPPED_BOARDS.has(x.source)).map((x, i) => (
                   <span key={i}>
                     {i > 0 && <span className="text-fg-4"> → </span>}
                     {KIND_LABEL[x.kind]}({x.source}) {kstTime(x.at)}

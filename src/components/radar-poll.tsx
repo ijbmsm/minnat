@@ -27,7 +27,7 @@ export function RadarPoll({ issueId, question, choices }: { issueId: string; que
   }, [issueId]);
 
   const vote = async (choice: number) => {
-    if (busy || !data?.available) return;
+    if (busy || data?.available === false) return;
     setBusy(true); setError(null);
     try {
       const res = await fetch(`/api/now/${issueId}/poll`, {
@@ -38,7 +38,7 @@ export function RadarPoll({ issueId, question, choices }: { issueId: string; que
       const j = (await res.json()) as RadarPollResponse & { error?: string };
       if (!res.ok || !j.available) { setError(j.error ?? "저장하지 못했습니다"); return; }
       setData(j);
-      track("radar_poll", { issue_id: issueId, choice, changed: data.mine !== null });
+      track("radar_poll", { issue_id: issueId, choice, changed: data?.mine != null });
     } catch {
       setError("네트워크 오류. 다시 눌러 주세요");
     } finally {
@@ -63,7 +63,7 @@ export function RadarPoll({ issueId, question, choices }: { issueId: string; que
               key={c}
               type="button"
               onClick={() => vote(i)}
-              disabled={busy || !data?.available}
+              disabled={busy || data?.available === false}
               aria-pressed={mine}
               className={
                 "relative overflow-hidden rounded-xl border px-4 py-3 text-left text-body font-semibold transition-colors disabled:cursor-default " +
