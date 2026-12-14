@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { getPoliticians, getPresidents } from "@/lib/data";
 import { listStories } from "@/lib/stories";
 import { listBigStories } from "@/lib/big-stories";
+import { listRadarIssues } from "@/lib/radar";
 import { createPublicClient } from "@/lib/supabase/public";
 import { canonicalMap } from "@/lib/duplicates";
 
@@ -84,6 +85,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const bigStamps = bigStories.map((s) => s.updated_at).filter((t): t is string => !!t).sort();
   const latestBig = bigStamps.length ? new Date(bigStamps[bigStamps.length - 1]) : undefined;
 
+  // 지금 뜨는 이슈 — 30분마다 바뀐다
+  const radar = await listRadarIssues(100);
+  const radarUrls = radar.map((i) => ({
+    url: `${baseUrl}/now/${i.slug}`,
+    lastModified: new Date(i.explained_at || i.updated_at),
+    changeFrequency: "hourly" as const,
+    priority: 0.8,
+  }));
+  const radarStamps = radar.map((i) => i.updated_at).sort();
+  const latestRadar = radarStamps.length ? new Date(radarStamps[radarStamps.length - 1]) : undefined;
+
   // 정치인 페이지 — 사람 이름으로 묻는 검색·AI 질문의 착지점. 이슈 기록이 하나라도 있는 사람만 넣는다
   // (기록 없는 페이지는 politicians/[id] 에서 noindex). lastmod 는 그 사람 이슈 중 가장 최근 것.
   const lastIssueByActor = new Map<string, string>();
@@ -127,6 +139,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${baseUrl}/issues`,                 lastModified: latestIssue, changeFrequency: "daily",   priority: 0.9 },
     { url: `${baseUrl}/stories`,                lastModified: latestStory, changeFrequency: "weekly",  priority: 0.9 },
     { url: `${baseUrl}/big`,                    lastModified: latestBig,   changeFrequency: "daily",   priority: 0.8 },
+    { url: `${baseUrl}/now`,                    lastModified: latestRadar, changeFrequency: "hourly",  priority: 0.9 },
     { url: `${baseUrl}/politicians`,            changeFrequency: "weekly",  priority: 0.8 },
     { url: `${baseUrl}/politicians/presidents`, changeFrequency: "weekly",  priority: 0.8 },
     { url: `${baseUrl}/about`,                  changeFrequency: "monthly", priority: 0.7 },
@@ -134,6 +147,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${baseUrl}/llms.txt`,               lastModified: latestStory, changeFrequency: "daily",   priority: 0.5 },
     ...storyUrls,
     ...bigUrls,
+    ...radarUrls,
     ...politicianUrls,
     ...presidentUrls,
     ...issueUrls,

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Nav } from "@/components/nav";
 import { pageMeta } from "@/lib/seo";
+import { STATUS_LABEL, listRadarIssues } from "@/lib/radar";
 
 export const metadata = {
   // 루트 page 에는 layout 의 title.template 이 적용되지 않는다 — 여기서 완성된 제목을 준다
@@ -30,14 +31,18 @@ const CARDS = [
   },
 ];
 
-export default function LandingPage() {
+// 지금 뜨는 이슈 세 개를 첫 화면에 보인다 — 처음 온 사람이 지금 무슨 얘기가 도는지 바로 보게
+export const revalidate = 120;
+
+export default async function LandingPage() {
+  const now = (await listRadarIssues(12)).filter((i) => i.status !== "past").slice(0, 3);
   return (
     <>
       <Nav />
       <main className="flex min-h-dvh flex-col items-center justify-center px-4 pb-16">
 
         {/* 로고 */}
-        <div className="mb-16 text-center">
+        <div className={`${now.length > 0 ? "mb-10" : "mb-16"} text-center`}>
           <h1
             className="text-6xl font-bold text-white tracking-tight"
             style={{ fontFamily: "'Shilla Culture', serif", WebkitTextStroke: "0.5px currentColor" }}
@@ -46,6 +51,37 @@ export default function LandingPage() {
           </h1>
           <p className="mt-4 text-sm text-fg-3">술자리에서 꼭 나오는 두 이야기, 정치와 사주</p>
         </div>
+
+        {/* 지금 뜨는 이슈 */}
+        {now.length > 0 && (
+          <section className="mb-6 w-full max-w-[440px]">
+            <div className="mb-2 flex items-baseline justify-between px-1">
+              <h2 className="m-0 text-meta font-semibold text-fg-2">지금 뜨는 이슈</h2>
+              <Link href="/now" className="text-meta text-fg-3 hover:text-white">전체 보기</Link>
+            </div>
+            <ol className="m-0 flex list-none flex-col gap-2 p-0">
+              {now.map((i, n) => (
+                <li key={i.slug}>
+                  <Link
+                    href={`/now/${i.slug}`}
+                    className="flex items-start gap-3 rounded-2xl border border-line px-4 py-3.5 transition-colors hover:border-white/[0.16]"
+                    style={{ background: "rgba(255,255,255,0.018)" }}
+                  >
+                    <span className="mt-px tabular-nums text-meta font-semibold text-fg-3">{n + 1}</span>
+                    <span className="flex-1">
+                      <span className="block text-body font-semibold leading-[1.4] text-white [text-wrap:pretty]">
+                        {i.explain.headline || i.title}
+                      </span>
+                      <span className="mt-1 block text-caption text-fg-3">
+                        {STATUS_LABEL[i.status]} · {i.section}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
 
         {/* 카드 */}
         <div className="grid grid-cols-2 gap-3 w-full max-w-[440px]">
