@@ -92,6 +92,8 @@ export interface Politician {
 }
 
 export interface Issue {
+  /** 쉽게 보기 원본 JSON (038) — 화면에서는 cleanEasy 로 거른다 */
+  easy?: unknown;
   id: string;
   title: string;
   summary: string;
@@ -409,6 +411,29 @@ export interface StoryArticle {
   actor?: string;
   party?: string;
   camp?: Camp | null;
+  /** 정치를 몰라도 읽히게 푼 한 줄·왜 중요해 (038 issues.easy) */
+  easy?: EasyText | null;
+}
+
+/**
+ * 쉽게 보기 (038). 크롤러 easy_explain.py 가 쓴다 — 중학생이 읽는 말로.
+ * next_kind: scheduled = 자료에 나온 일정 / procedure = 이런 일이 보통 흘러가는 절차 / none = 남은 일 없음
+ */
+export interface EasyText {
+  one_line: string;
+  why: string;
+  next: string;
+  next_kind?: "scheduled" | "procedure" | "none";
+  terms?: string[];
+}
+
+/** 용어 풀이 한 낱말 (038 glossary_terms) */
+export interface GlossaryEntry {
+  term: string;
+  aliases: string[];
+  short: string;
+  detail: string | null;
+  kind: string | null;
 }
 
 /** 사안 흐름 한 줄 — 한 날 한 사람(기관)이 한 일 */
@@ -536,6 +561,8 @@ export interface Storyline extends Omit<StorylineSummary, "chapter_count" | "art
   related: RelatedStory[];
   /** 날짜순 흐름 — 사안 화면의 본문 */
   flow: StoryFlow;
+  /** 쉽게 보기 — 한 줄로 · 왜 중요해 · 다음엔 */
+  easy?: EasyText | null;
 }
 
 /** 이슈 라인 타임라인 한 줄. issues 전체 행(ai_analysis 등)을 싣지 않으려고 따로 둔다 */

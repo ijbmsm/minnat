@@ -5,7 +5,8 @@ import Link from "next/link";
 import { Nav } from "./nav";
 import { CreditSection } from "./credit-section";
 import { NetScoreToggle } from "./net-score-toggle";
-import type { Issue, IssueEvent, CreditEvent, Camp } from "@/types";
+import type { Issue, IssueEvent, CreditEvent, Camp, EasyText, GlossaryEntry } from "@/types";
+import { EasyBlock, GlossaryProvider, GlossText, useFirsts } from "./glossary";
 import type { IssueFlow, FlowItem, IssueFigure } from "@/lib/data";
 import { tokens, sameWord, type Relation } from "@/lib/relations";
 import { CATEGORY_MAP, CAMP_COLORS, SOURCE_TIER_LABEL, CRIMINAL_STAGE_LABEL, CRIMINAL_STAGE_WEIGHT } from "@/lib/constants";
@@ -25,6 +26,10 @@ interface IssueDetailPageProps {
   similarCasesSlot?: ReactNode;
   /** 이 기사가 들어 있는 사안 — 있으면 "처음부터 흐름 보기" 로 잇는다 */
   story?: IssueStoryLink | null;
+  /** 쉽게 보기 (038) */
+  easy?: EasyText | null;
+  /** 이 기사 글에 나오는 낱말 풀이 */
+  glossary?: GlossaryEntry[];
 }
 
 /**
@@ -368,7 +373,32 @@ function AiAnalysisBlock({ issue, crossNames }: { issue: Issue; crossNames: stri
 
 // ── 페이지 ──
 
-export function IssueDetailPage({ issue, event, credits = [], flow = null, figures = [], similarCasesSlot, story = null }: IssueDetailPageProps) {
+export function IssueDetailPage({ glossary = [], ...props }: IssueDetailPageProps) {
+  return (
+    <GlossaryProvider glossary={glossary}>
+      <IssueDetailInner {...props} />
+    </GlossaryProvider>
+  );
+}
+
+function LeadParagraphs({ paragraphs }: { paragraphs: string[] }) {
+  const firsts = useFirsts(paragraphs);
+  return (
+    <>
+      {paragraphs.map((p, i) => (
+        <p
+          key={i}
+          className="m-0 leading-[1.75] text-[#dcdcdc]"
+          style={{ fontSize: "clamp(18px, 2.1vw, 23px)", textWrap: "pretty" }}
+        >
+          <GlossText text={p} only={firsts[i]} />
+        </p>
+      ))}
+    </>
+  );
+}
+
+function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [], similarCasesSlot, story = null, easy = null }: Omit<IssueDetailPageProps, "glossary">) {
   const [scoreMode, setScoreMode] = useState<"gross" | "net">("net");
 
   const config = CATEGORY_MAP[issue.category];
@@ -508,20 +538,19 @@ export function IssueDetailPage({ issue, event, credits = [], flow = null, figur
             )}
           </header>
 
+          {/* 쉽게 보기 — 정치를 몰라도 이 기사가 무슨 말인지 */}
+          {easy && (
+            <div className="max-w-[640px] pt-10">
+              <EasyBlock easy={easy} />
+            </div>
+          )}
+
           {/* 무슨 일이 있었나 */}
           {leadParagraphs.length > 0 && (
             <section style={{ paddingTop: 52, paddingBottom: 8 }}>
               <SectionLabel>무슨 일이 있었나</SectionLabel>
               <div className="space-y-5">
-                {leadParagraphs.map((p, i) => (
-                  <p
-                    key={i}
-                    className="m-0 leading-[1.75] text-[#dcdcdc]"
-                    style={{ fontSize: "clamp(18px, 2.1vw, 23px)", textWrap: "pretty" }}
-                  >
-                    {p}
-                  </p>
-                ))}
+                <LeadParagraphs paragraphs={leadParagraphs} />
               </div>
             </section>
           )}

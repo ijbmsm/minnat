@@ -7,10 +7,11 @@ import { StoryArticleModal, type ModalTarget } from "./story-article-modal";
 import { StoryDebate } from "./story-debate";
 import { StoryCommunity } from "./story-community";
 import type { CommunityBlock } from "@/lib/community-rules";
+import { EasyBlock, GlossaryProvider, GlossText, useFirsts } from "./glossary";
 import type { Debate } from "@/lib/debate-rules";
 import { storyDuration } from "@/lib/story-format";
 import { dayLabel, notThisYear, outletLine, partyColor, readingOrder, shortDate } from "@/lib/story-flow";
-import type { FlowBeat, FlowDay, StoryArticle, Storyline } from "@/types";
+import type { FlowBeat, FlowDay, GlossaryEntry, StoryArticle, Storyline } from "@/types";
 
 /** 같은 읽기 화면을 다른 섹션(큰 이슈)에서 쓸 때 바꾸는 글자들 */
 export interface StoryPageVariant {
@@ -44,6 +45,8 @@ interface Props {
   debate?: Debate | null;
   /** 커뮤니티 반응 (037). 관련 글이 있는 사안에만 있다 */
   community?: CommunityBlock | null;
+  /** 이 사안 글에 나오는 낱말 풀이 (038) — 서버에서 골라 넘긴다 */
+  glossary?: GlossaryEntry[];
 }
 
 /** 모달 URL 파라미터 — 뒤로가기로 닫히고, 링크로 그 기사를 바로 열 수 있다 */
@@ -67,7 +70,15 @@ function laneOf<T extends { article: { id: string }; group: string }>(order: T[]
   return group ? order.filter((o) => o.group === group) : [];
 }
 
-export function StoryPage({ story, variant = STORY_VARIANT, debate = null, community = null }: Props) {
+export function StoryPage({ glossary = [], ...props }: Props) {
+  return (
+    <GlossaryProvider glossary={glossary}>
+      <StoryPageInner {...props} />
+    </GlossaryProvider>
+  );
+}
+
+function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, community = null }: Omit<Props, "glossary">) {
   const flow = story.flow;
   const order = useMemo(() => readingOrder(flow), [flow]);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -150,6 +161,8 @@ export function StoryPage({ story, variant = STORY_VARIANT, debate = null, commu
 
   const duration = storyDuration(story);
   const { stats, summary } = flow;
+  // 한눈에 카드 안에서 낱말마다 처음 나온 곳만 밑줄
+  const summaryFirsts = useFirsts(summary ? [summary.what, ...summary.sides.map((x) => x.says), summary.now ?? ""] : []);
   const rangeYear = notThisYear(stats.first) ? `${stats.first.slice(0, 4)}년 ` : "";
   const range = stats.first && stats.last
     ? rangeYear + (stats.first === stats.last ? shortDate(stats.first) : `${shortDate(stats.first)} – ${shortDate(stats.last)}`)
@@ -192,6 +205,9 @@ export function StoryPage({ story, variant = STORY_VARIANT, debate = null, commu
             )}
           </header>
 
+          {/* 쉽게 보기 — 정치를 몰라도: 한 줄로 · 왜 중요해 · 다음엔 */}
+          {story.easy && <EasyBlock easy={story.easy} />}
+
           {/* 한눈에 */}
           {summary && (
             <section className="mt-7 rounded-2xl border border-[#1c1c1f] bg-[#0e0e10] px-5 py-5">
@@ -200,18 +216,18 @@ export function StoryPage({ story, variant = STORY_VARIANT, debate = null, commu
                 {summary.what_date && (
                   <span className="mr-1.5 text-[#d3a24a]">{dayLabel(summary.what_date, notThisYear(summary.what_date)).replace(/ \(.\)$/, "")}</span>
                 )}
-                {summary.what}
+                <GlossText text={summary.what} only={summaryFirsts[0]} />
               </p>
 
               {summary.sides.length > 0 && (
                 <div className="mt-5">
                   <Label>{variant.sidesLabel}</Label>
                   <ul className="m-0 mt-2 flex list-none flex-col gap-2.5 p-0">
-                    {summary.sides.map((s) => (
+                    {summary.sides.map((s, i) => (
                       <li key={s.who} className="flex gap-2.5">
                         <Dot party={s.party} className="mt-[9px]" />
                         <p className="m-0 text-[15.5px] leading-[1.7] text-[#c8c8c8] [text-wrap:pretty]">
-                          <span className="font-semibold text-white">{s.who}</span> {s.says}
+                          <span className="font-semibold text-white">{s.who}</span> <GlossText text={s.says} only={summaryFirsts[1 + i]} />
                         </p>
                       </li>
                     ))}
@@ -230,7 +246,7 @@ export function StoryPage({ story, variant = STORY_VARIANT, debate = null, commu
                     )}
                   </Label>
                   <p className="m-0 mt-1.5 text-[15.5px] leading-[1.75] text-[#c8c8c8] [text-wrap:pretty]">
-                    {summary.now}
+                    <GlossText text={summary.now} only={summaryFirsts[1 + summary.sides.length]} />
                   </p>
                 </div>
               )}
@@ -369,12 +385,15 @@ function Timeline({ days, onOpen }: { days: FlowDay[]; onOpen: (id: string) => v
   const hiddenBeats = hidden.reduce((n, d) => n + d.beats.length, 0);
   // 해가 바뀌는 사안이면 날짜에 연도를 붙인다
   // 해가 바뀌는 사안이나 지난해 사안은 날짜 머리에 연도를 붙인다
+  const visible = [...head, ...tail].flatMap((d) => d.beats);
+  const beatFirsts = useFirsts(visible.map((b) => b.text));
+  const firstsById = new Map(visible.map((b, i) => [b.id, beatFirsts[i]]));
   const multiYear = days.length > 0
     && (days[0].date.slice(0, 4) !== days[days.length - 1].date.slice(0, 4) || notThisYear(days[0].date));
 
   return (
     <ol className="m-0 mt-5 list-none p-0">
-      {head.map((d) => <Day key={d.date} day={d} onOpen={onOpen} withYear={multiYear} />)}
+      {head.map((d) => <Day key={d.date} day={d} onOpen={onOpen} withYear={multiYear} firsts={firstsById} />)}
       {fold && (
         <li className="relative pb-7 pl-6">
           <span aria-hidden className="absolute bottom-0 left-[5px] top-0 w-px border-l border-dashed border-[#2c2c31]" />
@@ -387,12 +406,12 @@ function Timeline({ days, onOpen }: { days: FlowDay[]; onOpen: (id: string) => v
           </button>
         </li>
       )}
-      {tail.map((d) => <Day key={d.date} day={d} onOpen={onOpen} withYear={multiYear} />)}
+      {tail.map((d) => <Day key={d.date} day={d} onOpen={onOpen} withYear={multiYear} firsts={firstsById} />)}
     </ol>
   );
 }
 
-function Day({ day, onOpen, withYear }: { day: FlowDay; onOpen: (id: string) => void; withYear: boolean }) {
+function Day({ day, onOpen, withYear, firsts }: { day: FlowDay; onOpen: (id: string) => void; withYear: boolean; firsts: Map<string, Set<string>> }) {
   return (
     <li className="relative pb-7 pl-6 last:pb-0">
       {/* 세로줄과 날짜 점 */}
@@ -402,7 +421,7 @@ function Day({ day, onOpen, withYear }: { day: FlowDay; onOpen: (id: string) => 
       <ul className="m-0 mt-2 flex list-none flex-col gap-1 p-0">
         {day.beats.map((b) => (
           <li key={b.id}>
-            <BeatRow beat={b} onOpen={onOpen} />
+            <BeatRow beat={b} onOpen={onOpen} only={firsts.get(b.id)} />
           </li>
         ))}
       </ul>
@@ -410,7 +429,7 @@ function Day({ day, onOpen, withYear }: { day: FlowDay; onOpen: (id: string) => 
   );
 }
 
-function BeatRow({ beat, onOpen }: { beat: FlowBeat; onOpen: (id: string) => void }) {
+function BeatRow({ beat, onOpen, only }: { beat: FlowBeat; onOpen: (id: string) => void; only?: Set<string> }) {
   const first = beat.articles[0];
   const body = (
     <>
@@ -425,7 +444,7 @@ function BeatRow({ beat, onOpen }: { beat: FlowBeat; onOpen: (id: string) => voi
         <span className="min-w-0 flex-1">
           <span className="block text-[16px] leading-[1.65] text-[#d6d6d6] [text-wrap:pretty]">
             {beat.who && <span className="font-semibold text-white">{beat.who} </span>}
-            {beat.text}
+            <GlossText text={beat.text} only={only ?? new Set()} />
           </span>
           {beat.articles.length > 0 && (
             <span className="mt-0.5 block text-[12.5px] text-[#6f6f6f]">
