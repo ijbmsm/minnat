@@ -56,6 +56,11 @@ export function dayLabel(date: string, withYear = false): string {
 }
 
 /** "2026-09-24" → "9.24" */
+function dateAlreadySaid(text: string, date: string): boolean {
+  const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(date);
+  return !!m && text.slice(0, 24).includes(`${+m[1]}월 ${+m[2]}일`);
+}
+
 export function shortDate(date: string): string {
   const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(date);
   return m ? `${+m[1]}.${+m[2]}` : date;
@@ -209,7 +214,8 @@ export function buildStoryFlow(raw: RawFlow | null | undefined, articles: StoryA
       summary: s && s.what
         ? {
             what: s.what,
-            what_date: s.what_date ?? "",
+            // 본문 첫머리에 이미 그 날짜를 쓴 경우 앞에 또 붙이지 않는다 ("9월 21일 2026년 9월 21일 …")
+            what_date: dateAlreadySaid(s.what ?? "", s.what_date ?? "") ? "" : s.what_date ?? "",
             sides: (s.sides ?? [])
               .filter((x) => x.who && x.says)
               .map((x) => ({ who: x.who!, party: normParty(x.party), says: x.says! })),
