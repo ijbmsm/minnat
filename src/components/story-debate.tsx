@@ -5,7 +5,7 @@
  *
  * 양쪽을 같은 무게로 보여 준다: 같은 모양의 카드, 같은 수의 논거, 논거마다 근거 기사.
  * 결과는 내가 고른 뒤에만 보인다 (먼저 보면 쏠림을 따라가기 쉽다). 진영별 분포는 보여 주지 않는다.
- * 표본을 뽑은 조사가 아니라는 안내를 늘 붙이고, 선거 공표 금지 기간에는 결과를 숨긴다.
+ * 선거 공표 금지 기간에는 결과를 숨긴다. 질문은 선거·정당·후보를 묻지 않는다(크롤러).
  * 사안에 결론이 나면(037) 질문 아래에 결론을 적고 투표를 닫는다. 그때는 결과를 모두에게 보여 준다. 댓글은 계속 받는다.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -14,7 +14,7 @@ import { track } from "@/lib/analytics";
 import { loginHref, currentPath } from "@/lib/login";
 import { COMMENT_MAX } from "@/lib/engagement";
 import {
-  DEBATE_NOTE, splitPercent,
+  splitPercent,
   type Debate, type DebateCommentDto, type DebateCommentsResponse, type DebateSide, type DebateVotesResponse,
 } from "@/lib/debate-rules";
 import type { StoryArticle } from "@/types";
@@ -190,6 +190,7 @@ export function StoryDebate({ debate, findArticle, openArticle }: Props) {
       {/* 투표 */}
       {votes?.available !== false && (
         <div className="mt-3 rounded-2xl border border-[#1c1c1f] bg-[#0e0e10] px-5 py-5">
+          <p className="m-0 mb-1.5 text-[11.5px] font-semibold tracking-[0.02em] text-[#6f6f6f]">독자 투표</p>
           <p className="m-0 text-[14px] font-semibold text-[#dcdcdc]">
             {closed ? "결론 전까지 독자들의 선택" : mine ? "고른 쪽을 바꾸려면 다른 쪽을 누르세요" : "어느 쪽 논거가 더 설득력 있나요?"}
           </p>
@@ -242,7 +243,6 @@ export function StoryDebate({ debate, findArticle, openArticle }: Props) {
             </p>
           )}
           {!mine && !closed && <p className="m-0 mt-3 text-[12.5px] text-[#6f6f6f]">고르면 지금까지의 결과가 보입니다.</p>}
-          <p className="m-0 mt-3 text-[11.5px] leading-[1.6] text-[#5a5a5a]">{DEBATE_NOTE}</p>
         </div>
       )}
 
