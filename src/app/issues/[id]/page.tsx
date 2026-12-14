@@ -9,6 +9,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { pageMeta, ogImageUrl } from "@/lib/seo";
 import { canonicalIssueId } from "@/lib/duplicates";
+import { isGoogleThin } from "@/lib/index-policy";
 import { cleanEasy } from "@/lib/glossary";
 import { glossaryForTexts } from "@/lib/glossary-data";
 
@@ -29,7 +30,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const issue = await getIssueById(id);
   if (!issue) return { title: "이슈를 찾을 수 없습니다" };
   // 같은 소식을 다른 언론사가 쓴 이슈면 먼저 올라온 대표 이슈로 canonical 을 모은다 (lib/duplicates)
-  const root = await canonicalIssueId(issue);
+  const [root, story] = await Promise.all([canonicalIssueId(issue), getStoryForIssue(id)]);
   return pageMeta({
     title: issue.title,
     description: issue.summary,
@@ -38,6 +39,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     kicker: "이슈",
     publishedTime: issue.published_at,
     canonicalPath: root !== id ? `/issues/${root}` : undefined,
+    // 오래된 한 줄 요약 기사는 구글에서만 뺀다 (lib/index-policy)
+    googleNoindex: isGoogleThin(issue, story !== null),
   });
 }
 

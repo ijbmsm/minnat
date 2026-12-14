@@ -4,6 +4,7 @@ import { listStories } from "@/lib/stories";
 import { listBigStories } from "@/lib/big-stories";
 import { createPublicClient } from "@/lib/supabase/public";
 import { canonicalMap } from "@/lib/duplicates";
+import { isGoogleThin } from "@/lib/index-policy";
 
 /**
  * 사이트맵용 이슈 목록 — id·created_at 만, 1000행씩 끊어서 전부.
@@ -15,6 +16,7 @@ type IssueStamp = {
   actor_name: string | null;
   title: string | null;
   summary: string | null;
+  category: string | null;
 };
 
 // 사이트맵은 기본으로 배포 때 한 번만 만들어진다 — 배포가 없으면 새 이슈·사안이 몇 시간씩 빠진다
@@ -28,11 +30,30 @@ async function allIssueStamps(): Promise<IssueStamp[]> {
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await supabase
       .from("issues")
-      .select("id, created_at, actor_name, title, summary")
+      .select("id, created_at, actor_name, title, summary, category")
       .order("created_at", { ascending: false })
       .range(from, from + PAGE - 1);
     if (error) throw error;
     out.push(...(data ?? []));
+    if (!data || data.length < PAGE) return out;
+  }
+}
+
+/** 사건 추적에 묶인 이슈 id — 이런 기사는 오래돼도 색인한다 (lib/index-policy) */
+async function issueIdsInStories(): Promise<Set<string>> {
+  const supabase = createPublicClient();
+  const PAGE = 1000;
+  const out = new Set<string>();
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await supabase
+      .from("storyline_articles")
+      .select("issue_id")
+      .eq("hidden", false)
+      .not("issue_id", "is", null)
+      .order("id")
+      .range(from, from + PAGE - 1);
+    if (error) throw error;
+    for (const r of data ?? []) out.add(r.issue_id as string);
     if (!data || data.length < PAGE) return out;
   }
 }
@@ -43,12 +64,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   let issues: IssueStamp[] = [];
   let presidents: Awaited<ReturnType<typeof getPresidents>> = [];
   let politicians: Awaited<ReturnType<typeof getPoliticians>> = [];
+  let inStory = new Set<string>();
 
   try {
-    [issues, presidents, politicians] = await Promise.all([
+    [issues, presidents, politicians, inStory] = await Promise.all([
       allIssueStamps(),
       getPresidents(),
       getPoliticians(false),
+      issueIdsInStories().catch(() => new Set<string>()),
     ]);
   } catch (e) {
     console.warn("sitemap: DB 조회 실패, 정적 페이지만 반환", e);
@@ -56,7 +79,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // 같은 소식을 여러 언론사가 쓴 이슈는 대표 한 건만 싣는다 (나머지 페이지는 canonical 로 대표를 가리킨다 — lib/duplicates)
   const roots = canonicalMap(issues);
-  const issueUrls = issues.filter((issue) => roots.get(issue.id) === issue.id).map((issue) => ({
+  // 구글에서만 뺀 오래된 한 줄 요약 기사도 싣지 않는다 — 사이트맵에 noindex 페이지가 있으면 서치 콘솔이 경고한다
+  const now = Date.now();
+  const issueUrls = issues
+    .filter((issue) => roots.get(issue.id) === issue.id && !isGoogleThin(issue, inStory.has(issue.id), now))
+    .map((issue) => ({
     url: `${baseUrl}/issues/${issue.id}`,
     lastModified: new Date(issue.created_at),
     changeFrequency: "weekly" as const,

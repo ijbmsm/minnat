@@ -22,6 +22,7 @@ export function pageMeta({
   modifiedTime,
   noindex,
   canonicalPath,
+  googleNoindex,
 }: {
   /** layout 의 template("%s — 술자리")이 붙기 전 제목 */
   title: string;
@@ -40,6 +41,8 @@ export function pageMeta({
   noindex?: boolean;
   /** 같은 내용을 대표하는 다른 페이지가 있을 때 그 경로 (없으면 path) */
   canonicalPath?: string;
+  /** 구글 검색에서만 빼고 다른 검색엔진(네이버 등)에는 그대로 둔다 — lib/index-policy */
+  googleNoindex?: boolean;
 }): Metadata {
   const url = path === "/" ? SITE_URL : `${SITE_URL}${path}`;
   const img = image ?? {
@@ -75,7 +78,11 @@ export function pageMeta({
       description,
       images: [img.url],
     },
-    ...(noindex ? { robots: { index: false, follow: true } } : {}),
+    ...(noindex
+      ? { robots: { index: false, follow: true } }
+      : googleNoindex
+        ? { robots: { index: true, follow: true, googleBot: { index: false, follow: true } } }
+        : {}),
   };
 }
 
