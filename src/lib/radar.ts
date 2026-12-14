@@ -19,6 +19,21 @@ export interface RadarSentence {
   outlets?: number;
 }
 
+/** 기사 제목·요약에 그대로 있는 발언만 — 크롤러 check_quote 가 원문과 맞춰 본 뒤 남긴다 */
+export interface RadarQuote {
+  speaker: string;
+  quote: string;
+  context?: string;
+  cites: number[];
+  outlets?: number;
+}
+
+/** 읽은 뒤 묻는 중립 질문 — 보기 2~3개 */
+export interface RadarQuestion {
+  text: string;
+  choices: string[];
+}
+
 export interface RadarExplain {
   headline: string;
   summary: string;
@@ -28,6 +43,10 @@ export interface RadarExplain {
   trail: { ref: number; text: string; at: string }[];
   unclear: string[];
   checked?: { kept: number; dropped: number };
+  /** version 2 부터 */
+  quotes?: RadarQuote[];
+  question?: RadarQuestion | null;
+  version?: number;
 }
 
 export interface RadarHour {
@@ -52,6 +71,7 @@ export interface RadarSignals {
 }
 
 export interface RadarIssue {
+  id?: string;
   slug: string;
   title: string;
   section: string;
@@ -117,10 +137,8 @@ export async function getRadarIssue(slug: string): Promise<{ issue: RadarIssue; 
     .select("ref, url, title, outlet, published_at")
     .eq("issue_id", data.id)
     .order("ref");
-  const { id: _id, ...issue } = data;
-  void _id;
   const articles = ((arts as RadarArticle[] | null) ?? []).map((a) => ({ ...a, outlet: outletName(a.outlet) }));
-  return { issue, articles };
+  return { issue: data, articles };
 }
 
 const KST = "Asia/Seoul";
@@ -145,6 +163,32 @@ export function ago(iso: string, now = Date.now()): string {
   if (h < 24) return `${h}시간 전`;
   const d = Math.round(h / 24);
   return d === 1 ? "어제" : `${d}일 전`;
+}
+
+/** KST 날짜 "2026-12-14" */
+export function kstDay(iso: string): string {
+  return new Date(iso).toLocaleDateString("sv-SE", { timeZone: KST });
+}
+
+/** "오후 7:54" */
+export function kstClock(iso: string): string {
+  return new Date(iso).toLocaleTimeString("ko-KR", { timeZone: KST, hour: "numeric", minute: "2-digit" });
+}
+
+/** 근거 줄: "매일경제 외 1곳 · 기사 2건" — 본문 사이에 번호를 끼우지 않고 문단 끝에 한 번 */
+export function sourceLine(refs: number[], byRef: Map<number, RadarArticle>): string {
+  const arts = [...new Set(refs)].map((r) => byRef.get(r)).filter((a): a is RadarArticle => !!a);
+  const names = [...new Set(arts.map((a) => a.outlet).filter((x): x is string => !!x))];
+  if (!arts.length) return "";
+  const who = names.length === 0 ? "" : names.length === 1 ? names[0] : `${names[0]} 외 ${names.length - 1}곳`;
+  return [who, arts.length > 1 ? `기사 ${arts.length}건` : ""].filter(Boolean).join(" · ");
+}
+
+/** 첫 문단에 이미 나온 발언은 인용 상자에서 뺀다 — 같은 말이 두 번 나오지 않게 */
+export function freshQuotes(ex: RadarExplain): RadarQuote[] {
+  const flat = (t: string) => t.replace(/[\s"'“”‘’.,?!…·]/g, "");
+  const lede = flat(ex.what.map((s) => s.text).join(""));
+  return (ex.quotes ?? []).filter((q) => !lede.includes(flat(q.quote)));
 }
 
 /** 목록 칩: "기사 12건·9곳 · 커뮤니티 3곳 · 구글 트렌드" */
