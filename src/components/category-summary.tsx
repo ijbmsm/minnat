@@ -57,7 +57,7 @@ export function CategorySummary({ camp, issues, view = "recent" }: CategorySumma
       {/* 점수 이슈 */}
       {scored.length > 0 && (
         <div className="mb-4 space-y-2">
-          <p className="text-tiny uppercase tracking-widest text-fg-2">공식 처분</p>
+          <p className="text-tiny uppercase tracking-[0.02em] text-fg-2">공식 처분</p>
           {scored.map((cat) => {
             const barWidth = Math.max(4, (cat.totalScore / maxScore) * 100);
             return (
@@ -86,7 +86,7 @@ export function CategorySummary({ camp, issues, view = "recent" }: CategorySumma
       {/* Archive 이슈 */}
       {archived.length > 0 && (
         <div className="space-y-1">
-          <p className="text-tiny uppercase tracking-widest text-fg-2">기록 (점수 X)</p>
+          <p className="text-tiny uppercase tracking-[0.02em] text-fg-2">기록 (점수 X)</p>
           {archived.map((cat) => (
             <div key={cat.key} className="flex items-center justify-between text-xs">
               <span className="text-fg-2">{cat.label}</span>

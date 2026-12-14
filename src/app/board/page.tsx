@@ -194,7 +194,7 @@ export default function BoardPage() {
         {/* 헤더 */}
         <div className="mb-10 flex items-end justify-between">
           <div>
-            <span className="mb-2 inline-block rounded-full bg-raised px-3 py-1 text-tiny font-medium tracking-[0.2em] text-fg-2 uppercase">
+            <span className="mb-2 inline-block rounded-full bg-raised px-3 py-1 text-tiny font-medium tracking-[0.02em] text-fg-2 uppercase">
               커뮤니티
             </span>
             <h1 className="text-3xl font-bold tracking-tight">게시판</h1>

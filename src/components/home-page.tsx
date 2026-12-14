@@ -311,7 +311,7 @@ export function HomePage({ scores, events }: HomePageProps) {
             transition={{ duration: 0.6, ease: EASE }}
           >
             <div>
-              <span className="mb-2 inline-block rounded-full bg-card px-3 py-1 text-tiny font-medium tracking-[0.2em] text-fg-2 uppercase">
+              <span className="mb-2 inline-block rounded-full bg-card px-3 py-1 text-tiny font-medium tracking-[0.02em] text-fg-2 uppercase">
                 이슈 피드
               </span>
               <h2 className="text-3xl font-bold tracking-tight text-white">최신 이슈</h2>
@@ -363,7 +363,7 @@ export function HomePage({ scores, events }: HomePageProps) {
         </section>
 
         <footer className="border-t border-line py-16 text-center">
-          <p className="text-xs tracking-widest text-fg-2">술자리 — 사회·제도의 반응을 측정합니다</p>
+          <p className="text-xs tracking-[0.02em] text-fg-2">술자리 — 사회·제도의 반응을 측정합니다</p>
           <p className="mt-2 text-caption text-fg-2">모든 점수의 근거는 투명하게 공개됩니다</p>
         </footer>
       </main>

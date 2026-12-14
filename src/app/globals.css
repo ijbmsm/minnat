@@ -30,6 +30,13 @@
 
   --accent: #d3a24a;
   --accent-soft: rgba(211, 162, 74, 0.12);
+  --accent-muted: #b08a45;
+  --accent-faint: #7a6a4a;
+  --accent-line: #3a2f1a;
+  --positive: #a8d5a8;
+  --positive-faint: #7a8a7a;
+  --positive-line: #2e3a2e;
+  --danger: #ff8a8a;
 
   --camp-blue: #3b82f6;
   --camp-red: #ef4444;
@@ -64,6 +71,13 @@
   --color-fg-4: var(--fg-4);
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
+  --color-accent-muted: var(--accent-muted);
+  --color-accent-faint: var(--accent-faint);
+  --color-accent-line: var(--accent-line);
+  --color-positive: var(--positive);
+  --color-positive-faint: var(--positive-faint);
+  --color-positive-line: var(--positive-line);
+  --color-danger: var(--danger);
 
   --font-sans: "Pretendard Variable", Pretendard, var(--font-geist-sans), -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);

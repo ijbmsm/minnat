@@ -26,7 +26,7 @@ export function CreditSection({ credits, netScore, campColor }: CreditSectionPro
     >
       <div className="rounded-[1.25rem] bg-emerald-500/[0.02] p-[1px] ring-1 ring-emerald-500/15">
         <div className="rounded-[calc(1.25rem-1px)] bg-[#0c0c10] p-5">
-          <span className="mb-4 inline-block rounded-full bg-emerald-500/10 px-3 py-1 text-[10px] font-medium tracking-[0.15em] text-emerald-400/70 uppercase">
+          <span className="mb-4 inline-block rounded-full bg-emerald-500/10 px-3 py-1 text-tiny font-medium tracking-[0.02em] text-emerald-400/80 uppercase">
             감경 요소
           </span>
 

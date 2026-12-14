@@ -56,7 +56,7 @@ function SectionShell({ title, count, children }: { title: string; count?: numbe
       <div className="rounded-[1.5rem] bg-card p-[1px] ring-1 ring-white/5">
         <div className="rounded-[calc(1.5rem-1px)] bg-canvas p-6 md:p-8">
           <div className="mb-5 flex items-center gap-2.5">
-            <span className="inline-block rounded-full bg-raised px-3 py-1 text-tiny font-medium tracking-[0.15em] text-fg-2 uppercase">
+            <span className="inline-block rounded-full bg-raised px-3 py-1 text-tiny font-medium tracking-[0.02em] text-fg-2 uppercase">
               {title}
             </span>
             {count !== undefined && count > 0 && (

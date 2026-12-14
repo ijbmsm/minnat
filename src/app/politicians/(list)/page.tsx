@@ -86,7 +86,7 @@ function CampSection({
       {/* 현직 */}
       {active.length > 0 && (
         <div className="mb-6">
-          <p className="mb-2 px-3 text-tiny font-medium text-fg-3 uppercase tracking-wider">
+          <p className="mb-2 px-3 text-tiny font-medium text-fg-3 uppercase tracking-[0.02em]">
             현직 ({active.length})
           </p>
           <div className="space-y-0.5">
@@ -100,7 +100,7 @@ function CampSection({
       {/* 전직 */}
       {former.length > 0 && (
         <div>
-          <p className="mb-2 px-3 text-tiny font-medium text-fg-3 uppercase tracking-wider">
+          <p className="mb-2 px-3 text-tiny font-medium text-fg-3 uppercase tracking-[0.02em]">
             전직 ({former.length})
           </p>
           <div className="space-y-0.5">
@@ -154,7 +154,7 @@ export default async function PoliticiansPage() {
         <section className="mb-14">
           <div className="mb-5 flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <span className="rounded-full bg-raised px-3 py-1 text-tiny font-medium tracking-[0.15em] text-fg-2 uppercase">
+              <span className="rounded-full bg-raised px-3 py-1 text-tiny font-medium tracking-[0.02em] text-fg-2 uppercase">
                 역대 대통령
               </span>
               <span className="text-xs text-fg-2">{presidents.length}명</span>
@@ -208,7 +208,7 @@ export default async function PoliticiansPage() {
         {/* ── 정치인 (현직 + 전직) ── */}
         <section>
           <div className="mb-5 flex items-center gap-3">
-            <span className="rounded-full bg-raised px-3 py-1 text-tiny font-medium tracking-[0.15em] text-fg-2 uppercase">
+            <span className="rounded-full bg-raised px-3 py-1 text-tiny font-medium tracking-[0.02em] text-fg-2 uppercase">
               정치인
             </span>
             <span className="text-xs text-fg-2">

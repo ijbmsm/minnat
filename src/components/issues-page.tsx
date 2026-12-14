@@ -261,7 +261,7 @@ export function IssuesPage({ events }: IssuesPageProps) {
       <main className="mx-auto max-w-5xl px-5 pt-32 pb-24 md:px-8">
         {/* 헤더 */}
         <div className="mb-10">
-          <span className="mb-3 inline-block rounded-full bg-raised px-3 py-1 text-tiny font-medium tracking-[0.2em] text-fg-2 uppercase">
+          <span className="mb-3 inline-block rounded-full bg-raised px-3 py-1 text-tiny font-medium tracking-[0.02em] text-fg-2 uppercase">
             타임라인
           </span>
           <h1 className="text-3xl font-bold tracking-tight">이슈 타임라인</h1>

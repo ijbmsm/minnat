@@ -135,9 +135,9 @@ export function StoryDebate({ debate, findArticle, openArticle }: Props) {
           <p className="m-0 mt-2.5 text-small leading-[1.75] text-fg-3">{debate.background}</p>
         )}
         {debate.conclusion && (
-          <div className="mt-4 rounded-xl border border-[#2e3a2e] bg-card px-4 py-3.5">
+          <div className="mt-4 rounded-xl border border-positive-line bg-card px-4 py-3.5">
             <p className="m-0 text-small leading-[1.7] text-fg">
-              <span className="mr-1.5 font-bold text-[#a8d5a8]">결론:</span>
+              <span className="mr-1.5 font-bold text-positive">결론:</span>
               {debate.conclusion.text}
             </p>
             {conclusionSources.length > 0 && (
@@ -147,7 +147,7 @@ export function StoryDebate({ debate, findArticle, openArticle }: Props) {
                 ))}
               </p>
             )}
-            <p className="m-0 mt-2 text-caption text-[#7a8a7a]">결론이 나서 투표를 마쳤습니다. 아래 논거는 결론 전 양쪽 주장입니다.</p>
+            <p className="m-0 mt-2 text-caption text-positive-faint">결론이 나서 투표를 마쳤습니다. 아래 논거는 결론 전 양쪽 주장입니다.</p>
           </div>
         )}
       </div>
@@ -213,7 +213,7 @@ export function StoryDebate({ debate, findArticle, openArticle }: Props) {
               </button>
             ))}
           </div>
-          {voteError && <p className="m-0 mt-2 text-xs text-[#ff8a8a]">{voteError}</p>}
+          {voteError && <p className="m-0 mt-2 text-xs text-danger">{voteError}</p>}
 
           {showResult && votes && (
             <div className="mt-4 flex flex-col gap-2">
@@ -308,7 +308,7 @@ export function StoryDebate({ debate, findArticle, openArticle }: Props) {
                 {submitting ? "등록 중…" : comments.loggedIn ? "등록" : "로그인하고 쓰기"}
               </button>
             </div>
-            {commentError && <p className="m-0 mt-2 text-xs text-[#ff8a8a]">{commentError}</p>}
+            {commentError && <p className="m-0 mt-2 text-xs text-danger">{commentError}</p>}
           </div>
 
           {shown.length === 0 ? (
@@ -349,7 +349,7 @@ function SourceLink({ article, openArticle }: { article: StoryArticle; openArtic
         if (openArticle(article)) e.preventDefault();
         else if (!article.source_url) e.preventDefault();
       }}
-      className="text-[#7f8fa6] underline decoration-[#3a4250] underline-offset-2 hover:text-[#a9b8cc]"
+      className="text-accent underline decoration-accent/30 underline-offset-2 hover:decoration-accent"
     >
       {label}
     </a>

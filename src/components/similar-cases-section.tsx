@@ -9,7 +9,7 @@ const CAMP_DOT: Record<string, string> = { blue: "#3b82f6", red: "#ef4444" };
 const CAMP_TEXT: Record<string, string> = { blue: "#7aa7ff", red: "#ff8a8a" };
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
-  return <p className="mb-5 text-caption font-bold tracking-[0.14em] text-fg-3">{children}</p>;
+  return <p className="mb-5 text-caption font-bold tracking-[0.02em] text-fg-3">{children}</p>;
 }
 
 // ── Skeleton ──
@@ -66,7 +66,7 @@ export function SimilarCasesContent({ cases }: { cases: SimilarCase[] }) {
                 <span aria-hidden className="h-[3px] w-[3px] rounded-full bg-line-strong" />
                 <span className="text-xs text-fg-3">{config?.label}</span>
                 {c.criminal_stage && c.criminal_stage in CRIMINAL_STAGE_LABEL && (
-                  <span className="text-xs text-[#ff8a8a]">
+                  <span className="text-xs text-danger">
                     {CRIMINAL_STAGE_LABEL[c.criminal_stage as CriminalStage]}
                   </span>
                 )}
