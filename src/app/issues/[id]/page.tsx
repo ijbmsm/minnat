@@ -9,6 +9,8 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { pageMeta, ogImageUrl } from "@/lib/seo";
 import { canonicalIssueId } from "@/lib/duplicates";
+import { cleanEasy } from "@/lib/glossary";
+import { glossaryForTexts } from "@/lib/glossary-data";
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -53,6 +55,8 @@ export default async function Page({ params }: Props) {
   ]);
   // 등장 정치인은 흐름에 나온 사람에서 뽑으므로 그 다음
   const figures = await getIssueFigures(issue, flow);
+  const easy = cleanEasy(issue.easy);
+  const glossary = await glossaryForTexts([issue.summary ?? "", easy?.one_line ?? "", easy?.why ?? "", easy?.next ?? ""]).catch(() => []);
 
   return (
     <>
@@ -85,6 +89,8 @@ export default async function Page({ params }: Props) {
         flow={flow}
         figures={figures}
         story={story}
+        easy={easy}
+        glossary={glossary}
         similarCasesSlot={
           event ? (
             <Suspense fallback={<SimilarCasesSkeleton />}>

@@ -1,11 +1,12 @@
 import { createPublicClient } from "@/lib/supabase/public";
 import type {
-  Camp, EvidenceGrade, IssueCategory, Storyline, StorylineSummary, StoryChapter, StoryArticle,
+  Camp, EasyText, EvidenceGrade, IssueCategory, Storyline, StorylineSummary, StoryChapter, StoryArticle,
 } from "@/types";
 import { deriveGrade, pickSuccessor } from "@/lib/story-format";
 import { CATEGORY_MAP } from "@/lib/constants";
 import { buildStoryFlow, kstDate, normParty, type RawFlow } from "@/lib/story-flow";
 import { outletName } from "@/lib/outlet-names";
+import { cleanEasy } from "@/lib/glossary";
 
 export { deriveGrade, storyDuration, campBalance } from "@/lib/story-format";
 
@@ -33,6 +34,7 @@ interface StoryRow {
   people: { name: string; role: string; chapter_positions?: number[] }[] | null;
   updated_at: string;
   flow?: RawFlow | null;
+  easy?: EasyText | null;
 }
 
 const STORY_COLUMNS =
@@ -66,7 +68,7 @@ export async function getStory(slug: string): Promise<Storyline | null> {
   // flow 는 033 에서 생긴 컬럼이다. 없는 DB 에서도 사안이 열리게 실패하면 빼고 다시 읽는다
   const withFlow = await supabase
     .from("storylines")
-    .select(`${STORY_COLUMNS}, flow`)
+    .select(`${STORY_COLUMNS}, flow, easy`)
     .eq("slug", slug)
     .eq("hidden", false)
     .maybeSingle<StoryRow>();
@@ -89,7 +91,7 @@ export async function getStory(slug: string): Promise<Storyline | null> {
   const chapters = chapterRows ?? [];
   const { data: articleRows } = await supabase
     .from("storyline_articles")
-    .select("id, chapter_id, issue_id, score, issues(id, title, summary, published_at, source_name, source_tier, category, criminal_stage, institutional_stage, verified, source_url, cross_verified_sources, actor_name, actor_party, camp)")
+    .select("id, chapter_id, issue_id, score, issues(id, title, summary, published_at, source_name, source_tier, category, criminal_stage, institutional_stage, verified, source_url, cross_verified_sources, actor_name, actor_party, camp, easy)")
     .eq("storyline_id", story.id)
     .eq("hidden", false);
 
@@ -132,6 +134,7 @@ export async function getStory(slug: string): Promise<Storyline | null> {
     })),
     chapters: built,
     flow: buildStoryFlow(story.flow ?? null, built.flatMap((c) => c.articles), story.lead ?? []),
+    easy: cleanEasy(story.easy),
     disputes: [],
     next_branch: null,
     outcome: story.outcome,
@@ -163,6 +166,7 @@ interface IssueJoin {
   actor_name?: string | null;
   actor_party?: string | null;
   camp?: Camp | null;
+  easy?: EasyText | null;
 }
 
 function toArticle(rowId: string, issue: IssueJoin): StoryArticle {
@@ -182,6 +186,7 @@ function toArticle(rowId: string, issue: IssueJoin): StoryArticle {
     actor: issue.actor_name ?? undefined,
     party: normParty(issue.actor_party) || undefined,
     camp: issue.camp ?? null,
+    easy: cleanEasy(issue.easy),
   };
 }
 

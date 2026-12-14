@@ -8,6 +8,7 @@ import type { FlowBeat, StoryArticle } from "@/types";
 import { EVIDENCE_GRADE } from "@/lib/constants";
 import { splitParagraphs } from "@/lib/paragraphs";
 import { dayLabel, partyColor } from "@/lib/story-flow";
+import { EasyBlock, GlossText, useFirsts } from "./glossary";
 
 export interface ModalTarget {
   article: StoryArticle;
@@ -171,6 +172,7 @@ function ModalBody({ target, onClose, onStep }: { target: ModalTarget } & Omit<P
   }, [article.id]);
 
   const paragraphs = splitParagraphs(article.body);
+  const firsts = useFirsts(paragraphs);
   const others = siblings.filter((a) => a.source_url);
 
   return (
@@ -221,6 +223,9 @@ function ModalBody({ target, onClose, onStep }: { target: ModalTarget } & Omit<P
           {article.title}
         </h2>
 
+        {/* 쉽게 보기 — 정치를 몰라도 이 기사가 무슨 말인지 */}
+        {article.easy && <EasyBlock easy={article.easy} tone="article" />}
+
         {paragraphs.length > 0 && (
           <div className="mt-5">
             <p className="m-0 text-[11.5px] font-semibold text-[#6f6f6f]">
@@ -229,7 +234,7 @@ function ModalBody({ target, onClose, onStep }: { target: ModalTarget } & Omit<P
             <div className="mt-2 flex flex-col gap-3 border-l-2 border-[#26262a] pl-3.5">
               {paragraphs.map((p, i) => (
                 <p key={i} className="m-0 text-[16px] leading-[1.85] text-[#cfcfcf] [text-wrap:pretty]">
-                  {p}
+                  <GlossText text={p} only={firsts[i]} />
                 </p>
               ))}
             </div>

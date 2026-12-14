@@ -6,6 +6,7 @@ import { pageMeta, ogImageUrl } from "@/lib/seo";
 import { findSuccessorSlug, getStory } from "@/lib/stories";
 import { getDebateForStory } from "@/lib/debate";
 import { getCommunityForStory } from "@/lib/community";
+import { glossaryForStory } from "@/lib/glossary-data";
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -49,6 +50,8 @@ export default async function Page({ params }: Props) {
     if (next && next !== slug) permanentRedirect(`/stories/${next}`);
     notFound();
   }
+  // 용어 풀이는 없어도 화면은 열린다
+  const glossary = await glossaryForStory(story).catch(() => []);
 
   return (
     <>
@@ -79,7 +82,7 @@ export default async function Page({ params }: Props) {
             date: a.published_at || undefined,
           }))}
       />
-      <StoryPage story={story} debate={debate} community={community} />
+      <StoryPage story={story} debate={debate} community={community} glossary={glossary} />
     </>
   );
 }
