@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
 import { Nav } from "@/components/nav";
 import { ShareBar } from "@/components/share-bar";
@@ -12,6 +12,7 @@ import {
   ago,
   freshQuotes,
   getRadarIssue,
+  mergedTarget,
   kstClock,
   kstDay,
   kstTime,
@@ -225,7 +226,11 @@ function ArticleList({ articles }: { articles: RadarArticle[] }) {
 export default async function Page({ params }: Props) {
   const { slug } = await params;
   const got = await getRadarIssue(slug);
-  if (!got) notFound();
+  if (!got) {
+    const to = await mergedTarget(slug);
+    if (to) permanentRedirect(`/now/${to}`);
+    notFound();
+  }
   const { issue, articles } = got;
   const ex = issue.explain;
   const s = issue.signals ?? {};

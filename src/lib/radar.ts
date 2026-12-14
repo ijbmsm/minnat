@@ -1,4 +1,5 @@
 import { createPublicClient } from "@/lib/supabase/public";
+import { createServiceClient } from "@/lib/supabase/service";
 import { outletName } from "@/lib/outlet-names";
 
 /**
@@ -139,6 +140,31 @@ export async function getRadarIssue(slug: string): Promise<{ issue: RadarIssue; 
     .order("ref");
   const articles = ((arts as RadarArticle[] | null) ?? []).map((a) => ({ ...a, outlet: outletName(a.outlet) }));
   return { issue: data, articles };
+}
+
+/**
+ * 같은 일로 두 번 잡혀 하나로 접힌 이슈의 옛 주소 → 남긴 이슈 주소.
+ * 접힌 행은 숨김이라 공개 키로는 못 읽어 서버 전용 키로 slug 하나만 본다. 접힘이 이어졌으면 끝까지 따라간다.
+ */
+export async function mergedTarget(slug: string): Promise<string | null> {
+  let supabase;
+  try {
+    supabase = createServiceClient();
+  } catch {
+    return null;
+  }
+  let cur = slug;
+  for (let hop = 0; hop < 4; hop++) {
+    const { data } = await supabase
+      .from("radar_issues")
+      .select("hidden_reason, signals")
+      .eq("slug", cur)
+      .maybeSingle<{ hidden_reason: string | null; signals: { merged_into?: string } | null }>();
+    const next = data?.hidden_reason === "merged" ? data.signals?.merged_into : undefined;
+    if (!next || next === cur) return cur === slug ? null : cur;
+    cur = next;
+  }
+  return cur === slug ? null : cur;
 }
 
 const KST = "Asia/Seoul";
