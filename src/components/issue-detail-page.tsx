@@ -111,15 +111,15 @@ function FlowRow({ rel, side }: { rel: Relation<FlowItem>; side?: boolean }) {
     <Link
       href={`/issues/${it.id}`}
       onClick={() => track("issue_next_click", { issue_id: it.id, to: side ? "other_side" : rel.kind })}
-      className="block rounded-xl border border-line bg-card px-5 py-4 transition-[background-color,border-color,transform] duration-150 hover:translate-x-[3px] hover:border-[#31313a] hover:bg-[#16161a]"
+      className="block rounded-xl border border-line bg-card px-5 py-4 transition-[background-color,border-color,transform] duration-150 hover:translate-x-[3px] hover:border-line-strong hover:bg-card"
     >
       <div className="mb-2 flex flex-wrap items-center gap-2.5">
         <span className="text-xs font-semibold tabular-nums text-fg-3">{shortDate(it.published_at)}</span>
         <span className="text-xs text-fg-3">{gapLabel(rel.days)}</span>
         {it.actor_name && (
           <>
-            <span aria-hidden className="h-[3px] w-[3px] rounded-full bg-[#3a3a3a]" />
-            <span className="text-xs font-semibold" style={{ color: camp?.text ?? "#a0a0a0" }}>{it.actor_name}</span>
+            <span aria-hidden className="h-[3px] w-[3px] rounded-full bg-line-strong" />
+            <span className="text-xs font-semibold" style={{ color: camp?.text ?? "var(--fg-2)" }}>{it.actor_name}</span>
           </>
         )}
       </div>
@@ -132,7 +132,7 @@ function FlowRow({ rel, side }: { rel: Relation<FlowItem>; side?: boolean }) {
             {rel.judged.relatedQuote ? `“${rel.judged.relatedQuote}”` : "내용으로 이어짐"}
           </span>
         ) : rel.shared.slice(0, 4).map((w) => (
-          <span key={w} className="rounded-full border border-[#26262b] bg-[#131316] px-2 py-[2px] text-fg-2">{w}</span>
+          <span key={w} className="rounded-full border border-line bg-card px-2 py-[2px] text-fg-2">{w}</span>
         ))}
         {rel.copies.length > 0 && <span className="ml-1">· 같은 내용 보도 {rel.copies.length + 1}건</span>}
       </div>
@@ -155,7 +155,7 @@ function IssueFlowSection({ issue, flow, nextBranch }: { issue: Issue; flow: Iss
 
   if (!hasLine && otherSide.length === 0) {
     return (
-      <section className="pt-16">
+      <section className="pt-12">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="m-0 text-sm text-fg-3">이 일의 앞뒤 기록이 생기면 알려 드릴게요.</p>
           <FollowButton issueId={issue.id} />
@@ -173,28 +173,28 @@ function IssueFlowSection({ issue, flow, nextBranch }: { issue: Issue; flow: Iss
   );
 
   return (
-    <section className="pt-16">
+    <section className="pt-12">
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-3">
         <div>
           <SectionLabel>앞뒤 흐름</SectionLabel>
-          <h2 className="m-0 text-title font-bold tracking-[-0.01em] text-white">이 일은 어디서 왔고 어디로 갔나</h2>
+          <h2 className="section-title">이 일은 어디서 왔고 어디로 갔나</h2>
         </div>
         <FollowButton issueId={issue.id} />
       </div>
 
       {hasLine && (
         <ol className="relative mt-8 list-none pl-[34px]">
-          <span aria-hidden className="absolute left-[6px] top-[14px] bottom-[24px] w-[2px] bg-[#232323]" />
+          <span aria-hidden className="absolute left-[6px] top-[14px] bottom-[24px] w-[2px] bg-line-strong" />
           {earlier.map((r) => (
             <li key={r.item.id} className="relative pb-3">
-              {dot(22, r.item.camp ? CAMP_TOKENS[r.item.camp].dot : "#555")}
+              {dot(22, r.item.camp ? CAMP_TOKENS[r.item.camp].dot : "var(--fg-4)")}
               <FlowRow rel={r} />
             </li>
           ))}
 
           <li className="relative pb-3">
             {dot(24, CAMP_TOKENS[issue.camp].dot, true)}
-            <div className="rounded-xl border border-[#3a3a44] bg-[#15151a] px-5 py-4">
+            <div className="rounded-xl border border-line-strong bg-card px-5 py-4">
               <div className="mb-2 flex flex-wrap items-center gap-2.5">
                 <span className="text-xs font-semibold tabular-nums text-fg-3">{shortDate(issue.published_at)}</span>
                 <span className="rounded-full bg-fg px-[9px] py-[3px] text-caption font-bold text-canvas">지금 보는 기사</span>
@@ -208,7 +208,7 @@ function IssueFlowSection({ issue, flow, nextBranch }: { issue: Issue; flow: Iss
 
           {later.map((r) => (
             <li key={r.item.id} className="relative pb-3">
-              {dot(22, r.item.camp ? CAMP_TOKENS[r.item.camp].dot : "#555")}
+              {dot(22, r.item.camp ? CAMP_TOKENS[r.item.camp].dot : "var(--fg-4)")}
               <FlowRow rel={r} />
             </li>
           ))}
@@ -239,7 +239,7 @@ function IssueFlowSection({ issue, flow, nextBranch }: { issue: Issue; flow: Iss
 
       {otherSide.length > 0 && (
         <div className="mt-10">
-          <p className="mb-3 text-body font-bold text-[#e4e4e4]">다른 쪽 반응</p>
+          <p className="mb-3 text-body font-bold text-fg">다른 쪽 반응</p>
           <div className="flex flex-col gap-3">
             {otherSide.map((r) => <FlowRow key={r.item.id} rel={r} side />)}
           </div>
@@ -256,7 +256,7 @@ function IssueFlowSection({ issue, flow, nextBranch }: { issue: Issue; flow: Iss
 /** 등장 정치인 — politicians 에 있는 사람만 링크를 건다. */
 function FigureSection({ figures }: { figures: IssueFigure[] }) {
   return (
-    <section style={{ paddingTop: 52 }}>
+    <section className="pt-12">
       <SectionLabel>등장 정치인</SectionLabel>
       <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
         {figures.map((f) => {
@@ -272,7 +272,7 @@ function FigureSection({ figures }: { figures: IssueFigure[] }) {
               </span>
               <span className="min-w-0">
                 <span className="flex flex-wrap items-baseline gap-2">
-                  <span className="text-body font-bold text-[#eaeaea]">{f.name}</span>
+                  <span className="text-body font-bold text-fg">{f.name}</span>
                   <span className="text-caption font-semibold" style={{ color: token.text }}>
                     {f.partyName ?? CAMP_COLORS[f.camp].label}
                   </span>
@@ -283,7 +283,7 @@ function FigureSection({ figures }: { figures: IssueFigure[] }) {
                     </span>
                   )}
                 </span>
-                <span className="mt-[3px] block truncate text-meta leading-[1.5] text-[#858585]">{f.roleLine}</span>
+                <span className="mt-[3px] block truncate text-meta leading-[1.5] text-fg-3">{f.roleLine}</span>
                 <span className="mt-1.5 block text-xs text-fg-3">
                   {f.totalRecords > 0 ? `전체 기록 ${f.totalRecords}건` : "기록 집계 없음"}
                   {f.id === null && " · 정치인 DB 미등록"}
@@ -292,12 +292,12 @@ function FigureSection({ figures }: { figures: IssueFigure[] }) {
             </>
           );
           const cls =
-            "flex items-center gap-3.5 rounded-xl border border-line bg-[#0e0e0e] px-5 py-[18px]";
+            "flex items-center gap-3.5 rounded-xl border border-line bg-canvas px-5 py-[18px]";
           return f.id ? (
             <Link
               key={f.name}
               href={`/politicians/${f.id}`}
-              className={cls + " transition-colors hover:border-[#2a2a30] hover:bg-[#141418]"}
+              className={cls + " transition-colors hover:border-line-strong hover:bg-card"}
             >
               {inner}
             </Link>
@@ -318,14 +318,14 @@ function AiAnalysisBlock({ issue, crossNames }: { issue: Issue; crossNames: stri
   const pct = Math.round(ai.confidence * 100);
 
   return (
-    <section className="pt-11">
-      <div className="overflow-hidden rounded-2xl border border-[#1e1e1e] bg-[#0e0e0e]">
+    <section className="pt-12">
+      <div className="overflow-hidden rounded-2xl border border-line bg-canvas">
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
           aria-controls="ai-analysis-body"
-          className="flex w-full items-center gap-3 px-[22px] py-[18px] text-left transition-colors hover:bg-[#131313]"
+          className="flex w-full items-center gap-3 px-[22px] py-[18px] text-left transition-colors hover:bg-card"
         >
           <span className="text-xs font-bold text-fg-2">AI 분석</span>
           <span className="text-xs text-fg-3">
@@ -337,7 +337,7 @@ function AiAnalysisBlock({ issue, crossNames }: { issue: Issue; crossNames: stri
         {open && (
           <div id="ai-analysis-body" className="border-t border-line px-[22px] pt-1 pb-6">
             <div className="my-[22px] flex items-center gap-3.5">
-              <span className="h-[3px] flex-1 overflow-hidden rounded-full bg-[#1c1c1c]">
+              <span className="h-[3px] flex-1 overflow-hidden rounded-full bg-raised">
                 <span className="block h-full rounded-full bg-[#4ade80]" style={{ width: `${pct}%` }} />
               </span>
               <span className="text-meta tabular-nums text-fg-2">{pct}%</span>
@@ -452,13 +452,13 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
           </div>
 
           {/* 헤더 */}
-          <header className="border-b border-[#1e1e1e] pt-14 pb-11">
+          <header className="border-b border-line pt-14 pb-11">
             <div className="mb-[22px] flex flex-wrap gap-2">
               <Chip color={camp.text} bg={camp.bg} border={camp.border}>
                 <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: camp.dot }} />
                 {CAMP_COLORS[issue.camp].label}
               </Chip>
-              <Chip color="var(--fg-2)" bg="#151515" border="#242424">
+              <Chip color="var(--fg-2)" bg="var(--card)" border="var(--raised)">
                 {config?.label}
               </Chip>
               {isArchive && (
@@ -492,7 +492,7 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
                 href={issue.source_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[#7aa7ff] transition-opacity hover:opacity-80"
+                className="text-accent transition-opacity hover:opacity-80"
               >
                 원문 보기 ↗
               </a>
@@ -547,7 +547,7 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
 
           {/* 무슨 일이 있었나 */}
           {leadParagraphs.length > 0 && (
-            <section style={{ paddingTop: 52, paddingBottom: 8 }}>
+            <section className="pb-2 pt-12">
               <SectionLabel>무슨 일이 있었나</SectionLabel>
               <div className="space-y-5">
                 <LeadParagraphs paragraphs={leadParagraphs} />
@@ -560,7 +560,7 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
             <Link
               href={`/stories/${story.slug}`}
               onClick={() => track("issue_next_click", { issue_id: issue.id, to: "story", slug: story.slug })}
-              className="mt-10 block rounded-2xl border border-line-strong bg-card px-5 py-4 transition-colors hover:border-[#3a3a3e]"
+              className="mt-10 block rounded-2xl border border-line-strong bg-card px-5 py-4 transition-colors hover:border-line-strong"
             >
               <p className="m-0 text-caption font-semibold text-accent">
                 {story.status === "closed" ? "끝난 사안" : "진행 중인 사안"} · 처음부터 흐름 보기 →
@@ -588,9 +588,9 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
 
           {/* 점수 근거 */}
           {isScored && (
-            <section style={{ paddingTop: 52 }}>
+            <section className="pt-12">
               <SectionLabel>점수 근거</SectionLabel>
-              <div className="rounded-2xl border border-[#1e1e1e] bg-[#0e0e0e] px-[22px] py-5">
+              <div className="rounded-2xl border border-line bg-canvas px-[22px] py-5">
                 <p className="mb-5 text-meta leading-[1.7] text-fg-3">
                   base = 보도량(×0.40) + 공식처리(×0.35) + 지속일수(×0.25) → ×다양도 ×직책 ×시간감쇠
                   {event && event.issue_count > 1 && ` · ${event.issue_count}개 보도를 묶은 사건 단위로 산출`}
@@ -615,7 +615,7 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
 
           {/* 기록 안내 — 점수를 매기지 않는 카테고리의 편집 원칙 */}
           {isArchive && (
-            <section style={{ paddingTop: 52 }}>
+            <section className="pt-12">
               <p className="m-0 border-l-2 border-[rgba(211,162,74,.4)] pl-4 text-body leading-[1.75] text-fg-2">
                 공식 처분이 아닌 기록입니다. 점수를 매기지 않고 원문과 맥락만 보존하며, 판단은 읽는 사람의 몫입니다.
               </p>
@@ -626,7 +626,7 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
           <AiAnalysisBlock issue={issue} crossNames={crossNames} />
 
           {/* 같은 카테고리 사건 */}
-          {similarCasesSlot && <section style={{ paddingTop: 52 }}>{similarCasesSlot}</section>}
+          {similarCasesSlot && <section className="pt-12">{similarCasesSlot}</section>}
 
         </div>
       </main>

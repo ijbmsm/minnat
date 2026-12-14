@@ -11,7 +11,7 @@ import { loginHref } from "@/lib/login";
 const CAMP_COLOR: Record<DisplayCamp, string> = {
   red:  "#ef4444",
   blue: "#3b82f6",
-  free: "#71717a",
+  free: "var(--fg-3)",
 };
 
 const isSajuPath     = (p: string) => p.startsWith("/saju");

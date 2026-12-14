@@ -33,9 +33,9 @@ function StanceBar({ gov, opp, neutral, n }: { gov: number; opp: number; neutral
       </div>
       <p className="m-0 mt-1.5 text-meta tabular-nums text-fg-3">
         <span style={{ color: GOV }}>여권 우호 {s.gov}%</span>
-        <span className="mx-1.5 text-[#3a3a3f]">·</span>
+        <span className="mx-1.5 text-fg-4">·</span>
         중립·판단 어려움 {s.neutral}%
-        <span className="mx-1.5 text-[#3a3a3f]">·</span>
+        <span className="mx-1.5 text-fg-4">·</span>
         <span style={{ color: OPP }}>야권 우호 {s.opp}%</span>
         <span className="ml-1.5 text-fg-3">(판정 글 {n}개)</span>
       </p>
@@ -67,7 +67,7 @@ function SourceCard({ r }: { r: CommunityReaction }) {
         <p className="m-0 mt-2.5 flex flex-wrap gap-x-3 gap-y-1 text-meta">
           {r.links.map((l, i) => (
             <a key={l.url} href={l.url} target="_blank" rel="noopener nofollow ugc"
-              className="text-[#7aa7ff] hover:underline">
+              className="text-accent hover:underline">
               원문 {i + 1}{l.posted_at ? ` · ${shortDay(l.posted_at)}` : ""}
             </a>
           ))}
@@ -96,7 +96,7 @@ export function StoryCommunity({ block }: { block: CommunityBlock }) {
   const quiet = COMMUNITY_ORDER.filter((s) => !shown.has(s));
   return (
     <section className="mt-12">
-      <h2 className="m-0 text-lead font-bold tracking-[-0.015em] text-white">커뮤니티 반응</h2>
+      <h2 className="section-title">커뮤니티 반응</h2>
       <p className="m-0 mt-1 text-meta leading-[1.7] text-fg-3">
         공개 게시판 글 목록을 매시간 읽어 최근 30일 동안 이 사안을 다룬 글을 셉니다. 여론조사가 아니라 몇몇 게시판의 분위기입니다.
       </p>
@@ -112,7 +112,7 @@ export function StoryCommunity({ block }: { block: CommunityBlock }) {
       {block.leans.length > 0 && (
         <details className="mt-4 rounded-xl border border-line px-4 py-3">
           <summary className="cursor-pointer text-meta text-fg-2">게시판별 최근 30일 정치 글 경향</summary>
-          <ul className="m-0 mt-1 list-none divide-y divide-[#17171a] p-0">
+          <ul className="m-0 mt-1 list-none divide-y divide-line p-0">
             {block.leans.map((l) => <LeanRow key={l.source} l={l} />)}
           </ul>
           <p className="m-0 mt-2 text-caption leading-[1.7] text-fg-3">

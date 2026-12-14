@@ -64,7 +64,7 @@ export default async function Page() {
               ))}
               {balance.both > 0 && <span className="text-fg-2">양측 {balance.both}건</span>}
             </div>
-            <div aria-hidden className="mt-3 flex h-1 gap-0.5 overflow-hidden rounded-full bg-[#17171a]">
+            <div aria-hidden className="mt-3 flex h-1 gap-0.5 overflow-hidden rounded-full bg-card">
               <span className="h-full" style={{ flexGrow: balance.blue, backgroundColor: "#2563eb" }} />
               <span className="h-full" style={{ flexGrow: balance.both, backgroundColor: "var(--fg-4)" }} />
               <span className="h-full" style={{ flexGrow: balance.red, backgroundColor: "#dc2626" }} />

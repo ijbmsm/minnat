@@ -22,7 +22,7 @@ export function SimilarCasesSkeleton() {
         {[...Array(3)].map((_, i) => (
           <div key={i} className="animate-pulse border-b border-line py-4">
             <div className="mb-2.5 flex items-center gap-2.5">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#242424]" />
+              <span className="h-1.5 w-1.5 rounded-full bg-line-strong" />
               <span className="h-3 w-16 rounded bg-raised" />
             </div>
             <span className="block h-4 w-3/4 rounded bg-raised" />
@@ -63,7 +63,7 @@ export function SimilarCasesContent({ cases }: { cases: SimilarCase[] }) {
                 <span className="text-xs font-semibold" style={{ color: text }}>
                   {CAMP_COLORS[c.camp as "blue" | "red"]?.label ?? "무관"}
                 </span>
-                <span aria-hidden className="h-[3px] w-[3px] rounded-full bg-[#3a3a3a]" />
+                <span aria-hidden className="h-[3px] w-[3px] rounded-full bg-line-strong" />
                 <span className="text-xs text-fg-3">{config?.label}</span>
                 {c.criminal_stage && c.criminal_stage in CRIMINAL_STAGE_LABEL && (
                   <span className="text-xs text-[#ff8a8a]">
