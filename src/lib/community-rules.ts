@@ -22,9 +22,11 @@ export const COMMUNITY_SOURCES: Record<CommunitySource, CommunitySourceMeta> = {
   clien: { name: "클리앙", board: "모두의공원", ai: false },
 };
 
-export const COMMUNITY_ORDER: CommunitySource[] = ["ruliweb", "bobaedream", "ppomppu", "clien"];
+// 뽐뿌는 정치자유게시판에 2026년 2월 이후 새 글이 없어 쉰다 (수집기도 끔). 살아나면 여기 다시 넣는다
+export const COMMUNITY_ORDER: CommunitySource[] = ["ruliweb", "bobaedream", "clien"];
 
 export const COMMUNITY_EXCLUDED: { name: string; why: string }[] = [
+  { name: "뽐뿌", why: "정치 게시판에 2026년 2월 이후 새 글이 없음" },
   { name: "에펨코리아", why: "robots.txt 가 수집을 막고 해외 접속을 거절" },
   { name: "엠엘비파크", why: "robots.txt 가 모든 수집을 막음" },
   { name: "디시인사이드", why: "AI 처리를 막고, 맞는 정치 게시판을 찾지 못함" },
@@ -95,7 +97,8 @@ export function stanceSplit(gov: number, opp: number, neutral: number): StanceSp
   return { gov: floor[0], opp: floor[1], neutral: floor[2] };
 }
 
-const isSource = (s: unknown): s is CommunitySource => typeof s === "string" && s in COMMUNITY_SOURCES;
+const isSource = (s: unknown): s is CommunitySource =>
+  typeof s === "string" && (COMMUNITY_ORDER as string[]).includes(s);
 
 /** 안전한 원문 링크만 — 각 사이트 자기 주소, https */
 const LINK_HOSTS: Record<CommunitySource, string> = {

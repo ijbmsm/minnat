@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { normalizeLeans, normalizeReactions, safeLinks, stanceSplit, STANCE_MIN } from "../community-rules";
+import { normalizeLeans, normalizeReactions, safeLinks, stanceSplit, STANCE_MIN, COMMUNITY_EXCLUDED } from "../community-rules";
 
 const row = (over: Record<string, unknown> = {}) => ({
   source: "ruliweb", post_count: 8, comment_count: 40, judged_count: 8,
@@ -55,5 +55,12 @@ describe("normalizeLeans", () => {
       { source: "ruliweb", n: 40, pro_gov: 20, pro_opp: 10, neutral: 10, show: true, days: 30 },
     ]);
     expect(out.map((l) => [l.source, l.show])).toEqual([["ruliweb", true], ["bobaedream", false]]);
+  });
+});
+
+describe("쉬는 소스", () => {
+  it("뽐뿌 행은 보이지 않고 빠진 곳에 적힌다", () => {
+    expect(normalizeReactions([row({ source: "ppomppu" })])).toEqual([]);
+    expect(COMMUNITY_EXCLUDED.some((e) => e.name === "뽐뿌")).toBe(true);
   });
 });
