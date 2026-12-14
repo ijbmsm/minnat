@@ -324,7 +324,10 @@ export function mergeJudged<T extends RelItem>(
   const vetoed = new Set(
     rows.filter((r) => r.kind === "none" && (r.said === "none" || r.said === "same")).map((r) => r.item.id),
   );
-  const keep = (list: Relation<T>[]) => list.filter((r) => !vetoed.has(r.item.id));
+  // 모델이 관계를 확인한 쌍은 판정 쪽 자리를 따른다 — 규칙(겹치는 말 + 날짜 부호)이 '이전 일'로 놓은 것을
+  // 판정이 '다른 쪽 반응'이라고 했으면 판정대로 옮긴다. 2026-12-14 사이트에 뜬 규칙 연결의 10%가 자리 틀림이었다.
+  const overridden = new Set(rows.filter((r) => r.kind !== "none").map((r) => r.item.id));
+  const keep = (list: Relation<T>[]) => list.filter((r) => !vetoed.has(r.item.id) && !overridden.has(r.item.id));
   const sameIds = new Set(rules.sameReport.map((x) => x.id));
   const moreSame = rows
     .filter((r) => r.kind === "none" && r.said === "same" && r.item.id !== current.id && !sameIds.has(r.item.id))
@@ -361,10 +364,10 @@ export function mergeJudged<T extends RelItem>(
   const byDate = (a: Relation<T>, b: Relation<T>) =>
     new Date(a.item.published_at).getTime() - new Date(b.item.published_at).getTime();
   const fill = (base: Relation<T>[], extra: Relation<T>[]) => {
-    // 규칙 결과가 먼저 자리를 차지하고, 남는 자리를 판정 결과 중 날짜가 가까운 것으로 채운다
-    const room = Math.max(0, maxPerKind - base.length);
-    const near = [...extra].sort((a, b) => Math.abs(a.days) - Math.abs(b.days)).slice(0, room);
-    return [...base, ...near].sort(byDate);
+    // 모델이 확인한 연결이 먼저 자리를 차지하고(날짜가 가까운 순), 남는 자리를 규칙 결과로 채운다
+    const judged = [...extra].sort((a, b) => Math.abs(a.days) - Math.abs(b.days)).slice(0, maxPerKind);
+    const room = Math.max(0, maxPerKind - judged.length);
+    return [...judged, ...base.slice(0, room)].sort(byDate);
   };
   return {
     sameReport: rules.sameReport,
