@@ -27,7 +27,9 @@ export type PoliticsEvent =
   | 'issue_comment_submit'
   | 'issue_follow'
   | 'issue_login_prompt'
-  | 'issue_next_click';
+  | 'issue_next_click'
+  | 'debate_vote'
+  | 'debate_comment_submit';
 
 export type AppEvent = SajuEvent | PoliticsEvent;
 
