@@ -296,7 +296,9 @@ export async function getSimilarEvents(eventId: string): Promise<SimilarCase[]> 
     .rpc("match_similar_events", {
       query_event_id: eventId,
       match_count: 5,
-      similarity_threshold: 0.5,
+      // 임베딩이 로컬 mpnet 으로 바뀌며(034) 바닥 유사도가 높아졌다. 관련 없는 사건 쌍의
+      // 중앙값이 0.44~0.52 라 예전 0.5 로는 아무거나 걸린다. 0.65 ≈ 다른 사건 p90.
+      similarity_threshold: 0.65,
     });
 
   if (error) {
