@@ -48,7 +48,7 @@ export default function ReportPage() {
   return (
     <>
       <Nav />
-      <main className="mx-auto max-w-2xl px-6 pt-24 pb-20 md:px-8">
+      <main className="mx-auto max-w-[680px] px-5 pt-32 pb-24">
         <Link
           href="/politics"
           className="mb-6 inline-flex items-center gap-2 text-sm text-fg-2 transition-colors hover:text-white"

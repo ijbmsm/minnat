@@ -78,7 +78,7 @@ export default function BoardDetailPage() {
     return (
       <>
         <Nav />
-        <main className="mx-auto max-w-3xl px-6 pt-24 pb-20">
+        <main className="mx-auto max-w-[680px] px-5 pt-24 pb-24">
           <div className="mb-6 h-5 w-20 animate-pulse rounded bg-card" />
           <div className="h-10 w-2/3 animate-pulse rounded-lg bg-card" />
           <div className="mt-6 h-72 animate-pulse rounded-2xl bg-card" />
@@ -110,7 +110,7 @@ export default function BoardDetailPage() {
   return (
     <>
       <Nav />
-      <main className="mx-auto max-w-3xl px-6 pt-24 pb-20 md:px-8">
+      <main className="mx-auto max-w-[680px] px-5 pt-24 pb-24">
         <Link href="/board" className="mb-8 inline-flex items-center gap-2 text-sm text-fg-2 transition-colors hover:text-white">
           <span>&larr;</span><span>게시판</span>
         </Link>

@@ -161,7 +161,7 @@ export default async function PresidentDetailPage({ params }: Props) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <main className="mx-auto max-w-5xl px-6 pt-24 pb-20 md:px-8">
+      <main className="mx-auto max-w-5xl px-5 pt-32 pb-24 md:px-8">
         {/* 뒤로가기 */}
         <Link
           href="/politicians/presidents"

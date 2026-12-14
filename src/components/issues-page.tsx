@@ -258,7 +258,7 @@ export function IssuesPage({ events }: IssuesPageProps) {
   return (
     <>
       <Nav />
-      <main className="mx-auto max-w-6xl px-4 pt-24 pb-20 md:px-8">
+      <main className="mx-auto max-w-5xl px-5 pt-32 pb-24 md:px-8">
         {/* 헤더 */}
         <div className="mb-10">
           <span className="mb-3 inline-block rounded-full bg-raised px-3 py-1 text-tiny font-medium tracking-[0.2em] text-fg-2 uppercase">

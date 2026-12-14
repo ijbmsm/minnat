@@ -72,7 +72,7 @@ export function ExplorePage({ issues, events }: ExplorePageProps) {
   return (
     <>
       <Nav />
-      <main className="mx-auto max-w-5xl px-4 pt-24 pb-20 md:px-8">
+      <main className="mx-auto max-w-5xl px-5 pt-32 pb-24 md:px-8">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
             <span className="mb-3 inline-block rounded-full bg-raised px-3 py-1 text-tiny font-medium tracking-[0.2em] text-fg-2 uppercase">

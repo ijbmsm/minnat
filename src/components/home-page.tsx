@@ -301,7 +301,7 @@ export function HomePage({ scores, events }: HomePageProps) {
         </div>
 
         {/* ── 뉴스 피드 ── */}
-        <section id="feed" className="mx-auto max-w-7xl scroll-mt-16 px-4 py-24 md:px-8">
+        <section id="feed" className="mx-auto max-w-6xl scroll-mt-24 px-5 py-24 md:px-8">
           {/* 섹션 헤더 */}
           <motion.div
             className="mb-12 flex items-end justify-between"

@@ -4,7 +4,7 @@ export default function Loading() {
   return (
     <>
       <Nav />
-      <main className="mx-auto max-w-5xl px-4 pt-24 pb-20 md:px-8">
+      <main className="mx-auto max-w-5xl px-5 pt-32 pb-24 md:px-8">
         <div className="mb-2 h-9 w-48 animate-pulse rounded-lg bg-raised" />
         <div className="mb-10 h-5 w-72 animate-pulse rounded bg-card" />
         <div className="mb-14 grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">

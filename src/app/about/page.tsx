@@ -19,7 +19,7 @@ export default function AboutPage() {
         description="검찰·법원·윤리위·감사원·팩트체크 기관의 공식 처분 기반 정치 이슈 데이터. 진영 불문 동일 기준 적용."
       />
       <Nav />
-      <main className="mx-auto max-w-3xl px-4 pt-24 pb-20">
+      <main className="mx-auto max-w-[680px] px-5 pt-24 pb-24">
         <h1 className="mb-2 text-3xl font-bold">방법론</h1>
         <p className="mb-12 text-sm text-fg-2">
           술자리의 모든 룰은 공개합니다. 시비 들어오면 룰로 답합니다.
