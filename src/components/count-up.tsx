@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
  * 이미 보이는 자리이거나 줄임 동작 설정이면 세지 않는다.
  */
 
-const RE = /^(\D*?)(\d[\d,]*(?:\.\d+)?)(.*)$/s;
+const RE = /^(\D*?)(\d[\d,]*(?:\.\d+)?)(.*)$/;
 
 export function parseFigure(value: string): { pre: string; num: number; decimals: number; comma: boolean; post: string } | null {
   const m = RE.exec(value);
