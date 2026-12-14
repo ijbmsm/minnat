@@ -5,6 +5,8 @@ import Link from "next/link";
 import { Nav } from "./nav";
 import { StoryArticleModal, type ModalTarget } from "./story-article-modal";
 import { StoryDebate } from "./story-debate";
+import { StoryCommunity } from "./story-community";
+import type { CommunityBlock } from "@/lib/community-rules";
 import type { Debate } from "@/lib/debate-rules";
 import { storyDuration } from "@/lib/story-format";
 import { dayLabel, notThisYear, outletLine, partyColor, readingOrder, shortDate } from "@/lib/story-flow";
@@ -40,6 +42,8 @@ interface Props {
   variant?: StoryPageVariant;
   /** 쟁점 토론 (036). 의견이 실제로 갈리는 사안에만 있다 */
   debate?: Debate | null;
+  /** 커뮤니티 반응 (037). 관련 글이 있는 사안에만 있다 */
+  community?: CommunityBlock | null;
 }
 
 /** 모달 URL 파라미터 — 뒤로가기로 닫히고, 링크로 그 기사를 바로 열 수 있다 */
@@ -63,7 +67,7 @@ function laneOf<T extends { article: { id: string }; group: string }>(order: T[]
   return group ? order.filter((o) => o.group === group) : [];
 }
 
-export function StoryPage({ story, variant = STORY_VARIANT, debate = null }: Props) {
+export function StoryPage({ story, variant = STORY_VARIANT, debate = null, community = null }: Props) {
   const flow = story.flow;
   const order = useMemo(() => readingOrder(flow), [flow]);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -280,6 +284,8 @@ export function StoryPage({ story, variant = STORY_VARIANT, debate = null }: Pro
               </div>
             </section>
           )}
+
+          {community && <StoryCommunity block={community} />}
 
           {/* 한눈에 카드가 이미 결말을 말하면 같은 내용을 두 번 싣지 않는다 */}
           {story.outcome && !summary?.now && (
