@@ -27,6 +27,7 @@ export default function robots(): MetadataRoute.Robots {
     ],
     sitemap: [
       "https://drinkplace.kr/sitemap.xml",
+      "https://drinkplace.kr/sitemap-core.xml",
       "https://drinkplace.kr/news-sitemap.xml",
       "https://drinkplace.kr/rss.xml",
     ],
