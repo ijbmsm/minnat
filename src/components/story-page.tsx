@@ -8,8 +8,34 @@ import { storyDuration } from "@/lib/story-format";
 import { dayLabel, notThisYear, outletLine, partyColor, readingOrder, shortDate } from "@/lib/story-flow";
 import type { FlowBeat, FlowDay, StoryArticle, Storyline } from "@/types";
 
+/** 같은 읽기 화면을 다른 섹션(큰 이슈)에서 쓸 때 바꾸는 글자들 */
+export interface StoryPageVariant {
+  backHref: string;
+  backLabel: string;
+  /** "누가 어떻게 맞서나" 자리 */
+  sidesLabel: string;
+  /** 헤더 숫자 줄 아래 한 줄 (큰 이슈의 보도량 근거) */
+  evidence?: string;
+  /** 카테고리 같은 머리 표시 */
+  kicker?: string;
+  /** 끝난 이야기 표시 — 정치 사안은 "종결" */
+  closedLabel: string;
+  offTopicLabel: (n: number) => string;
+  restLabel: (n: number) => string;
+}
+
+const STORY_VARIANT: StoryPageVariant = {
+  backHref: "/stories",
+  backLabel: "사건 추적",
+  sidesLabel: "누가 어떻게 맞서나",
+  closedLabel: "종결",
+  offTopicLabel: (n) => `같은 인물이 나오지만 다른 일을 다룬 기사 ${n}건`,
+  restLabel: (n) => `흐름에 넣지 않은 같은 사안 기사 ${n}건`,
+};
+
 interface Props {
   story: Storyline;
+  variant?: StoryPageVariant;
 }
 
 /** 모달 URL 파라미터 — 뒤로가기로 닫히고, 링크로 그 기사를 바로 열 수 있다 */
@@ -33,7 +59,7 @@ function laneOf<T extends { article: { id: string }; group: string }>(order: T[]
   return group ? order.filter((o) => o.group === group) : [];
 }
 
-export function StoryPage({ story }: Props) {
+export function StoryPage({ story, variant = STORY_VARIANT }: Props) {
   const flow = story.flow;
   const order = useMemo(() => readingOrder(flow), [flow]);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -109,8 +135,8 @@ export function StoryPage({ story }: Props) {
       <main className="min-h-screen bg-[#0a0a0a] px-5 pb-28 text-[#e8e8e8]">
         <div className="mx-auto w-full max-w-[640px]">
           <div className="pt-28">
-            <Link href="/stories" className="text-[13px] text-[#8a8a8a] transition-colors hover:text-white">
-              ← 사건 추적
+            <Link href={variant.backHref} className="text-[13px] text-[#8a8a8a] transition-colors hover:text-white">
+              ← {variant.backLabel}
             </Link>
           </div>
 
@@ -122,7 +148,8 @@ export function StoryPage({ story }: Props) {
                 className="h-1.5 w-1.5 rounded-full"
                 style={{ backgroundColor: story.status === "ongoing" ? "#d3a24a" : "#6f6f6f" }}
               />
-              {story.status === "ongoing" ? `진행중 · ${duration.label}` : `종결 · ${duration.label}`}
+              {variant.kicker && <>{variant.kicker} · </>}
+              {story.status === "ongoing" ? `진행중 · ${duration.label}` : `${variant.closedLabel} · ${duration.label}`}
             </p>
             <h1
               className="m-0 mt-2.5 font-extrabold leading-[1.25] tracking-[-0.025em] text-white [text-wrap:balance]"
@@ -133,6 +160,9 @@ export function StoryPage({ story }: Props) {
             <p className="m-0 mt-3 text-[13px] tabular-nums text-[#6f6f6f]">
               {range && <>{range} · </>}기사 {stats.articles}건 · 언론사 {stats.outlets}곳
             </p>
+            {variant.evidence && (
+              <p className="m-0 mt-1 text-[12.5px] leading-[1.6] text-[#5f5f5f]">{variant.evidence}</p>
+            )}
           </header>
 
           {/* 한눈에 */}
@@ -148,7 +178,7 @@ export function StoryPage({ story }: Props) {
 
               {summary.sides.length > 0 && (
                 <div className="mt-5">
-                  <Label>누가 어떻게 맞서나</Label>
+                  <Label>{variant.sidesLabel}</Label>
                   <ul className="m-0 mt-2 flex list-none flex-col gap-2.5 p-0">
                     {summary.sides.map((s) => (
                       <li key={s.who} className="flex gap-2.5">
@@ -256,12 +286,12 @@ export function StoryPage({ story }: Props) {
           {(flow.rest.length > 0 || flow.off_topic.length > 0) && (
             <section className="mt-10 flex flex-col gap-2">
               {flow.rest.length > 0 && (
-                <Fold title={`흐름에 넣지 않은 같은 사안 기사 ${flow.rest.length}건`}>
+                <Fold title={variant.restLabel(flow.rest.length)}>
                   <ArticleList articles={flow.rest} onOpen={openArticle} />
                 </Fold>
               )}
               {flow.off_topic.length > 0 && (
-                <Fold title={`같은 인물이 나오지만 다른 일을 다룬 기사 ${flow.off_topic.length}건`}>
+                <Fold title={variant.offTopicLabel(flow.off_topic.length)}>
                   <ArticleList articles={flow.off_topic} onOpen={openArticle} />
                 </Fold>
               )}

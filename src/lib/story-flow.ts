@@ -92,7 +92,23 @@ export function partyColor(party: string | undefined): string {
       return "#8b8b8b";
     case "검찰·경찰":
     case "법원":
+    case "수사기관·법원":
       return "#c9a25a";
+    // 큰 이슈(정치 아님)의 주체 구분
+    case "기업":
+    case "업계·단체":
+      return "#22a39a";
+    case "전문가":
+    case "언론":
+      return "#8b7cf6";
+    case "시민·이용자":
+      return "#e5e5e5";
+    case "해외 정부":
+    case "국제기구":
+      return "#e0884b";
+    case "국회·정당":
+    case "지자체":
+      return "#8b8b8b";
     default:
       return "#5f5f5f";
   }
@@ -185,8 +201,9 @@ export function buildStoryFlow(raw: RawFlow | null | undefined, articles: StoryA
   const byIssue = new Map(unique.map((a) => [a.issue_id ?? a.id, a]));
 
   const offIds = new Set(raw?.off_topic ?? []);
-  const offTopic = unique.filter((a) => offIds.has(a.issue_id ?? ""));
-  const onTopic = unique.filter((a) => !offIds.has(a.issue_id ?? ""));
+  // 정치 사안은 issue_id 로, 큰 이슈는 기사 id 로 가리킨다
+  const offTopic = unique.filter((a) => offIds.has(a.issue_id ?? a.id));
+  const onTopic = unique.filter((a) => !offIds.has(a.issue_id ?? a.id));
   const stats = statsOf(onTopic.length ? onTopic : unique);
 
   const rawBeats = (raw?.beats ?? []).filter((b) => b.date && b.text);
@@ -195,7 +212,7 @@ export function buildStoryFlow(raw: RawFlow | null | undefined, articles: StoryA
     const beats: FlowBeat[] = rawBeats.map((b, i) => {
       const arts = (b.issue_ids ?? [])
         .map((id) => byIssue.get(id))
-        .filter((a): a is StoryArticle => Boolean(a) && !offIds.has(a!.issue_id ?? ""));
+        .filter((a): a is StoryArticle => Boolean(a) && !offIds.has(a!.issue_id ?? a!.id));
       arts.forEach((a) => used.add(a.issue_id ?? a.id));
       return {
         id: `b${i}`,

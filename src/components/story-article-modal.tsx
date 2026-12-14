@@ -271,8 +271,9 @@ function ModalBody({ target, onClose, onStep }: { target: ModalTarget } & Omit<P
           </div>
         )}
 
-        {/* 근거 등급 — 작게. 색만 두면 뜻이 안 전해지므로 설명을 붙인다 */}
-        <div className="mt-6 flex items-start gap-2 border-t border-[#1c1c1f] pt-4 text-[12.5px] leading-[1.6] text-[#7d7d7d]">
+        {/* 근거 등급 — 작게. 색만 두면 뜻이 안 전해지므로 설명을 붙인다.
+            큰 이슈(정치 아님) 기사는 등급을 매기지 않는다 (source_kind "보도") */}
+        {article.source_kind !== "보도" && <div className="mt-6 flex items-start gap-2 border-t border-[#1c1c1f] pt-4 text-[12.5px] leading-[1.6] text-[#7d7d7d]">
           <span aria-hidden className="mt-[6px] h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: grade.ink }} />
           <span>
             <span className="font-semibold" style={{ color: grade.ink }}>{grade.label}</span> · {grade.note}
@@ -280,7 +281,7 @@ function ModalBody({ target, onClose, onStep }: { target: ModalTarget } & Omit<P
               <> · 교차검증 {article.cross_verified.join(", ")}</>
             )}
           </span>
-        </div>
+        </div>}
 
         {article.issue_id && (
           <Link
