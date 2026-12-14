@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Nav } from "./nav";
+import { ShareBar } from "./share-bar";
+import { SITE_URL } from "@/lib/seo";
 import { StoryArticleModal, type ModalTarget } from "./story-article-modal";
 import { StoryDebate } from "./story-debate";
 import { StoryCommunity } from "./story-community";
@@ -203,6 +205,9 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
             {variant.evidence && (
               <p className="m-0 mt-1 text-meta leading-[1.6] text-fg-3">{variant.evidence}</p>
             )}
+            <div className="mt-4">
+              <ShareBar url={`${SITE_URL}/stories/${story.slug}`} title={story.title} text={story.blurb ?? undefined} />
+            </div>
           </header>
 
           {/* 쉽게 보기 — 정치를 몰라도: 한 줄로 · 왜 중요해 · 다음엔 */}

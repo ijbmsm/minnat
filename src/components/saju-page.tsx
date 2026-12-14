@@ -24,6 +24,8 @@ import { track } from "@/lib/analytics";
 import { splitParagraphs } from "@/lib/paragraphs";
 import { Bokchae } from "./bokchae";
 import { INK } from "@/lib/saju-ink";
+import { kakaoEnabled, shareToKakao } from "@/lib/kakao";
+import { SITE_URL } from "@/lib/seo";
 
 // ── 디자인 토큰 ──
 
@@ -1104,6 +1106,14 @@ function ShareModal({ params, shareLink, onClose }: { params: ShareParams; share
           <p className="text-sm font-medium text-white">공유하기</p>
           <button onClick={onClose} className="text-white/40 hover:text-white text-lg leading-none">×</button>
         </div>
+
+        {/* 카카오톡 — NEXT_PUBLIC_KAKAO_JS_KEY 가 있을 때만 (src/lib/kakao.ts) */}
+        {shareLink && kakaoEnabled && (
+          <button onClick={async () => { if (!(await shareToKakao(`${SITE_URL}${shareLink}`))) await copyLink(); }}
+            className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#FEE500] px-4 py-3 mb-2 text-sm font-semibold text-[#191919] hover:opacity-90 transition-opacity">
+            카카오톡으로 보내기
+          </button>
+        )}
 
         {/* 링크 공유 — 로그인 없이 볼 수 있는 공개 URL */}
         {shareLink && (
