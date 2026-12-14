@@ -7,7 +7,7 @@ interface NetScoreToggleProps {
 
 export function NetScoreToggle({ mode, onChange }: NetScoreToggleProps) {
   return (
-    <div className="inline-flex rounded-full bg-white/[0.04] p-0.5" role="tablist">
+    <div className="inline-flex rounded-full bg-card p-0.5" role="tablist">
       {(["gross", "net"] as const).map((m) => {
         const active = mode === m;
         return (
@@ -16,10 +16,10 @@ export function NetScoreToggle({ mode, onChange }: NetScoreToggleProps) {
             role="tab"
             aria-selected={active}
             onClick={() => onChange(m)}
-            className={`rounded-full px-3 py-1 text-[11px] font-medium transition-all duration-300 ${
+            className={`rounded-full px-3 py-1 text-caption font-medium transition-all duration-300 ${
               active
                 ? "bg-white/10 text-white"
-                : "text-white/40 hover:text-white/60"
+                : "text-fg-3 hover:text-fg-3"
             }`}
           >
             {m === "gross" ? "원점수" : "감경 반영"}

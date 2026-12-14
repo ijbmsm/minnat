@@ -23,16 +23,16 @@ export function PoliticsSubNav() {
   if (!isPoliticsPath(pathname)) return null;
 
   return (
-    <div className="fixed top-14 z-40 w-full border-b border-white/[0.04] bg-[#0a0a0c]/70 backdrop-blur-xl">
+    <div className="fixed top-14 z-40 w-full border-b border-line bg-canvas/70 backdrop-blur-xl">
       <div className="mx-auto flex h-10 max-w-6xl items-center gap-0.5 px-4 overflow-x-auto scrollbar-none">
         {ITEMS.map(({ href, label }) => {
           const isActive = pathname === href || (href !== "/politics" && pathname.startsWith(href));
           return (
             <Link key={href} href={href}
-              className={`shrink-0 rounded-md px-3 py-1 text-[12px] transition-colors ${
+              className={`shrink-0 rounded-md px-3 py-1 text-caption transition-colors ${
                 isActive
-                  ? "bg-white/8 text-white font-medium"
-                  : "text-white/40 hover:text-white/75"
+                  ? "bg-raised text-white font-medium"
+                  : "text-fg-3 hover:text-fg-2"
               }`}>
               {label}
             </Link>

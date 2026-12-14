@@ -144,7 +144,7 @@ export function StoryArticleModal({ target, onClose, onStep }: Props) {
             animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
             exit={reduce ? { opacity: 0 } : { opacity: 0, y: 16, scale: 0.99 }}
             transition={{ duration: reduce ? 0 : 0.22, ease: [0.32, 0.72, 0, 1] }}
-            className="relative flex max-h-[92vh] w-full max-w-[600px] flex-col overflow-hidden rounded-t-2xl border border-[#242428] bg-[#0e0e10] outline-none sm:max-h-[86vh] sm:rounded-2xl"
+            className="relative flex max-h-[92vh] w-full max-w-[600px] flex-col overflow-hidden rounded-t-2xl border border-line bg-card outline-none sm:max-h-[86vh] sm:rounded-2xl"
           >
             <ModalBody target={target} onClose={onClose} onStep={onStep} />
           </motion.div>
@@ -180,14 +180,14 @@ function ModalBody({ target, onClose, onStep }: { target: ModalTarget } & Omit<P
       <div aria-hidden className="mx-auto mt-2.5 h-1 w-9 shrink-0 rounded-full bg-[#2c2c31] sm:hidden" />
 
       {/* 흐름 위치 — 이 기사가 흐름의 어느 줄 근거인지 */}
-      <div className="flex shrink-0 items-start gap-2.5 border-b border-[#1c1c1f] px-5 py-3 sm:px-6">
+      <div className="flex shrink-0 items-start gap-2.5 border-b border-line px-5 py-3 sm:px-6">
         <div className="min-w-0 flex-1">
           {beat ? (
             <>
-              <p className="m-0 text-[12px] font-semibold tabular-nums text-[#d3a24a]">
+              <p className="m-0 text-caption font-semibold tabular-nums text-accent">
                 {dayLabel(beat.date)} 흐름
               </p>
-              <p className="m-0 mt-0.5 flex items-start gap-2 text-[13.5px] leading-[1.5] text-[#a8a8a8]">
+              <p className="m-0 mt-0.5 flex items-start gap-2 text-meta leading-[1.5] text-fg-2">
                 <span aria-hidden className="mt-[6px] h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: partyColor(beat.party) }} />
                 <span className="line-clamp-2">
                   {beat.who && <span className="font-semibold text-[#d6d6d6]">{beat.who} </span>}
@@ -196,14 +196,14 @@ function ModalBody({ target, onClose, onStep }: { target: ModalTarget } & Omit<P
               </p>
             </>
           ) : (
-            <p className="m-0 pt-1 text-[13px] text-[#8a8a8a]">이 사안의 다른 기사</p>
+            <p className="m-0 pt-1 text-meta text-fg-3">이 사안의 다른 기사</p>
           )}
         </div>
         <button
           type="button"
           onClick={onClose}
           aria-label="닫기"
-          className="-mr-1.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#8a8a8a] transition-colors hover:bg-white/[0.06] hover:text-white"
+          className="-mr-1.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-fg-3 transition-colors hover:bg-raised hover:text-white"
         >
           <svg width="15" height="15" viewBox="0 0 15 15" fill="none" aria-hidden>
             <path d="M3 3l9 9M12 3l-9 9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
@@ -213,13 +213,13 @@ function ModalBody({ target, onClose, onStep }: { target: ModalTarget } & Omit<P
 
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6 pt-5 sm:px-6">
         {/* 누가 언제 — 기사를 읽기 전에 먼저 알아야 하는 것 */}
-        <p className="m-0 text-[13.5px] text-[#9a9a9a]">
+        <p className="m-0 text-meta text-fg-3">
           <span className="font-semibold text-[#e0e0e0]">{article.source_name}</span>
-          <span className="mx-1.5 text-[#4a4a4f]">·</span>
+          <span className="mx-1.5 text-fg-4">·</span>
           <span className="tabular-nums">{dayLabel(article.published_at, true)}</span>
         </p>
 
-        <h2 className="m-0 mt-2 text-[21px] font-bold leading-[1.45] tracking-[-0.015em] text-white [text-wrap:pretty]">
+        <h2 className="m-0 mt-2 text-title font-bold leading-[1.45] tracking-[-0.015em] text-white [text-wrap:pretty]">
           {article.title}
         </h2>
 
@@ -228,12 +228,12 @@ function ModalBody({ target, onClose, onStep }: { target: ModalTarget } & Omit<P
 
         {paragraphs.length > 0 && (
           <div className="mt-5">
-            <p className="m-0 text-[11.5px] font-semibold text-[#6f6f6f]">
+            <p className="m-0 text-caption font-semibold text-fg-3">
               요약 <span className="font-normal text-[#4f4f4f]">· 원문을 자동으로 줄인 글</span>
             </p>
             <div className="mt-2 flex flex-col gap-3 border-l-2 border-[#26262a] pl-3.5">
               {paragraphs.map((p, i) => (
-                <p key={i} className="m-0 text-[16px] leading-[1.85] text-[#cfcfcf] [text-wrap:pretty]">
+                <p key={i} className="m-0 text-body leading-[1.85] text-[#cfcfcf] [text-wrap:pretty]">
                   <GlossText text={p} only={firsts[i]} />
                 </p>
               ))}
@@ -247,7 +247,7 @@ function ModalBody({ target, onClose, onStep }: { target: ModalTarget } & Omit<P
             href={article.source_url}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-6 flex items-center justify-center gap-1.5 rounded-xl bg-[#f2f2f2] px-4 py-3.5 text-[15px] font-semibold text-[#0a0a0a] transition-colors hover:bg-white"
+            className="mt-6 flex items-center justify-center gap-1.5 rounded-xl bg-fg px-4 py-3.5 text-body font-semibold text-canvas transition-colors hover:bg-white"
           >
             {article.source_name}에서 원문 읽기 <span aria-hidden>↗</span>
           </a>
@@ -256,7 +256,7 @@ function ModalBody({ target, onClose, onStep }: { target: ModalTarget } & Omit<P
         {/* 같은 날 같은 일을 다룬 다른 보도 — 한 언론만 보지 않게 */}
         {others.length > 0 && (
           <div className="mt-6">
-            <p className="m-0 text-[12px] font-semibold text-[#6f6f6f]">같은 내용 다른 보도 {others.length}건</p>
+            <p className="m-0 text-caption font-semibold text-fg-3">같은 내용 다른 보도 {others.length}건</p>
             <ul className="m-0 mt-2 flex list-none flex-col p-0">
               {others.map((a) => (
                 <li key={a.id}>
@@ -264,11 +264,11 @@ function ModalBody({ target, onClose, onStep }: { target: ModalTarget } & Omit<P
                     href={a.source_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-baseline gap-2 rounded-lg px-1 py-2 text-[14px] transition-colors hover:bg-white/[0.035]"
+                    className="flex items-baseline gap-2 rounded-lg px-1 py-2 text-small transition-colors hover:bg-card"
                   >
-                    <span className="shrink-0 font-semibold text-[#c8c8c8]">{a.source_name}</span>
-                    <span className="min-w-0 flex-1 truncate text-[#8a8a8a]">{a.title}</span>
-                    <span aria-hidden className="shrink-0 text-[#4a4a4f]">↗</span>
+                    <span className="shrink-0 font-semibold text-fg-2">{a.source_name}</span>
+                    <span className="min-w-0 flex-1 truncate text-fg-3">{a.title}</span>
+                    <span aria-hidden className="shrink-0 text-fg-4">↗</span>
                   </a>
                 </li>
               ))}
@@ -278,7 +278,7 @@ function ModalBody({ target, onClose, onStep }: { target: ModalTarget } & Omit<P
 
         {/* 근거 등급 — 작게. 색만 두면 뜻이 안 전해지므로 설명을 붙인다.
             큰 이슈(정치 아님) 기사는 등급을 매기지 않는다 (source_kind "보도") */}
-        {article.source_kind !== "보도" && <div className="mt-6 flex items-start gap-2 border-t border-[#1c1c1f] pt-4 text-[12.5px] leading-[1.6] text-[#7d7d7d]">
+        {article.source_kind !== "보도" && <div className="mt-6 flex items-start gap-2 border-t border-line pt-4 text-meta leading-[1.6] text-fg-3">
           <span aria-hidden className="mt-[6px] h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: grade.ink }} />
           <span>
             <span className="font-semibold" style={{ color: grade.ink }}>{grade.label}</span> · {grade.note}
@@ -291,16 +291,16 @@ function ModalBody({ target, onClose, onStep }: { target: ModalTarget } & Omit<P
         {article.issue_id && (
           <Link
             href={`/issues/${article.issue_id}`}
-            className="mt-3 inline-block text-[13px] text-[#8a8a8a] underline-offset-2 transition-colors hover:text-white hover:underline"
+            className="mt-3 inline-block text-meta text-fg-3 underline-offset-2 transition-colors hover:text-white hover:underline"
           >
             수집된 기록 자세히 보기
           </Link>
         )}
       </div>
 
-      <div className="flex shrink-0 items-center gap-2 border-t border-[#1c1c1f] bg-[#0b0b0d] px-3 py-2.5 sm:px-4">
+      <div className="flex shrink-0 items-center gap-2 border-t border-line bg-canvas px-3 py-2.5 sm:px-4">
         <StepButton dir={-1} disabled={index === 0} onStep={onStep} />
-        <span className="flex-1 text-center text-[12px] tabular-nums text-[#6f6f6f]">
+        <span className="flex-1 text-center text-caption tabular-nums text-fg-3">
           {index + 1} / {total}
         </span>
         <StepButton dir={1} disabled={index === total - 1} onStep={onStep} />
@@ -324,7 +324,7 @@ function StepButton({
       disabled={disabled}
       onClick={() => onStep(dir)}
       aria-label={dir === -1 ? "이전 기사" : "다음 기사"}
-      className="rounded-lg px-3.5 py-2 text-[13px] text-[#b9b9b9] transition-colors enabled:hover:bg-white/[0.06] enabled:hover:text-white disabled:cursor-not-allowed disabled:text-[#3a3a3a]"
+      className="rounded-lg px-3.5 py-2 text-meta text-fg-2 transition-colors enabled:hover:bg-raised enabled:hover:text-white disabled:cursor-not-allowed disabled:text-fg-4"
     >
       {dir === -1 ? "← 이전" : "다음 →"}
     </button>

@@ -31,7 +31,7 @@ function shortDate(iso: string | null): string | null {
   return d.toLocaleDateString("ko-KR", { month: "long", day: "numeric" });
 }
 
-const EMPTY = "py-8 text-center text-sm text-white/35";
+const EMPTY = "py-8 text-center text-sm text-fg-3";
 
 // ── 내 댓글 ──────────────────────────────────────────────────────────────
 
@@ -52,7 +52,7 @@ export function MyComments() {
     return (
       <div className={EMPTY}>
         <p>아직 쓴 댓글이 없어요.</p>
-        <Link href="/issues" className="mt-3 inline-block text-white/60 underline underline-offset-4 hover:text-white">
+        <Link href="/issues" className="mt-3 inline-block text-fg-3 underline underline-offset-4 hover:text-white">
           오늘의 사건 보러 가기
         </Link>
       </div>
@@ -70,24 +70,24 @@ export function MyComments() {
   };
 
   return (
-    <ul className="divide-y divide-white/[0.06]">
+    <ul className="divide-y divide-line">
       {data.items.map(c => (
         <li key={c.id} className="py-4" style={{ opacity: busy === c.id ? 0.4 : 1 }}>
           <Link
             href={`/issues/${c.issueId}#comments`}
-            className="block text-xs text-white/45 hover:text-white/80 line-clamp-1"
+            className="block text-xs text-fg-3 hover:text-fg line-clamp-1"
           >
             {c.issueTitle}
           </Link>
-          <p className="mt-1.5 whitespace-pre-wrap text-[15px] leading-relaxed text-white/85 line-clamp-4">{c.body}</p>
-          <div className="mt-2 flex items-center gap-3 text-xs text-white/35">
+          <p className="mt-1.5 whitespace-pre-wrap text-body leading-relaxed text-fg line-clamp-4">{c.body}</p>
+          <div className="mt-2 flex items-center gap-3 text-xs text-fg-3">
             <span>{relTime(c.createdAt)}</span>
             <span>공감 {c.likeCount}</span>
             <button
               type="button"
               onClick={() => remove(c)}
               disabled={busy === c.id}
-              className="ml-auto text-white/35 hover:text-[#ff8a8a]"
+              className="ml-auto text-fg-3 hover:text-[#ff8a8a]"
             >
               삭제
             </button>
@@ -117,7 +117,7 @@ export function MyFollows() {
     return (
       <div className={EMPTY}>
         <p>팔로우한 사건이 없어요.</p>
-        <p className="mt-1 text-xs text-white/25">기사 화면의 &lsquo;이슈 라인 팔로우&rsquo;를 누르면 여기에 모입니다.</p>
+        <p className="mt-1 text-xs text-fg-4">기사 화면의 &lsquo;이슈 라인 팔로우&rsquo;를 누르면 여기에 모입니다.</p>
       </div>
     );
   }
@@ -136,20 +136,20 @@ export function MyFollows() {
   };
 
   return (
-    <ul className="divide-y divide-white/[0.06]">
+    <ul className="divide-y divide-line">
       {data.items.map(f => {
         const next = shortDate(f.nextDate);
         return (
           <li key={f.eventId} className="flex items-start gap-3 py-4" style={{ opacity: busy === f.eventId ? 0.4 : 1 }}>
             <div className="min-w-0 flex-1">
               {f.issueId ? (
-                <Link href={`/issues/${f.issueId}`} className="text-[15px] leading-snug text-white/85 hover:text-white line-clamp-2">
+                <Link href={`/issues/${f.issueId}`} className="text-body leading-snug text-fg hover:text-white line-clamp-2">
                   {f.summary || "제목 없는 사건"}
                 </Link>
               ) : (
-                <p className="text-[15px] leading-snug text-white/85 line-clamp-2">{f.summary || "제목 없는 사건"}</p>
+                <p className="text-body leading-snug text-fg line-clamp-2">{f.summary || "제목 없는 사건"}</p>
               )}
-              <p className="mt-1 text-xs text-white/35">
+              <p className="mt-1 text-xs text-fg-3">
                 {f.lastAt ? `마지막 보도 ${relTime(f.lastAt)}` : null}
                 {next && f.nextTitle ? ` · 다음: ${next} ${f.nextTitle}` : null}
               </p>
@@ -159,7 +159,7 @@ export function MyFollows() {
                 type="button"
                 onClick={() => unfollow(f)}
                 disabled={busy === f.eventId}
-                className="flex-none rounded-full border border-white/10 px-3 py-1 text-xs text-white/45 hover:text-white"
+                className="flex-none rounded-full border border-line px-3 py-1 text-xs text-fg-3 hover:text-white"
               >
                 팔로우 해제
               </button>

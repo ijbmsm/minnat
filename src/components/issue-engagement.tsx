@@ -21,7 +21,7 @@ import {
 const CAMP_BADGE: Record<IssueCommentDto["camp"], { label: string; color: string; bg: string }> = {
   blue: { label: "진보", color: "#7aa7ff", bg: "rgba(59,130,246,.14)" },
   red:  { label: "보수", color: "#ff8a8a", bg: "rgba(239,68,68,.14)" },
-  free: { label: "중도", color: "#a8a8a8", bg: "#1a1a1a" },
+  free: { label: "중도", color: "var(--fg-2)", bg: "#1a1a1a" },
 };
 
 function relTime(iso: string): string {
@@ -79,10 +79,10 @@ export function FollowButton({ issueId }: { issueId: string }) {
       onClick={onClick}
       aria-pressed={on}
       className={
-        "rounded-full px-3.5 py-2 text-[13px] font-semibold transition-colors " +
+        "rounded-full px-3.5 py-2 text-meta font-semibold transition-colors " +
         (on
-          ? "border border-[#e8e8e8] bg-[#e8e8e8] text-[#0a0a0a]"
-          : "border border-[#242424] bg-transparent text-[#a8a8a8] hover:border-[#3a3a3a]")
+          ? "border border-fg bg-fg text-canvas"
+          : "border border-line bg-transparent text-fg-2 hover:border-line-strong")
       }
     >
       {on ? "팔로우 중 ✓" : "이슈 라인 팔로우"}
@@ -183,8 +183,8 @@ export function CommentsSection({ issueId }: { issueId: string }) {
   return (
     <section id="comments" className="mt-14 scroll-mt-20 border-t border-[#1e1e1e] pt-16">
       <div className="mb-6 flex items-baseline gap-3">
-        <h2 className="m-0 text-[22px] font-bold tracking-[-0.01em] text-white">댓글</h2>
-        <span className="text-[15px] font-semibold tabular-nums text-[#6f6f6f]">{data.total}</span>
+        <h2 className="m-0 text-title font-bold tracking-[-0.01em] text-white">댓글</h2>
+        <span className="text-body font-semibold tabular-nums text-fg-2">{data.total}</span>
         <div className="ml-auto flex gap-1.5" role="tablist" aria-label="댓글 정렬">
           {(["top", "new"] as const).map(s => (
             <button
@@ -194,8 +194,8 @@ export function CommentsSection({ issueId }: { issueId: string }) {
               aria-selected={sort === s}
               onClick={() => setSort(s)}
               className={
-                "rounded-lg px-2.5 py-1.5 text-[13px] font-semibold transition-colors hover:text-[#e8e8e8] " +
-                (sort === s ? "text-[#e8e8e8]" : "text-[#6f6f6f]")
+                "rounded-lg px-2.5 py-1.5 text-meta font-semibold transition-colors hover:text-fg " +
+                (sort === s ? "text-fg" : "text-fg-3")
               }
             >
               {s === "top" ? "공감순" : "최신순"}
@@ -205,27 +205,27 @@ export function CommentsSection({ issueId }: { issueId: string }) {
       </div>
 
       {/* 작성 박스 */}
-      <div className="rounded-[14px] border border-[#1c1c1f] bg-[#0e0e10] px-5 py-[18px]">
+      <div className="rounded-2xl border border-line bg-card px-5 py-[18px]">
         <textarea
           rows={3}
           value={draft}
           onChange={e => setDraft(e.target.value.slice(0, COMMENT_MAX))}
           onFocus={() => { if (!focusTracked) { setFocusTracked(true); track("issue_comment_focus", { issue_id: issueId }); } }}
           placeholder="이 사건, 어떻게 보세요? 한 줄이어도 좋습니다. 근거 없는 비방은 삭제됩니다."
-          className="block w-full resize-y border-0 bg-transparent p-0 text-[15px] leading-[1.65] text-[#e8e8e8] outline-none placeholder:text-[#4f4f4f]"
+          className="block w-full resize-y border-0 bg-transparent p-0 text-body leading-[1.65] text-fg outline-none placeholder:text-[#4f4f4f]"
         />
-        <div className="mt-4 flex items-center gap-3 border-t border-[#1a1a1a] pt-3.5">
-          <span className="text-xs text-[#5f5f5f]">
+        <div className="mt-4 flex items-center gap-3 border-t border-line pt-3.5">
+          <span className="text-xs text-fg-3">
             {data.loggedIn ? "이름은 일부만 공개됩니다" : "로그인 후 작성할 수 있습니다"}
           </span>
-          <span className="ml-auto text-xs tabular-nums text-[#5f5f5f]">{draft.length} / {COMMENT_MAX}</span>
+          <span className="ml-auto text-xs tabular-nums text-fg-3">{draft.length} / {COMMENT_MAX}</span>
           <button
             type="button"
             onClick={submit}
             disabled={!canSubmit}
             className={
               "rounded-full border-0 px-[18px] py-2 text-sm font-bold transition-colors " +
-              (canSubmit ? "cursor-pointer bg-[#e8e8e8] text-[#0a0a0a]" : "cursor-default bg-[#1c1c1f] text-[#6f6f6f]")
+              (canSubmit ? "cursor-pointer bg-fg text-canvas" : "cursor-default bg-raised text-fg-3")
             }
           >
             {submitting ? "등록 중…" : data.loggedIn ? "등록" : "로그인하고 등록"}
@@ -237,12 +237,12 @@ export function CommentsSection({ issueId }: { issueId: string }) {
       {/* 목록 */}
       <div className="mt-3">
         {data.items.length === 0 ? (
-          <p className="py-10 text-center text-[13px] text-[#5f5f5f]">첫 댓글을 남겨보세요.</p>
+          <p className="py-10 text-center text-meta text-fg-3">첫 댓글을 남겨보세요.</p>
         ) : (
           data.items.map(c => {
             const badge = CAMP_BADGE[c.camp];
             return (
-              <article key={c.id} className="border-b border-[#18181b] py-6">
+              <article key={c.id} className="border-b border-line py-6">
                 <div className="mb-2.5 flex items-center gap-2.5">
                   <span
                     aria-hidden
@@ -251,16 +251,16 @@ export function CommentsSection({ issueId }: { issueId: string }) {
                   >
                     {c.initial}
                   </span>
-                  <span className="text-sm font-bold text-[#dcdcdc]">{c.maskedName}</span>
+                  <span className="text-sm font-bold text-fg">{c.maskedName}</span>
                   <span
-                    className="rounded-full px-2.5 py-[3px] text-[11px] font-semibold"
+                    className="rounded-full px-2.5 py-[3px] text-caption font-semibold"
                     style={{ backgroundColor: badge.bg, color: badge.color }}
                   >
                     {badge.label}
                   </span>
-                  <span className="ml-auto text-xs text-[#5f5f5f]">{relTime(c.createdAt)}</span>
+                  <span className="ml-auto text-xs text-fg-3">{relTime(c.createdAt)}</span>
                 </div>
-                <p className="m-0 max-w-[70ch] whitespace-pre-wrap text-[15px] leading-[1.75] text-[#c4c4c4]">
+                <p className="m-0 max-w-[70ch] whitespace-pre-wrap text-body leading-[1.75] text-fg-2">
                   {c.body}
                 </p>
                 <div className="mt-3 flex gap-[18px]">
@@ -268,8 +268,8 @@ export function CommentsSection({ issueId }: { issueId: string }) {
                     type="button"
                     onClick={() => toggleLike(c)}
                     className={
-                      "border-0 bg-transparent p-0 text-[13px] font-semibold transition-colors hover:text-[#e8e8e8] " +
-                      (c.likedByMe ? "text-[#e8e8e8]" : "text-[#6f6f6f]")
+                      "border-0 bg-transparent p-0 text-meta font-semibold transition-colors hover:text-fg " +
+                      (c.likedByMe ? "text-fg" : "text-fg-3")
                     }
                   >
                     공감 <span className="tabular-nums">{c.likeCount}</span>
@@ -281,7 +281,7 @@ export function CommentsSection({ issueId }: { issueId: string }) {
         )}
       </div>
 
-      <p className="mt-6 text-xs leading-[1.7] text-[#5f5f5f]">
+      <p className="mt-6 text-xs leading-[1.7] text-fg-3">
         댓글의 진영 표시는 본인이 설정에서 고른 값입니다. 서비스가 추정하지 않습니다.
       </p>
     </section>
@@ -297,7 +297,7 @@ export function CommentsSection({ issueId }: { issueId: string }) {
 const CAMP_ROW: { key: "blue" | "red" | "free"; label: string; color: string }[] = [
   { key: "blue", label: "진보라고 밝힌 분", color: "#7aa7ff" },
   { key: "red",  label: "보수라고 밝힌 분", color: "#ff8a8a" },
-  { key: "free", label: "중도·무관",        color: "#a8a8a8" },
+  { key: "free", label: "중도·무관",        color: "var(--fg-2)" },
 ];
 
 function pct(n: number, total: number): number {
@@ -343,12 +343,12 @@ export function ReactionPoll({ issueId }: { issueId: string }) {
 
   return (
     <section className="pt-12" aria-labelledby="reaction-title">
-      <div className="rounded-[14px] border border-[#1c1c1f] bg-[#0e0e10] px-5 py-5">
+      <div className="rounded-2xl border border-line bg-card px-5 py-5">
         <div className="flex items-baseline gap-3">
-          <h2 id="reaction-title" className="m-0 text-[17px] font-bold text-white">이 사건, 어떻게 보세요?</h2>
-          {voted && <span className="text-xs tabular-nums text-[#6f6f6f]">{data.total.toLocaleString()}명 참여</span>}
+          <h2 id="reaction-title" className="m-0 text-lead font-bold text-white">이 사건, 어떻게 보세요?</h2>
+          {voted && <span className="text-xs tabular-nums text-fg-3">{data.total.toLocaleString()}명 참여</span>}
         </div>
-        {!voted && <p className="mt-1 text-xs text-[#6f6f6f]">한 번 누르면 다른 사람들의 생각이 열립니다. 로그인하지 않아도 됩니다.</p>}
+        {!voted && <p className="mt-1 text-xs text-fg-3">한 번 누르면 다른 사람들의 생각이 열립니다. 로그인하지 않아도 됩니다.</p>}
 
         <div className="mt-4 grid grid-cols-2 gap-2">
           {REACTION_CHOICES.map(c => {
@@ -362,16 +362,16 @@ export function ReactionPoll({ issueId }: { issueId: string }) {
                 disabled={busy}
                 aria-pressed={mine}
                 className={
-                  "relative overflow-hidden rounded-xl border px-3.5 py-3 text-left text-[14px] font-semibold transition-colors " +
-                  (mine ? "border-[#e8e8e8] text-white" : "border-[#242424] text-[#c4c4c4] hover:border-[#3a3a3a]")
+                  "relative overflow-hidden rounded-xl border px-3.5 py-3 text-left text-small font-semibold transition-colors " +
+                  (mine ? "border-fg text-white" : "border-line text-fg-2 hover:border-line-strong")
                 }
               >
                 {voted && (
-                  <span aria-hidden className="absolute inset-y-0 left-0 bg-white/[0.06]" style={{ width: `${share}%` }} />
+                  <span aria-hidden className="absolute inset-y-0 left-0 bg-raised" style={{ width: `${share}%` }} />
                 )}
                 <span className="relative flex items-baseline justify-between gap-2">
                   <span>{REACTION_LABEL[c]}</span>
-                  {voted && <span className="text-xs tabular-nums text-[#8a8a8a]">{share}%</span>}
+                  {voted && <span className="text-xs tabular-nums text-fg-3">{share}%</span>}
                 </span>
               </button>
             );
@@ -380,17 +380,17 @@ export function ReactionPoll({ issueId }: { issueId: string }) {
         {error && <p className="mt-2.5 text-xs text-[#ff8a8a]">{error}</p>}
 
         {voted && campRows.length > 0 && (
-          <div className="mt-5 border-t border-[#1a1a1a] pt-4">
-            <p className="mb-2.5 text-xs text-[#6f6f6f]">본인이 고른 성향별로 보면 (로그인 사용자, {REACTION_CAMP_MIN}명 이상 모인 쪽만)</p>
+          <div className="mt-5 border-t border-line pt-4">
+            <p className="mb-2.5 text-xs text-fg-3">본인이 고른 성향별로 보면 (로그인 사용자, {REACTION_CAMP_MIN}명 이상 모인 쪽만)</p>
             <div className="space-y-2">
               {campRows.map(c => {
                 const b = data.byCamp[c.key]!;
                 const top = REACTION_CHOICES.reduce((a, k) => (b.counts[k] > b.counts[a] ? k : a), REACTION_CHOICES[0]);
                 return (
-                  <p key={c.key} className="m-0 flex items-baseline gap-2 text-[13px]">
+                  <p key={c.key} className="m-0 flex items-baseline gap-2 text-meta">
                     <span className="font-semibold" style={{ color: c.color }}>{c.label}</span>
-                    <span className="text-[#c4c4c4]">&lsquo;{REACTION_LABEL[top]}&rsquo; {pct(b.counts[top], b.total)}%</span>
-                    <span className="ml-auto text-xs tabular-nums text-[#5f5f5f]">{b.total}명</span>
+                    <span className="text-fg-2">&lsquo;{REACTION_LABEL[top]}&rsquo; {pct(b.counts[top], b.total)}%</span>
+                    <span className="ml-auto text-xs tabular-nums text-fg-3">{b.total}명</span>
                   </p>
                 );
               })}
@@ -402,7 +402,7 @@ export function ReactionPoll({ issueId }: { issueId: string }) {
           <a
             href="#comments"
             onClick={() => track("issue_comment_focus", { issue_id: issueId, from: "reaction" })}
-            className="mt-5 inline-block rounded-full bg-[#e8e8e8] px-4 py-2 text-[13px] font-bold text-[#0a0a0a]"
+            className="mt-5 inline-block rounded-full bg-fg px-4 py-2 text-meta font-bold text-canvas"
           >
             왜 그렇게 보셨어요? 한 줄 남기기
           </a>

@@ -44,7 +44,7 @@ export default function LandingPage() {
           >
             술자리
           </h1>
-          <p className="mt-4 text-sm text-white/45">술자리에서 꼭 나오는 두 이야기, 정치와 사주</p>
+          <p className="mt-4 text-sm text-fg-3">술자리에서 꼭 나오는 두 이야기, 정치와 사주</p>
         </div>
 
         {/* 카드 */}
@@ -53,7 +53,7 @@ export default function LandingPage() {
             <Link
               key={href}
               href={href}
-              className="group relative flex flex-col overflow-hidden rounded-2xl border border-white/[0.08] p-7 min-h-[220px] transition-all duration-300 hover:border-white/[0.16]"
+              className="group relative flex flex-col overflow-hidden rounded-2xl border border-line p-7 min-h-[220px] transition-all duration-300 hover:border-white/[0.16]"
               style={{ background: `${glow}, rgba(255,255,255,0.018)` }}
             >
               {/* 상단 광택 */}
@@ -71,7 +71,7 @@ export default function LandingPage() {
                 </p>
               </div>
               {/* 카드만 봐서는 뭘 하는 곳인지 몰라 그냥 나가는 경우가 있어 한 줄 설명을 단다 */}
-              <p className="relative mt-3 text-center text-[13px] leading-snug text-white/55">{desc}</p>
+              <p className="relative mt-3 text-center text-meta leading-snug text-fg-3">{desc}</p>
 
             </Link>
           ))}

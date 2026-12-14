@@ -40,14 +40,14 @@ export function TodayButton({ profile }: { profile: BirthProfile }) {
   return (
     <button
       onClick={go}
-      className="w-full flex items-center justify-between rounded-2xl border border-white/[0.07] px-5 py-4 text-left transition-all hover:border-white/[0.14] hover:bg-white/[0.02] active:scale-[0.99]"
+      className="w-full flex items-center justify-between rounded-2xl border border-line px-5 py-4 text-left transition-all hover:border-white/[0.14] hover:bg-card active:scale-[0.99]"
       style={{ background: 'rgba(255,255,255,0.012)' }}
     >
       <div>
         <p className="text-white font-medium text-sm">{dateStr} 오늘의 사주</p>
-        <p className="text-white/30 text-xs mt-0.5">저장된 정보로 바로 풀이</p>
+        <p className="text-fg-3 text-xs mt-0.5">저장된 정보로 바로 풀이</p>
       </div>
-      <span className="text-white/25 text-lg">→</span>
+      <span className="text-fg-4 text-lg">→</span>
     </button>
   );
 }

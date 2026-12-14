@@ -42,15 +42,15 @@ export default async function PresidentsPage() {
         <main className="mx-auto max-w-5xl px-6 pt-24 pb-20 md:px-8">
           <Link
             href="/politicians"
-            className="mb-6 inline-flex items-center gap-2 text-sm text-white/75 transition-colors hover:text-white"
+            className="mb-6 inline-flex items-center gap-2 text-sm text-fg-2 transition-colors hover:text-white"
           >
             <span>&larr;</span>
             <span>정치인</span>
           </Link>
           <h1 className="mb-4 text-3xl font-bold tracking-tight">대한민국 역대 대통령</h1>
-          <div className="rounded-2xl bg-white/[0.02] p-12 text-center ring-1 ring-white/5">
-            <p className="text-sm text-white/75">대통령 데이터가 아직 등록되지 않았습니다</p>
-            <p className="mt-1 text-xs text-white/75">시드 데이터 실행 후 표시됩니다</p>
+          <div className="rounded-2xl bg-card p-12 text-center ring-1 ring-white/5">
+            <p className="text-sm text-fg-2">대통령 데이터가 아직 등록되지 않았습니다</p>
+            <p className="mt-1 text-xs text-fg-2">시드 데이터 실행 후 표시됩니다</p>
           </div>
         </main>
       </>
@@ -64,16 +64,16 @@ export default async function PresidentsPage() {
         <div className="mb-12">
           <Link
             href="/politicians"
-            className="mb-6 inline-flex items-center gap-2 text-sm text-white/75 transition-colors hover:text-white"
+            className="mb-6 inline-flex items-center gap-2 text-sm text-fg-2 transition-colors hover:text-white"
           >
             <span>&larr;</span>
             <span>정치인</span>
           </Link>
-          <span className="mb-3 block rounded-full bg-white/5 px-3 py-1 text-[10px] font-medium tracking-[0.2em] text-white/75 uppercase w-fit">
+          <span className="mb-3 block rounded-full bg-raised px-3 py-1 text-tiny font-medium tracking-[0.2em] text-fg-2 uppercase w-fit">
             역대 대통령
           </span>
           <h1 className="text-3xl font-bold tracking-tight">대한민국 역대 대통령</h1>
-          <p className="mt-2 text-sm text-white/75">
+          <p className="mt-2 text-sm text-fg-2">
             사법 기록 · 관련인물 · 사면 · 경제 성적표를 팩트 기반으로 정리합니다
           </p>
         </div>
@@ -86,8 +86,8 @@ export default async function PresidentsPage() {
             { label: "임기 만료", value: `${presidents.filter(p => p.term_ended_by === "normal").length}명` },
             { label: "비정상 종료", value: `${presidents.filter(p => ["coup", "resignation", "assassination"].includes(p.term_ended_by)).length}명` },
           ].map(({ label, value }) => (
-            <div key={label} className="rounded-xl bg-white/[0.03] px-4 py-3 ring-1 ring-white/5">
-              <p className="text-[10px] text-white/75 uppercase tracking-wider">{label}</p>
+            <div key={label} className="rounded-xl bg-card px-4 py-3 ring-1 ring-white/5">
+              <p className="text-tiny text-fg-2 uppercase tracking-wider">{label}</p>
               <p className="mt-1 text-lg font-bold tabular-nums text-white">{value}</p>
             </div>
           ))}
@@ -113,10 +113,10 @@ export default async function PresidentsPage() {
                 className="group block"
               >
                 <div
-                  className="rounded-[1.25rem] p-[1px] transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-[1.005]"
+                  className="rounded-2xl p-[1px] transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-[1.005]"
                   style={{ background: `linear-gradient(135deg, ${colors.primary}15, transparent 60%)` }}
                 >
-                  <div className="flex items-center gap-5 rounded-[calc(1.25rem-1px)] bg-white/[0.03] p-5 md:p-6">
+                  <div className="flex items-center gap-5 rounded-[calc(1.25rem-1px)] bg-card p-5 md:p-6">
                     {/* 대수 */}
                     <div
                       className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-lg font-bold"
@@ -131,21 +131,21 @@ export default async function PresidentsPage() {
                         <h2 className="text-lg font-semibold text-white transition-colors group-hover:text-white">
                           {pol?.name}
                         </h2>
-                        <span className="text-sm text-white/75">
+                        <span className="text-sm text-fg-2">
                           {startYear}–{endYear}
                         </span>
                         {endStyle && (
-                          <span className={`rounded-full px-2 py-0.5 text-[10px] ${endStyle}`}>
+                          <span className={`rounded-full px-2 py-0.5 text-tiny ${endStyle}`}>
                             {endLabel}
                           </span>
                         )}
                       </div>
                       <div className="flex items-center gap-3">
-                        <p className="text-sm text-white/75">
+                        <p className="text-sm text-fg-2">
                           {pres.party_at_time}
                         </p>
                         {termYears && (
-                          <span className="text-[11px] text-white/75">
+                          <span className="text-caption text-fg-2">
                             재임 {termYears}년
                           </span>
                         )}
@@ -153,7 +153,7 @@ export default async function PresidentsPage() {
                     </div>
 
                     {/* 화살표 */}
-                    <span className="shrink-0 text-white/75 transition-colors group-hover:text-white">
+                    <span className="shrink-0 text-fg-2 transition-colors group-hover:text-white">
                       &rarr;
                     </span>
                   </div>

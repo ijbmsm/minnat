@@ -21,14 +21,14 @@ export default function AboutPage() {
       <Nav />
       <main className="mx-auto max-w-3xl px-4 pt-24 pb-20">
         <h1 className="mb-2 text-3xl font-bold">방법론</h1>
-        <p className="mb-12 text-sm text-white/75">
+        <p className="mb-12 text-sm text-fg-2">
           술자리의 모든 룰은 공개합니다. 시비 들어오면 룰로 답합니다.
         </p>
 
         {/* 핵심 철학 */}
         <section className="mb-12">
           <h2 className="mb-4 text-xl font-bold text-white">핵심 철학</h2>
-          <div className="space-y-3 text-sm leading-relaxed text-white/75">
+          <div className="space-y-3 text-sm leading-relaxed text-fg-2">
             <p className="font-medium text-white">
               &quot;우리는 점수 매기지 않는다. 사회·제도의 반응을 측정만 한다.&quot;
             </p>
@@ -49,9 +49,9 @@ export default function AboutPage() {
           <h2 className="mb-4 text-xl font-bold text-white">점수 카테고리 (공식 처분)</h2>
           <div className="space-y-3">
             {SCORED_CATEGORIES.map((cat) => (
-              <div key={cat.key} className="rounded-xl border border-white/5 bg-white/[0.02] p-4">
+              <div key={cat.key} className="rounded-xl border border-line bg-card p-4">
                 <p className="text-sm font-medium text-white">{cat.label}</p>
-                <p className="text-xs text-white/75">{cat.description}</p>
+                <p className="text-xs text-fg-2">{cat.description}</p>
               </div>
             ))}
           </div>
@@ -60,14 +60,14 @@ export default function AboutPage() {
         {/* Archive 카테고리 */}
         <section className="mb-12">
           <h2 className="mb-4 text-xl font-bold text-white">기록 카테고리 (점수 없음)</h2>
-          <p className="mb-4 text-sm text-white/75">
+          <p className="mb-4 text-sm text-fg-2">
             원문과 맥락을 보존하되 점수를 매기지 않습니다. 판단은 사용자의 몫입니다.
           </p>
           <div className="space-y-2">
             {ARCHIVE_CATEGORIES.map((cat) => (
-              <div key={cat.key} className="flex items-center justify-between rounded-lg border border-white/[0.03] px-4 py-2.5">
-                <span className="text-sm text-white/75">{cat.label}</span>
-                <span className="text-xs text-white/75">{cat.description}</span>
+              <div key={cat.key} className="flex items-center justify-between rounded-lg border border-line px-4 py-2.5">
+                <span className="text-sm text-fg-2">{cat.label}</span>
+                <span className="text-xs text-fg-2">{cat.description}</span>
               </div>
             ))}
           </div>
@@ -79,7 +79,7 @@ export default function AboutPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-white/5 text-left text-xs text-white/75">
+                <tr className="border-b border-line text-left text-xs text-fg-2">
                   <th className="pb-2 pr-4">단계</th>
                   <th className="pb-2 pr-4 text-right">가중치</th>
                   <th className="pb-2">처리</th>
@@ -87,10 +87,10 @@ export default function AboutPage() {
               </thead>
               <tbody>
                 {(Object.entries(CRIMINAL_STAGE_WEIGHT) as [string, number][]).map(([stage, weight]) => (
-                  <tr key={stage} className="border-b border-white/[0.03]">
-                    <td className="py-2.5 pr-4 text-white/75">{CRIMINAL_STAGE_LABEL[stage as keyof typeof CRIMINAL_STAGE_LABEL]}</td>
-                    <td className="py-2.5 pr-4 text-right tabular-nums text-white/75">{weight}</td>
-                    <td className="py-2.5 text-xs text-white/75">
+                  <tr key={stage} className="border-b border-line">
+                    <td className="py-2.5 pr-4 text-fg-2">{CRIMINAL_STAGE_LABEL[stage as keyof typeof CRIMINAL_STAGE_LABEL]}</td>
+                    <td className="py-2.5 pr-4 text-right tabular-nums text-fg-2">{weight}</td>
+                    <td className="py-2.5 text-xs text-fg-2">
                       {weight === 0 ? "점수 0 (UI 숨김)" : weight === 10 && stage === "pardoned" ? "점수 유지 (죄 무효 X)" : "점수 반영"}
                     </td>
                   </tr>
@@ -103,12 +103,12 @@ export default function AboutPage() {
         {/* 점수 공식 */}
         <section className="mb-12">
           <h2 className="mb-4 text-xl font-bold text-white">점수 공식</h2>
-          <div className="rounded-xl border border-white/5 bg-white/[0.02] p-5">
-            <div className="space-y-2 font-mono text-sm text-white/75">
+          <div className="rounded-xl border border-line bg-card p-5">
+            <div className="space-y-2 font-mono text-sm text-fg-2">
               <p>base = 보도량(×0.40) + 공식처리단계(×0.35) + 지속일수(×0.25)</p>
               <p>score = base × 진영다양도(0.7~1.3) × 직책가중치(0.5~1.2) × 시간감쇠</p>
             </div>
-            <div className="mt-4 space-y-1.5 text-xs text-white/75">
+            <div className="mt-4 space-y-1.5 text-xs text-fg-2">
               <p>보도량: 보도 매체 수 (1~15+ → 0~1 정규화)</p>
               <p>공식처리: 형사 = 단계별 가중치, 기타 = 기본 5/10</p>
               <p>지속일수: 첫 보도~마지막 보도 일수 (1~20+ → 0~1)</p>
@@ -128,9 +128,9 @@ export default function AboutPage() {
               { view: "5년 (Mid-term)", formula: "score × max(0.3, e^(-0.002t)) — 30% floor" },
               { view: "역대 (All-time)", formula: "무감쇠" },
             ].map((item) => (
-              <div key={item.view} className="flex items-center justify-between rounded-lg border border-white/[0.03] px-4 py-2.5">
-                <span className="text-white/75">{item.view}</span>
-                <span className="font-mono text-xs text-white/75">{item.formula}</span>
+              <div key={item.view} className="flex items-center justify-between rounded-lg border border-line px-4 py-2.5">
+                <span className="text-fg-2">{item.view}</span>
+                <span className="font-mono text-xs text-fg-2">{item.formula}</span>
               </div>
             ))}
           </div>
@@ -148,13 +148,13 @@ export default function AboutPage() {
               { signal: "다중 매체 + 물증 (영상·녹취)", level: "HIGH" },
               { signal: "반대 진영 매체 단독 보도", level: "LOW — 보류" },
             ].map((item) => (
-              <div key={item.signal} className="flex items-start gap-3 rounded-lg border border-white/[0.03] px-4 py-2.5">
-                <span className={`mt-0.5 rounded px-1.5 py-0.5 text-[10px] font-bold ${
+              <div key={item.signal} className="flex items-start gap-3 rounded-lg border border-line px-4 py-2.5">
+                <span className={`mt-0.5 rounded px-1.5 py-0.5 text-tiny font-bold ${
                   item.level === "HIGH" ? "bg-green-500/10 text-green-400/60" : "bg-amber-500/10 text-amber-400/60"
                 }`}>
                   {item.level.split(" ")[0]}
                 </span>
-                <span className="text-sm text-white/75">{item.signal}</span>
+                <span className="text-sm text-fg-2">{item.signal}</span>
               </div>
             ))}
           </div>
@@ -175,7 +175,7 @@ export default function AboutPage() {
             ].map((item, i) => (
               <div key={i} className="flex items-center gap-2 text-sm">
                 <span className="text-red-400/40">✕</span>
-                <span className="text-white/75">{item}</span>
+                <span className="text-fg-2">{item}</span>
               </div>
             ))}
           </div>
@@ -194,10 +194,10 @@ export default function AboutPage() {
               "편향 감사 — 주간 자동 + 분기 자문위 점검",
             ].map((principle, i) => (
               <div key={i} className="flex items-start gap-3 text-sm">
-                <span className="mt-0.5 text-xs tabular-nums text-white/75">
+                <span className="mt-0.5 text-xs tabular-nums text-fg-2">
                   {String(i + 1).padStart(2, "0")}
                 </span>
-                <span className="text-white/75">{principle}</span>
+                <span className="text-fg-2">{principle}</span>
               </div>
             ))}
           </div>

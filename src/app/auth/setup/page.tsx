@@ -43,7 +43,7 @@ function SetupForm() {
   return (
     <div className="w-full max-w-md">
       <h1 className="mb-2 text-center text-2xl font-bold">정치 성향을 알려주세요</h1>
-      <p className="mb-8 text-center text-sm text-white/75">
+      <p className="mb-8 text-center text-sm text-fg-2">
         지지하는 정당을 선택해주세요. 언제든 변경할 수 있습니다.
       </p>
 
@@ -54,12 +54,12 @@ function SetupForm() {
             onClick={() => setSelected(opt.value)}
             className={`rounded-2xl p-5 text-center transition-colors duration-200 outline-none ${
               selected === opt.value
-                ? "bg-white/[0.08] border border-white/20"
-                : "bg-white/[0.02] border border-white/5 hover:bg-white/[0.05]"
+                ? "bg-raised border border-line-strong"
+                : "bg-card border border-line hover:bg-raised"
             }`}
           >
             <p className="text-sm font-semibold" style={{ color: opt.color === "#666" ? "rgba(255,255,255,0.9)" : opt.color }}>{opt.label}</p>
-            <p className="mt-0.5 text-[11px] text-white/75">{opt.description}</p>
+            <p className="mt-0.5 text-caption text-fg-2">{opt.description}</p>
           </button>
         ))}
       </div>
@@ -74,7 +74,7 @@ function SetupForm() {
 
       <button
         onClick={() => router.push(next)}
-        className="mt-3 w-full py-2 text-xs text-white/75 transition-colors hover:text-white"
+        className="mt-3 w-full py-2 text-xs text-fg-2 transition-colors hover:text-white"
       >
         나중에 선택하기
       </button>
@@ -87,7 +87,7 @@ export default function SetupPage() {
     <>
       <Nav />
       <main className="flex min-h-[80dvh] flex-col items-center justify-center px-4 pt-14">
-        <Suspense fallback={<div className="text-sm text-white/75">로딩...</div>}>
+        <Suspense fallback={<div className="text-sm text-fg-2">로딩...</div>}>
           <SetupForm />
         </Suspense>
       </main>

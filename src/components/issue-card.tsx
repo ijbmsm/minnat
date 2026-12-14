@@ -41,7 +41,7 @@ export function IssueCard({ issue, index }: IssueCardProps) {
     >
       <Link
         href={`/issues/${issue.id}`}
-        className="group block rounded-xl border border-white/5 bg-white/[0.02] p-5 transition-colors hover:border-white/10 hover:bg-white/[0.04]"
+        className="group block rounded-xl border border-line bg-card p-5 transition-colors hover:border-line hover:bg-card"
       >
         {/* 상단 메타 */}
         <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -49,20 +49,20 @@ export function IssueCard({ issue, index }: IssueCardProps) {
             className="h-2 w-2 rounded-full"
             style={{ backgroundColor: colors.primary }}
           />
-          <span className="text-xs font-medium text-white/75">
+          <span className="text-xs font-medium text-fg-2">
             {config?.label ?? issue.category}
           </span>
 
           {/* 형사 단계 */}
           {issue.criminal_stage && (
-            <span className="rounded-md bg-red-500/10 px-1.5 py-0.5 text-[10px] text-red-400/60">
+            <span className="rounded-md bg-red-500/10 px-1.5 py-0.5 text-tiny text-red-400/60">
               {CRIMINAL_STAGE_LABEL[issue.criminal_stage]}
             </span>
           )}
 
           {/* archive/scored 뱃지 */}
           {isArchive && (
-            <span className="rounded-md bg-white/5 px-1.5 py-0.5 text-[10px] text-white/75">
+            <span className="rounded-md bg-raised px-1.5 py-0.5 text-tiny text-fg-2">
               기록
             </span>
           )}
@@ -70,44 +70,44 @@ export function IssueCard({ issue, index }: IssueCardProps) {
           {/* 신뢰도 */}
           {isScored && (
             issue.trust_level === "high" ? (
-              <span className="rounded-md bg-green-500/10 px-1.5 py-0.5 text-[10px] text-green-400/50">
+              <span className="rounded-md bg-green-500/10 px-1.5 py-0.5 text-tiny text-green-400/50">
                 검증됨
               </span>
             ) : issue.verified ? (
-              <span className="rounded-md bg-blue-500/10 px-1.5 py-0.5 text-[10px] text-blue-400/50">
+              <span className="rounded-md bg-blue-500/10 px-1.5 py-0.5 text-tiny text-blue-400/50">
                 교차검증
               </span>
             ) : (
-              <span className="rounded-md bg-amber-500/10 px-1.5 py-0.5 text-[10px] text-amber-400/50">
+              <span className="rounded-md bg-amber-500/10 px-1.5 py-0.5 text-tiny text-amber-400/50">
                 확정 전
               </span>
             )
           )}
 
-          <span className="ml-auto text-[11px] text-white/75">
+          <span className="ml-auto text-caption text-fg-2">
             {relativeTime(issue.published_at)}
           </span>
         </div>
 
         {/* 제목 */}
-        <h3 className="mb-2 text-[15px] font-medium leading-snug text-white transition-colors group-hover:text-white">
+        <h3 className="mb-2 text-body font-medium leading-snug text-white transition-colors group-hover:text-white">
           {issue.title}
         </h3>
 
         {/* 요약 */}
-        <p className="mb-3 line-clamp-2 text-sm leading-relaxed text-white/75">
+        <p className="mb-3 line-clamp-2 text-sm leading-relaxed text-fg-2">
           {issue.summary}
         </p>
 
         {/* 하단 */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="text-xs text-white/75">{issue.source_name}</span>
-            <span className="text-[10px] text-white/75">
+            <span className="text-xs text-fg-2">{issue.source_name}</span>
+            <span className="text-tiny text-fg-2">
               {SOURCE_TIER_LABEL[issue.source_tier]}
             </span>
             {issue.coverage_count > 1 && (
-              <span className="text-[10px] text-white/75">
+              <span className="text-tiny text-fg-2">
                 {issue.coverage_count}개 매체
               </span>
             )}
@@ -121,10 +121,10 @@ export function IssueCard({ issue, index }: IssueCardProps) {
               >
                 {score.toFixed(1)}
               </span>
-              <span className="text-[10px] text-white/75">/100</span>
+              <span className="text-tiny text-fg-2">/100</span>
             </div>
           ) : isArchive ? (
-            <span className="text-[10px] text-white/75">점수 없음</span>
+            <span className="text-tiny text-fg-2">점수 없음</span>
           ) : null}
         </div>
       </Link>

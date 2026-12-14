@@ -57,7 +57,7 @@ function FeedCard({ event, index }: { event: IssueEvent; index: number }) {
         href={`/issues/${event.representative_issue_id}`}
         className="group relative block"
       >
-        <div className="flex gap-5 border-b border-white/[0.04] py-6 transition-colors duration-300 group-hover:bg-white/[0.01]">
+        <div className="flex gap-5 border-b border-line py-6 transition-colors duration-300 group-hover:bg-white/[0.01]">
           {/* 좌측: 진영 인디케이터 */}
           <div className="flex shrink-0 flex-col items-center gap-2 pt-1">
             <div
@@ -73,41 +73,41 @@ function FeedCard({ event, index }: { event: IssueEvent; index: number }) {
           {/* 우측: 콘텐츠 */}
           <div className="min-w-0 flex-1">
             {/* 메타 라인 */}
-            <div className="mb-2 flex flex-wrap items-center gap-2.5 text-[11px]">
+            <div className="mb-2 flex flex-wrap items-center gap-2.5 text-caption">
               <span style={{ color: `${colors.glow}cc` }} className="font-medium">
                 {CAMP_COLORS[event.camp].label}
               </span>
-              <span className="text-white/75">&middot;</span>
+              <span className="text-fg-2">&middot;</span>
               <span
-                className="rounded-full px-2 py-0.5 text-[10px]"
+                className="rounded-full px-2 py-0.5 text-tiny"
                 style={{ backgroundColor: `${colors.primary}0d`, color: `${colors.glow}99` }}
               >
                 {config?.label}
               </span>
               {event.criminal_stage && (event.criminal_stage in CRIMINAL_STAGE_LABEL) && (
                 <>
-                  <span className="text-white/75">&middot;</span>
+                  <span className="text-fg-2">&middot;</span>
                   <span className="text-red-400/50">
                     {CRIMINAL_STAGE_LABEL[event.criminal_stage as CriminalStage]}
                   </span>
                 </>
               )}
-              <span className="ml-auto text-white/75">{formatRelative(getRefDate(event))}</span>
+              <span className="ml-auto text-fg-2">{formatRelative(getRefDate(event))}</span>
             </div>
 
             {/* 행위자 */}
             {event.actor_name && (
-              <p className="mb-1 text-xs font-semibold text-white/75">{event.actor_name}</p>
+              <p className="mb-1 text-xs font-semibold text-fg-2">{event.actor_name}</p>
             )}
 
             {/* 요약 — 위에 이름을 따로 붙이므로 요약이 이름으로 시작하면 떼어낸다 */}
-            <p className="line-clamp-2 text-[15px] leading-relaxed text-white/75 transition-colors duration-300 group-hover:text-white">
+            <p className="line-clamp-2 text-body leading-relaxed text-fg-2 transition-colors duration-300 group-hover:text-white">
               {stripLeadingActor(event.summary ?? '', event.actor_name) || config?.label}
             </p>
 
             {/* 하단 메트릭 */}
             {(event.coverage_count > 1 || event.headline_days > 1) && (
-              <div className="mt-2.5 flex items-center gap-4 text-[10px] text-white/75">
+              <div className="mt-2.5 flex items-center gap-4 text-tiny text-fg-2">
                 {event.coverage_count > 1 && <span>{event.coverage_count}개 매체</span>}
                 {event.headline_days > 1 && <span>{event.headline_days}일째</span>}
               </div>
@@ -131,7 +131,7 @@ function SideFeed({ camp, events }: { camp: "blue" | "red"; events: IssueEvent[]
           className="h-2 w-2 rounded-full"
           style={{ backgroundColor: colors.primary }}
         />
-        <span className="text-sm font-semibold text-white/75">{colors.label}</span>
+        <span className="text-sm font-semibold text-fg-2">{colors.label}</span>
         <div
           className="h-px flex-1"
           style={{ background: `linear-gradient(to right, ${colors.primary}20, transparent)` }}
@@ -151,17 +151,17 @@ function SideFeed({ camp, events }: { camp: "blue" | "red"; events: IssueEvent[]
             >
               <Link
                 href={`/issues/${event.representative_issue_id}`}
-                className="group flex items-start gap-3 rounded-lg px-2 py-2.5 transition-colors duration-200 hover:bg-white/[0.03]"
+                className="group flex items-start gap-3 rounded-lg px-2 py-2.5 transition-colors duration-200 hover:bg-card"
               >
-                <span className="mt-1 text-[11px] font-bold tabular-nums text-white/75">{i + 1}</span>
+                <span className="mt-1 text-caption font-bold tabular-nums text-fg-2">{i + 1}</span>
                 <div className="min-w-0 flex-1">
-                  <p className="line-clamp-2 text-[13px] leading-snug text-white/75 transition-colors duration-200 group-hover:text-white">
+                  <p className="line-clamp-2 text-meta leading-snug text-fg-2 transition-colors duration-200 group-hover:text-white">
                     {event.actor_name && (
-                      <span className="font-medium text-white/75">{event.actor_name} </span>
+                      <span className="font-medium text-fg-2">{event.actor_name} </span>
                     )}
                     {stripLeadingActor(event.summary ?? '', event.actor_name) || config?.label}
                   </p>
-                  <span className="mt-1 block text-[10px] text-white/75">{formatRelative(getRefDate(event))}</span>
+                  <span className="mt-1 block text-tiny text-fg-2">{formatRelative(getRefDate(event))}</span>
                 </div>
               </Link>
             </motion.div>
@@ -170,7 +170,7 @@ function SideFeed({ camp, events }: { camp: "blue" | "red"; events: IssueEvent[]
       </div>
 
       {events.length === 0 && (
-        <p className="py-8 text-center text-[11px] text-white/75">수집된 이슈 없음</p>
+        <p className="py-8 text-center text-caption text-fg-2">수집된 이슈 없음</p>
       )}
     </div>
   );
@@ -211,31 +211,31 @@ function CampSetupModal({ userId, onDone }: { userId: string; onDone: () => void
         initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }}
         transition={{ type: "spring", damping: 28, stiffness: 300 }}
         onClick={e => e.stopPropagation()}
-        className="w-full max-w-md rounded-t-3xl border-t border-white/8 bg-[#0e0e12] px-6 pt-6 pb-10"
+        className="w-full max-w-md rounded-t-3xl border-t border-line bg-[#0e0e12] px-6 pt-6 pb-10"
       >
         <div className="mx-auto mb-5 h-1 w-10 rounded-full bg-white/15" />
         <p className="mb-1 text-lg font-bold text-white">정치 성향을 알려주세요</p>
-        <p className="mb-6 text-sm text-white/40">진영별 스코어 색상에 반영됩니다. 언제든 바꿀 수 있어요.</p>
+        <p className="mb-6 text-sm text-fg-3">진영별 스코어 색상에 반영됩니다. 언제든 바꿀 수 있어요.</p>
 
         <div className="grid grid-cols-3 gap-2 mb-5">
           {CAMP_OPTIONS.map(opt => (
             <button key={opt.value} onClick={() => setSelected(opt.value)}
               className={`rounded-2xl border py-4 text-center transition-all ${
                 selected === opt.value
-                  ? "border-white/20 bg-white/[0.08]"
-                  : "border-white/[0.06] bg-white/[0.02] hover:border-white/12"
+                  ? "border-line-strong bg-raised"
+                  : "border-line bg-card hover:border-line-strong"
               }`}>
               <p className="text-sm font-semibold" style={{ color: opt.color }}>{opt.label}</p>
-              <p className="mt-0.5 text-[11px] text-white/35">{opt.desc}</p>
+              <p className="mt-0.5 text-caption text-fg-3">{opt.desc}</p>
             </button>
           ))}
         </div>
 
         <button onClick={save} disabled={!selected || loading}
-          className="w-full rounded-xl bg-white/[0.08] border border-white/[0.10] py-3 text-sm font-semibold text-white hover:bg-white/12 transition-all disabled:opacity-30">
+          className="w-full rounded-xl bg-raised border border-white/[0.10] py-3 text-sm font-semibold text-white hover:bg-white/12 transition-all disabled:opacity-30">
           {loading ? "저장 중..." : "선택 완료"}
         </button>
-        <button onClick={dismiss} className="mt-3 w-full py-2 text-xs text-white/30 hover:text-white/60 transition-colors">
+        <button onClick={dismiss} className="mt-3 w-full py-2 text-xs text-fg-3 hover:text-fg-3 transition-colors">
           나중에 선택하기
         </button>
       </motion.div>
@@ -293,7 +293,7 @@ export function HomePage({ scores, events }: HomePageProps) {
           {mainFeed.length > 0 && (
             <a
               href="#feed"
-              className="absolute bottom-6 left-1/2 z-10 -translate-x-1/2 rounded-full border border-white/15 bg-[#0c0c10]/85 px-4 py-2 text-[13px] font-medium text-white/85 backdrop-blur transition-colors hover:text-white"
+              className="absolute bottom-6 left-1/2 z-10 -translate-x-1/2 rounded-full border border-line-strong bg-canvas/85 px-4 py-2 text-meta font-medium text-fg backdrop-blur transition-colors hover:text-white"
             >
               최신 이슈 {mainFeed.length}건 보기 ↓
             </a>
@@ -311,14 +311,14 @@ export function HomePage({ scores, events }: HomePageProps) {
             transition={{ duration: 0.6, ease: EASE }}
           >
             <div>
-              <span className="mb-2 inline-block rounded-full bg-white/[0.04] px-3 py-1 text-[10px] font-medium tracking-[0.2em] text-white/75 uppercase">
+              <span className="mb-2 inline-block rounded-full bg-card px-3 py-1 text-tiny font-medium tracking-[0.2em] text-fg-2 uppercase">
                 이슈 피드
               </span>
               <h2 className="text-3xl font-bold tracking-tight text-white">최신 이슈</h2>
             </div>
             <Link
               href="/issues"
-              className="text-sm text-white/75 transition-colors hover:text-white"
+              className="text-sm text-fg-2 transition-colors hover:text-white"
             >
               전체 보기 &rarr;
             </Link>
@@ -333,7 +333,7 @@ export function HomePage({ scores, events }: HomePageProps) {
               ))}
 
               {mainFeed.length === 0 && (
-                <div className="py-20 text-center text-sm text-white/75">
+                <div className="py-20 text-center text-sm text-fg-2">
                   수집된 이슈가 없습니다
                 </div>
               )}
@@ -346,14 +346,14 @@ export function HomePage({ scores, events }: HomePageProps) {
                 <SideFeed camp="red" events={redSide} />
 
                 {/* 하단 링크 */}
-                <div className="space-y-2 pt-4 border-t border-white/[0.04]">
-                  <Link href="/board" className="block text-sm text-white/75 transition-colors hover:text-white">
+                <div className="space-y-2 pt-4 border-t border-line">
+                  <Link href="/board" className="block text-sm text-fg-2 transition-colors hover:text-white">
                     게시판 &rarr;
                   </Link>
-                  <Link href="/report" className="block text-sm text-white/75 transition-colors hover:text-white">
+                  <Link href="/report" className="block text-sm text-fg-2 transition-colors hover:text-white">
                     누락 기록 제보 &rarr;
                   </Link>
-                  <Link href="/politicians" className="block text-sm text-white/75 transition-colors hover:text-white">
+                  <Link href="/politicians" className="block text-sm text-fg-2 transition-colors hover:text-white">
                     정치인 &rarr;
                   </Link>
                 </div>
@@ -362,9 +362,9 @@ export function HomePage({ scores, events }: HomePageProps) {
           </div>
         </section>
 
-        <footer className="border-t border-white/[0.04] py-16 text-center">
-          <p className="text-xs tracking-widest text-white/75">술자리 — 사회·제도의 반응을 측정합니다</p>
-          <p className="mt-2 text-[11px] text-white/75">모든 점수의 근거는 투명하게 공개됩니다</p>
+        <footer className="border-t border-line py-16 text-center">
+          <p className="text-xs tracking-widest text-fg-2">술자리 — 사회·제도의 반응을 측정합니다</p>
+          <p className="mt-2 text-caption text-fg-2">모든 점수의 근거는 투명하게 공개됩니다</p>
         </footer>
       </main>
     </>

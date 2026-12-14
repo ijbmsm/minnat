@@ -172,21 +172,21 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
     <>
       <Nav />
 
-      <main className="min-h-screen bg-[#0a0a0a] px-5 pb-28 text-[#e8e8e8]">
+      <main className="min-h-screen bg-canvas px-5 pb-28 text-fg">
         <div className="mx-auto w-full max-w-[640px]">
           <div className="pt-28">
-            <Link href={variant.backHref} className="text-[13px] text-[#8a8a8a] transition-colors hover:text-white">
+            <Link href={variant.backHref} className="text-meta text-fg-3 transition-colors hover:text-white">
               ← {variant.backLabel}
             </Link>
           </div>
 
           {/* 헤더 — 제목과 숫자 한 줄. 읽기 전에 볼 게 적을수록 좋다 */}
           <header className="pt-6">
-            <p className="m-0 flex items-center gap-2 text-[13px] text-[#8a8a8a]">
+            <p className="m-0 flex items-center gap-2 text-meta text-fg-3">
               <span
                 aria-hidden
                 className="h-1.5 w-1.5 rounded-full"
-                style={{ backgroundColor: story.status === "ongoing" ? "#d3a24a" : "#6f6f6f" }}
+                style={{ backgroundColor: story.status === "ongoing" ? "var(--accent)" : "var(--fg-3)" }}
               />
               {variant.kicker && <>{variant.kicker} · </>}
               {story.status === "ongoing" ? `진행중 · ${duration.label}` : `${variant.closedLabel} · ${duration.label}`}
@@ -197,11 +197,11 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
             >
               {story.title}
             </h1>
-            <p className="m-0 mt-3 text-[13px] tabular-nums text-[#6f6f6f]">
+            <p className="m-0 mt-3 text-meta tabular-nums text-fg-3">
               {range && <>{range} · </>}기사 {stats.articles}건 · 언론사 {stats.outlets}곳
             </p>
             {variant.evidence && (
-              <p className="m-0 mt-1 text-[12.5px] leading-[1.6] text-[#5f5f5f]">{variant.evidence}</p>
+              <p className="m-0 mt-1 text-meta leading-[1.6] text-fg-3">{variant.evidence}</p>
             )}
           </header>
 
@@ -210,11 +210,11 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
 
           {/* 한눈에 */}
           {summary && (
-            <section className="mt-7 rounded-2xl border border-[#1c1c1f] bg-[#0e0e10] px-5 py-5">
+            <section className="mt-7 rounded-2xl border border-line bg-card px-5 py-5">
               <Label>무슨 일</Label>
-              <p className="m-0 mt-1.5 text-[18px] font-semibold leading-[1.6] tracking-[-0.01em] text-white [text-wrap:pretty]">
+              <p className="m-0 mt-1.5 text-lead font-semibold leading-[1.6] tracking-[-0.01em] text-white [text-wrap:pretty]">
                 {summary.what_date && (
-                  <span className="mr-1.5 text-[#d3a24a]">{dayLabel(summary.what_date, notThisYear(summary.what_date)).replace(/ \(.\)$/, "")}</span>
+                  <span className="mr-1.5 text-accent">{dayLabel(summary.what_date, notThisYear(summary.what_date)).replace(/ \(.\)$/, "")}</span>
                 )}
                 <GlossText text={summary.what} only={summaryFirsts[0]} />
               </p>
@@ -226,7 +226,7 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
                     {summary.sides.map((s, i) => (
                       <li key={s.who} className="flex gap-2.5">
                         <Dot party={s.party} className="mt-[9px]" />
-                        <p className="m-0 text-[15.5px] leading-[1.7] text-[#c8c8c8] [text-wrap:pretty]">
+                        <p className="m-0 text-body leading-[1.7] text-fg-2 [text-wrap:pretty]">
                           <span className="font-semibold text-white">{s.who}</span> <GlossText text={s.says} only={summaryFirsts[1 + i]} />
                         </p>
                       </li>
@@ -236,29 +236,29 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
               )}
 
               {summary.now && (
-                <div className="mt-5 border-t border-[#1c1c1f] pt-4">
+                <div className="mt-5 border-t border-line pt-4">
                   <Label>
                     {story.status === "closed" ? "결말" : "지금"}
                     {summary.as_of && (
-                      <span className="ml-1.5 font-normal tracking-normal text-[#5f5f5f]">
+                      <span className="ml-1.5 font-normal tracking-normal text-fg-3">
                         {dayLabel(summary.as_of, notThisYear(summary.as_of)).replace(/ \(.\)$/, "")} 보도 기준
                       </span>
                     )}
                   </Label>
-                  <p className="m-0 mt-1.5 text-[15.5px] leading-[1.75] text-[#c8c8c8] [text-wrap:pretty]">
+                  <p className="m-0 mt-1.5 text-body leading-[1.75] text-fg-2 [text-wrap:pretty]">
                     <GlossText text={summary.now} only={summaryFirsts[1 + summary.sides.length]} />
                   </p>
                 </div>
               )}
 
               {story.figures.length > 0 && (
-                <div className="mt-5 grid grid-cols-3 gap-4 border-t border-[#1c1c1f] pt-4">
+                <div className="mt-5 grid grid-cols-3 gap-4 border-t border-line pt-4">
                   {story.figures.slice(0, 3).map((f) => (
                     <div key={f.label}>
-                      <div className="text-[19px] font-bold leading-none tracking-[-0.02em] tabular-nums text-white">
+                      <div className="text-title font-bold leading-none tracking-[-0.02em] tabular-nums text-white">
                         {f.value}
                       </div>
-                      <div className="mt-1.5 text-[12px] leading-[1.4] text-[#6f6f6f]">{f.label}</div>
+                      <div className="mt-1.5 text-caption leading-[1.4] text-fg-3">{f.label}</div>
                     </div>
                   ))}
                 </div>
@@ -268,8 +268,8 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
 
           {/* 날짜별 흐름 */}
           <section className="mt-10">
-            <h2 className="m-0 text-[17px] font-bold tracking-[-0.015em] text-white">날짜별 흐름</h2>
-            <p className="m-0 mt-1 text-[13px] text-[#6f6f6f]">
+            <h2 className="m-0 text-lead font-bold tracking-[-0.015em] text-white">날짜별 흐름</h2>
+            <p className="m-0 mt-1 text-meta text-fg-3">
               {flow.source === "ai"
                 ? "누가 무엇을 했고 누구 말에 어떻게 답했는지. 줄을 누르면 그날 기사를 봅니다."
                 : "보도 날짜순으로 같은 날 같은 사람 기사를 묶었습니다. 줄을 누르면 기사를 봅니다."}
@@ -282,17 +282,17 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
           {/* 쟁점 — 우리는 판단하지 않는다 */}
           {story.disputes.length > 0 && (
             <section className="mt-12">
-              <h2 className="m-0 text-[17px] font-bold tracking-[-0.015em] text-white">
+              <h2 className="m-0 text-lead font-bold tracking-[-0.015em] text-white">
                 {story.status === "closed" ? "판결 뒤에도 남은 쟁점" : "아직 안 끝난 쟁점"}
               </h2>
               <div className="mt-4 flex flex-col gap-3">
                 {story.disputes.map((d) => (
-                  <div key={d.question} className="rounded-2xl border border-[#1c1c1f] bg-[#0e0e10] px-5 py-5">
-                    <p className="m-0 text-[16px] font-bold leading-[1.5] text-white [text-wrap:pretty]">{d.question}</p>
+                  <div key={d.question} className="rounded-2xl border border-line bg-card px-5 py-5">
+                    <p className="m-0 text-body font-bold leading-[1.5] text-white [text-wrap:pretty]">{d.question}</p>
                     {[d.claim, d.counter].map((side, i) => (
-                      <div key={i} className="mt-3 border-l-[3px] pl-3.5" style={{ borderColor: i === 0 ? "#e8e8e8" : "#4a4a4f" }}>
-                        <p className="m-0 text-[15px] leading-[1.75] text-[#b9b9b9]">{side.text}</p>
-                        <p className="m-0 mt-1 text-[12px] text-[#5f5f5f]">{side.source}</p>
+                      <div key={i} className="mt-3 border-l-[3px] pl-3.5" style={{ borderColor: i === 0 ? "var(--fg)" : "var(--fg-4)" }}>
+                        <p className="m-0 text-body leading-[1.75] text-fg-2">{side.text}</p>
+                        <p className="m-0 mt-1 text-caption text-fg-3">{side.source}</p>
                       </div>
                     ))}
                   </div>
@@ -305,24 +305,24 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
 
           {/* 한눈에 카드가 이미 결말을 말하면 같은 내용을 두 번 싣지 않는다 */}
           {story.outcome && !summary?.now && (
-            <section className="mt-10 rounded-2xl border border-[#242428] bg-[#0e0e10] px-5 py-5">
+            <section className="mt-10 rounded-2xl border border-line bg-card px-5 py-5">
               <Label>결말</Label>
-              <p className="m-0 mt-2 text-[20px] font-bold leading-[1.4] tracking-[-0.02em] text-white">
+              <p className="m-0 mt-2 text-title font-bold leading-[1.4] tracking-[-0.02em] text-white">
                 {story.outcome.label}
               </p>
-              <p className="m-0 mt-2.5 text-[15px] leading-[1.8] text-[#a8a8a8]">{story.outcome.description}</p>
+              <p className="m-0 mt-2.5 text-body leading-[1.8] text-fg-2">{story.outcome.description}</p>
             </section>
           )}
 
           {/* 등장인물 — 흐름을 다 읽은 뒤 필요한 사람만. 한 줄씩 */}
           {story.people.length > 0 && (
             <section className="mt-12">
-              <h2 className="m-0 text-[17px] font-bold tracking-[-0.015em] text-white">등장인물</h2>
+              <h2 className="m-0 text-lead font-bold tracking-[-0.015em] text-white">등장인물</h2>
               <ul className="m-0 mt-3 flex list-none flex-col p-0">
                 {story.people.map((p) => (
                   <li key={p.name} className="border-b border-[#17171a] py-3 last:border-0">
-                    <span className="text-[15px] font-semibold text-[#eaeaea]">{p.name}</span>
-                    <span className="ml-2 text-[14.5px] leading-[1.65] text-[#8f8f8f]">{p.role}</span>
+                    <span className="text-body font-semibold text-[#eaeaea]">{p.name}</span>
+                    <span className="ml-2 text-small leading-[1.65] text-fg-3">{p.role}</span>
                   </li>
                 ))}
               </ul>
@@ -345,7 +345,7 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
             </section>
           )}
 
-          <p className="mt-10 text-[13px] leading-[1.8] text-[#5f5f5f]">
+          <p className="mt-10 text-meta leading-[1.8] text-fg-3">
             흐름과 요약은 수집된 기사를 바탕으로 자동으로 씁니다. 각 줄의 날짜는 근거 기사의 보도일이나
             기사에 적힌 날짜로 확인한 것만 싣습니다. 기사 전문은 각 언론사 원문에서 읽을 수 있습니다.
             틀린 곳이 있으면{" "}
@@ -363,7 +363,7 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
 }
 
 function Label({ children }: { children: React.ReactNode }) {
-  return <p className="m-0 text-[12px] font-bold tracking-[0.06em] text-[#d3a24a]">{children}</p>;
+  return <p className="m-0 text-caption font-bold tracking-[0.06em] text-accent">{children}</p>;
 }
 
 function Dot({ party, className = "" }: { party: string; className?: string }) {
@@ -396,11 +396,11 @@ function Timeline({ days, onOpen }: { days: FlowDay[]; onOpen: (id: string) => v
       {head.map((d) => <Day key={d.date} day={d} onOpen={onOpen} withYear={multiYear} firsts={firstsById} />)}
       {fold && (
         <li className="relative pb-7 pl-6">
-          <span aria-hidden className="absolute bottom-0 left-[5px] top-0 w-px border-l border-dashed border-[#2c2c31]" />
+          <span aria-hidden className="absolute bottom-0 left-[5px] top-0 w-px border-l border-dashed border-line-strong" />
           <button
             type="button"
             onClick={() => setExpanded(true)}
-            className="rounded-lg border border-[#242428] px-3.5 py-2 text-[13px] text-[#b9b9b9] transition-colors hover:bg-white/[0.04]"
+            className="rounded-lg border border-line px-3.5 py-2 text-meta text-fg-2 transition-colors hover:bg-card"
           >
             {shortDate(hidden[0].date)} – {shortDate(hidden[hidden.length - 1].date)} · {hiddenBeats}줄 펼치기
           </button>
@@ -416,8 +416,8 @@ function Day({ day, onOpen, withYear, firsts }: { day: FlowDay; onOpen: (id: str
     <li className="relative pb-7 pl-6 last:pb-0">
       {/* 세로줄과 날짜 점 */}
       <span aria-hidden className="absolute bottom-0 left-[5px] top-[10px] w-px bg-[#222226]" />
-      <span aria-hidden className="absolute left-0 top-[6px] h-[11px] w-[11px] rounded-full border-2 border-[#d3a24a] bg-[#0a0a0a]" />
-      <p className="m-0 text-[14px] font-bold tabular-nums text-[#d3a24a]">{dayLabel(day.date, withYear)}</p>
+      <span aria-hidden className="absolute left-0 top-[6px] h-[11px] w-[11px] rounded-full border-2 border-accent bg-canvas" />
+      <p className="m-0 text-small font-bold tabular-nums text-accent">{dayLabel(day.date, withYear)}</p>
       <ul className="m-0 mt-2 flex list-none flex-col gap-1 p-0">
         {day.beats.map((b) => (
           <li key={b.id}>
@@ -434,7 +434,7 @@ function BeatRow({ beat, onOpen, only }: { beat: FlowBeat; onOpen: (id: string) 
   const body = (
     <>
       {beat.reacts_to && (
-        <span className="mb-1 block truncate text-[12.5px] text-[#6f6f6f]">
+        <span className="mb-1 block truncate text-meta text-fg-3">
           ↳ {beat.reacts_to.date !== beat.date && `${shortDate(beat.reacts_to.date).replace(".", "월 ")}일 `}
           {beat.reacts_to.who ? `${beat.reacts_to.who} 말에 대한 반응` : `"${beat.reacts_to.text}"에 대한 반응`}
         </span>
@@ -442,15 +442,15 @@ function BeatRow({ beat, onOpen, only }: { beat: FlowBeat; onOpen: (id: string) 
       <span className="flex gap-2.5">
         <Dot party={beat.party} className="mt-[9px]" />
         <span className="min-w-0 flex-1">
-          <span className="block text-[16px] leading-[1.65] text-[#d6d6d6] [text-wrap:pretty]">
+          <span className="block text-body leading-[1.65] text-[#d6d6d6] [text-wrap:pretty]">
             {beat.who && <span className="font-semibold text-white">{beat.who} </span>}
             <GlossText text={beat.text} only={only ?? new Set()} />
           </span>
           {beat.articles.length > 0 && (
-            <span className="mt-0.5 block text-[12.5px] text-[#6f6f6f]">
+            <span className="mt-0.5 block text-meta text-fg-3">
               {outletLine(beat.articles)}
               {beat.articles.length > 1 && ` · 기사 ${beat.articles.length}건`}
-              <span aria-hidden className="ml-1 text-[#4a4a4f] group-hover:text-[#8a8a8a]">›</span>
+              <span aria-hidden className="ml-1 text-fg-4 group-hover:text-fg-3">›</span>
             </span>
           )}
         </span>
@@ -462,8 +462,8 @@ function BeatRow({ beat, onOpen, only }: { beat: FlowBeat; onOpen: (id: string) 
     <button
       type="button"
       onClick={() => onOpen(first.id)}
-      className={`group block rounded-lg py-2 text-left transition-colors hover:bg-white/[0.035] ${
-        beat.reacts_to ? "ml-3 w-[calc(100%-0.75rem)] border-l border-[#2c2c31] pl-3 pr-2" : "-ml-2 w-[calc(100%+0.5rem)] px-2"
+      className={`group block rounded-lg py-2 text-left transition-colors hover:bg-card ${
+        beat.reacts_to ? "ml-3 w-[calc(100%-0.75rem)] border-l border-line-strong pl-3 pr-2" : "-ml-2 w-[calc(100%+0.5rem)] px-2"
       }`}
     >
       {body}
@@ -473,12 +473,12 @@ function BeatRow({ beat, onOpen, only }: { beat: FlowBeat; onOpen: (id: string) 
 
 function Fold({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <details className="group rounded-xl border border-[#1c1c1f] bg-[#0e0e10]">
-      <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3.5 text-[14px] text-[#b9b9b9] [&::-webkit-details-marker]:hidden">
+    <details className="group rounded-xl border border-line bg-card">
+      <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3.5 text-small text-fg-2 [&::-webkit-details-marker]:hidden">
         <span className="flex-1">{title}</span>
-        <span aria-hidden className="text-[#5f5f5f] transition-transform group-open:rotate-90">›</span>
+        <span aria-hidden className="text-fg-3 transition-transform group-open:rotate-90">›</span>
       </summary>
-      <div className="border-t border-[#1c1c1f] px-2 py-2">{children}</div>
+      <div className="border-t border-line px-2 py-2">{children}</div>
     </details>
   );
 }
@@ -491,10 +491,10 @@ function ArticleList({ articles, onOpen }: { articles: StoryArticle[]; onOpen: (
           <button
             type="button"
             onClick={() => onOpen(a.id)}
-            className="block w-full rounded-lg px-2.5 py-2.5 text-left transition-colors hover:bg-white/[0.035]"
+            className="block w-full rounded-lg px-2.5 py-2.5 text-left transition-colors hover:bg-card"
           >
-            <span className="block text-[14.5px] leading-[1.55] text-[#c8c8c8]">{a.title}</span>
-            <span className="mt-0.5 block text-[12.5px] tabular-nums text-[#6f6f6f]">
+            <span className="block text-small leading-[1.55] text-fg-2">{a.title}</span>
+            <span className="mt-0.5 block text-meta tabular-nums text-fg-3">
               {shortDate(a.published_at)} · {a.source_name}
             </span>
           </button>
