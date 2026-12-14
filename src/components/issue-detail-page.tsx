@@ -44,7 +44,7 @@ const CAMP_TOKENS: Record<Camp, { dot: string; text: string; bg: string; border:
 // ── 공통 조각 ──
 
 function SectionLabel({ children }: { children: ReactNode }) {
-  return <p className="mb-5 text-caption font-bold tracking-[0.14em] text-fg-3">{children}</p>;
+  return <p className="mb-5 text-caption font-bold tracking-[0.02em] text-fg-3">{children}</p>;
 }
 
 function Chip({ children, color, bg, border }: { children: ReactNode; color: string; bg: string; border: string }) {

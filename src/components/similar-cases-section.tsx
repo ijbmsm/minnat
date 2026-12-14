@@ -9,7 +9,7 @@ const CAMP_DOT: Record<string, string> = { blue: "#3b82f6", red: "#ef4444" };
 const CAMP_TEXT: Record<string, string> = { blue: "#7aa7ff", red: "#ff8a8a" };
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
-  return <p className="mb-5 text-caption font-bold tracking-[0.14em] text-fg-3">{children}</p>;
+  return <p className="mb-5 text-caption font-bold tracking-[0.02em] text-fg-3">{children}</p>;
 }
 
 // ── Skeleton ──

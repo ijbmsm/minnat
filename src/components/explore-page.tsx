@@ -75,7 +75,7 @@ export function ExplorePage({ issues, events }: ExplorePageProps) {
       <main className="mx-auto max-w-5xl px-5 pt-32 pb-24 md:px-8">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <span className="mb-3 inline-block rounded-full bg-raised px-3 py-1 text-tiny font-medium tracking-[0.2em] text-fg-2 uppercase">
+            <span className="mb-3 inline-block rounded-full bg-raised px-3 py-1 text-tiny font-medium tracking-[0.02em] text-fg-2 uppercase">
               탐색
             </span>
             <h1 className="text-3xl font-bold tracking-tight">이슈 탐색</h1>

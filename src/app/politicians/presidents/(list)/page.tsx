@@ -69,7 +69,7 @@ export default async function PresidentsPage() {
             <span>&larr;</span>
             <span>정치인</span>
           </Link>
-          <span className="mb-3 block rounded-full bg-raised px-3 py-1 text-tiny font-medium tracking-[0.2em] text-fg-2 uppercase w-fit">
+          <span className="mb-3 block rounded-full bg-raised px-3 py-1 text-tiny font-medium tracking-[0.02em] text-fg-2 uppercase w-fit">
             역대 대통령
           </span>
           <h1 className="text-3xl font-bold tracking-tight">대한민국 역대 대통령</h1>
@@ -87,7 +87,7 @@ export default async function PresidentsPage() {
             { label: "비정상 종료", value: `${presidents.filter(p => ["coup", "resignation", "assassination"].includes(p.term_ended_by)).length}명` },
           ].map(({ label, value }) => (
             <div key={label} className="rounded-xl bg-card px-4 py-3 ring-1 ring-white/5">
-              <p className="text-tiny text-fg-2 uppercase tracking-wider">{label}</p>
+              <p className="text-tiny text-fg-2 uppercase tracking-[0.02em]">{label}</p>
               <p className="mt-1 text-lg font-bold tabular-nums text-white">{value}</p>
             </div>
           ))}
