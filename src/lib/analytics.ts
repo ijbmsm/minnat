@@ -23,6 +23,7 @@ export type PoliticsEvent =
   | 'issue_view'
   | 'issue_read_depth'
   | 'issue_reaction'
+  | 'radar_poll'
   | 'issue_comment_focus'
   | 'issue_comment_submit'
   | 'issue_follow'

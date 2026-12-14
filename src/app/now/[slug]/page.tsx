@@ -5,12 +5,19 @@ import { Nav } from "@/components/nav";
 import { ShareBar } from "@/components/share-bar";
 import { ArticleJsonLd, BreadcrumbJsonLd } from "@/components/json-ld";
 import { pageMeta, ogImageUrl, SITE_URL } from "@/lib/seo";
+import { RadarPoll } from "@/components/radar-poll";
+import { dayLabel, shortDate } from "@/lib/story-flow";
 import {
   STATUS_LABEL,
   ago,
+  freshQuotes,
   getRadarIssue,
+  kstClock,
+  kstDay,
   kstTime,
+  sourceLine,
   type RadarArticle,
+  type RadarExplain,
   type RadarHour,
   type RadarSentence,
   type RadarSignals,
@@ -43,47 +50,107 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   });
 }
 
-function Cites({ cites }: { cites: number[] }) {
+/** 첫 문장 앞부분에 이미 "14일" 이 있으면 날짜 머리를 붙이지 않는다 */
+function dateSaid(text: string, iso: string): boolean {
+  const d = Number(kstDay(iso).slice(8, 10));
+  return new RegExp(`(^|[^0-9])${d}일`).test(text.slice(0, 30));
+}
+
+/** 수집을 그만둔 게시판(AI 수집 거부) 이름은 예전 신호에 남아 있어도 보이지 않게 */
+const DROPPED_BOARDS = new Set(["instiz", "theqoo", "dcbest", "인스티즈", "더쿠", "디시"]);
+
+function Label({ children }: { children: React.ReactNode }) {
+  return <p className="m-0 text-caption font-bold tracking-[0.06em] text-accent">{children}</p>;
+}
+
+/** 문장들을 한 문단으로 — 번호 없이 이어 읽히게. 한 곳만 보도한 문장은 그 자리에 작게 표시 */
+function Prose({ items, className }: { items: RadarSentence[]; className: string }) {
   return (
-    <>
-      {cites.map((c) => (
-        <a
-          key={c}
-          href={`#a${c}`}
-          className="ml-0.5 align-super text-[11px] font-semibold tabular-nums text-fg-3 no-underline hover:text-white"
-          aria-label={`근거 기사 ${c}`}
-        >
-          [{c}]
-        </a>
+    <p className={`m-0 ${className}`}>
+      {items.map((x, i) => (
+        <span key={i}>
+          {i > 0 && " "}
+          {x.text}
+          {x.outlets === 1 && <span className="ml-1 text-meta font-normal text-fg-3">(한 곳 보도)</span>}
+        </span>
       ))}
-    </>
+    </p>
   );
 }
 
-function Sentences({ items }: { items: RadarSentence[] }) {
-  return (
-    <div className="mt-3 flex flex-col gap-2.5">
-      {items.map((s, i) => (
-        <p key={i} className="m-0 text-body leading-[1.85] text-fg [text-wrap:pretty]">
-          {s.text}
-          <Cites cites={s.cites} />
-          {s.outlets === 1 && (
-            <span className="ml-1.5 rounded border border-line px-1 py-px align-middle text-[11px] text-fg-3">
-              한 곳 보도
-            </span>
-          )}
-        </p>
-      ))}
-    </div>
-  );
+/** 문단 끝 근거 한 줄 — "매일경제 외 1곳 · 기사 2건" */
+function Sources({ refs, byRef }: { refs: number[]; byRef: Map<number, RadarArticle> }) {
+  const line = sourceLine(refs, byRef);
+  if (!line) return null;
+  return <p className="m-0 mt-2 text-meta text-fg-3">{line}</p>;
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="mt-10">
-      <h2 className="m-0 text-[19px] font-bold tracking-[-0.02em] text-white">{title}</h2>
+    <section className="mt-12">
+      <h2 className="section-title">{title}</h2>
       {children}
     </section>
+  );
+}
+
+function Fold({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <details className="group mt-4 rounded-xl border border-line bg-card">
+      <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3.5 text-small text-fg-2 [&::-webkit-details-marker]:hidden">
+        <span className="flex-1">{title}</span>
+        <span aria-hidden className="text-fg-3 transition-transform group-open:rotate-90">›</span>
+      </summary>
+      <div className="border-t border-line px-2 py-2">{children}</div>
+    </details>
+  );
+}
+
+/** 날짜별 흐름 — 사건 추적과 같은 모양: 날짜 머리, 줄마다 매체·시각, 누르면 원문 */
+function Trail({ trail, byRef }: { trail: RadarExplain["trail"]; byRef: Map<number, RadarArticle> }) {
+  const days: { day: string; rows: RadarExplain["trail"] }[] = [];
+  for (const t of trail) {
+    const day = kstDay(t.at);
+    const last = days[days.length - 1];
+    if (last?.day === day) last.rows.push(t);
+    else days.push({ day, rows: [t] });
+  }
+  return (
+    <ol className="m-0 list-none px-2 pb-1 pt-3">
+      {days.map((d) => (
+        <li key={d.day} className="relative pb-6 pl-6 last:pb-2">
+          <span aria-hidden className="absolute bottom-0 left-[5px] top-[10px] w-px bg-line" />
+          <span aria-hidden className="absolute left-0 top-[6px] h-[11px] w-[11px] rounded-full border-2 border-accent bg-canvas" />
+          <p className="m-0 text-small font-bold tabular-nums text-accent">{dayLabel(d.day)}</p>
+          <ul className="m-0 mt-1.5 flex list-none flex-col gap-1 p-0">
+            {d.rows.map((t, i) => {
+              const a = byRef.get(t.ref);
+              const body = (
+                <>
+                  <span className="block text-body leading-[1.65] text-fg-2">{t.text}</span>
+                  <span className="mt-0.5 block text-meta tabular-nums text-fg-3">
+                    {a?.outlet ? `${a.outlet} · ` : ""}
+                    {kstClock(t.at)}
+                    {a && <span aria-hidden className="ml-1 text-fg-4">›</span>}
+                  </span>
+                </>
+              );
+              return (
+                <li key={i}>
+                  {a ? (
+                    <a href={a.url} target="_blank" rel="noopener noreferrer nofollow" className="-ml-2 block rounded-lg px-2 py-2 hover:bg-raised">
+                      {body}
+                    </a>
+                  ) : (
+                    <div className="py-2">{body}</div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -120,7 +187,8 @@ function SpreadChart({ hours }: { hours: RadarHour[] }) {
 function SignalFacts({ s }: { s: RadarSignals }) {
   const rows: [string, string][] = [];
   if (s.articles) rows.push(["기사", `48시간 ${s.articles}건, 언론사 ${s.outlets ?? 0}곳`]);
-  if (s.board_names?.length) rows.push(["커뮤니티", s.board_names.join(", ")]);
+  const boards = (s.board_names ?? []).filter((b) => !DROPPED_BOARDS.has(b));
+  if (boards.length) rows.push(["커뮤니티", boards.join(", ")]);
   if (s.trend) rows.push(["구글 트렌드", `'${s.trend.keyword}' 검색 ${s.trend.traffic.toLocaleString()}회 이상`]);
   if (s.wiki) rows.push(["위키백과", `'${s.wiki.title}' 어제 ${s.wiki.views.toLocaleString()}회 조회`]);
   if (!rows.length) return null;
@@ -136,43 +204,21 @@ function SignalFacts({ s }: { s: RadarSignals }) {
   );
 }
 
-function ArticleItem({ a }: { a: RadarArticle }) {
+function ArticleList({ articles }: { articles: RadarArticle[] }) {
   return (
-    <li id={`a${a.ref}`} className="scroll-mt-20 text-meta leading-[1.6]">
-      <span className="mr-1.5 tabular-nums text-fg-3">[{a.ref}]</span>
-      <a href={a.url} target="_blank" rel="noopener noreferrer nofollow" className="text-fg-2 hover:text-white">
-        {a.title}
-      </a>
-      <span className="ml-1.5 text-fg-3">
-        {a.outlet ? `${a.outlet} · ` : ""}
-        {kstTime(a.published_at)}
-      </span>
-    </li>
-  );
-}
-
-/** 본문에 인용된 기사를 먼저, 나머지는 접어 둔다 — 휴대폰에서 목록이 화면 여러 장을 차지했다 */
-function ArticleList({ articles, cited }: { articles: RadarArticle[]; cited: Set<number> }) {
-  const main = articles.filter((a) => cited.has(a.ref));
-  const rest = articles.filter((a) => !cited.has(a.ref));
-  return (
-    <>
-      <ol className="m-0 mt-4 flex list-none flex-col gap-2 p-0">
-        {main.map((a) => (
-          <ArticleItem key={a.ref} a={a} />
-        ))}
-      </ol>
-      {rest.length > 0 && (
-        <details className="mt-3">
-          <summary className="cursor-pointer text-meta text-fg-3 hover:text-white">같은 일을 다룬 기사 {rest.length}건 더 보기</summary>
-          <ol className="m-0 mt-3 flex list-none flex-col gap-2 p-0">
-            {rest.map((a) => (
-              <ArticleItem key={a.ref} a={a} />
-            ))}
-          </ol>
-        </details>
-      )}
-    </>
+    <ul className="m-0 flex list-none flex-col p-0">
+      {articles.map((a) => (
+        <li key={a.ref}>
+          <a href={a.url} target="_blank" rel="noopener noreferrer nofollow" className="block rounded-lg px-2.5 py-2.5 hover:bg-raised">
+            <span className="block text-small leading-[1.55] text-fg-2">{a.title}</span>
+            <span className="mt-0.5 block text-meta tabular-nums text-fg-3">
+              {a.outlet ? `${a.outlet} · ` : ""}
+              {kstTime(a.published_at)}
+            </span>
+          </a>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -188,8 +234,21 @@ export default async function Page({ params }: Props) {
   const byRef = new Map(articles.map((a) => [a.ref, a]));
   const cited = new Set([
     ...[...ex.what, ...ex.why, ...ex.next].flatMap((x) => x.cites),
+    ...(ex.quotes ?? []).flatMap((q) => q.cites),
     ...ex.trail.map((t) => t.ref),
   ]);
+  const quotes = freshQuotes(ex);
+  const whatRefs = ex.what.flatMap((x) => x.cites);
+  // 첫 문단 날짜 — 그 문단 근거 기사 가운데 가장 최근 보도일
+  const ledeAt = whatRefs.map((r) => byRef.get(r)?.published_at).filter((x): x is string => !!x).sort().pop();
+  const days = articles.map((a) => kstDay(a.published_at)).sort();
+  const range = days.length
+    ? days[0] === days[days.length - 1]
+      ? shortDate(days[0])
+      : `${shortDate(days[0])} – ${shortDate(days[days.length - 1])}`
+    : "";
+  const ordered = [...articles.filter((a) => cited.has(a.ref)), ...articles.filter((a) => !cited.has(a.ref))];
+  const question = ex.question && ex.question.text && ex.question.choices?.length >= 2 ? ex.question : null;
 
   return (
     <>
@@ -218,64 +277,93 @@ export default async function Page({ params }: Props) {
       />
       <Nav />
       <main className="min-h-screen bg-canvas px-5 pb-28 text-fg">
-        <article className="mx-auto w-full max-w-[680px] pt-24">
-          <Link href="/now" className="text-meta text-fg-3 hover:text-white">
-            ← 지금 뜨는 이슈
-          </Link>
-          <div className="mt-5 flex flex-wrap items-center gap-2.5 text-meta">
-            <span className="inline-flex items-center gap-1.5 text-fg-2">
+        <article className="mx-auto w-full max-w-[680px]">
+          <div className="pt-28">
+            <Link href="/now" className="text-meta text-fg-3 transition-colors hover:text-white">
+              ← 지금 뜨는 이슈
+            </Link>
+          </div>
+
+          <header className="pt-6">
+            <p className="m-0 flex items-center gap-2 text-meta text-fg-3">
               <span
                 aria-hidden
                 className="h-1.5 w-1.5 rounded-full"
                 style={{ backgroundColor: issue.status === "rising" ? "var(--accent)" : "var(--fg-3)" }}
               />
-              {STATUS_LABEL[issue.status]}
-            </span>
-            <span className="text-fg-4">·</span>
-            <span className="text-fg-3">{issue.section}</span>
-            <span className="text-fg-4">·</span>
-            <span className="text-fg-3">처음 잡힘 {kstTime(issue.first_seen_at)}</span>
-          </div>
-          <h1 className="m-0 mt-3 text-[28px] font-extrabold leading-[1.3] tracking-[-0.025em] text-white [text-wrap:pretty]">
-            {headline}
-          </h1>
-          {ex.summary && <p className="m-0 mt-3 text-body leading-[1.8] text-fg-2 [text-wrap:pretty]">{ex.summary}</p>}
-          <div className="mt-5">
-            <ShareBar url={url} title={headline} text={ex.summary} />
-          </div>
+              {STATUS_LABEL[issue.status]} · {issue.section}
+            </p>
+            <h1
+              className="m-0 mt-3 font-extrabold leading-[1.3] tracking-[-0.03em] text-fg"
+              style={{ fontSize: "clamp(26px, 6.4vw, 36px)" }}
+            >
+              {headline}
+            </h1>
+            <p className="m-0 mt-3 text-meta tabular-nums text-fg-3">
+              {range && <>{range} · </>}기사 {s.articles ?? articles.length}건 · 언론사 {s.outlets ?? 0}곳
+            </p>
+            <div className="mt-4">
+              <ShareBar url={url} title={headline} text={ex.summary} />
+            </div>
+          </header>
 
+          {/* 무슨 일 — 가장 새로운 전개부터, 그다음 누가 무슨 말을 */}
           {ex.what.length > 0 && (
-            <Section title="무슨 일인가">
-              <Sentences items={ex.what} />
-            </Section>
-          )}
+            <section className="mt-8 rounded-2xl border border-line bg-card px-5 py-5">
+              <Label>무슨 일</Label>
+              <p className="m-0 mt-1.5 text-lead font-semibold leading-[1.6] tracking-[-0.01em] text-white">
+                {ledeAt && !dateSaid(ex.what[0]?.text ?? "", ledeAt) && <span className="mr-1.5 text-accent">{dayLabel(kstDay(ledeAt)).replace(/ \(.\)$/, "")}</span>}
+                {ex.what.map((x, i) => (
+                  <span key={i}>
+                    {i > 0 && " "}
+                    {x.text}
+                    {x.outlets === 1 && <span className="ml-1 text-meta font-normal text-fg-3">(한 곳 보도)</span>}
+                  </span>
+                ))}
+              </p>
+              <Sources refs={whatRefs} byRef={byRef} />
 
-          {(ex.why.length > 0 || ex.trail.length > 0) && (
-            <Section title="어떻게 시작됐나">
-              {ex.why.length > 0 && <Sentences items={ex.why} />}
-              {ex.trail.length > 0 && (
-                <ol className="m-0 mt-5 flex list-none flex-col gap-0 border-l border-line p-0 pl-5">
-                  {ex.trail.map((t, i) => (
-                    <li key={i} className="relative pb-4 last:pb-0">
-                      <span aria-hidden className="absolute -left-[23.5px] top-[7px] h-2 w-2 rounded-full bg-fg-3" />
-                      <p className="m-0 text-caption tabular-nums text-fg-3">
-                        {kstTime(t.at)}
-                        {byRef.get(t.ref)?.outlet ? ` · ${byRef.get(t.ref)!.outlet}` : ""}
-                      </p>
-                      <p className="m-0 mt-0.5 text-body leading-[1.7] text-fg-2">
-                        {t.text}
-                        <Cites cites={[t.ref]} />
-                      </p>
-                    </li>
-                  ))}
-                </ol>
+              {quotes.length > 0 && (
+                <div className="mt-5">
+                  <Label>누가 무슨 말을</Label>
+                  <ul className="m-0 mt-2 flex list-none flex-col gap-3 p-0">
+                    {quotes.map((q, i) => (
+                      <li key={i} className="border-l-[3px] border-fg-3 pl-3.5">
+                        <p className="m-0 text-body leading-[1.7] text-white">“{q.quote}”</p>
+                        <p className="m-0 mt-1 text-meta text-fg-3">
+                          <span className="font-semibold text-fg-2">{q.speaker}</span>
+                          {q.context && <> · {q.context}</>}
+                          {sourceLine(q.cites, byRef) && <> · {sourceLine(q.cites, byRef)}</>}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               )}
-            </Section>
+
+              {ex.next.length > 0 && (
+                <div className="mt-5 border-t border-line pt-4">
+                  <Label>다음은</Label>
+                  <Prose items={ex.next} className="mt-1.5 text-body leading-[1.75] text-fg-2" />
+                </div>
+              )}
+            </section>
           )}
 
-          {ex.next.length > 0 && (
-            <Section title="다음은">
-              <Sentences items={ex.next} />
+          {/* 어떻게 여기까지 — 배경과 경과를 한 문단으로, 날짜별 줄은 접어 둔다 */}
+          {(ex.why.length > 0 || ex.trail.length > 0) && (
+            <Section title="어떻게 여기까지 왔나">
+              {ex.why.length > 0 && (
+                <>
+                  <Prose items={ex.why} className="mt-3 text-body leading-[1.85] text-fg" />
+                  <Sources refs={ex.why.flatMap((x) => x.cites)} byRef={byRef} />
+                </>
+              )}
+              {ex.trail.length > 0 && (
+                <Fold title={`날짜별로 보기 · ${ex.trail.length}줄`}>
+                  <Trail trail={ex.trail} byRef={byRef} />
+                </Fold>
+              )}
             </Section>
           )}
 
@@ -289,10 +377,12 @@ export default async function Page({ params }: Props) {
             </Section>
           )}
 
+          {question && issue.id && <RadarPoll issueId={issue.id} question={question.text} choices={question.choices} />}
+
           <Section title="어디서 얼마나 퍼졌나">
             {s.spread && s.spread.length > 0 && (
               <p className="m-0 mt-3 text-meta leading-[1.8] text-fg-2">
-                {s.spread.map((x, i) => (
+                {s.spread.filter((x) => !DROPPED_BOARDS.has(x.source)).map((x, i) => (
                   <span key={i}>
                     {i > 0 && <span className="text-fg-4"> → </span>}
                     {KIND_LABEL[x.kind]}({x.source}) {kstTime(x.at)}
@@ -325,17 +415,18 @@ export default async function Page({ params }: Props) {
             </Section>
           )}
 
-          {articles.length > 0 && (
-            <Section title={`근거 기사 ${articles.length}건`}>
-              <ArticleList articles={articles} cited={cited} />
-            </Section>
+          {ordered.length > 0 && (
+            <div className="mt-12">
+              <Fold title={`근거 기사 ${ordered.length}건`}>
+                <ArticleList articles={ordered} />
+              </Fold>
+            </div>
           )}
 
-          <p className="mt-12 border-t border-line pt-5 text-caption leading-[1.8] text-fg-3 [text-wrap:pretty]">
-            이 정리는 위 기사의 제목과 요약만 보고 AI가 쓴 뒤, 문장마다 근거 기사와 맞춰 보고 맞지 않는 문장을 지운
-            것입니다
-            {ex.checked && ex.checked.dropped > 0 ? ` (이번에 ${ex.checked.dropped}문장 지움)` : ""}. 기사가 늘면 다시
-            씁니다. 마지막 정리 {issue.explained_at ? ago(issue.explained_at) : ""}. 커뮤니티는 게시판 이름과 글 수만 셉니다.
+          <p className="mt-12 border-t border-line pt-5 text-caption leading-[1.8] text-fg-3">
+            기사 제목과 요약만 보고 AI가 쓴 뒤, 문장마다 근거 기사와 맞춰 보고 맞지 않는 문장은 지웠습니다
+            {ex.checked && ex.checked.dropped > 0 ? ` (이번에 ${ex.checked.dropped}문장 지움)` : ""}. 인용은 기사에 그대로
+            실린 말만 옮깁니다. 기사가 늘면 다시 씁니다{issue.explained_at ? ` · 마지막 정리 ${ago(issue.explained_at)}` : ""}.
           </p>
           <div className="mt-6">
             <ShareBar url={url} title={headline} text={ex.summary} />
