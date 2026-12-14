@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Nav } from "./nav";
 import { StoryArticleModal, type ModalTarget } from "./story-article-modal";
+import { StoryDebate } from "./story-debate";
+import type { Debate } from "@/lib/debate-rules";
 import { storyDuration } from "@/lib/story-format";
 import { dayLabel, notThisYear, outletLine, partyColor, readingOrder, shortDate } from "@/lib/story-flow";
 import type { FlowBeat, FlowDay, StoryArticle, Storyline } from "@/types";
@@ -36,6 +38,8 @@ const STORY_VARIANT: StoryPageVariant = {
 interface Props {
   story: Storyline;
   variant?: StoryPageVariant;
+  /** 쟁점 토론 (036). 의견이 실제로 갈리는 사안에만 있다 */
+  debate?: Debate | null;
 }
 
 /** 모달 URL 파라미터 — 뒤로가기로 닫히고, 링크로 그 기사를 바로 열 수 있다 */
@@ -59,7 +63,7 @@ function laneOf<T extends { article: { id: string }; group: string }>(order: T[]
   return group ? order.filter((o) => o.group === group) : [];
 }
 
-export function StoryPage({ story, variant = STORY_VARIANT }: Props) {
+export function StoryPage({ story, variant = STORY_VARIANT, debate = null }: Props) {
   const flow = story.flow;
   const order = useMemo(() => readingOrder(flow), [flow]);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -119,6 +123,25 @@ export function StoryPage({ story, variant = STORY_VARIANT }: Props) {
       setOpenId(next.article.id);
     },
     [order, openId],
+  );
+
+  // 토론 논거의 근거 기사 — 크롤러는 issue_id(큰 이슈는 기사 id)로 가리킨다
+  const articleByIssue = useMemo(() => {
+    const m = new Map<string, StoryArticle>();
+    for (const a of story.chapters.flatMap((c) => c.articles)) {
+      if (a.issue_id && !m.has(a.issue_id)) m.set(a.issue_id, a);
+      if (!m.has(a.id)) m.set(a.id, a);
+    }
+    return m;
+  }, [story.chapters]);
+  const findArticle = useCallback((id: string) => articleByIssue.get(id), [articleByIssue]);
+  const openFromDebate = useCallback(
+    (a: StoryArticle) => {
+      if (laneOf(order, a.id).length === 0) return false;
+      openArticle(a.id);
+      return true;
+    },
+    [order, openArticle],
   );
 
   const duration = storyDuration(story);
@@ -233,6 +256,8 @@ export function StoryPage({ story, variant = STORY_VARIANT }: Props) {
             </p>
             <Timeline days={flow.days} onOpen={openArticle} />
           </section>
+
+          {debate && <StoryDebate debate={debate} findArticle={findArticle} openArticle={openFromDebate} />}
 
           {/* 쟁점 — 우리는 판단하지 않는다 */}
           {story.disputes.length > 0 && (

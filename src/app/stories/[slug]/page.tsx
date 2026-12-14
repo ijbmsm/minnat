@@ -4,6 +4,7 @@ import { StoryPage } from "@/components/story-page";
 import { ArticleJsonLd, BreadcrumbJsonLd } from "@/components/json-ld";
 import { pageMeta, ogImageUrl } from "@/lib/seo";
 import { findSuccessorSlug, getStory } from "@/lib/stories";
+import { getDebateForStory } from "@/lib/debate";
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -40,7 +41,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function Page({ params }: Props) {
   const { slug } = await params;
-  const story = await getStory(slug);
+  const [story, debate] = await Promise.all([getStory(slug), getDebateForStory(slug)]);
   if (!story) {
     // 묶음이 바뀌어 내려간 사안이면 이어받은 사안으로 보낸다 (검색 유입 보존)
     const next = await findSuccessorSlug(slug);
@@ -77,7 +78,7 @@ export default async function Page({ params }: Props) {
             date: a.published_at || undefined,
           }))}
       />
-      <StoryPage story={story} />
+      <StoryPage story={story} debate={debate} />
     </>
   );
 }
