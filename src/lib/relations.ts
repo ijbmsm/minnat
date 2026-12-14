@@ -302,7 +302,8 @@ export interface JudgedRow<T extends RelItem = RelItem> {
   kind: RelKind | "none";
   anchor_quote: string | null;
   related_quote: string | null;
-  /** 모델이 실제로 한 답. kind 가 none 인데 said 가 관계면 게이트(확신·인용·날짜)에서 버린 것이다 */
+  /** 모델이 실제로 한 답. kind 가 none 인데 said 가 관계면 게이트(확신·인용·날짜)에서 버린 것이다.
+   *  said='same' 은 "같은 일을 다룬 다른 보도"다 — 앞뒤로 잇지 않고 같은 소식으로 묶는다 */
   said?: string | null;
   /** 상대 기사 — issue_id 와 related_id 중 지금 기사가 아닌 쪽 */
   item: T;
@@ -316,10 +317,26 @@ export function mergeJudged<T extends RelItem>(
   rows: JudgedRow<T>[],
   maxPerKind = REL_DEFAULTS.maxPerKind,
 ): Relations<T> {
-  // 모델이 보고 "같은 일 아님"이라고 한 기사 — 규칙 연결에서 뺀다
-  const vetoed = new Set(rows.filter((r) => r.kind === "none" && r.said === "none").map((r) => r.item.id));
+  // 모델이 보고 "같은 일 아님"(none) 또는 "같은 일을 다룬 다른 보도"(same)라고 한 기사 — 앞뒤·반론에서 뺀다.
+  // 2026-12-14 판정 연결 165개를 사람이 봤더니 51개(31%)가 틀렸고 그중 48개가 같은 날 같은 일을
+  // 다룬 다른 매체 기사였다("순방 중 임명 재가" ↔ "4시간 만에 임명"을 '다른 쪽 반응'으로 잇는 식).
+  // same 은 지우기만 하지 않고 '같은 소식' 묶음으로 옮긴다 — 사람이 보기엔 같은 기사의 다른 판이다.
+  const vetoed = new Set(
+    rows.filter((r) => r.kind === "none" && (r.said === "none" || r.said === "same")).map((r) => r.item.id),
+  );
   const keep = (list: Relation<T>[]) => list.filter((r) => !vetoed.has(r.item.id));
-  rules = { ...rules, earlier: keep(rules.earlier), later: keep(rules.later), otherSide: keep(rules.otherSide) };
+  const sameIds = new Set(rules.sameReport.map((x) => x.id));
+  const moreSame = rows
+    .filter((r) => r.kind === "none" && r.said === "same" && r.item.id !== current.id && !sameIds.has(r.item.id))
+    .map((r) => r.item)
+    .filter((it, i, all) => all.findIndex((x) => x.id === it.id) === i);
+  rules = {
+    ...rules,
+    sameReport: [...rules.sameReport, ...moreSame],
+    earlier: keep(rules.earlier),
+    later: keep(rules.later),
+    otherSide: keep(rules.otherSide),
+  };
   const shown = new Set<string>([
     ...rules.sameReport.map((x) => x.id),
     ...[...rules.earlier, ...rules.later, ...rules.otherSide].flatMap((r) => [r.item.id, ...r.copies.map((c) => c.id)]),
