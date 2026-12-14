@@ -90,7 +90,7 @@ export default async function Page() {
             <p className="mt-8 rounded-2xl border border-[#1c1c1f] py-12 text-center text-[14px] leading-[1.8] text-[#6f6f6f]">
               지금 기준을 넘은 큰 이슈가 없습니다.
               <br />
-              세 시간마다 다시 잽니다.
+              매시간 다시 잽니다.
             </p>
           )}
         </div>
