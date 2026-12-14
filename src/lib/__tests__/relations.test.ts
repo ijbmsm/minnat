@@ -129,7 +129,7 @@ describe("mergeJudged — 판정으로 이은 연결 덧붙이기", () => {
     expect(r.earlier[0].judged).toEqual({ quote: "징계", relatedQuote: "발언" });
   });
 
-  it("규칙이 이미 보여주는 기사, none, 날짜가 어긋난 판정은 넣지 않는다", () => {
+  it("규칙이 보여주던 기사는 판정으로 바꿔 한 번만 넣고, none·날짜가 어긋난 판정은 넣지 않는다", () => {
     const rules = { ...empty, later: [{ item: appeal, kind: "later" as const, shared: ["재심"], days: 10, score: 1, copies: [] }] };
     const r = mergeJudged(cur, rules, [
       row({ item: appeal, kind: "later" }),
@@ -137,7 +137,7 @@ describe("mergeJudged — 판정으로 이은 연결 덧붙이기", () => {
       row({ item: appeal, kind: "earlier" }),
     ]);
     expect(r.later).toHaveLength(1);
-    expect(r.later[0].judged).toBeUndefined();
+    expect(r.later[0].judged).toEqual({ quote: "징계", relatedQuote: "발언" });
     expect(r.earlier).toHaveLength(0);
     expect(mergeJudged(cur, empty, [row({ item: appeal, kind: "earlier" })]).earlier).toHaveLength(0);
   });
@@ -160,10 +160,18 @@ describe("mergeJudged — 판정으로 이은 연결 덧붙이기", () => {
     expect(r.sameReport.map((x) => x.id)).toEqual(["d"]);
   });
 
-  it("자리가 차면 규칙 결과가 먼저다", () => {
+  it("자리가 차면 모델이 확인한 연결이 먼저다", () => {
     const rule = (id: string, d: string) => ({ item: { ...speech, id, published_at: d }, kind: "earlier" as const, shared: ["x"], days: -1, score: 1, copies: [] });
     const rules = { ...empty, earlier: [rule("r1", "2026-11-01T00:00:00Z"), rule("r2", "2026-11-02T00:00:00Z")] };
     const r = mergeJudged(cur, rules, [row({ item: speech })], 2);
-    expect(r.earlier.map((x) => x.item.id)).toEqual(["r1", "r2"]);
+    expect(r.earlier.map((x) => x.item.id)).toEqual(["b", "r1"]);
+  });
+
+  it("규칙이 '이전 일'로 놓은 기사를 모델이 '다른 쪽 반응'이라고 하면 판정 쪽 자리로 옮긴다", () => {
+    const reply = { ...cur, id: "e", title: "국민의힘, 최민희 징계에 '봐주기'", actor_name: "국민의힘", published_at: "2026-11-09T00:00:00Z" };
+    const rules = { ...empty, earlier: [{ item: reply, kind: "earlier" as const, shared: ["최민희"], days: -1, score: 1, copies: [] }] };
+    const r = mergeJudged(cur, rules, [row({ item: reply, kind: "other_side" })]);
+    expect(r.earlier).toHaveLength(0);
+    expect(r.otherSide.map((x) => x.item.id)).toEqual(["e"]);
   });
 });
