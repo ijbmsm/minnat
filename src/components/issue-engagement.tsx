@@ -231,7 +231,7 @@ export function CommentsSection({ issueId }: { issueId: string }) {
             {submitting ? "등록 중…" : data.loggedIn ? "등록" : "로그인하고 등록"}
           </button>
         </div>
-        {error && <p className="mt-2.5 text-xs text-[#ff8a8a]">{error}</p>}
+        {error && <p className="mt-2.5 text-xs text-danger">{error}</p>}
       </div>
 
       {/* 목록 */}
@@ -377,7 +377,7 @@ export function ReactionPoll({ issueId }: { issueId: string }) {
             );
           })}
         </div>
-        {error && <p className="mt-2.5 text-xs text-[#ff8a8a]">{error}</p>}
+        {error && <p className="mt-2.5 text-xs text-danger">{error}</p>}
 
         {voted && campRows.length > 0 && (
           <div className="mt-5 border-t border-line pt-4">

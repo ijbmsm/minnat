@@ -66,7 +66,7 @@ export function SimilarCasesContent({ cases }: { cases: SimilarCase[] }) {
                 <span aria-hidden className="h-[3px] w-[3px] rounded-full bg-line-strong" />
                 <span className="text-xs text-fg-3">{config?.label}</span>
                 {c.criminal_stage && c.criminal_stage in CRIMINAL_STAGE_LABEL && (
-                  <span className="text-xs text-[#ff8a8a]">
+                  <span className="text-xs text-danger">
                     {CRIMINAL_STAGE_LABEL[c.criminal_stage as CriminalStage]}
                   </span>
                 )}

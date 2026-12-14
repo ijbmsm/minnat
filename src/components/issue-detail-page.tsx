@@ -223,7 +223,7 @@ function IssueFlowSection({ issue, flow, nextBranch }: { issue: Issue; flow: Iss
               <div className="rounded-xl border border-dashed border-line-strong px-5 py-4">
                 <div className="mb-2 flex flex-wrap items-center gap-2.5">
                   <span className="text-xs font-semibold tabular-nums text-fg-3">{shortDate(branch.date)}</span>
-                  <span className="rounded-full border border-[rgba(211,162,74,.26)] bg-[var(--accent-soft)] px-[9px] py-[3px] text-caption font-bold text-accent">
+                  <span className="rounded-full border border-accent/25 bg-accent-soft px-[9px] py-[3px] text-caption font-bold text-accent">
                     다음 분기점
                   </span>
                 </div>
@@ -292,7 +292,7 @@ function FigureSection({ figures }: { figures: IssueFigure[] }) {
             </>
           );
           const cls =
-            "flex items-center gap-3.5 rounded-xl border border-line bg-canvas px-5 py-[18px]";
+            "flex items-center gap-3.5 rounded-xl border border-line bg-canvas px-5 py-5";
           return f.id ? (
             <Link
               key={f.name}
@@ -325,7 +325,7 @@ function AiAnalysisBlock({ issue, crossNames }: { issue: Issue; crossNames: stri
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
           aria-controls="ai-analysis-body"
-          className="flex w-full items-center gap-3 px-[22px] py-[18px] text-left transition-colors hover:bg-card"
+          className="flex w-full items-center gap-3 px-5 py-5 text-left transition-colors hover:bg-card"
         >
           <span className="text-xs font-bold text-fg-2">AI 분석</span>
           <span className="text-xs text-fg-3">
@@ -335,8 +335,8 @@ function AiAnalysisBlock({ issue, crossNames }: { issue: Issue; crossNames: stri
         </button>
 
         {open && (
-          <div id="ai-analysis-body" className="border-t border-line px-[22px] pt-1 pb-6">
-            <div className="my-[22px] flex items-center gap-3.5">
+          <div id="ai-analysis-body" className="border-t border-line px-5 pt-1 pb-6">
+            <div className="my-6 flex items-center gap-3.5">
               <span className="h-[3px] flex-1 overflow-hidden rounded-full bg-raised">
                 <span className="block h-full rounded-full bg-[#4ade80]" style={{ width: `${pct}%` }} />
               </span>
@@ -355,12 +355,12 @@ function AiAnalysisBlock({ issue, crossNames }: { issue: Issue; crossNames: stri
             </div>
 
             {ai.evidence_sentence && (
-              <p className="mt-[22px] border-l-2 border-line-strong pl-4 text-sm italic leading-[1.75] text-fg-3">
+              <p className="mt-6 border-l-2 border-line-strong pl-4 text-sm italic leading-[1.75] text-fg-3">
                 &ldquo;{ai.evidence_sentence}&rdquo;
               </p>
             )}
 
-            <p className="mt-[22px] text-meta leading-[1.7] text-fg-3">
+            <p className="mt-6 text-meta leading-[1.7] text-fg-3">
               {crossNames.length > 0 && <>교차검증 매체: {crossNames.join(" · ")}. </>}
               분류와 진영 판단은 자동 분석 결과입니다.
             </p>
@@ -453,7 +453,7 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
 
           {/* 헤더 */}
           <header className="border-b border-line pt-14 pb-11">
-            <div className="mb-[22px] flex flex-wrap gap-2">
+            <div className="mb-6 flex flex-wrap gap-2">
               <Chip color={camp.text} bg={camp.bg} border={camp.border}>
                 <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: camp.dot }} />
                 {CAMP_COLORS[issue.camp].label}
@@ -481,7 +481,7 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
             </h1>
 
             {/* 출처·교차검증은 접힌 블록에 숨기지 않는다 — 신뢰 정보라 제목 바로 아래 둔다 */}
-            <div className="mt-[26px] flex flex-wrap items-center gap-[18px] text-meta text-fg-3">
+            <div className="mt-6 flex flex-wrap items-center gap-4 text-meta text-fg-3">
               {issue.actor_name && <span className="font-semibold text-fg-2">{issue.actor_name}</span>}
               <span>{publishedDate}</span>
               <span>
@@ -502,7 +502,7 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
             </div>
 
             {/* 지표 */}
-            <div className="mt-[34px] flex flex-wrap gap-9">
+            <div className="mt-8 flex flex-wrap gap-8">
               <Metric value={String(coverageCount)} unit="개 매체" label="이 기사를 보도" />
               <Metric value={String(headlineDays)} unit="일" label="이슈 라인 지속" />
               {event && event.issue_count > 1 && (
@@ -590,7 +590,7 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
           {isScored && (
             <section className="pt-12">
               <SectionLabel>점수 근거</SectionLabel>
-              <div className="rounded-2xl border border-line bg-canvas px-[22px] py-5">
+              <div className="rounded-2xl border border-line bg-canvas px-5 py-5">
                 <p className="mb-5 text-meta leading-[1.7] text-fg-3">
                   base = 보도량(×0.40) + 공식처리(×0.35) + 지속일수(×0.25) → ×다양도 ×직책 ×시간감쇠
                   {event && event.issue_count > 1 && ` · ${event.issue_count}개 보도를 묶은 사건 단위로 산출`}

@@ -87,7 +87,7 @@ export function MyComments() {
               type="button"
               onClick={() => remove(c)}
               disabled={busy === c.id}
-              className="ml-auto text-fg-3 hover:text-[#ff8a8a]"
+              className="ml-auto text-fg-3 hover:text-danger"
             >
               삭제
             </button>

@@ -151,23 +151,23 @@ export function EasyBlock({ easy, tone = "story" }: { easy: EasyText; tone?: "st
   return (
     <section
       aria-label="쉽게 보기"
-      className={`rounded-2xl border border-[#3a2f1a] bg-[linear-gradient(180deg,rgba(211,162,74,0.08),rgba(211,162,74,0.02))] ${big ? "mt-8 px-5 py-5" : "mt-5 px-4 py-4"}`}
+      className={`rounded-2xl border border-accent-line bg-[linear-gradient(180deg,rgba(211,162,74,0.08),rgba(211,162,74,0.02))] ${big ? "mt-8 px-5 py-5" : "mt-5 px-4 py-4"}`}
     >
       <p className="m-0 text-caption font-bold tracking-[0.06em] text-accent">쉽게 보기</p>
       <p className={`m-0 mt-2 font-semibold text-white [text-wrap:pretty] ${big ? "text-lead leading-[1.6]" : "text-body leading-[1.6]"}`}>
         <GlossText text={easy.one_line} only={firsts[0]} />
       </p>
       <div className={big ? "mt-4" : "mt-3"}>
-        <p className="m-0 text-meta font-bold text-[#b08a45]">왜 중요해?</p>
+        <p className="m-0 text-meta font-bold text-accent-muted">왜 중요해?</p>
         <p className={`m-0 mt-1 text-fg-2 [text-wrap:pretty] ${big ? "text-body leading-[1.75]" : "text-small leading-[1.7]"}`}>
           <GlossText text={easy.why} only={firsts[1]} />
         </p>
       </div>
       {next && (
         <div className={big ? "mt-4" : "mt-3"}>
-          <p className="m-0 text-meta font-bold text-[#b08a45]">
+          <p className="m-0 text-meta font-bold text-accent-muted">
             다음엔?
-            {easy.next_kind === "procedure" && <span className="ml-1.5 font-normal text-[#7a6a4a]">이런 일의 보통 순서</span>}
+            {easy.next_kind === "procedure" && <span className="ml-1.5 font-normal text-accent-faint">이런 일의 보통 순서</span>}
           </p>
           <p className={`m-0 mt-1 text-fg-2 [text-wrap:pretty] ${big ? "text-body leading-[1.75]" : "text-small leading-[1.7]"}`}>
             <GlossText text={next} only={firsts[2]} />
@@ -175,7 +175,7 @@ export function EasyBlock({ easy, tone = "story" }: { easy: EasyText; tone?: "st
         </div>
       )}
       {matcher && firsts.some((s) => s.size > 0) && (
-        <p className="m-0 mt-4 text-caption text-[#7a6a4a]">밑줄 친 말을 누르면 뜻이 나와요</p>
+        <p className="m-0 mt-4 text-caption text-accent-faint">밑줄 친 말을 누르면 뜻이 나와요</p>
       )}
     </section>
   );
