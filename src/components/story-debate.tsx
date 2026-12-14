@@ -5,7 +5,7 @@
  *
  * 양쪽을 같은 무게로 보여 준다: 같은 모양의 카드, 같은 수의 논거, 논거마다 근거 기사.
  * 결과는 내가 고른 뒤에만 보인다 (먼저 보면 쏠림을 따라가기 쉽다). 진영별 분포는 보여 주지 않는다.
- * 표본을 뽑은 조사가 아니라는 안내를 늘 붙이고, 선거 공표 금지 기간에는 결과를 숨긴다.
+ * 선거 공표 금지 기간에는 결과를 숨긴다. (여론조사 안내 문구는 2026-12-14 사용자 요청으로 뺐다)
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -13,7 +13,7 @@ import { track } from "@/lib/analytics";
 import { loginHref, currentPath } from "@/lib/login";
 import { COMMENT_MAX } from "@/lib/engagement";
 import {
-  DEBATE_NOTE, splitPercent,
+  splitPercent,
   type Debate, type DebateCommentDto, type DebateCommentsResponse, type DebateSide, type DebateVotesResponse,
 } from "@/lib/debate-rules";
 import type { StoryArticle } from "@/types";
@@ -217,7 +217,6 @@ export function StoryDebate({ debate, findArticle, openArticle }: Props) {
             </p>
           )}
           {!mine && <p className="m-0 mt-3 text-[12.5px] text-[#6f6f6f]">고르면 지금까지의 결과가 보입니다.</p>}
-          <p className="m-0 mt-3 text-[11.5px] leading-[1.6] text-[#5a5a5a]">{DEBATE_NOTE}</p>
         </div>
       )}
 

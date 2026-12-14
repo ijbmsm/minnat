@@ -61,9 +61,6 @@ export interface DebateCommentsResponse {
   items: DebateCommentDto[];
 }
 
-export const DEBATE_NOTE =
-  "독자 참여 투표입니다. 표본을 뽑은 여론조사가 아니라서 독자 전체나 국민 의견을 대표하지 않습니다.";
-
 export function electionDates(env: string | undefined = process.env.NEXT_PUBLIC_ELECTION_DATES): string[] {
   const list = (env ?? "").split(",").map((s) => s.trim()).filter((s) => /^\d{4}-\d{2}-\d{2}$/.test(s));
   return list.length > 0 ? list : DEFAULT_ELECTION_DATES;
