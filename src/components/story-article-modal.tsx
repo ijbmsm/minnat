@@ -4,18 +4,20 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import type { StoryArticle, StoryChapter } from "@/types";
+import type { FlowBeat, StoryArticle } from "@/types";
 import { EVIDENCE_GRADE } from "@/lib/constants";
 import { splitParagraphs } from "@/lib/paragraphs";
+import { dayLabel, partyColor } from "@/lib/story-flow";
 
 export interface ModalTarget {
   article: StoryArticle;
-  chapter: StoryChapter;
-  /** 사안 전체 기사 중 몇 번째인가 (0-based) */
+  /** 이 기사가 근거인 흐름 줄. 흐름 밖 기사면 null */
+  beat: FlowBeat | null;
+  /** 같은 줄을 보도한 다른 기사 */
+  siblings: StoryArticle[];
+  /** 읽는 순서 전체 중 몇 번째인가 (0-based) */
   index: number;
   total: number;
-  /** 이 장 안에서 몇 번째인가 (1-based) */
-  posInChapter: number;
 }
 
 interface Props {
@@ -152,37 +154,49 @@ export function StoryArticleModal({ target, onClose, onStep }: Props) {
   );
 }
 
+/**
+ * 기사 한 건. 읽는 순서: 어느 언론이 언제 → 제목 → 요약 → 원문.
+ *
+ * 기사 전문은 싣지 않는다. 언론사 기사의 저작권은 언론사에 있고, 포털처럼 전재 계약이
+ * 없으면 전문 게재는 허락 없는 복제가 된다. 대신 요약이 요약이라는 것을 밝히고,
+ * 원문 버튼을 가장 크게 둔다 — 출처를 작은 회색 글자로 두지 않는다.
+ */
 function ModalBody({ target, onClose, onStep }: { target: ModalTarget } & Omit<Props, "target">) {
-  const { article, chapter, index, total, posInChapter } = target;
+  const { article, beat, siblings, index, total } = target;
   const grade = EVIDENCE_GRADE[article.grade];
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  // 앞뒤로 넘길 때 본문을 맨 위로 — 긴 기사를 읽다 넘기면 중간에서 시작한다
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: 0 });
   }, [article.id]);
 
-  const date = new Date(article.published_at).toLocaleDateString("ko-KR", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
   const paragraphs = splitParagraphs(article.body);
+  const others = siblings.filter((a) => a.source_url);
 
   return (
     <>
-      {/* 손잡이 (모바일) */}
       <div aria-hidden className="mx-auto mt-2.5 h-1 w-9 shrink-0 rounded-full bg-[#2c2c31] sm:hidden" />
 
-      {/* 흐름 위치 — 모달이 맥락을 끊지 않게 늘 띄운다 */}
-      <div className="flex shrink-0 items-center gap-2.5 border-b border-[#1c1c1f] px-5 py-3.5 sm:px-6">
-        <span className="text-[13px] font-bold" style={{ color: grade.ink }}>
-          {chapter.ordinal}
-        </span>
-        <span className="min-w-0 flex-1 truncate text-[13px] text-[#8a8a8a]">
-          {chapter.title}
-          <span className="text-[#5f5f5f]"> · {posInChapter}/{chapter.articles.length}</span>
-        </span>
+      {/* 흐름 위치 — 이 기사가 흐름의 어느 줄 근거인지 */}
+      <div className="flex shrink-0 items-start gap-2.5 border-b border-[#1c1c1f] px-5 py-3 sm:px-6">
+        <div className="min-w-0 flex-1">
+          {beat ? (
+            <>
+              <p className="m-0 text-[12px] font-semibold tabular-nums text-[#d3a24a]">
+                {dayLabel(beat.date)} 흐름
+              </p>
+              <p className="m-0 mt-0.5 flex items-start gap-2 text-[13.5px] leading-[1.5] text-[#a8a8a8]">
+                <span aria-hidden className="mt-[6px] h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: partyColor(beat.party) }} />
+                <span className="line-clamp-2">
+                  {beat.who && <span className="font-semibold text-[#d6d6d6]">{beat.who} </span>}
+                  {beat.text}
+                </span>
+              </p>
+            </>
+          ) : (
+            <p className="m-0 pt-1 text-[13px] text-[#8a8a8a]">이 사안의 다른 기사</p>
+          )}
+        </div>
         <button
           type="button"
           onClick={onClose}
@@ -195,80 +209,89 @@ function ModalBody({ target, onClose, onStep }: { target: ModalTarget } & Omit<P
         </button>
       </div>
 
-      {/* 본문 */}
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6 pt-5 sm:px-6">
-        <span
-          className="inline-flex items-center gap-1.5 rounded-full px-[10px] py-[4px] text-[11px] font-semibold"
-          style={{ color: grade.ink, backgroundColor: grade.bg, border: `1px solid ${grade.border}` }}
-        >
-          <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: grade.ink }} />
-          {grade.label}
-        </span>
+        {/* 누가 언제 — 기사를 읽기 전에 먼저 알아야 하는 것 */}
+        <p className="m-0 text-[13.5px] text-[#9a9a9a]">
+          <span className="font-semibold text-[#e0e0e0]">{article.source_name}</span>
+          <span className="mx-1.5 text-[#4a4a4f]">·</span>
+          <span className="tabular-nums">{dayLabel(article.published_at, true)}</span>
+        </p>
 
-        <h2 className="mt-3.5 text-[22px] font-bold leading-[1.4] tracking-[-0.015em] text-white [text-wrap:pretty]">
+        <h2 className="m-0 mt-2 text-[21px] font-bold leading-[1.45] tracking-[-0.015em] text-white [text-wrap:pretty]">
           {article.title}
         </h2>
 
-        <div className="mt-3 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[13px] text-[#7d7d7d]">
-          <span className="tabular-nums">{date}</span>
-          <span className="font-medium text-[#b9b9b9]">{article.source_name}</span>
-          <span className="text-[#5f5f5f]">{article.source_kind}</span>
-        </div>
-
-        {/* 등급이 무슨 뜻인지 — 이걸 빼면 색만 남고 의미가 안 전달된다 */}
-        <p
-          className="mt-4 rounded-lg px-3.5 py-2.5 text-[12.5px] leading-[1.7]"
-          style={{ backgroundColor: grade.bg, color: "#9a9a9a" }}
-        >
-          {grade.note}
-        </p>
-
         {paragraphs.length > 0 && (
-          <div className="mt-5 flex flex-col gap-3.5">
-            {paragraphs.map((p, i) => (
-              <p key={i} className="m-0 text-[16px] leading-[1.85] text-[#c8c8c8] [text-wrap:pretty]">
-                {p}
-              </p>
-            ))}
-          </div>
-        )}
-
-        {article.cross_verified && article.cross_verified.length > 0 && (
-          <div className="mt-6 border-t border-[#1c1c1f] pt-4">
-            <p className="m-0 text-[11px] font-bold tracking-[0.14em] text-[#6f6f6f]">교차검증</p>
-            <div className="mt-2.5 flex flex-wrap gap-1.5">
-              {article.cross_verified.map((n) => (
-                <span key={n} className="rounded-md bg-[#17171a] px-2.5 py-1 text-[12px] text-[#a8a8a8]">
-                  {n}
-                </span>
+          <div className="mt-5">
+            <p className="m-0 text-[11.5px] font-semibold text-[#6f6f6f]">
+              요약 <span className="font-normal text-[#4f4f4f]">· 원문을 자동으로 줄인 글</span>
+            </p>
+            <div className="mt-2 flex flex-col gap-3 border-l-2 border-[#26262a] pl-3.5">
+              {paragraphs.map((p, i) => (
+                <p key={i} className="m-0 text-[16px] leading-[1.85] text-[#cfcfcf] [text-wrap:pretty]">
+                  {p}
+                </p>
               ))}
             </div>
           </div>
         )}
 
-        <div className="mt-6 flex flex-wrap gap-2.5">
-          {article.source_url && (
-            <a
-              href={article.source_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="rounded-lg border border-[#242428] px-3.5 py-2 text-[13px] text-[#7aa7ff] transition-colors hover:border-[#31313a] hover:bg-white/[0.03]"
-            >
-              원문 보기 ↗
-            </a>
-          )}
-          {article.issue_id && (
-            <Link
-              href={`/issues/${article.issue_id}`}
-              className="rounded-lg border border-[#242428] px-3.5 py-2 text-[13px] text-[#b9b9b9] transition-colors hover:border-[#31313a] hover:bg-white/[0.03]"
-            >
-              수집된 기록 보기
-            </Link>
-          )}
+        {/* 원문 — 가장 크게. 기사 전문은 언론사에서 */}
+        {article.source_url && (
+          <a
+            href={article.source_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-6 flex items-center justify-center gap-1.5 rounded-xl bg-[#f2f2f2] px-4 py-3.5 text-[15px] font-semibold text-[#0a0a0a] transition-colors hover:bg-white"
+          >
+            {article.source_name}에서 원문 읽기 <span aria-hidden>↗</span>
+          </a>
+        )}
+
+        {/* 같은 날 같은 일을 다룬 다른 보도 — 한 언론만 보지 않게 */}
+        {others.length > 0 && (
+          <div className="mt-6">
+            <p className="m-0 text-[12px] font-semibold text-[#6f6f6f]">같은 내용 다른 보도 {others.length}건</p>
+            <ul className="m-0 mt-2 flex list-none flex-col p-0">
+              {others.map((a) => (
+                <li key={a.id}>
+                  <a
+                    href={a.source_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-baseline gap-2 rounded-lg px-1 py-2 text-[14px] transition-colors hover:bg-white/[0.035]"
+                  >
+                    <span className="shrink-0 font-semibold text-[#c8c8c8]">{a.source_name}</span>
+                    <span className="min-w-0 flex-1 truncate text-[#8a8a8a]">{a.title}</span>
+                    <span aria-hidden className="shrink-0 text-[#4a4a4f]">↗</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {/* 근거 등급 — 작게. 색만 두면 뜻이 안 전해지므로 설명을 붙인다 */}
+        <div className="mt-6 flex items-start gap-2 border-t border-[#1c1c1f] pt-4 text-[12.5px] leading-[1.6] text-[#7d7d7d]">
+          <span aria-hidden className="mt-[6px] h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: grade.ink }} />
+          <span>
+            <span className="font-semibold" style={{ color: grade.ink }}>{grade.label}</span> · {grade.note}
+            {article.cross_verified && article.cross_verified.length > 0 && (
+              <> · 교차검증 {article.cross_verified.join(", ")}</>
+            )}
+          </span>
         </div>
+
+        {article.issue_id && (
+          <Link
+            href={`/issues/${article.issue_id}`}
+            className="mt-3 inline-block text-[13px] text-[#8a8a8a] underline-offset-2 transition-colors hover:text-white hover:underline"
+          >
+            수집된 기록 자세히 보기
+          </Link>
+        )}
       </div>
 
-      {/* 앞뒤 이동 — 모달 안에서 사안 전체를 완주할 수 있게 */}
       <div className="flex shrink-0 items-center gap-2 border-t border-[#1c1c1f] bg-[#0b0b0d] px-3 py-2.5 sm:px-4">
         <StepButton dir={-1} disabled={index === 0} onStep={onStep} />
         <span className="flex-1 text-center text-[12px] tabular-nums text-[#6f6f6f]">

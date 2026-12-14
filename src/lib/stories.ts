@@ -4,6 +4,7 @@ import type {
 } from "@/types";
 import { deriveGrade, pickSuccessor } from "@/lib/story-format";
 import { CATEGORY_MAP } from "@/lib/constants";
+import { buildStoryFlow, kstDate, normParty, type RawFlow } from "@/lib/story-flow";
 
 export { deriveGrade, storyDuration, campBalance } from "@/lib/story-format";
 
@@ -30,6 +31,7 @@ interface StoryRow {
   figures: { value: string; label: string }[] | null;
   people: { name: string; role: string; chapter_positions?: number[] }[] | null;
   updated_at: string;
+  flow?: RawFlow | null;
 }
 
 const STORY_COLUMNS =
@@ -60,12 +62,21 @@ export async function listStories(): Promise<StorylineSummary[]> {
 
 export async function getStory(slug: string): Promise<Storyline | null> {
   const supabase = createPublicClient();
-  const { data: story } = await supabase
+  // flow 는 033 에서 생긴 컬럼이다. 없는 DB 에서도 사안이 열리게 실패하면 빼고 다시 읽는다
+  const withFlow = await supabase
     .from("storylines")
-    .select(STORY_COLUMNS)
+    .select(`${STORY_COLUMNS}, flow`)
     .eq("slug", slug)
     .eq("hidden", false)
     .maybeSingle<StoryRow>();
+  const story = withFlow.error
+    ? (await supabase
+        .from("storylines")
+        .select(STORY_COLUMNS)
+        .eq("slug", slug)
+        .eq("hidden", false)
+        .maybeSingle<StoryRow>()).data
+    : withFlow.data;
   if (!story) return null;
 
   const { data: chapterRows } = await supabase
@@ -77,7 +88,7 @@ export async function getStory(slug: string): Promise<Storyline | null> {
   const chapters = chapterRows ?? [];
   const { data: articleRows } = await supabase
     .from("storyline_articles")
-    .select("id, chapter_id, issue_id, score, issues(id, title, summary, published_at, source_name, source_tier, category, criminal_stage, institutional_stage, verified, source_url, cross_verified_sources)")
+    .select("id, chapter_id, issue_id, score, issues(id, title, summary, published_at, source_name, source_tier, category, criminal_stage, institutional_stage, verified, source_url, cross_verified_sources, actor_name, actor_party, camp)")
     .eq("storyline_id", story.id)
     .eq("hidden", false);
 
@@ -119,6 +130,7 @@ export async function getStory(slug: string): Promise<Storyline | null> {
         .filter((v): v is string => Boolean(v)),
     })),
     chapters: built,
+    flow: buildStoryFlow(story.flow ?? null, built.flatMap((c) => c.articles), story.lead ?? []),
     disputes: [],
     next_branch: null,
     outcome: story.outcome,
@@ -147,13 +159,17 @@ interface IssueJoin {
   verified: boolean | null;
   source_url: string | null;
   cross_verified_sources: { name: string }[] | null;
+  actor_name?: string | null;
+  actor_party?: string | null;
+  camp?: Camp | null;
 }
 
 function toArticle(rowId: string, issue: IssueJoin): StoryArticle {
   return {
     id: rowId,
     title: issue.title,
-    published_at: (issue.published_at ?? "").slice(0, 10),
+    // 한국 날짜로 — UTC 로 자르면 아침 기사가 전날로 보인다
+    published_at: kstDate(issue.published_at),
     source_name: issue.source_name ?? "출처 미상",
     // 내부 카테고리 키(criminal_conviction)를 그대로 노출하지 않는다
     source_kind: CATEGORY_MAP[(issue.category ?? "") as IssueCategory]?.label ?? "",
@@ -162,6 +178,9 @@ function toArticle(rowId: string, issue: IssueJoin): StoryArticle {
     source_url: issue.source_url ?? undefined,
     issue_id: issue.id,
     cross_verified: (issue.cross_verified_sources ?? []).map((s) => s.name).filter(Boolean),
+    actor: issue.actor_name ?? undefined,
+    party: normParty(issue.actor_party) || undefined,
+    camp: issue.camp ?? null,
   };
 }
 
