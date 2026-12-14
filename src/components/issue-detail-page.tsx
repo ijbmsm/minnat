@@ -15,6 +15,8 @@ import { splitParagraphs } from "@/lib/paragraphs";
 import { FollowButton, CommentsSection, ReactionPoll, IssueReadTracker } from "./issue-engagement";
 import type { IssueStoryLink } from "@/lib/stories";
 import { track } from "@/lib/analytics";
+import { ShareBar } from "./share-bar";
+import { SITE_URL } from "@/lib/seo";
 
 interface IssueDetailPageProps {
   issue: Issue;
@@ -499,6 +501,10 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
               <a href="#comments" className="text-fg-2 transition-colors hover:text-white">
                 의견 보기 ↓
               </a>
+            </div>
+
+            <div className="mt-5">
+              <ShareBar url={`${SITE_URL}/issues/${issue.id}`} title={issue.title} />
             </div>
 
             {/* 지표 */}
