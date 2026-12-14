@@ -48,24 +48,24 @@ export function IssueBubble({ issues, view }: IssueBubbleProps) {
 
   if (bubbles.length === 0) {
     return (
-      <div className="rounded-xl border border-white/5 py-12 text-center text-white/75">
+      <div className="rounded-xl border border-line py-12 text-center text-fg-2">
         표시할 이슈가 없습니다.
       </div>
     );
   }
 
   return (
-    <div className="relative h-[400px] w-full overflow-hidden rounded-xl border border-white/5 bg-white/[0.01]">
+    <div className="relative h-[400px] w-full overflow-hidden rounded-xl border border-line bg-white/[0.01]">
       {/* 좌우 라벨 */}
-      <div className="absolute top-3 left-4 text-xs text-white/75" style={{ color: CAMP_COLORS.blue.glow }}>
+      <div className="absolute top-3 left-4 text-xs text-fg-2" style={{ color: CAMP_COLORS.blue.glow }}>
         {CAMP_COLORS.blue.label}
       </div>
-      <div className="absolute top-3 right-4 text-xs text-white/75" style={{ color: CAMP_COLORS.red.glow }}>
+      <div className="absolute top-3 right-4 text-xs text-fg-2" style={{ color: CAMP_COLORS.red.glow }}>
         {CAMP_COLORS.red.label}
       </div>
 
       {/* 중앙선 */}
-      <div className="absolute left-1/2 top-0 h-full w-px -translate-x-1/2 bg-white/[0.03]" />
+      <div className="absolute left-1/2 top-0 h-full w-px -translate-x-1/2 bg-line" />
 
       {/* 버블 */}
       {bubbles.map((b, i) => {
@@ -93,17 +93,17 @@ export function IssueBubble({ issues, view }: IssueBubbleProps) {
                   borderColor: `${colors.primary}40`,
                 }}
               >
-                <span className="font-mono text-[10px] font-bold tabular-nums" style={{ color: colors.glow }}>
+                <span className="font-mono text-tiny font-bold tabular-nums" style={{ color: colors.glow }}>
                   {b.score.toFixed(0)}
                 </span>
               </div>
 
               {/* 호버 툴팁 */}
-              <div className="pointer-events-none absolute left-1/2 top-full z-20 mt-1 hidden w-48 -translate-x-1/2 rounded-lg border border-white/10 bg-[#0c0c10] p-2.5 shadow-xl group-hover:block">
-                <p className="mb-1 line-clamp-2 text-[11px] leading-snug text-white">
+              <div className="pointer-events-none absolute left-1/2 top-full z-20 mt-1 hidden w-48 -translate-x-1/2 rounded-lg border border-line bg-canvas p-2.5 shadow-xl group-hover:block">
+                <p className="mb-1 line-clamp-2 text-caption leading-snug text-white">
                   {b.issue.title}
                 </p>
-                <div className="flex items-center gap-2 text-[9px] text-white/75">
+                <div className="flex items-center gap-2 text-tiny text-fg-2">
                   {b.issue.criminal_stage && (
                     <span>{CRIMINAL_STAGE_LABEL[b.issue.criminal_stage]}</span>
                   )}

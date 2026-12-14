@@ -99,7 +99,7 @@ export default function RootLayout({
             브라우저가 실제로 쓰는 글자 범위만 받아간다 (보통 50~120KB). self-host. */}
         <link rel="stylesheet" href="/fonts/pretendard/pretendard.css" />
       </head>
-      <body className="min-h-full bg-[#0a0a0c] text-white">
+      <body className="min-h-full bg-canvas text-fg">
         <OrganizationJsonLd />
         <WebsiteJsonLd />
         <PoliticsSubNav />

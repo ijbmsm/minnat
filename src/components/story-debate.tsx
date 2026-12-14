@@ -122,32 +122,32 @@ export function StoryDebate({ debate, findArticle, openArticle }: Props) {
 
   return (
     <section id="debate" className="mt-12 scroll-mt-20">
-      <h2 className="m-0 text-[17px] font-bold tracking-[-0.015em] text-white">쟁점 토론</h2>
-      <p className="m-0 mt-1 text-[13px] text-[#6f6f6f]">
+      <h2 className="m-0 text-lead font-bold tracking-[-0.015em] text-white">쟁점 토론</h2>
+      <p className="m-0 mt-1 text-meta text-fg-3">
         양쪽의 가장 강한 논거를 같은 수만큼 놓았습니다. 근거 기사를 눌러 원문을 확인하세요.
       </p>
 
-      <div className="mt-4 rounded-2xl border border-[#242428] bg-[#0e0e10] px-5 py-5">
-        <p className="m-0 text-[19px] font-bold leading-[1.45] tracking-[-0.02em] text-white [text-wrap:pretty]">
+      <div className="mt-4 rounded-2xl border border-line bg-card px-5 py-5">
+        <p className="m-0 text-title font-bold leading-[1.45] tracking-[-0.02em] text-white [text-wrap:pretty]">
           {debate.question}
         </p>
         {debate.background && (
-          <p className="m-0 mt-2.5 text-[14.5px] leading-[1.75] text-[#9a9a9a]">{debate.background}</p>
+          <p className="m-0 mt-2.5 text-small leading-[1.75] text-fg-3">{debate.background}</p>
         )}
         {debate.conclusion && (
           <div className="mt-4 rounded-xl border border-[#2e3a2e] bg-[#101510] px-4 py-3.5">
-            <p className="m-0 text-[14.5px] leading-[1.7] text-[#dfe8df]">
+            <p className="m-0 text-small leading-[1.7] text-[#dfe8df]">
               <span className="mr-1.5 font-bold text-[#a8d5a8]">결론:</span>
               {debate.conclusion.text}
             </p>
             {conclusionSources.length > 0 && (
-              <p className="m-0 mt-1.5 flex flex-wrap gap-x-2.5 gap-y-1 text-[12px]">
+              <p className="m-0 mt-1.5 flex flex-wrap gap-x-2.5 gap-y-1 text-caption">
                 {conclusionSources.map((a) => (
                   <SourceLink key={a.id} article={a} openArticle={openArticle} />
                 ))}
               </p>
             )}
-            <p className="m-0 mt-2 text-[12px] text-[#7a8a7a]">결론이 나서 투표를 마쳤습니다. 아래 논거는 결론 전 양쪽 주장입니다.</p>
+            <p className="m-0 mt-2 text-caption text-[#7a8a7a]">결론이 나서 투표를 마쳤습니다. 아래 논거는 결론 전 양쪽 주장입니다.</p>
           </div>
         )}
       </div>
@@ -156,12 +156,12 @@ export function StoryDebate({ debate, findArticle, openArticle }: Props) {
         {SIDES.map((s) => {
           const d = side(s);
           return (
-            <div key={s} className="rounded-2xl border border-[#1c1c1f] bg-[#0e0e10] px-5 py-5">
+            <div key={s} className="rounded-2xl border border-line bg-card px-5 py-5">
               <div className="flex items-center gap-2">
                 <span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: SIDE_TONE[s] }} />
-                <span className="text-[15px] font-bold text-white">{d.label}</span>
+                <span className="text-body font-bold text-white">{d.label}</span>
               </div>
-              {d.position && <p className="m-0 mt-2 text-[14.5px] leading-[1.7] text-[#c9c9c9]">{d.position}</p>}
+              {d.position && <p className="m-0 mt-2 text-small leading-[1.7] text-[#c9c9c9]">{d.position}</p>}
               <ol className="m-0 mt-3 flex list-none flex-col gap-3 p-0">
                 {d.arguments.map((arg, i) => {
                   const sources = arg.issue_ids
@@ -170,9 +170,9 @@ export function StoryDebate({ debate, findArticle, openArticle }: Props) {
                     .slice(0, 3);
                   return (
                     <li key={i} className="border-l-[3px] pl-3.5" style={{ borderColor: SIDE_TONE[s] }}>
-                      <p className="m-0 text-[14.5px] leading-[1.75] text-[#b9b9b9]">{arg.text}</p>
+                      <p className="m-0 text-small leading-[1.75] text-fg-2">{arg.text}</p>
                       {sources.length > 0 && (
-                        <p className="m-0 mt-1.5 flex flex-wrap gap-x-2.5 gap-y-1 text-[12px]">
+                        <p className="m-0 mt-1.5 flex flex-wrap gap-x-2.5 gap-y-1 text-caption">
                           {sources.map((a) => (
                             <SourceLink key={a.id} article={a} openArticle={openArticle} />
                           ))}
@@ -189,9 +189,9 @@ export function StoryDebate({ debate, findArticle, openArticle }: Props) {
 
       {/* 투표 */}
       {votes?.available !== false && (
-        <div className="mt-3 rounded-2xl border border-[#1c1c1f] bg-[#0e0e10] px-5 py-5">
-          <p className="m-0 mb-1.5 text-[11.5px] font-semibold tracking-[0.02em] text-[#6f6f6f]">독자 투표</p>
-          <p className="m-0 text-[14px] font-semibold text-[#dcdcdc]">
+        <div className="mt-3 rounded-2xl border border-line bg-card px-5 py-5">
+          <p className="m-0 mb-1.5 text-caption font-semibold tracking-[0.02em] text-fg-3">독자 투표</p>
+          <p className="m-0 text-small font-semibold text-fg">
             {closed ? "결론 전까지 독자들의 선택" : mine ? "고른 쪽을 바꾸려면 다른 쪽을 누르세요" : "어느 쪽 논거가 더 설득력 있나요?"}
           </p>
           <div className="mt-3 grid grid-cols-2 gap-2">
@@ -203,10 +203,10 @@ export function StoryDebate({ debate, findArticle, openArticle }: Props) {
                 onClick={() => vote(s)}
                 aria-pressed={mine === s}
                 className={
-                  "rounded-xl border px-3 py-3 text-[14px] font-bold transition-colors " +
+                  "rounded-xl border px-3 py-3 text-small font-bold transition-colors " +
                   (mine === s
-                    ? "border-[#e8e8e8] bg-[#e8e8e8] text-[#0a0a0a]"
-                    : "border-[#2a2a2e] bg-transparent text-[#dcdcdc] enabled:hover:border-[#4a4a4f] disabled:text-[#6f6f6f]")
+                    ? "border-fg bg-fg text-canvas"
+                    : "border-line-strong bg-transparent text-fg enabled:hover:border-line-strong disabled:text-fg-3")
                 }
               >
                 {side(s).label}
@@ -221,28 +221,28 @@ export function StoryDebate({ debate, findArticle, openArticle }: Props) {
                 const pct = s === "a" ? pa : pb;
                 return (
                   <div key={s}>
-                    <div className="flex items-baseline justify-between text-[13px]">
+                    <div className="flex items-baseline justify-between text-meta">
                       <span className="text-[#c9c9c9]">{side(s).label}</span>
-                      <span className="tabular-nums text-[#9a9a9a]">{pct}%</span>
+                      <span className="tabular-nums text-fg-3">{pct}%</span>
                     </div>
-                    <div className="mt-1 h-2 overflow-hidden rounded-full bg-[#1c1c1f]">
+                    <div className="mt-1 h-2 overflow-hidden rounded-full bg-raised">
                       <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: SIDE_TONE[s] }} />
                     </div>
                   </div>
                 );
               })}
-              <p className="m-0 text-[12px] tabular-nums text-[#6f6f6f]">참여 {votes.total.toLocaleString("ko-KR")}명</p>
+              <p className="m-0 text-caption tabular-nums text-fg-3">참여 {votes.total.toLocaleString("ko-KR")}명</p>
             </div>
           )}
           {closed && votes?.available && !votes.hidden && votes.total === 0 && (
-            <p className="m-0 mt-3 text-[12.5px] text-[#6f6f6f]">결론 전까지 참여한 독자가 없었습니다.</p>
+            <p className="m-0 mt-3 text-meta text-fg-3">결론 전까지 참여한 독자가 없었습니다.</p>
           )}
           {votes?.hidden && (mine || closed) && (
-            <p className="m-0 mt-3 text-[12.5px] text-[#8a8a8a]">
+            <p className="m-0 mt-3 text-meta text-fg-3">
               선거일 전 6일부터 투표가 끝날 때까지는 결과를 공개하지 않습니다.
             </p>
           )}
-          {!mine && !closed && <p className="m-0 mt-3 text-[12.5px] text-[#6f6f6f]">고르면 지금까지의 결과가 보입니다.</p>}
+          {!mine && !closed && <p className="m-0 mt-3 text-meta text-fg-3">고르면 지금까지의 결과가 보입니다.</p>}
         </div>
       )}
 
@@ -250,7 +250,7 @@ export function StoryDebate({ debate, findArticle, openArticle }: Props) {
       {comments?.available && (
         <div className="mt-6">
           <div className="flex items-baseline gap-3">
-            <h3 className="m-0 text-[15px] font-bold text-white">토론 댓글</h3>
+            <h3 className="m-0 text-body font-bold text-white">토론 댓글</h3>
             <div className="ml-auto flex gap-1" role="tablist" aria-label="댓글 보기">
               {(["all", "a", "b"] as const).map((f) => (
                 <button
@@ -260,8 +260,8 @@ export function StoryDebate({ debate, findArticle, openArticle }: Props) {
                   aria-selected={filter === f}
                   onClick={() => setFilter(f)}
                   className={
-                    "rounded-lg px-2 py-1 text-[12.5px] font-semibold transition-colors hover:text-[#e8e8e8] " +
-                    (filter === f ? "text-[#e8e8e8]" : "text-[#6f6f6f]")
+                    "rounded-lg px-2 py-1 text-meta font-semibold transition-colors hover:text-fg " +
+                    (filter === f ? "text-fg" : "text-fg-3")
                   }
                 >
                   {f === "all" ? `전체 ${comments.items.length}` : `${side(f).label} ${countBy[f]}`}
@@ -270,7 +270,7 @@ export function StoryDebate({ debate, findArticle, openArticle }: Props) {
             </div>
           </div>
 
-          <div className="mt-3 rounded-[14px] border border-[#1c1c1f] bg-[#0e0e10] px-4 py-4">
+          <div className="mt-3 rounded-2xl border border-line bg-card px-4 py-4">
             <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="어느 쪽 의견인가요">
               {(["a", "b", "none"] as const).map((s) => (
                 <button
@@ -280,8 +280,8 @@ export function StoryDebate({ debate, findArticle, openArticle }: Props) {
                   aria-checked={commentSide === s}
                   onClick={() => setDraftSide(s)}
                   className={
-                    "rounded-full border px-3 py-1 text-[12.5px] font-semibold " +
-                    (commentSide === s ? "border-[#e8e8e8] text-[#e8e8e8]" : "border-[#2a2a2e] text-[#7a7a7a]")
+                    "rounded-full border px-3 py-1 text-meta font-semibold " +
+                    (commentSide === s ? "border-fg text-fg" : "border-line-strong text-fg-3")
                   }
                 >
                   {s === "none" ? "어느 쪽도 아님" : `${side(s).label} 쪽`}
@@ -293,17 +293,17 @@ export function StoryDebate({ debate, findArticle, openArticle }: Props) {
               value={draft}
               onChange={(e) => setDraft(e.target.value.slice(0, COMMENT_MAX))}
               placeholder="논거에 대한 생각을 남겨 주세요. 상대를 향한 비방은 삭제됩니다."
-              className="mt-3 block w-full resize-y border-0 bg-transparent p-0 text-[15px] leading-[1.65] text-[#e8e8e8] outline-none placeholder:text-[#4f4f4f]"
+              className="mt-3 block w-full resize-y border-0 bg-transparent p-0 text-body leading-[1.65] text-fg outline-none placeholder:text-[#4f4f4f]"
             />
-            <div className="mt-3 flex items-center gap-3 border-t border-[#1a1a1a] pt-3">
-              <span className="text-xs text-[#5f5f5f]">
+            <div className="mt-3 flex items-center gap-3 border-t border-line pt-3">
+              <span className="text-xs text-fg-3">
                 {comments.loggedIn ? "이름은 일부만 공개됩니다" : "로그인 후 작성할 수 있습니다"}
               </span>
               <button
                 type="button"
                 onClick={submit}
                 disabled={comments.loggedIn && (draft.trim().length < 2 || submitting)}
-                className="ml-auto rounded-full border-0 bg-[#e8e8e8] px-4 py-1.5 text-sm font-bold text-[#0a0a0a] disabled:cursor-default disabled:bg-[#1c1c1f] disabled:text-[#6f6f6f]"
+                className="ml-auto rounded-full border-0 bg-fg px-4 py-1.5 text-sm font-bold text-canvas disabled:cursor-default disabled:bg-raised disabled:text-fg-3"
               >
                 {submitting ? "등록 중…" : comments.loggedIn ? "등록" : "로그인하고 쓰기"}
               </button>
@@ -312,22 +312,22 @@ export function StoryDebate({ debate, findArticle, openArticle }: Props) {
           </div>
 
           {shown.length === 0 ? (
-            <p className="py-8 text-center text-[13px] text-[#5f5f5f]">아직 이쪽 댓글이 없습니다.</p>
+            <p className="py-8 text-center text-meta text-fg-3">아직 이쪽 댓글이 없습니다.</p>
           ) : (
             <ul className="m-0 mt-2 list-none p-0">
               {shown.map((c) => (
-                <li key={c.id} className="border-b border-[#18181b] py-4">
-                  <div className="flex items-center gap-2 text-[12.5px]">
-                    <span className="font-bold text-[#dcdcdc]">{c.maskedName}</span>
+                <li key={c.id} className="border-b border-line py-4">
+                  <div className="flex items-center gap-2 text-meta">
+                    <span className="font-bold text-fg">{c.maskedName}</span>
                     {c.side !== "none" && (
-                      <span className="flex items-center gap-1 text-[#8a8a8a]">
+                      <span className="flex items-center gap-1 text-fg-3">
                         <span aria-hidden className="h-2 w-2 rounded-full" style={{ backgroundColor: SIDE_TONE[c.side] }} />
                         {side(c.side).label}
                       </span>
                     )}
                     <span className="ml-auto tabular-nums text-[#555]">{c.createdAt.slice(5, 10).replace("-", ".")}</span>
                   </div>
-                  <p className="m-0 mt-1.5 whitespace-pre-wrap text-[14.5px] leading-[1.7] text-[#c9c9c9]">{c.body}</p>
+                  <p className="m-0 mt-1.5 whitespace-pre-wrap text-small leading-[1.7] text-[#c9c9c9]">{c.body}</p>
                 </li>
               ))}
             </ul>

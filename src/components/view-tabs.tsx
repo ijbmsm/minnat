@@ -12,7 +12,7 @@ const VIEWS: ScoreView[] = ["hot", "recent", "midterm", "alltime"];
 
 export function ViewTabs({ current, onChange }: ViewTabsProps) {
   return (
-    <div className="flex rounded-lg border border-white/10 p-0.5">
+    <div className="flex rounded-lg border border-line p-0.5">
       {VIEWS.map((view) => (
         <button
           key={view}
@@ -20,7 +20,7 @@ export function ViewTabs({ current, onChange }: ViewTabsProps) {
           className={`rounded-md px-3 py-1.5 text-xs transition-colors ${
             current === view
               ? "bg-white/10 text-white"
-              : "text-white/75 hover:text-white"
+              : "text-fg-2 hover:text-white"
           }`}
         >
           {SCORE_VIEW_LABELS[view]}

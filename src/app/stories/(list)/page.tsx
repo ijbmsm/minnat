@@ -44,32 +44,32 @@ export default async function Page() {
           .map((s) => ({ name: s.title, url: `https://drinkplace.kr/stories/${s.slug}` }))}
       />
       <Nav />
-      <main className="min-h-screen bg-[#0a0a0a] px-5 pb-28 text-[#e8e8e8]">
+      <main className="min-h-screen bg-canvas px-5 pb-28 text-fg">
         <div className="mx-auto w-full max-w-[680px] pt-28">
           <h1 className="m-0 text-[32px] font-extrabold tracking-[-0.025em] text-white">사건 추적</h1>
-          <p className="mt-3 text-[15px] leading-[1.8] text-[#8a8a8a] [text-wrap:pretty]">
+          <p className="mt-3 text-body leading-[1.8] text-fg-2 [text-wrap:pretty]">
             하나의 사안이 처음 제기된 시점부터 지금까지 어떻게 이어졌는지를 국면별로 정리합니다.
             확정된 사실과 수사기관의 혐의, 한쪽의 주장을 색으로 구분합니다.
           </p>
 
           {/* 진영 균형 — 한쪽만 잘 정리돼 있으면 그 자체가 편향이다. 숨기지 않고 드러낸다 */}
-          <div className="mt-6 rounded-xl border border-[#1c1c1f] bg-[#0e0e10] px-4 py-3.5">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[12.5px]">
-              <span className="text-[#6f6f6f]">정리된 사안</span>
+          <div className="mt-6 rounded-xl border border-line bg-card px-4 py-3.5">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-meta">
+              <span className="text-fg-3">정리된 사안</span>
               {(["blue", "red"] as const).map((c) => (
                 <span key={c} className="inline-flex items-center gap-1.5" style={{ color: CAMP_COLORS[c].glow }}>
                   <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: CAMP_COLORS[c].primary }} />
                   {CAMP_COLORS[c].label} {balance[c]}건
                 </span>
               ))}
-              {balance.both > 0 && <span className="text-[#c8c8c8]">양측 {balance.both}건</span>}
+              {balance.both > 0 && <span className="text-fg-2">양측 {balance.both}건</span>}
             </div>
             <div aria-hidden className="mt-3 flex h-1 gap-0.5 overflow-hidden rounded-full bg-[#17171a]">
               <span className="h-full" style={{ flexGrow: balance.blue, backgroundColor: "#2563eb" }} />
-              <span className="h-full" style={{ flexGrow: balance.both, backgroundColor: "#4a4a4f" }} />
+              <span className="h-full" style={{ flexGrow: balance.both, backgroundColor: "var(--fg-4)" }} />
               <span className="h-full" style={{ flexGrow: balance.red, backgroundColor: "#dc2626" }} />
             </div>
-            <p className="m-0 mt-2.5 text-[12px] leading-[1.7] text-[#5f5f5f]">
+            <p className="m-0 mt-2.5 text-caption leading-[1.7] text-fg-3">
               건수는 어느 진영의 잘못이 많다는 뜻이 아니라, 우리가 어느 쪽을 덜 정리했는지를 보여주는 숫자입니다.
             </p>
           </div>
@@ -82,7 +82,7 @@ export default async function Page() {
           </div>
 
           {stories.length === 0 && (
-            <p className="mt-8 rounded-2xl border border-[#1c1c1f] py-12 text-center text-[14px] text-[#6f6f6f]">
+            <p className="mt-8 rounded-2xl border border-line py-12 text-center text-small text-fg-3">
               아직 정리된 사안이 없습니다.
             </p>
           )}

@@ -28,7 +28,7 @@ export function EventCard({ event, size }: EventCardProps) {
     return (
       <Link
         href={`/issues/${event.representative_issue_id}`}
-        className="group block rounded-2xl border border-white/8 bg-white/[0.03] p-6 transition-all hover:border-white/15 hover:bg-white/[0.05]"
+        className="group block rounded-2xl border border-line bg-card p-6 transition-all hover:border-line-strong hover:bg-raised"
       >
         {/* 상단 메타 */}
         <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -37,17 +37,17 @@ export function EventCard({ event, size }: EventCardProps) {
             {config?.label}
           </span>
           {event.criminal_stage && (
-            <span className="rounded-md bg-red-500/10 px-2 py-0.5 text-[11px] text-red-400/60">
+            <span className="rounded-md bg-red-500/10 px-2 py-0.5 text-caption text-red-400/60">
               {CRIMINAL_STAGE_LABEL[event.criminal_stage]}
             </span>
           )}
           {event.issue_count > 1 && (
-            <span className="rounded-md bg-blue-500/10 px-2 py-0.5 text-[11px] text-blue-400/50">
+            <span className="rounded-md bg-blue-500/10 px-2 py-0.5 text-caption text-blue-400/50">
               {event.issue_count}개 보도
             </span>
           )}
           {event.verified && (
-            <span className="rounded-md bg-green-500/10 px-2 py-0.5 text-[11px] text-green-400/50">
+            <span className="rounded-md bg-green-500/10 px-2 py-0.5 text-caption text-green-400/50">
               검증됨
             </span>
           )}
@@ -56,14 +56,14 @@ export function EventCard({ event, size }: EventCardProps) {
         {/* 제목 */}
         <h3 className="mb-2 text-lg font-semibold leading-snug text-white transition-colors group-hover:text-white">
           {event.actor_name && (
-            <span className="mr-1.5 text-white/75">{event.actor_name}</span>
+            <span className="mr-1.5 text-fg-2">{event.actor_name}</span>
           )}
           {stripLeadingActor(event.summary ?? "", event.actor_name) || "사건 요약 없음"}
         </h3>
 
         {/* 하단: 메트릭 + 점수 */}
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3 text-xs text-white/75">
+          <div className="flex items-center gap-3 text-xs text-fg-2">
             <span>{event.coverage_count}개 매체</span>
             {event.headline_days > 1 && <span>{event.headline_days}일간 지속</span>}
           </div>
@@ -75,7 +75,7 @@ export function EventCard({ event, size }: EventCardProps) {
               >
                 {score.toFixed(1)}
               </span>
-              <span className="text-[10px] text-white/75">/100</span>
+              <span className="text-tiny text-fg-2">/100</span>
             </div>
           )}
         </div>
@@ -87,25 +87,25 @@ export function EventCard({ event, size }: EventCardProps) {
     return (
       <Link
         href={`/issues/${event.representative_issue_id}`}
-        className="group block rounded-xl border border-white/5 bg-white/[0.02] p-4 transition-all hover:border-white/10 hover:bg-white/[0.04]"
+        className="group block rounded-xl border border-line bg-card p-4 transition-all hover:border-line hover:bg-card"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
             <div className="mb-1.5 flex items-center gap-2">
               <div className="h-2 w-2 rounded-full" style={{ backgroundColor: colors.primary }} />
-              <span className="text-[11px] text-white/75">{config?.label}</span>
+              <span className="text-caption text-fg-2">{config?.label}</span>
               {event.criminal_stage && (
-                <span className="rounded bg-red-500/10 px-1.5 py-0.5 text-[10px] text-red-400/50">
+                <span className="rounded bg-red-500/10 px-1.5 py-0.5 text-tiny text-red-400/50">
                   {CRIMINAL_STAGE_LABEL[event.criminal_stage]}
                 </span>
               )}
               {event.issue_count > 1 && (
-                <span className="text-[10px] text-white/75">{event.issue_count}개 보도</span>
+                <span className="text-tiny text-fg-2">{event.issue_count}개 보도</span>
               )}
             </div>
-            <p className="line-clamp-2 text-sm leading-snug text-white/75 transition-colors group-hover:text-white">
+            <p className="line-clamp-2 text-sm leading-snug text-fg-2 transition-colors group-hover:text-white">
               {event.actor_name && (
-                <span className="text-white/75">{event.actor_name} — </span>
+                <span className="text-fg-2">{event.actor_name} — </span>
               )}
               {stripLeadingActor(event.summary ?? "", event.actor_name) || "사건 요약 없음"}
             </p>
@@ -127,16 +127,16 @@ export function EventCard({ event, size }: EventCardProps) {
   return (
     <Link
       href={`/issues/${event.representative_issue_id}`}
-      className="group flex items-center gap-3 rounded-lg px-3 py-2 transition-colors hover:bg-white/[0.03]"
+      className="group flex items-center gap-3 rounded-lg px-3 py-2 transition-colors hover:bg-card"
     >
       <div className="h-1.5 w-1.5 rounded-full bg-white/15" />
-      <span className="flex-1 truncate text-[13px] text-white/75 transition-colors group-hover:text-white">
+      <span className="flex-1 truncate text-meta text-fg-2 transition-colors group-hover:text-white">
         {event.actor_name && (
-          <span className="text-white/75">{event.actor_name} — </span>
+          <span className="text-fg-2">{event.actor_name} — </span>
         )}
         {stripLeadingActor(event.summary ?? "", event.actor_name) || event.category}
       </span>
-      <span className="shrink-0 text-[10px] text-white/75">{config?.label}</span>
+      <span className="shrink-0 text-tiny text-fg-2">{config?.label}</span>
     </Link>
   );
 }

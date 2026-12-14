@@ -142,21 +142,21 @@ function CampCard({ event }: { event: IssueEvent }) {
   return (
     <Link href={`/issues/${event.representative_issue_id}`} className="group block h-full">
       <div
-        className="h-full rounded-[1.25rem] p-[1px] transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-[1.01]"
+        className="h-full rounded-2xl p-[1px] transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-[1.01]"
         style={{ background: `linear-gradient(135deg, ${colors.primary}15, transparent 60%)` }}
       >
-        <div className="flex h-full flex-col rounded-[calc(1.25rem-1px)] bg-white/[0.03] p-4 md:p-5">
+        <div className="flex h-full flex-col rounded-[calc(1.25rem-1px)] bg-card p-4 md:p-5">
           {/* 상단: 카테고리 뱃지 + 점수 */}
           <div className="mb-2 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span
-                className="rounded-full px-2 py-0.5 text-[10px] font-medium tracking-wide uppercase"
+                className="rounded-full px-2 py-0.5 text-tiny font-medium tracking-wide uppercase"
                 style={{ backgroundColor: `${colors.primary}12`, color: colors.glow }}
               >
                 {config?.label}
               </span>
               {event.criminal_stage && (
-                <span className="text-[10px] text-red-400/50">
+                <span className="text-tiny text-red-400/50">
                   {CRIMINAL_STAGE_LABEL[event.criminal_stage]}
                 </span>
               )}
@@ -169,21 +169,21 @@ function CampCard({ event }: { event: IssueEvent }) {
           </div>
 
           {/* 핵심 헤드라인 — 1줄 */}
-          <h3 className="mb-1 truncate text-[15px] font-semibold text-white transition-colors duration-300 group-hover:text-white">
+          <h3 className="mb-1 truncate text-body font-semibold text-white transition-colors duration-300 group-hover:text-white">
             {headline}
           </h3>
 
           {/* 보조 요약 — 헤드라인과 겹치지 않을 때만 */}
           {subline && (
-            <p className="mb-2 line-clamp-1 text-[13px] leading-snug text-white/75">
+            <p className="mb-2 line-clamp-1 text-meta leading-snug text-fg-2">
               {subline}
             </p>
           )}
 
           {/* 하단: 시간 + 메트릭 — 항상 바닥에 고정 */}
-          <div className="mt-auto flex items-center gap-2.5 pt-2 text-[11px] text-white/50">
+          <div className="mt-auto flex items-center gap-2.5 pt-2 text-caption text-fg-3">
             <span>{timeLabel}</span>
-            {hasMetrics && <span className="text-white/20">·</span>}
+            {hasMetrics && <span className="text-fg-4">·</span>}
             {event.coverage_count > 1 && <span>{event.coverage_count}개 매체</span>}
             {event.issue_count > 1 && <span>{event.issue_count}개 보도</span>}
             {event.headline_days > 1 && <span>{event.headline_days}일</span>}
@@ -261,11 +261,11 @@ export function IssuesPage({ events }: IssuesPageProps) {
       <main className="mx-auto max-w-6xl px-4 pt-24 pb-20 md:px-8">
         {/* 헤더 */}
         <div className="mb-10">
-          <span className="mb-3 inline-block rounded-full bg-white/5 px-3 py-1 text-[10px] font-medium tracking-[0.2em] text-white/75 uppercase">
+          <span className="mb-3 inline-block rounded-full bg-raised px-3 py-1 text-tiny font-medium tracking-[0.2em] text-fg-2 uppercase">
             타임라인
           </span>
           <h1 className="text-3xl font-bold tracking-tight">이슈 타임라인</h1>
-          <p className="mt-2 text-sm text-white/75">
+          <p className="mt-2 text-sm text-fg-2">
             공식 처분 기반 정치 사건을 시간순으로 비교합니다
           </p>
         </div>
@@ -275,7 +275,7 @@ export function IssuesPage({ events }: IssuesPageProps) {
         </div>
 
         {timelineEvents.length === 0 ? (
-          <div className="rounded-2xl border border-white/5 py-20 text-center text-white/75">
+          <div className="rounded-2xl border border-line py-20 text-center text-fg-2">
             해당 조건의 사건이 없습니다
           </div>
         ) : (
@@ -294,7 +294,7 @@ export function IssuesPage({ events }: IssuesPageProps) {
                         boxShadow: `0 0 10px ${colors.primary}50`,
                       }}
                     />
-                    <span className="text-xs font-medium text-white/75">{colors.label}</span>
+                    <span className="text-xs font-medium text-fg-2">{colors.label}</span>
                     <div className={`h-px flex-1 bg-gradient-to-r ${fromColor} to-transparent`} />
                   </div>
                 );
@@ -314,9 +314,9 @@ export function IssuesPage({ events }: IssuesPageProps) {
                   >
                     {/* 날짜 헤더 */}
                     <div className="mb-5 flex items-center gap-4">
-                      <h2 className="text-sm font-semibold text-white/75">{section.label}</h2>
-                      <div className="h-px flex-1 bg-white/5" />
-                      <span className="text-[11px] tabular-nums text-white/75">
+                      <h2 className="text-sm font-semibold text-fg-2">{section.label}</h2>
+                      <div className="h-px flex-1 bg-line" />
+                      <span className="text-caption tabular-nums text-fg-2">
                         {section.total ?? section.rows.length}건
                       </span>
                     </div>
@@ -374,7 +374,7 @@ export function IssuesPage({ events }: IssuesPageProps) {
                           </motion.div>
                         ))}
                         {campEvents.length === 0 && (
-                          <div className="rounded-xl border border-white/[0.03] py-12 text-center text-xs text-white/75">
+                          <div className="rounded-xl border border-line py-12 text-center text-xs text-fg-2">
                             해당 없음
                           </div>
                         )}
@@ -390,7 +390,7 @@ export function IssuesPage({ events }: IssuesPageProps) {
                 <button
                   type="button"
                   onClick={() => setLimit((n) => n + PAGE_ROWS)}
-                  className="rounded-full border border-white/10 px-6 py-2.5 text-sm text-white/75 transition-colors hover:border-white/20 hover:text-white"
+                  className="rounded-full border border-line px-6 py-2.5 text-sm text-fg-2 transition-colors hover:border-line-strong hover:text-white"
                 >
                   더 보기
                 </button>

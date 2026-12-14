@@ -19,9 +19,9 @@ function ExploreSkeleton() {
     <>
       <Nav />
       <main className="mx-auto max-w-5xl px-4 pt-24 pb-20">
-        <div className="mb-8 h-9 w-32 animate-pulse rounded-lg bg-white/5" />
-        <div className="mb-8 h-10 w-full animate-pulse rounded-lg bg-white/5" />
-        <div className="h-96 animate-pulse rounded-2xl bg-white/[0.03]" />
+        <div className="mb-8 h-9 w-32 animate-pulse rounded-lg bg-raised" />
+        <div className="mb-8 h-10 w-full animate-pulse rounded-lg bg-raised" />
+        <div className="h-96 animate-pulse rounded-2xl bg-card" />
       </main>
     </>
   );

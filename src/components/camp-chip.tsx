@@ -8,7 +8,7 @@ import type { Camp } from "@/types";
 export function CampChip({ camp }: { camp: Camp | "both" }) {
   if (camp === "both") {
     return (
-      <span className="inline-flex items-center gap-2 rounded-full border border-[#242428] bg-[#141416] px-3 py-1.5 text-[12.5px] text-[#c8c8c8]">
+      <span className="inline-flex items-center gap-2 rounded-full border border-line bg-card px-3 py-1.5 text-meta text-fg-2">
         <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-[#2563eb]" />
         <span aria-hidden className="-ml-1 h-1.5 w-1.5 rounded-full bg-[#dc2626]" />
         양측
@@ -18,7 +18,7 @@ export function CampChip({ camp }: { camp: Camp | "both" }) {
   const c = CAMP_COLORS[camp];
   return (
     <span
-      className="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[12.5px]"
+      className="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-meta"
       style={{ color: c.glow, backgroundColor: c.bg, border: `1px solid ${c.border}` }}
     >
       <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: c.primary }} />

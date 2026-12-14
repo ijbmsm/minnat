@@ -70,18 +70,18 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
               <img
                 src={profile.profile_image}
                 alt="프로필"
-                className="w-12 h-12 rounded-full border border-white/10 object-cover"
+                className="w-12 h-12 rounded-full border border-line object-cover"
               />
             ) : (
-              <div className="w-12 h-12 rounded-full border border-white/10 bg-white/5 flex items-center justify-center">
-                <span className="text-white/30 text-lg">☿</span>
+              <div className="w-12 h-12 rounded-full border border-line bg-raised flex items-center justify-center">
+                <span className="text-fg-3 text-lg">☿</span>
               </div>
             )}
             <div className="min-w-0 flex-1">
               <p className="text-white font-medium text-lg leading-tight">
                 {profile?.kakao_nickname ?? '사용자'}
               </p>
-              <p className="text-white/35 text-xs mt-0.5">
+              <p className="text-fg-3 text-xs mt-0.5">
                 댓글에 보이는 성향: {CAMP_LABEL[profile?.display_camp ?? 'free'] ?? '무관'}
                 {' · '}
                 <Link href="/auth/setup?next=/mypage" className="underline underline-offset-2 hover:text-white">바꾸기</Link>
@@ -90,14 +90,14 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
           </div>
 
           {/* 탭 — 주소에 남아서 뒤로가기·공유해도 같은 탭이 열린다 */}
-          <nav className="flex gap-1 border-b border-white/[0.07]" aria-label="마이페이지 메뉴">
+          <nav className="flex gap-1 border-b border-line" aria-label="마이페이지 메뉴">
             {TABS.map(t => (
               <Link
                 key={t.key}
                 href={t.key === 'saju' ? '/mypage' : `/mypage?tab=${t.key}`}
                 aria-current={tab === t.key ? 'page' : undefined}
                 className={`-mb-px border-b-2 px-3 py-2.5 text-sm transition-colors ${
-                  tab === t.key ? 'border-white text-white font-medium' : 'border-transparent text-white/45 hover:text-white/80'
+                  tab === t.key ? 'border-white text-white font-medium' : 'border-transparent text-fg-3 hover:text-fg'
                 }`}
               >
                 {t.label}
@@ -113,7 +113,7 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
           {/* 오늘의 사주 빠른 접근 */}
           {hasBirth && profile && (
             <section>
-              <p className="text-[10px] text-white/25 tracking-widest mb-3">오늘</p>
+              <p className="text-tiny text-fg-4 tracking-widest mb-3">오늘</p>
               <TodayButton profile={{
                 birth_year: profile.birth_year!,
                 birth_month: profile.birth_month!,
@@ -129,13 +129,13 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
 
           {/* 내 사주 정보 */}
           <section>
-            <p className="text-[10px] text-white/25 tracking-widest mb-3">내 사주 정보</p>
-            <div className="rounded-2xl border border-white/[0.07] p-5 space-y-4"
+            <p className="text-tiny text-fg-4 tracking-widest mb-3">내 사주 정보</p>
+            <div className="rounded-2xl border border-line p-5 space-y-4"
               style={{ background: 'rgba(255,255,255,0.018)' }}>
               {hasBirth ? (
                 <>
                   <div>
-                    <p className="text-white/40 text-xs mb-1">저장된 출생 정보</p>
+                    <p className="text-fg-3 text-xs mb-1">저장된 출생 정보</p>
                     <p className="text-white text-sm leading-relaxed">
                       {formatBirthDate(profile as Parameters<typeof formatBirthDate>[0])}
                     </p>
@@ -145,22 +145,22 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
                       <Link
                         key={href}
                         href={href}
-                        className="rounded-xl border border-white/[0.08] px-3 py-2.5 text-center text-sm text-white/70 transition-all hover:border-white/[0.18] hover:text-white hover:bg-white/[0.04]"
+                        className="rounded-xl border border-line px-3 py-2.5 text-center text-sm text-fg-2 transition-all hover:border-line-strong hover:text-white hover:bg-card"
                       >
                         {label}
                       </Link>
                     ))}
                   </div>
-                  <p className="text-[11px] text-white/20 text-center pt-1">
+                  <p className="text-caption text-fg-4 text-center pt-1">
                     사주 페이지에서 정보를 수정하면 자동 저장돼요
                   </p>
                 </>
               ) : (
                 <div className="py-4 text-center space-y-3">
-                  <p className="text-white/35 text-sm">아직 저장된 출생 정보가 없어요</p>
+                  <p className="text-fg-3 text-sm">아직 저장된 출생 정보가 없어요</p>
                   <Link
                     href="/saju/full"
-                    className="inline-block rounded-xl border border-white/10 bg-white/5 px-5 py-2 text-sm text-white/60 hover:text-white hover:bg-white/[0.08] transition-all"
+                    className="inline-block rounded-xl border border-line bg-raised px-5 py-2 text-sm text-fg-3 hover:text-white hover:bg-raised transition-all"
                   >
                     사주 보러 가기
                   </Link>
@@ -171,7 +171,7 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
 
           {/* 열람 내역 */}
           <section>
-            <p className="text-[10px] text-white/25 tracking-widest mb-3">내가 본 풀이</p>
+            <p className="text-tiny text-fg-4 tracking-widest mb-3">내가 본 풀이</p>
             <SajuHistory manage />
           </section>
           </>)}

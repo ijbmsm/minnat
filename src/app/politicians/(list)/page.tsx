@@ -40,23 +40,23 @@ function PoliticianRow({ p, count }: { p: Politician; count: number }) {
     <Link
       key={p.id}
       href={`/politicians/${p.id}`}
-      className="flex items-center justify-between rounded-lg px-3 py-2 text-sm transition-colors hover:bg-white/5"
+      className="flex items-center justify-between rounded-lg px-3 py-2 text-sm transition-colors hover:bg-raised"
     >
       <div className="flex items-center gap-2">
         <span className="text-white">{p.name}</span>
         {!p.active && (
-          <span className="rounded bg-white/5 px-1.5 py-0.5 text-[9px] text-white/50">전직</span>
+          <span className="rounded bg-raised px-1.5 py-0.5 text-tiny text-fg-3">전직</span>
         )}
         {count > 0 && (
           <span
-            className="rounded-full px-1.5 py-0.5 text-[10px] tabular-nums"
+            className="rounded-full px-1.5 py-0.5 text-tiny tabular-nums"
             style={{ backgroundColor: `${colors.primary}15`, color: `${colors.glow}80` }}
           >
             {count}
           </span>
         )}
       </div>
-      <span className="text-xs text-white/75">{p.position}</span>
+      <span className="text-xs text-fg-2">{p.position}</span>
     </Link>
   );
 }
@@ -86,7 +86,7 @@ function CampSection({
       {/* 현직 */}
       {active.length > 0 && (
         <div className="mb-6">
-          <p className="mb-2 px-3 text-[10px] font-medium text-white/50 uppercase tracking-wider">
+          <p className="mb-2 px-3 text-tiny font-medium text-fg-3 uppercase tracking-wider">
             현직 ({active.length})
           </p>
           <div className="space-y-0.5">
@@ -100,7 +100,7 @@ function CampSection({
       {/* 전직 */}
       {former.length > 0 && (
         <div>
-          <p className="mb-2 px-3 text-[10px] font-medium text-white/50 uppercase tracking-wider">
+          <p className="mb-2 px-3 text-tiny font-medium text-fg-3 uppercase tracking-wider">
             전직 ({former.length})
           </p>
           <div className="space-y-0.5">
@@ -112,7 +112,7 @@ function CampSection({
       )}
 
       {active.length === 0 && former.length === 0 && (
-        <p className="py-4 text-center text-xs text-white/75">데이터 없음</p>
+        <p className="py-4 text-center text-xs text-fg-2">데이터 없음</p>
       )}
     </div>
   );
@@ -146,7 +146,7 @@ export default async function PoliticiansPage() {
       <Nav />
       <main className="mx-auto max-w-5xl px-4 pt-24 pb-20 md:px-8">
         <h1 className="mb-2 text-3xl font-bold">정치인</h1>
-        <p className="mb-10 text-sm text-white/75">
+        <p className="mb-10 text-sm text-fg-2">
           현직·전직 정치인의 이슈 기록
         </p>
 
@@ -154,14 +154,14 @@ export default async function PoliticiansPage() {
         <section className="mb-14">
           <div className="mb-5 flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <span className="rounded-full bg-white/5 px-3 py-1 text-[10px] font-medium tracking-[0.15em] text-white/75 uppercase">
+              <span className="rounded-full bg-raised px-3 py-1 text-tiny font-medium tracking-[0.15em] text-fg-2 uppercase">
                 역대 대통령
               </span>
-              <span className="text-xs text-white/75">{presidents.length}명</span>
+              <span className="text-xs text-fg-2">{presidents.length}명</span>
             </div>
             <Link
               href="/politicians/presidents"
-              className="text-xs text-white/75 transition-colors hover:text-white"
+              className="text-xs text-fg-2 transition-colors hover:text-white"
             >
               상세 보기 &rarr;
             </Link>
@@ -181,22 +181,22 @@ export default async function PoliticiansPage() {
                 <Link
                   key={pres.id}
                   href={`/politicians/presidents/${pres.id}`}
-                  className="group rounded-xl border border-white/5 bg-white/[0.02] p-3.5 transition-all hover:border-white/10 hover:bg-white/[0.04]"
+                  className="group rounded-xl border border-line bg-card p-3.5 transition-all hover:border-line hover:bg-card"
                 >
                   <div className="mb-1.5 flex items-center gap-2">
                     <span className="text-xs font-bold tabular-nums" style={{ color: colors.glow }}>
                       {pres.term_number}대
                     </span>
                     {endStyle && (
-                      <span className={`rounded px-1.5 py-0.5 text-[9px] ${endStyle}`}>
+                      <span className={`rounded px-1.5 py-0.5 text-tiny ${endStyle}`}>
                         {endLabel}
                       </span>
                     )}
                   </div>
-                  <p className="text-sm font-medium text-white/75 transition-colors group-hover:text-white">
+                  <p className="text-sm font-medium text-fg-2 transition-colors group-hover:text-white">
                     {pol?.name}
                   </p>
-                  <p className="mt-0.5 text-[11px] text-white/75">
+                  <p className="mt-0.5 text-caption text-fg-2">
                     {startYear}–{endYear}
                   </p>
                 </Link>
@@ -208,10 +208,10 @@ export default async function PoliticiansPage() {
         {/* ── 정치인 (현직 + 전직) ── */}
         <section>
           <div className="mb-5 flex items-center gap-3">
-            <span className="rounded-full bg-white/5 px-3 py-1 text-[10px] font-medium tracking-[0.15em] text-white/75 uppercase">
+            <span className="rounded-full bg-raised px-3 py-1 text-tiny font-medium tracking-[0.15em] text-fg-2 uppercase">
               정치인
             </span>
-            <span className="text-xs text-white/75">
+            <span className="text-xs text-fg-2">
               현직 {blueActive.length + redActive.length}명 · 전직 {blueFormer.length + redFormer.length}명
             </span>
           </div>

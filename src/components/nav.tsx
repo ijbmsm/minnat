@@ -51,7 +51,7 @@ export function Nav() {
 
   return (
     <>
-      <nav className="fixed top-0 z-50 w-full border-b border-white/5 bg-[#0a0a0c]/80 backdrop-blur-xl">
+      <nav className="fixed top-0 z-50 w-full border-b border-line bg-canvas/80 backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
 
           {/* 로고 + 섹션 버튼 (좌측 그룹) */}
@@ -66,19 +66,19 @@ export function Nav() {
               <div className="h-3.5 w-px bg-white/15 mr-2" />
               <Link href="/politics"
                 className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-                  onPolitics ? "bg-white/10 text-white" : "text-white/50 hover:text-white"
+                  onPolitics ? "bg-white/10 text-white" : "text-fg-3 hover:text-white"
                 }`}>
                 정치
               </Link>
               <Link href="/big"
                 className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-                  onBig ? "bg-white/10 text-white" : "text-white/50 hover:text-white"
+                  onBig ? "bg-white/10 text-white" : "text-fg-3 hover:text-white"
                 }`}>
                 큰 이슈
               </Link>
               <Link href="/saju"
                 className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-                  onSaju ? "bg-white/10 text-white" : "text-white/50 hover:text-white"
+                  onSaju ? "bg-white/10 text-white" : "text-fg-3 hover:text-white"
                 }`}>
                 사주
               </Link>
@@ -88,23 +88,23 @@ export function Nav() {
           {/* 로그인 / 유저 */}
           <div className="hidden md:flex items-center gap-2">
             {user === undefined ? (
-              <div className="h-7 w-16 rounded-lg bg-white/5 animate-pulse" />
+              <div className="h-7 w-16 rounded-lg bg-raised animate-pulse" />
             ) : user ? (
               <>
                 <Link href="/mypage"
                   className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-                    pathname === '/mypage' ? "bg-white/10 text-white" : "text-white/50 hover:text-white"
+                    pathname === '/mypage' ? "bg-white/10 text-white" : "text-fg-3 hover:text-white"
                   }`}>
                   마이페이지
                 </Link>
                 <div className="h-2 w-2 rounded-full ring-2 ring-white/10" style={{ backgroundColor: CAMP_COLOR[user.camp] }} />
-                <button onClick={handleLogout} className="rounded-lg px-3 py-1.5 text-sm text-white/45 hover:text-white transition-colors">
+                <button onClick={handleLogout} className="rounded-lg px-3 py-1.5 text-sm text-fg-3 hover:text-white transition-colors">
                   로그아웃
                 </button>
               </>
             ) : (
               <Link href={loginHref(pathname)}
-                className="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-sm text-white/70 hover:bg-white/10 hover:text-white transition-all">
+                className="rounded-lg border border-line-strong bg-raised px-3 py-1.5 text-sm text-fg-2 hover:bg-white/10 hover:text-white transition-all">
                 로그인
               </Link>
             )}
@@ -123,17 +123,17 @@ export function Nav() {
       <AnimatePresence>
         {open && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}
-            className="fixed inset-0 z-40 bg-[#0a0a0c]/96 backdrop-blur-2xl pt-14 md:hidden">
+            className="fixed inset-0 z-40 bg-canvas/96 backdrop-blur-2xl pt-14 md:hidden">
             <div className="flex flex-col px-6 pt-8 pb-8 gap-2 h-full">
 
               {/* 정치 섹션 */}
               <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}>
                 <Link href="/politics" onClick={() => setOpen(false)}
                   className={`flex items-center justify-between rounded-2xl px-5 py-4 text-lg font-medium transition-colors ${
-                    onPolitics ? "bg-white/10 text-white" : "text-white/70 hover:text-white"
+                    onPolitics ? "bg-white/10 text-white" : "text-fg-2 hover:text-white"
                   }`}>
                   <span>정치</span>
-                  <span className="text-sm text-white/30">스코어보드 · 이슈 · 정치인</span>
+                  <span className="text-sm text-fg-3">스코어보드 · 이슈 · 정치인</span>
                 </Link>
               </motion.div>
 
@@ -141,10 +141,10 @@ export function Nav() {
               <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.075 }}>
                 <Link href="/big" onClick={() => setOpen(false)}
                   className={`flex items-center justify-between rounded-2xl px-5 py-4 text-lg font-medium transition-colors ${
-                    onBig ? "bg-white/10 text-white" : "text-white/70 hover:text-white"
+                    onBig ? "bg-white/10 text-white" : "text-fg-2 hover:text-white"
                   }`}>
                   <span>큰 이슈</span>
-                  <span className="text-sm text-white/30">경제 · 사회 · IT · 국제</span>
+                  <span className="text-sm text-fg-3">경제 · 사회 · IT · 국제</span>
                 </Link>
               </motion.div>
 
@@ -152,39 +152,39 @@ export function Nav() {
               <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
                 <Link href="/saju" onClick={() => setOpen(false)}
                   className={`flex items-center justify-between rounded-2xl px-5 py-4 text-lg font-medium transition-colors ${
-                    onSaju ? "bg-white/10 text-white" : "text-white/70 hover:text-white"
+                    onSaju ? "bg-white/10 text-white" : "text-fg-2 hover:text-white"
                   }`}>
                   <span>사주</span>
-                  <span className="text-sm text-white/30">종합 · 연애운 · 직업운</span>
+                  <span className="text-sm text-fg-3">종합 · 연애운 · 직업운</span>
                 </Link>
               </motion.div>
 
               {/* 로그인 / 로그아웃 */}
               <div className="mt-auto">
-                <div className="h-px bg-white/8 mb-4" />
+                <div className="h-px bg-line mb-4" />
                 {user === undefined ? null : user ? (
                   <div className="flex flex-col gap-2">
                     <Link href="/mypage" onClick={() => setOpen(false)}
                       className={`flex items-center justify-between rounded-2xl px-5 py-4 text-lg font-medium transition-colors ${
-                        pathname === '/mypage' ? "bg-white/10 text-white" : "text-white/70 hover:text-white"
+                        pathname === '/mypage' ? "bg-white/10 text-white" : "text-fg-2 hover:text-white"
                       }`}>
                       <span>마이페이지</span>
-                      <span className="text-sm text-white/30">열람 내역 · 내 정보</span>
+                      <span className="text-sm text-fg-3">열람 내역 · 내 정보</span>
                     </Link>
                     <div className="flex items-center justify-between px-1">
                       <div className="flex items-center gap-2">
                         <div className="h-2 w-2 rounded-full" style={{ backgroundColor: CAMP_COLOR[user.camp] }} />
-                        <span className="text-sm text-white/40">로그인됨</span>
+                        <span className="text-sm text-fg-3">로그인됨</span>
                       </div>
                       <button onClick={() => { handleLogout(); setOpen(false); }}
-                        className="rounded-lg px-4 py-2 text-sm text-white/50 hover:text-white transition-colors">
+                        className="rounded-lg px-4 py-2 text-sm text-fg-3 hover:text-white transition-colors">
                         로그아웃
                       </button>
                     </div>
                   </div>
                 ) : (
                   <Link href={loginHref(pathname)} onClick={() => setOpen(false)}
-                    className="block rounded-2xl border border-white/15 bg-white/5 px-5 py-3.5 text-center text-base text-white/70 hover:bg-white/10 hover:text-white transition-all">
+                    className="block rounded-2xl border border-line-strong bg-raised px-5 py-3.5 text-center text-base text-fg-2 hover:bg-white/10 hover:text-white transition-all">
                     카카오 로그인
                   </Link>
                 )}

@@ -51,18 +51,18 @@ export default function ReportPage() {
       <main className="mx-auto max-w-2xl px-6 pt-24 pb-20 md:px-8">
         <Link
           href="/politics"
-          className="mb-6 inline-flex items-center gap-2 text-sm text-white/75 transition-colors hover:text-white"
+          className="mb-6 inline-flex items-center gap-2 text-sm text-fg-2 transition-colors hover:text-white"
         >
           <span>&larr;</span>
           <span>스코어보드</span>
         </Link>
 
         <div className="mb-10">
-          <span className="mb-3 block rounded-full bg-white/5 px-3 py-1 text-[10px] font-medium tracking-[0.2em] text-white/75 uppercase w-fit">
+          <span className="mb-3 block rounded-full bg-raised px-3 py-1 text-tiny font-medium tracking-[0.2em] text-fg-2 uppercase w-fit">
             누락 기록 제보
           </span>
           <h1 className="text-3xl font-bold tracking-tight">공식 처분 제보</h1>
-          <p className="mt-2 text-sm text-white/75">
+          <p className="mt-2 text-sm text-fg-2">
             누락된 공식 처분(법원 판결, 검찰 기소, 선관위 처분 등)을 제보해주세요.
             <br />
             반드시 공식 출처 URL이 필요합니다. 검증 후 반영됩니다.
@@ -72,12 +72,12 @@ export default function ReportPage() {
         {status === "success" ? (
           <div className="rounded-2xl bg-green-500/5 p-8 text-center ring-1 ring-green-500/10">
             <p className="text-lg font-semibold text-green-400/70">제보가 등록되었습니다</p>
-            <p className="mt-2 text-sm text-white/75">
+            <p className="mt-2 text-sm text-fg-2">
               검토 후 반영됩니다. 감사합니다.
             </p>
             <button
               onClick={() => setStatus("idle")}
-              className="mt-6 rounded-full bg-white/5 px-6 py-2 text-sm text-white/75 transition-colors hover:bg-white/10"
+              className="mt-6 rounded-full bg-raised px-6 py-2 text-sm text-fg-2 transition-colors hover:bg-white/10"
             >
               추가 제보하기
             </button>
@@ -86,19 +86,19 @@ export default function ReportPage() {
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* 닉네임 */}
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-white/75">닉네임 (선택)</label>
+              <label className="mb-1.5 block text-xs font-medium text-fg-2">닉네임 (선택)</label>
               <input
                 type="text"
                 placeholder="익명"
                 value={form.reporter_name}
                 onChange={(e) => setForm({ ...form, reporter_name: e.target.value })}
-                className="w-full rounded-xl bg-white/[0.04] px-4 py-3 text-sm text-white ring-1 ring-white/5 placeholder:text-white/75 focus:outline-none focus:ring-white/15"
+                className="w-full rounded-xl bg-card px-4 py-3 text-sm text-white ring-1 ring-white/5 placeholder:text-fg-2 focus:outline-none focus:ring-white/15"
               />
             </div>
 
             {/* 대상 정치인 */}
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-white/75">
+              <label className="mb-1.5 block text-xs font-medium text-fg-2">
                 대상 정치인 <span className="text-red-400/50">*</span>
               </label>
               <input
@@ -107,24 +107,24 @@ export default function ReportPage() {
                 placeholder="예: 이재명, 윤석열"
                 value={form.actor_name}
                 onChange={(e) => setForm({ ...form, actor_name: e.target.value })}
-                className="w-full rounded-xl bg-white/[0.04] px-4 py-3 text-sm text-white ring-1 ring-white/5 placeholder:text-white/75 focus:outline-none focus:ring-white/15"
+                className="w-full rounded-xl bg-card px-4 py-3 text-sm text-white ring-1 ring-white/5 placeholder:text-fg-2 focus:outline-none focus:ring-white/15"
               />
             </div>
 
             {/* 카테고리 */}
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-white/75">
+              <label className="mb-1.5 block text-xs font-medium text-fg-2">
                 처분 유형 <span className="text-red-400/50">*</span>
               </label>
               <select
                 required
                 value={form.category}
                 onChange={(e) => setForm({ ...form, category: e.target.value })}
-                className="w-full rounded-xl bg-white/[0.04] px-4 py-3 text-sm text-white ring-1 ring-white/5 focus:outline-none focus:ring-white/15"
+                className="w-full rounded-xl bg-card px-4 py-3 text-sm text-white ring-1 ring-white/5 focus:outline-none focus:ring-white/15"
               >
-                <option value="" className="bg-[#0c0c10]">선택하세요</option>
+                <option value="" className="bg-canvas">선택하세요</option>
                 {SCORED_OPTIONS.map((c) => (
-                  <option key={c.key} value={c.key} className="bg-[#0c0c10]">
+                  <option key={c.key} value={c.key} className="bg-canvas">
                     {c.label} — {c.description}
                   </option>
                 ))}
@@ -133,7 +133,7 @@ export default function ReportPage() {
 
             {/* 설명 */}
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-white/75">
+              <label className="mb-1.5 block text-xs font-medium text-fg-2">
                 내용 <span className="text-red-400/50">*</span>
               </label>
               <textarea
@@ -142,13 +142,13 @@ export default function ReportPage() {
                 placeholder="어떤 공식 처분이 누락되었는지 설명해주세요"
                 value={form.description}
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
-                className="w-full resize-none rounded-xl bg-white/[0.04] px-4 py-3 text-sm text-white ring-1 ring-white/5 placeholder:text-white/75 focus:outline-none focus:ring-white/15"
+                className="w-full resize-none rounded-xl bg-card px-4 py-3 text-sm text-white ring-1 ring-white/5 placeholder:text-fg-2 focus:outline-none focus:ring-white/15"
               />
             </div>
 
             {/* 출처 URL */}
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-white/75">
+              <label className="mb-1.5 block text-xs font-medium text-fg-2">
                 출처 URL <span className="text-red-400/50">*</span>
               </label>
               <input
@@ -157,9 +157,9 @@ export default function ReportPage() {
                 placeholder="https://www.law.go.kr/..."
                 value={form.source_url}
                 onChange={(e) => setForm({ ...form, source_url: e.target.value })}
-                className="w-full rounded-xl bg-white/[0.04] px-4 py-3 text-sm text-white ring-1 ring-white/5 placeholder:text-white/75 focus:outline-none focus:ring-white/15"
+                className="w-full rounded-xl bg-card px-4 py-3 text-sm text-white ring-1 ring-white/5 placeholder:text-fg-2 focus:outline-none focus:ring-white/15"
               />
-              <p className="mt-1 text-[11px] text-white/75">
+              <p className="mt-1 text-caption text-fg-2">
                 법원, 검찰, 선관위, 감사원, 언론사 등 공식 출처만 인정됩니다
               </p>
             </div>

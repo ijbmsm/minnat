@@ -34,7 +34,7 @@ export function IssueFilter({ onFilterChange }: IssueFilterProps) {
   return (
     <div className="flex flex-wrap items-center gap-3">
       {/* 유형 필터 */}
-      <div className="flex rounded-lg border border-white/10 p-0.5">
+      <div className="flex rounded-lg border border-line p-0.5">
         {([
           { value: "all" as const, label: "전체" },
           { value: "scored" as const, label: "공식 처분" },
@@ -47,7 +47,7 @@ export function IssueFilter({ onFilterChange }: IssueFilterProps) {
             className={`rounded-md px-3 py-1 text-xs transition-colors ${
               filters.eventType === value
                 ? "bg-white/10 text-white"
-                : "text-white/75 hover:text-white"
+                : "text-fg-2 hover:text-white"
             }`}
           >
             {label}
@@ -56,7 +56,7 @@ export function IssueFilter({ onFilterChange }: IssueFilterProps) {
       </div>
 
       {/* 진영 필터 */}
-      <div className="flex rounded-lg border border-white/10 p-0.5">
+      <div className="flex rounded-lg border border-line p-0.5">
         {([
           { value: "all" as const, label: "전체" },
           { value: "blue" as const, label: "파랑" },
@@ -68,7 +68,7 @@ export function IssueFilter({ onFilterChange }: IssueFilterProps) {
             className={`rounded-md px-3 py-1 text-xs transition-colors ${
               filters.camp === value
                 ? "bg-white/10 text-white"
-                : "text-white/75 hover:text-white"
+                : "text-fg-2 hover:text-white"
             }`}
           >
             {label}
@@ -80,18 +80,18 @@ export function IssueFilter({ onFilterChange }: IssueFilterProps) {
       <select
         value={filters.category}
         onChange={(e) => update({ category: e.target.value as IssueCategory | "all" })}
-        className="rounded-lg border border-white/10 bg-transparent px-3 py-1.5 text-xs text-white outline-none"
+        className="rounded-lg border border-line bg-transparent px-3 py-1.5 text-xs text-white outline-none"
       >
-        <option value="all" className="bg-[#0a0a0c]">전체 카테고리</option>
+        <option value="all" className="bg-canvas">전체 카테고리</option>
         {CATEGORIES.map((cat) => (
-          <option key={cat.key} value={cat.key} className="bg-[#0a0a0c]">
+          <option key={cat.key} value={cat.key} className="bg-canvas">
             {cat.label}
           </option>
         ))}
       </select>
 
       {/* 정렬 */}
-      <div className="flex rounded-lg border border-white/10 p-0.5">
+      <div className="flex rounded-lg border border-line p-0.5">
         {([
           { value: "latest" as const, label: "최신순" },
           { value: "score" as const, label: "점수순" },
@@ -102,7 +102,7 @@ export function IssueFilter({ onFilterChange }: IssueFilterProps) {
             className={`rounded-md px-3 py-1 text-xs transition-colors ${
               filters.sort === value
                 ? "bg-white/10 text-white"
-                : "text-white/75 hover:text-white"
+                : "text-fg-2 hover:text-white"
             }`}
           >
             {label}

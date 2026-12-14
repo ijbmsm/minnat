@@ -31,7 +31,7 @@ export function CategoryBarChart({ events, view }: CategoryBarChartProps) {
 
   if (categories.length === 0) {
     return (
-      <div className="rounded-xl border border-white/5 py-12 text-center text-white/75">
+      <div className="rounded-xl border border-line py-12 text-center text-fg-2">
         비교할 공식 처분 사건이 없습니다.
       </div>
     );
@@ -48,7 +48,7 @@ export function CategoryBarChart({ events, view }: CategoryBarChartProps) {
           <div key={cat.key}>
             <div className="mb-3 flex items-center justify-between">
               <span className="text-sm font-medium text-white">{cat.label}</span>
-              <span className="text-xs text-white/75">
+              <span className="text-xs text-fg-2">
                 총 {cat.blueCount + cat.redCount}건
               </span>
             </div>
@@ -59,7 +59,7 @@ export function CategoryBarChart({ events, view }: CategoryBarChartProps) {
                 {cat.blueCount}건
               </span>
               <div className="flex-1">
-                <div className="h-7 overflow-hidden rounded-md bg-white/[0.03]">
+                <div className="h-7 overflow-hidden rounded-md bg-card">
                   <div
                     className="h-full rounded-md transition-all duration-700"
                     style={{
@@ -77,7 +77,7 @@ export function CategoryBarChart({ events, view }: CategoryBarChartProps) {
                 {cat.redCount}건
               </span>
               <div className="flex-1">
-                <div className="h-7 overflow-hidden rounded-md bg-white/[0.03]">
+                <div className="h-7 overflow-hidden rounded-md bg-card">
                   <div
                     className="h-full rounded-md transition-all duration-700"
                     style={{
@@ -93,7 +93,7 @@ export function CategoryBarChart({ events, view }: CategoryBarChartProps) {
       })}
 
       {/* 범례 */}
-      <div className="flex justify-center gap-8 pt-2 text-xs text-white/75">
+      <div className="flex justify-center gap-8 pt-2 text-xs text-fg-2">
         <div className="flex items-center gap-2">
           <div className="h-3 w-3 rounded" style={{ backgroundColor: CAMP_COLORS.blue.primary }} />
           {CAMP_COLORS.blue.label}
