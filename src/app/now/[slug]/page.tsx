@@ -136,22 +136,43 @@ function SignalFacts({ s }: { s: RadarSignals }) {
   );
 }
 
-function ArticleList({ articles }: { articles: RadarArticle[] }) {
+function ArticleItem({ a }: { a: RadarArticle }) {
   return (
-    <ol className="m-0 mt-4 flex list-none flex-col gap-2 p-0">
-      {articles.map((a) => (
-        <li key={a.ref} id={`a${a.ref}`} className="scroll-mt-20 text-meta leading-[1.6]">
-          <span className="mr-1.5 tabular-nums text-fg-3">[{a.ref}]</span>
-          <a href={a.url} target="_blank" rel="noopener noreferrer nofollow" className="text-fg-2 hover:text-white">
-            {a.title}
-          </a>
-          <span className="ml-1.5 text-fg-3">
-            {a.outlet ? `${a.outlet} · ` : ""}
-            {kstTime(a.published_at)}
-          </span>
-        </li>
-      ))}
-    </ol>
+    <li id={`a${a.ref}`} className="scroll-mt-20 text-meta leading-[1.6]">
+      <span className="mr-1.5 tabular-nums text-fg-3">[{a.ref}]</span>
+      <a href={a.url} target="_blank" rel="noopener noreferrer nofollow" className="text-fg-2 hover:text-white">
+        {a.title}
+      </a>
+      <span className="ml-1.5 text-fg-3">
+        {a.outlet ? `${a.outlet} · ` : ""}
+        {kstTime(a.published_at)}
+      </span>
+    </li>
+  );
+}
+
+/** 본문에 인용된 기사를 먼저, 나머지는 접어 둔다 — 휴대폰에서 목록이 화면 여러 장을 차지했다 */
+function ArticleList({ articles, cited }: { articles: RadarArticle[]; cited: Set<number> }) {
+  const main = articles.filter((a) => cited.has(a.ref));
+  const rest = articles.filter((a) => !cited.has(a.ref));
+  return (
+    <>
+      <ol className="m-0 mt-4 flex list-none flex-col gap-2 p-0">
+        {main.map((a) => (
+          <ArticleItem key={a.ref} a={a} />
+        ))}
+      </ol>
+      {rest.length > 0 && (
+        <details className="mt-3">
+          <summary className="cursor-pointer text-meta text-fg-3 hover:text-white">같은 일을 다룬 기사 {rest.length}건 더 보기</summary>
+          <ol className="m-0 mt-3 flex list-none flex-col gap-2 p-0">
+            {rest.map((a) => (
+              <ArticleItem key={a.ref} a={a} />
+            ))}
+          </ol>
+        </details>
+      )}
+    </>
   );
 }
 
@@ -165,6 +186,10 @@ export default async function Page({ params }: Props) {
   const headline = ex.headline || issue.title;
   const url = `${SITE_URL}/now/${slug}`;
   const byRef = new Map(articles.map((a) => [a.ref, a]));
+  const cited = new Set([
+    ...[...ex.what, ...ex.why, ...ex.next].flatMap((x) => x.cites),
+    ...ex.trail.map((t) => t.ref),
+  ]);
 
   return (
     <>
@@ -302,7 +327,7 @@ export default async function Page({ params }: Props) {
 
           {articles.length > 0 && (
             <Section title={`근거 기사 ${articles.length}건`}>
-              <ArticleList articles={articles} />
+              <ArticleList articles={articles} cited={cited} />
             </Section>
           )}
 
