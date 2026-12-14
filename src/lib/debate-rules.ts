@@ -28,12 +28,21 @@ export interface DebateSideDto {
   arguments: DebateArgument[];
 }
 
+export interface DebateConclusion {
+  /** 무엇이 언제 확정됐는지 사실 한 문장 */
+  text: string;
+  issue_ids: string[];
+  concludedAt: string | null;
+}
+
 export interface Debate {
   id: string;
   question: string;
   background: string;
   side_a: DebateSideDto;
   side_b: DebateSideDto;
+  /** 결론이 났으면 투표를 닫고 결과를 모두에게 보여 준다 (037) */
+  conclusion: DebateConclusion | null;
 }
 
 export interface DebateVotesResponse {

@@ -136,3 +136,57 @@ export async function getBigStory(slug: string): Promise<{ story: Storyline; sum
   };
   return { story, summary };
 }
+
+/** 큰 이슈 기준 (크롤러 big_stories.py is_big 과 같은 값) */
+export const BIG_RULE = { articles: 60, majorArticles: 30, outlets: 15, majorOutlets: 10, days: 2 } as const;
+
+export interface NearBigStory {
+  title: string;
+  category: string;
+  evidence: BigEvidence;
+  /** 아직 못 채운 기준 — 사람이 읽는 말 */
+  missing: string[];
+}
+
+export function missingCriteria(ev: BigEvidence): string[] {
+  const out: string[] = [];
+  const days = ev.active_days ?? 0;
+  if (days < BIG_RULE.days) out.push(`주요 언론이 다룬 날 ${BIG_RULE.days - days}일 더`);
+  const a = ev.articles ?? 0;
+  if (a < BIG_RULE.articles) out.push(`기사 ${BIG_RULE.articles - a}건 더`);
+  const mo = ev.major_outlets ?? 0;
+  if (mo < BIG_RULE.majorOutlets) out.push(`주요 언론 ${BIG_RULE.majorOutlets - mo}곳 더`);
+  const ma = ev.major_articles ?? 0;
+  if (!out.length && ma < BIG_RULE.majorArticles) out.push(`주요 언론 기사 ${BIG_RULE.majorArticles - ma}건 더`);
+  const o = ev.outlets ?? 0;
+  if (!out.length && o < BIG_RULE.outlets) out.push(`언론 ${BIG_RULE.outlets - o}곳 더`);
+  return out;
+}
+
+/**
+ * 기준에 가까운 후보 — 큰 이슈가 하나도 없을 때 빈 화면 대신 보여 준다.
+ * 크롤러가 잰 뒤 작다고 숨긴 행(hidden_reason=small) 중 최근 3일 안에 잰 것. 숨긴 행이라 서버 전용 클라이언트로 읽는다.
+ */
+export async function listNearBigStories(limit = 5): Promise<NearBigStory[]> {
+  try {
+    const { createServiceClient } = await import("@/lib/supabase/service");
+    const since = new Date(Date.now() - 3 * 24 * 3600 * 1000).toISOString();
+    const { data, error } = await createServiceClient()
+      .from("big_stories")
+      .select("title, category, evidence, updated_at")
+      .eq("hidden", true)
+      .eq("hidden_reason", "small")
+      .gte("updated_at", since)
+      .not("evidence", "is", null)
+      .limit(50);
+    if (error || !data) return [];
+    return (data as { title: string; category: string | null; evidence: BigEvidence | null }[])
+      .filter((r) => r.title?.trim() && r.evidence && (r.evidence.articles ?? 0) > 0)
+      .map((r) => ({ title: r.title.trim(), category: r.category ?? "", evidence: r.evidence!, missing: missingCriteria(r.evidence!) }))
+      .filter((r) => r.missing.length > 0)
+      .sort((x, y) => (y.evidence.articles ?? 0) - (x.evidence.articles ?? 0))
+      .slice(0, limit);
+  } catch {
+    return [];
+  }
+}

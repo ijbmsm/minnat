@@ -6,6 +6,7 @@
  * 양쪽을 같은 무게로 보여 준다: 같은 모양의 카드, 같은 수의 논거, 논거마다 근거 기사.
  * 결과는 내가 고른 뒤에만 보인다 (먼저 보면 쏠림을 따라가기 쉽다). 진영별 분포는 보여 주지 않는다.
  * 표본을 뽑은 조사가 아니라는 안내를 늘 붙이고, 선거 공표 금지 기간에는 결과를 숨긴다.
+ * 사안에 결론이 나면(037) 질문 아래에 결론을 적고 투표를 닫는다. 그때는 결과를 모두에게 보여 준다. 댓글은 계속 받는다.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -111,8 +112,13 @@ export function StoryDebate({ debate, findArticle, openArticle }: Props) {
     return n;
   }, [comments]);
 
+  const closed = Boolean(debate.conclusion);
+  const conclusionSources = (debate.conclusion?.issue_ids ?? [])
+    .map((id) => findArticle(id))
+    .filter((a): a is StoryArticle => Boolean(a))
+    .slice(0, 3);
   const [pa, pb] = votes ? splitPercent(votes.a, votes.b) : [0, 0];
-  const showResult = Boolean(votes?.available && mine && !votes.hidden);
+  const showResult = Boolean(votes?.available && (mine || closed) && !votes.hidden && votes.total > 0);
 
   return (
     <section id="debate" className="mt-12 scroll-mt-20">
@@ -127,6 +133,22 @@ export function StoryDebate({ debate, findArticle, openArticle }: Props) {
         </p>
         {debate.background && (
           <p className="m-0 mt-2.5 text-[14.5px] leading-[1.75] text-[#9a9a9a]">{debate.background}</p>
+        )}
+        {debate.conclusion && (
+          <div className="mt-4 rounded-xl border border-[#2e3a2e] bg-[#101510] px-4 py-3.5">
+            <p className="m-0 text-[14.5px] leading-[1.7] text-[#dfe8df]">
+              <span className="mr-1.5 font-bold text-[#a8d5a8]">결론:</span>
+              {debate.conclusion.text}
+            </p>
+            {conclusionSources.length > 0 && (
+              <p className="m-0 mt-1.5 flex flex-wrap gap-x-2.5 gap-y-1 text-[12px]">
+                {conclusionSources.map((a) => (
+                  <SourceLink key={a.id} article={a} openArticle={openArticle} />
+                ))}
+              </p>
+            )}
+            <p className="m-0 mt-2 text-[12px] text-[#7a8a7a]">결론이 나서 투표를 마쳤습니다. 아래 논거는 결론 전 양쪽 주장입니다.</p>
+          </div>
         )}
       </div>
 
@@ -169,21 +191,21 @@ export function StoryDebate({ debate, findArticle, openArticle }: Props) {
       {votes?.available !== false && (
         <div className="mt-3 rounded-2xl border border-[#1c1c1f] bg-[#0e0e10] px-5 py-5">
           <p className="m-0 text-[14px] font-semibold text-[#dcdcdc]">
-            {mine ? "고른 쪽을 바꾸려면 다른 쪽을 누르세요" : "어느 쪽 논거가 더 설득력 있나요?"}
+            {closed ? "결론 전까지 독자들의 선택" : mine ? "고른 쪽을 바꾸려면 다른 쪽을 누르세요" : "어느 쪽 논거가 더 설득력 있나요?"}
           </p>
           <div className="mt-3 grid grid-cols-2 gap-2">
             {SIDES.map((s) => (
               <button
                 key={s}
                 type="button"
-                disabled={voting}
+                disabled={voting || closed}
                 onClick={() => vote(s)}
                 aria-pressed={mine === s}
                 className={
                   "rounded-xl border px-3 py-3 text-[14px] font-bold transition-colors " +
                   (mine === s
                     ? "border-[#e8e8e8] bg-[#e8e8e8] text-[#0a0a0a]"
-                    : "border-[#2a2a2e] bg-transparent text-[#dcdcdc] hover:border-[#4a4a4f]")
+                    : "border-[#2a2a2e] bg-transparent text-[#dcdcdc] enabled:hover:border-[#4a4a4f] disabled:text-[#6f6f6f]")
                 }
               >
                 {side(s).label}
@@ -211,12 +233,15 @@ export function StoryDebate({ debate, findArticle, openArticle }: Props) {
               <p className="m-0 text-[12px] tabular-nums text-[#6f6f6f]">참여 {votes.total.toLocaleString("ko-KR")}명</p>
             </div>
           )}
-          {votes?.hidden && mine && (
+          {closed && votes?.available && !votes.hidden && votes.total === 0 && (
+            <p className="m-0 mt-3 text-[12.5px] text-[#6f6f6f]">결론 전까지 참여한 독자가 없었습니다.</p>
+          )}
+          {votes?.hidden && (mine || closed) && (
             <p className="m-0 mt-3 text-[12.5px] text-[#8a8a8a]">
               선거일 전 6일부터 투표가 끝날 때까지는 결과를 공개하지 않습니다.
             </p>
           )}
-          {!mine && <p className="m-0 mt-3 text-[12.5px] text-[#6f6f6f]">고르면 지금까지의 결과가 보입니다.</p>}
+          {!mine && !closed && <p className="m-0 mt-3 text-[12.5px] text-[#6f6f6f]">고르면 지금까지의 결과가 보입니다.</p>}
           <p className="m-0 mt-3 text-[11.5px] leading-[1.6] text-[#5a5a5a]">{DEBATE_NOTE}</p>
         </div>
       )}

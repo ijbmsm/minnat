@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Nav } from "@/components/nav";
 import { BreadcrumbJsonLd, ItemListJsonLd } from "@/components/json-ld";
-import { listBigStories } from "@/lib/big-stories";
+import { listBigStories, listNearBigStories } from "@/lib/big-stories";
 import { pageMeta } from "@/lib/seo";
 import { shortDate } from "@/lib/story-flow";
 
@@ -17,6 +17,7 @@ export const revalidate = 300;
 
 export default async function Page() {
   const stories = await listBigStories();
+  const near = stories.length === 0 ? await listNearBigStories() : [];
 
   return (
     <>
@@ -86,12 +87,35 @@ export default async function Page() {
             ))}
           </div>
 
-          {stories.length === 0 && (
+          {stories.length === 0 && near.length === 0 && (
             <p className="mt-8 rounded-2xl border border-[#1c1c1f] py-12 text-center text-[14px] leading-[1.8] text-[#6f6f6f]">
               지금 기준을 넘은 큰 이슈가 없습니다.
               <br />
               매시간 다시 잽니다.
             </p>
+          )}
+
+          {near.length > 0 && (
+            <section className="mt-8">
+              <h2 className="m-0 text-[16px] font-bold tracking-[-0.015em] text-white">기준에 가까운 후보</h2>
+              <p className="m-0 mt-1.5 text-[13px] leading-[1.7] text-[#6f6f6f]">
+                아직 기준을 넘은 큰 이슈는 없습니다. 많이 보도됐지만 아직 하루짜리인 소식들입니다. 매시간 다시 재고,
+                기준을 넘으면 흐름을 정리해 위에 올립니다.
+              </p>
+              <ul className="m-0 mt-4 flex list-none flex-col gap-2.5 p-0">
+                {near.map((n) => (
+                  <li key={n.title} className="rounded-2xl border border-dashed border-[#26262a] px-5 py-4">
+                    {n.category && <span className="text-[12px] text-[#7a7a7a]">{n.category}</span>}
+                    <p className="m-0 mt-1 text-[16px] font-semibold leading-[1.45] tracking-[-0.015em] text-[#dcdcdc]">{n.title}</p>
+                    <p className="m-0 mt-2 text-[12.5px] tabular-nums text-[#6f6f6f]">
+                      기사 {(n.evidence.articles ?? 0).toLocaleString()}건 · 주요 언론 {n.evidence.major_outlets ?? 0}곳 ·
+                      주요 언론이 다룬 날 {n.evidence.active_days ?? 0}일
+                    </p>
+                    <p className="m-0 mt-1 text-[12.5px] text-[#8a7a5a]">남은 기준: {n.missing.join(", ")}</p>
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
         </div>
       </main>
