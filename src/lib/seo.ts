@@ -21,6 +21,7 @@ export function pageMeta({
   publishedTime,
   modifiedTime,
   noindex,
+  canonicalPath,
 }: {
   /** layout 의 template("%s — 술자리")이 붙기 전 제목 */
   title: string;
@@ -37,6 +38,8 @@ export function pageMeta({
   modifiedTime?: string;
   /** 검색 결과에서 빼되 링크는 따라가게 한다 */
   noindex?: boolean;
+  /** 같은 내용을 대표하는 다른 페이지가 있을 때 그 경로 (없으면 path) */
+  canonicalPath?: string;
 }): Metadata {
   const url = path === "/" ? SITE_URL : `${SITE_URL}${path}`;
   const img = image ?? {
@@ -56,7 +59,7 @@ export function pageMeta({
     title,
     description,
     ...(keywords ? { keywords } : {}),
-    alternates: { canonical: url },
+    alternates: { canonical: canonicalPath ? `${SITE_URL}${canonicalPath}` : url },
     openGraph:
       type === "article"
         ? {
