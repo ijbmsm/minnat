@@ -190,7 +190,7 @@ export default function BoardPage() {
   return (
     <>
       <Nav />
-      <main className="mx-auto max-w-3xl px-4 pt-24 pb-20 md:px-8">
+      <main className="mx-auto max-w-[680px] px-5 pt-24 pb-24">
         {/* 헤더 */}
         <div className="mb-10 flex items-end justify-between">
           <div>

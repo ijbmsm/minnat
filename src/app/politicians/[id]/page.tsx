@@ -141,7 +141,7 @@ export default async function PoliticianPage({ params }: Props) {
         ]}
       />
       <Nav />
-      <main className="mx-auto max-w-3xl px-4 pt-24 pb-20">
+      <main className="mx-auto max-w-[680px] px-5 pt-32 pb-24">
         <Link
           href="/politicians"
           className="mb-6 inline-block text-sm text-fg-2 transition-colors hover:text-white"

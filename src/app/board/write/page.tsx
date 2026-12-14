@@ -88,7 +88,7 @@ export default function BoardWritePage() {
   return (
     <>
       <Nav />
-      <main className="mx-auto max-w-2xl px-6 pt-24 pb-20 md:px-8">
+      <main className="mx-auto max-w-[680px] px-5 pt-24 pb-24">
         <Link href="/board" className="mb-8 inline-flex items-center gap-2 text-sm text-fg-2 transition-colors hover:text-white">
           <span>&larr;</span><span>게시판</span>
         </Link>

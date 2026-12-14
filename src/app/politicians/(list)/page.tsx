@@ -144,7 +144,7 @@ export default async function PoliticiansPage() {
   return (
     <>
       <Nav />
-      <main className="mx-auto max-w-5xl px-4 pt-24 pb-20 md:px-8">
+      <main className="mx-auto max-w-5xl px-5 pt-32 pb-24 md:px-8">
         <h1 className="mb-2 text-3xl font-bold">정치인</h1>
         <p className="mb-10 text-sm text-fg-2">
           현직·전직 정치인의 이슈 기록
