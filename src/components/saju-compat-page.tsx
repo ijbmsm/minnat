@@ -11,6 +11,7 @@ import { buildSeolgiIndex, type SeolgiIndex, type SeolgiRow } from "@/lib/saju/s
 import { computeFourPillars, fromKST, type FourPillars } from "@/lib/saju/engine";
 import { COMPAT_SECTION_TITLES, COMPAT_SECTION_SUBTITLES } from "@/lib/saju/sections";
 import { track } from "@/lib/analytics";
+import { splitParagraphs } from "@/lib/paragraphs";
 import { Bokchae } from "./bokchae";
 
 // ── 절기 인덱스 (클라이언트, 1회 로드) ──
@@ -143,21 +144,21 @@ function CompatScoreBar({ score, level, headline }: { score: number; level: stri
 
   return (
     <div style={{ textAlign: 'center', padding: '24px 0 16px' }}>
-      <div style={{ fontFamily: SERIF, fontSize: 13, color: INK.ink45, letterSpacing: 2, marginBottom: 8 }}>
+      <div style={{ fontFamily: SERIF, fontSize: 14, fontWeight: 600, color: INK.ink70, marginBottom: 8 }}>
         궁합 점수
       </div>
       <div style={{ fontSize: 52, fontWeight: 700, color, fontFamily: MONO, lineHeight: 1 }}>
         {score}
       </div>
-      <div style={{ fontSize: 12, color: INK.ink45, fontFamily: MONO, marginTop: 4 }}>/100</div>
-      <div style={{ display: 'inline-block', marginTop: 10, padding: '4px 14px', borderRadius: 20,
-        border: `1px solid ${color}`, color, fontFamily: MONO, fontSize: 12, letterSpacing: 1 }}>
+      <div style={{ fontSize: 13, color: INK.ink45, fontFamily: MONO, marginTop: 4 }}>/100</div>
+      <div style={{ display: 'inline-block', marginTop: 10, padding: '5px 14px', borderRadius: 20,
+        border: `1px solid ${color}`, color, fontFamily: SERIF, fontSize: 13.5, fontWeight: 600 }}>
         {level}
       </div>
       {/* 숫자만 있으면 무슨 뜻인지 모른다 — 관계를 한 줄로 정의해 붙인다 */}
       {headline && (
-        <p style={{ margin: '14px auto 0', maxWidth: 340, padding: '0 16px', fontFamily: SERIF,
-          fontSize: 15, fontWeight: 600, color: INK.ink, lineHeight: 1.55 }}>
+        <p style={{ margin: '16px auto 0', maxWidth: 360, padding: '0 16px', fontFamily: SERIF,
+          fontSize: 17, fontWeight: 700, color: INK.ink, lineHeight: 1.5, wordBreak: 'keep-all' }}>
           {headline}
         </p>
       )}
@@ -181,9 +182,9 @@ function SummaryChips({ summary }: { summary: string[] }) {
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 12 }}>
       {summary.map((s, i) => (
         <span key={i} style={{
-          padding: '4px 10px', borderRadius: 20, fontSize: 11,
-          border: `1px solid ${INK.cardLine}`, color: INK.ink45,
-          fontFamily: MONO, background: INK.card, lineHeight: 1.4,
+          padding: '6px 12px', borderRadius: 20, fontSize: 13,
+          border: `1px solid ${INK.cardLine}`, color: INK.ink70,
+          fontFamily: SERIF, background: INK.card, lineHeight: 1.4,
         }}>
           {s}
         </span>
@@ -193,29 +194,34 @@ function SummaryChips({ summary }: { summary: string[] }) {
 }
 
 // ── 섹션 카드 ──
+// 접기 기능은 두되 기본은 펼침. 머리(꼬리표 → 제목)와 본문(문단)을 분리해 훑어 읽을 수 있게 한다.
 function SectionCard({ section, index }: { section: CompatSection; index?: number }) {
   const [open, setOpen] = useState(true);
+  const paras = splitParagraphs(section.body);
   return (
-    <div
-      style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 10, overflow: 'hidden', background: INK.card }}
+    <section
+      style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 12, overflow: 'hidden', background: INK.card }}
     >
       <button
         onClick={() => setOpen(v => !v)}
-        style={{ width: '100%', textAlign: 'left', padding: '14px 18px', background: 'transparent',
-          border: 'none', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+        aria-expanded={open}
+        style={{ width: '100%', textAlign: 'left', padding: '18px 18px 16px', background: 'transparent',
+          border: 'none', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}
       >
-        <span style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0, paddingRight: 10 }}>
+        <span style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
           {(section.label || index !== undefined) && (
-            <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: 2, color: INK.ink28 }}>
-              {index !== undefined ? String(index + 1).padStart(2, '0') : ''}
-              {section.label ? `  ${section.label}` : ''}
+            <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontFamily: SERIF, fontSize: 13, fontWeight: 600, color: INK.gold }}>
+              {index !== undefined && (
+                <span style={{ fontFamily: MONO, fontWeight: 400, color: INK.ink45 }}>{String(index + 1).padStart(2, '0')}</span>
+              )}
+              {section.label && <span>{section.label}</span>}
             </span>
           )}
-          <span style={{ fontFamily: SERIF, fontSize: 15, fontWeight: 600, color: INK.ink, lineHeight: 1.45 }}>
+          <span style={{ fontFamily: SERIF, fontSize: 18, fontWeight: 700, color: INK.ink, lineHeight: 1.45, wordBreak: 'keep-all' }}>
             {section.title}
           </span>
         </span>
-        <span style={{ color: INK.ink28, fontSize: 12, fontFamily: MONO, flexShrink: 0 }}>{open ? '▲' : '▼'}</span>
+        <span aria-hidden style={{ color: INK.ink45, fontSize: 12, fontFamily: MONO, flexShrink: 0, marginTop: 4 }}>{open ? '▲' : '▼'}</span>
       </button>
       <AnimatePresence initial={false}>
         {open && (
@@ -226,15 +232,19 @@ function SectionCard({ section, index }: { section: CompatSection; index?: numbe
             transition={{ duration: 0.2 }}
             style={{ overflow: 'hidden' }}
           >
-            <div style={{ height: 1, background: INK.hair }} />
-            <p style={{ padding: '14px 18px', margin: 0, fontFamily: SERIF, fontSize: 14,
-              lineHeight: 1.85, color: INK.ink, whiteSpace: 'pre-wrap' }}>
-              {section.body}
-            </p>
+            <div style={{ height: 1, background: INK.hair, margin: '0 18px' }} />
+            <div style={{ padding: '16px 18px 20px' }}>
+              {paras.map((para, k) => (
+                <p key={k} style={{ margin: k === paras.length - 1 ? 0 : '0 0 1em', fontFamily: SERIF, fontSize: 16,
+                  lineHeight: 1.85, color: INK.ink, wordBreak: 'keep-all', overflowWrap: 'anywhere' }}>
+                  {para}
+                </p>
+              ))}
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+    </section>
   );
 }
 
@@ -248,14 +258,14 @@ function AnalysisPanel({ analysis }: { analysis: CompatAnalysis }) {
   ];
   return (
     <div style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 10, background: INK.card, overflow: 'hidden' }}>
-      <div style={{ padding: '12px 18px 0', fontFamily: SERIF, fontSize: 12, letterSpacing: 2, color: INK.ink45 }}>
+      <div style={{ padding: '14px 18px 10px', fontFamily: SERIF, fontSize: 14, fontWeight: 600, color: INK.ink70 }}>
         분석 요약
       </div>
       {rows.map(([label, value], i) => (
-        <div key={i} style={{ display: 'flex', padding: '10px 18px', gap: 12,
-          borderTop: i === 0 ? `1px solid ${INK.hair}` : 'none', borderBottom: `1px solid ${INK.hair}` }}>
-          <span style={{ fontFamily: MONO, fontSize: 11, color: INK.ink28, minWidth: 70, flexShrink: 0 }}>{label}</span>
-          <span style={{ fontFamily: SERIF, fontSize: 13, color: INK.ink70, lineHeight: 1.5 }}>{value}</span>
+        <div key={i} style={{ display: 'flex', padding: '12px 18px', gap: 14,
+          borderTop: `1px solid ${INK.hair}` }}>
+          <span style={{ fontFamily: SERIF, fontSize: 13, color: INK.ink45, minWidth: 64, flexShrink: 0, lineHeight: 1.6 }}>{label}</span>
+          <span style={{ fontFamily: SERIF, fontSize: 15, color: INK.ink, lineHeight: 1.6, wordBreak: 'keep-all' }}>{value}</span>
         </div>
       ))}
     </div>
@@ -354,8 +364,8 @@ function InviteLinkCard({ inv, onReset }: { inv: InviteCreateResponse; onReset: 
           {copied ? '복사했습니다' : '링크 복사'}
         </button>
       </div>
-      <p style={{ margin: '12px 0 0', textAlign: 'center', fontFamily: MONO, fontSize: 11, color: INK.ink45 }}>
-        상대가 수락하면 두 분 다 결과를 보시고, 두 분 다 크레딧 +1입니다.
+      <p style={{ margin: '12px 0 0', textAlign: 'center', fontFamily: SERIF, fontSize: 13, lineHeight: 1.6, color: INK.ink70 }}>
+        상대가 생년월일을 넣으면 두 분 다 결과를 보실 수 있습니다.
       </p>
       <button onClick={onReset} style={{ marginTop: 10, width: '100%', padding: 10, borderRadius: 8, border: 'none', background: 'transparent', color: INK.ink28, fontFamily: MONO, fontSize: 12, cursor: 'pointer' }}>
         다른 초대 만들기
@@ -556,8 +566,8 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
             WebkitTextStroke: '0.5px currentColor', margin: 0, letterSpacing: 2 }}>
             궁합
           </h1>
-          <p style={{ fontFamily: MONO, fontSize: 12, color: INK.ink45, marginTop: 8, letterSpacing: 1 }}>
-            두 사주로 보는 케미
+          <p style={{ fontFamily: SERIF, fontSize: 15, color: INK.ink70, marginTop: 8 }}>
+            두 사람이 끌리는 이유, 부딪히는 이유
           </p>
         </div>
 
@@ -626,9 +636,9 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
               style={{ display: 'flex', flexDirection: 'column', gap: 14 }}
             >
               {saved && (
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontFamily: MONO, fontSize: 11, color: INK.ink45 }}>
-                  <span>{RELATION_LABEL[relation]} 궁합 · 상대 {saved.partner?.name ? saved.partner.name : `${saved.partner?.day_stem ?? ''}일간`}</span>
-                  <button onClick={deleteSaved} style={{ border: 'none', background: 'transparent', color: INK.ink28, cursor: 'pointer', fontFamily: MONO, fontSize: 11 }}>기록·상대정보 삭제</button>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, fontFamily: SERIF, fontSize: 14, color: INK.ink70 }}>
+                  <span style={{ minWidth: 0 }}>{RELATION_LABEL[relation]} 궁합 · 상대 <b style={{ color: INK.ink, fontWeight: 600 }}>{saved.partner?.name ? saved.partner.name : `${saved.partner?.day_stem ?? ''}일간`}</b></span>
+                  <button onClick={deleteSaved} style={{ flexShrink: 0, minHeight: 44, padding: '0 2px 0 10px', border: 'none', background: 'transparent', color: INK.ink45, cursor: 'pointer', fontFamily: SERIF, fontSize: 13 }}>기록 삭제</button>
                 </div>
               )}
 
@@ -645,15 +655,15 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
               {result
                 ? result.sections.map((s, i) => <SectionCard key={i} section={s} index={i} />)
                 : loggedIn
-                  ? <p style={{ textAlign: 'center', fontFamily: MONO, fontSize: 12, color: INK.ink45, padding: '20px 0' }}>{loading ? '풀이 중…' : (error ?? '')}</p>
+                  ? <p style={{ textAlign: 'center', fontFamily: SERIF, fontSize: 14.5, lineHeight: 1.6, color: INK.ink70, padding: '20px 0' }}>{loading ? '풀이를 쓰는 중입니다. 보통 20~40초 걸립니다.' : (error ?? '')}</p>
                   : <CompatPreviewGate onLogin={handleLogin} />}
               {result && <Bokchae type="compat" />}
 
               {/* 다시 보기 버튼 */}
               <button
                 onClick={() => { if (saved) { router.push('/saju/compat'); return; } setResult(null); setLocal(null); }}
-                style={{ padding: '12px', borderRadius: 8, border: `1px solid ${INK.cardLine}`,
-                  background: 'transparent', color: INK.ink45, fontFamily: MONO, fontSize: 13,
+                style={{ minHeight: 48, borderRadius: 10, border: `1px solid ${INK.cardLine}`,
+                  background: 'transparent', color: INK.ink70, fontFamily: SERIF, fontSize: 15,
                   cursor: 'pointer', marginTop: 4 }}
               >
                 다시 입력

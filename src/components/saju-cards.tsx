@@ -38,11 +38,11 @@ function useBp(bp: number) {
 
 // ── SAJU_TYPES ──
 const SAJU_TYPES = [
-  { id: 'full',   href: '/saju/full',   seal: '命', ko: '종합 사주',   tagline: '성격, 연애, 직업,\n올해 운세까지 전부.',  featured: true },
-  { id: 'today',  href: '/saju/today',  seal: '日', ko: '오늘의 사주', tagline: '오늘 일진으로 보는\n하루 에너지 흐름.' },
-  { id: 'love',   href: '/saju/love',   seal: '緣', ko: '연애운',      tagline: '내 연애 패턴과\n잘 맞는 상대 유형.' },
-  { id: 'career', href: '/saju/career', seal: '財', ko: '직업·재물운', tagline: '어울리는 일의 방향과\n재물 성향.' },
-  { id: 'compat', href: '/saju/compat', seal: '合', ko: '궁합',        tagline: '두 사주로 보는 케미.\n끌리는 이유, 부딪히는 이유.' },
+  { id: 'full',   href: '/saju/full',   seal: '命', ko: '종합 사주',   tagline: '성격·연애·직업부터 올해 운세까지 한 번에.', featured: true },
+  { id: 'today',  href: '/saju/today',  seal: '日', ko: '오늘의 사주', tagline: '오늘 일진으로 보는 하루의 흐름.' },
+  { id: 'love',   href: '/saju/love',   seal: '緣', ko: '연애운',      tagline: '내 연애 패턴과 잘 맞는 상대 유형.' },
+  { id: 'career', href: '/saju/career', seal: '財', ko: '직업·재물운', tagline: '어울리는 일의 방향과 돈이 모이는 방식.' },
+  { id: 'compat', href: '/saju/compat', seal: '合', ko: '궁합',        tagline: '두 사람이 끌리는 이유와 부딪히는 이유.' },
 ];
 
 // ── CreditCoin — 있음/없음이 한눈에 갈리는 아이콘 ──
@@ -78,15 +78,19 @@ function CreditBadge({ loggedIn, credits, align = 'right' }: {
     padding: '7px 15px', background: INK.card,
     fontFamily: MONO, fontSize: 11, letterSpacing: 0.4, color: INK.ink70,
   };
-  if (loggedIn === null) return <div style={{ ...base, opacity: 0.35 }}>·</div>;
-  if (!loggedIn) return <div style={base}>원국은 로그인 없이 · 풀이는 로그인 후 무료</div>;
-  if (!credits) return <div style={{ ...base, opacity: 0.6 }}>확인 중</div>;
-  if (credits.free && !credits.admin) {
+  // 무료 모드에서는 "남은 수량" 처럼 읽히는 것을 아무것도 보여주지 않는다 — 조용한 안내 한 줄만.
+  const note: React.CSSProperties = {
+    fontFamily: SERIF, fontSize: 13.5, lineHeight: 1.5, color: INK.ink70, margin: 0,
+  };
+  if (loggedIn === null) return <p style={{ ...note, opacity: 0 }} aria-hidden>·</p>;
+  if (!loggedIn) return <p style={note}>원국은 로그인 없이 · 풀이는 로그인 후 무료</p>;
+  if (!credits) return <p style={{ ...note, opacity: 0 }} aria-hidden>·</p>;
+  if (credits.free) {
     return (
-      <div style={{ ...base, borderColor: `${INK.gold}55`, color: INK.ink }}>
-        <CreditCoin filled />
-        <span>지금은 모든 풀이 무료</span>
-      </div>
+      <p style={note}>
+        모든 풀이 무료
+        {credits.admin && <span style={{ color: INK.ink45 }}> · 관리자 계정</span>}
+      </p>
     );
   }
   if (credits.admin) {
@@ -140,14 +144,17 @@ function CreditBadge({ loggedIn, credits, align = 'right' }: {
   );
 }
 
-// ── Seal component ──
-function Seal({ ch, size = 34, color = INK.gold }: { ch: string; size?: number; color?: string }) {
+// ── Seal — 한자는 장식이다. 라벨보다 튀지 않게 작고 옅게 ──
+function Seal({ ch, size = 36, featured = false }: { ch: string; size?: number; featured?: boolean }) {
+  const color = featured ? INK.gold : INK.ink45;
   return (
-    <span style={{
+    <span aria-hidden style={{
       display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-      width: size, height: size, borderRadius: 5,
-      border: `1px solid ${color}55`, color,
-      fontFamily: SERIF, fontSize: size * 0.52, fontWeight: 500,
+      width: size, height: size, borderRadius: 8,
+      border: `1px solid ${featured ? `${INK.gold}40` : INK.hair}`,
+      background: featured ? 'rgba(194,163,91,0.06)' : 'transparent',
+      color, opacity: featured ? 0.9 : 0.75,
+      fontFamily: SERIF, fontSize: Math.round(size * 0.46), fontWeight: 500,
       flexShrink: 0,
     }}>
       {ch}
@@ -156,13 +163,15 @@ function Seal({ ch, size = 34, color = INK.gold }: { ch: string; size?: number; 
 }
 
 // ── SectionHead ──
-function SectionHead({ ko, en }: { ko: string; en: string }) {
+function SectionHead({ children }: { children: React.ReactNode }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '0 8px 14px', marginBottom: 0 }}>
-      <span style={{ fontFamily: SERIF, fontSize: 15, fontWeight: 600, color: INK.ink70 }}>{ko}</span>
-      <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: 2, color: INK.ink28 }}>{en}</span>
-      <div style={{ flex: 1, height: 1, background: INK.hair }} />
-    </div>
+    <h2 style={{
+      display: 'flex', alignItems: 'center', minHeight: 44, boxSizing: 'border-box',
+      fontFamily: SERIF, fontSize: 16, fontWeight: 600, color: INK.ink70,
+      margin: 0, padding: '0 4px 4px', borderBottom: `1px solid ${INK.hair}`,
+    }}>
+      {children}
+    </h2>
   );
 }
 
@@ -185,11 +194,7 @@ export function SajuCards() {
   }, []);
 
   // 비로그인도 바로 폼으로 (P1-1). 로그인은 AI 풀이 단계에서. 카드는 <Link> 다.
-
-  const sealSize = isSmall ? 42 : 48;
-  const titleSize = isSmall ? '18px' : '21px';
-  const rowPadding = isSmall ? '18px 6px' : '22px 8px';
-  const rowGap = isSmall ? 16 : 22;
+  const readTypes = credits?.readTypes ?? [];
 
   return (
     <div style={{
@@ -205,181 +210,137 @@ export function SajuCards() {
         maxWidth: 1080,
         margin: '0 auto',
         boxSizing: 'border-box',
-        padding: isMobile ? '60px 18px 56px' : '96px 40px 80px',
+        padding: isMobile ? '64px 20px 56px' : '96px 40px 80px',
       }}>
 
-        {/* HERO ROW */}
-        <div style={{
-          display: 'flex',
-          flexDirection: isMobile ? 'column' : 'row',
-          justifyContent: isMobile ? 'flex-start' : 'space-between',
-          alignItems: isMobile ? 'flex-start' : 'flex-end',
-          gap: isSmall ? 18 : 24,
-          marginBottom: isSmall ? 32 : 46,
-        }}>
-          <div>
-            <h1 style={{
-              fontFamily: DISPLAY,
-              fontSize: isSmall ? '54px' : '78px',
-              color: INK.ink,
-              letterSpacing: 2,
-              margin: 0,
-              fontWeight: 400,
-              lineHeight: 1,
-            }}>
-              사주팔자
-            </h1>
-            <p style={{
-              fontFamily: SERIF,
-              fontSize: isSmall ? '15px' : '17px',
-              color: INK.ink45,
-              marginTop: 12,
-              marginBottom: 0,
-            }}>
-              나는 왜 이런가.
-            </p>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: isMobile ? 'flex-start' : 'flex-end', gap: 9 }}>
-            <CreditBadge loggedIn={isLoggedIn} credits={credits} align={isMobile ? 'left' : 'right'} />
-            {credits && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <div style={{ display: 'flex', gap: 4 }}>
-                  {SAJU_TYPES.map(t => (
-                    <span key={t.id} title={t.ko}
-                      style={{ width: 7, height: 7, borderRadius: 4,
-                        background: credits.readTypes.includes(t.id as CreditsResponse['readTypes'][number]) ? INK.gold : INK.ink28 }} />
-                  ))}
-                </div>
-                <span style={{ fontFamily: MONO, fontSize: 10.5, color: INK.ink45 }}>
-                  {credits.readTypes.length === credits.totalTypes
-                    ? `다섯 편 모두 읽으셨습니다`
-                    : `${credits.readTypes.length}/${credits.totalTypes} 읽음`}
-                </span>
-              </div>
-            )}
-          </div>
+        {/* HERO — 제목 · 한 줄 소개 · 무료 안내. 수량·진행도 표시는 두지 않는다 */}
+        <div style={{ marginBottom: isSmall ? 36 : 48 }}>
+          <h1 style={{
+            fontFamily: DISPLAY,
+            fontSize: isSmall ? '48px' : '72px',
+            color: INK.ink,
+            letterSpacing: 2,
+            margin: 0,
+            fontWeight: 400,
+            lineHeight: 1.05,
+          }}>
+            사주팔자
+          </h1>
+          <p style={{
+            fontFamily: SERIF,
+            fontSize: isSmall ? 16 : 18,
+            lineHeight: 1.6,
+            color: INK.ink70,
+            margin: '12px 0 10px',
+          }}>
+            나는 왜 이런가. 생년월일시로 풀어 봅니다.
+          </p>
+          <CreditBadge loggedIn={isLoggedIn} credits={credits} align="left" />
         </div>
 
         {/* MAIN GRID */}
         <div style={{
           display: 'grid',
-          gridTemplateColumns: isMobile ? '1fr' : 'minmax(0,1fr) 320px',
-          gap: isMobile ? 40 : 56,
+          gridTemplateColumns: isMobile ? '1fr' : 'minmax(0,1fr) 340px',
+          gap: isMobile ? 44 : 56,
           alignItems: 'start',
         }}>
 
-          {/* LEFT — list */}
-          <div>
-            <SectionHead ko="무엇을 볼까" en="READINGS" />
-            <div style={{ borderTop: `1px solid ${INK.hair}` }}>
-              {SAJU_TYPES.map(t => (
-                // <a href> 라야 검색엔진이 기능별 페이지(/saju/full …)로 따라간다. onClick div 는 링크로 안 읽힌다
-                <Link
-                  key={t.id}
-                  href={t.href}
-                  onMouseEnter={() => setHovered(t.id)}
-                  onMouseLeave={() => setHovered(null)}
-                  style={{
-                    padding: rowPadding,
-                    borderBottom: `1px solid ${INK.hair}`,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: rowGap,
-                    cursor: 'pointer',
-                    color: 'inherit',
-                    textDecoration: 'none',
-                    background: hovered === t.id ? 'rgba(232,223,200,0.02)' : 'transparent',
-                    transition: 'background 0.15s',
-                  }}
-                >
-                  {/* Seal */}
-                  <Seal
-                    ch={t.seal}
-                    size={sealSize}
-                    color={t.featured ? INK.gold : INK.ink45}
-                  />
+          {/* LEFT — 풀이 종류 */}
+          <section aria-label="풀이 종류">
+            <SectionHead>어떤 풀이를 볼까요</SectionHead>
+            <div>
+              {SAJU_TYPES.map(t => {
+                const read = readTypes.includes(t.id as CreditsResponse['readTypes'][number]);
+                return (
+                  // <a href> 라야 검색엔진이 기능별 페이지(/saju/full …)로 따라간다. onClick div 는 링크로 안 읽힌다
+                  <Link
+                    key={t.id}
+                    href={t.href}
+                    onMouseEnter={() => setHovered(t.id)}
+                    onMouseLeave={() => setHovered(null)}
+                    style={{
+                      minHeight: 76,
+                      padding: isSmall ? '16px 4px' : '20px 8px',
+                      borderBottom: `1px solid ${INK.hair}`,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: isSmall ? 14 : 18,
+                      cursor: 'pointer',
+                      color: 'inherit',
+                      textDecoration: 'none',
+                      background: hovered === t.id ? 'rgba(232,223,200,0.03)' : 'transparent',
+                      transition: 'background 0.15s',
+                    }}
+                  >
+                    <Seal ch={t.seal} size={isSmall ? 36 : 40} featured={t.featured} />
 
-                  {/* Middle */}
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <span style={{
-                        fontFamily: SERIF,
-                        fontSize: titleSize,
-                        fontWeight: 600,
-                        color: INK.ink,
-                      }}>
-                        {t.ko}
-                      </span>
-                      {credits?.readTypes.includes(t.id as CreditsResponse['readTypes'][number]) && (
-                        <span title="이미 읽은 풀이입니다 — 다시 보시는 것은 언제나 무료입니다"
-                          style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: 1.5, color: INK.ink45, border: `1px solid ${INK.cardLine}`, borderRadius: 4, padding: '2px 6px' }}>
-                          읽음
-                        </span>
-                      )}
-                      {t.featured && (
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                         <span style={{
-                          fontFamily: MONO,
-                          fontSize: 9.5,
-                          letterSpacing: 1.5,
-                          color: INK.gold,
-                          border: `1px solid ${INK.gold}55`,
-                          borderRadius: 4,
-                          padding: '2px 6px',
+                          fontFamily: SERIF,
+                          fontSize: isSmall ? 18 : 20,
+                          fontWeight: 600,
+                          lineHeight: 1.35,
+                          color: INK.ink,
                         }}>
-                          추천
+                          {t.ko}
                         </span>
+                        {t.featured && (
+                          <span style={{
+                            fontFamily: SERIF, fontSize: 11.5, fontWeight: 600, lineHeight: 1,
+                            color: INK.gold, background: 'rgba(194,163,91,0.12)',
+                            borderRadius: 999, padding: '4px 8px',
+                          }}>
+                            추천
+                          </span>
+                        )}
+                      </div>
+                      <p style={{
+                        fontFamily: SERIF,
+                        fontSize: isSmall ? 14.5 : 15,
+                        lineHeight: 1.55,
+                        color: INK.ink70,
+                        margin: '4px 0 0',
+                        wordBreak: 'keep-all',
+                      }}>
+                        {t.tagline}
+                      </p>
+                      {/* 이미 본 풀이 — 수량이 아니라 "다시 열면 바로 보인다" 는 뜻 */}
+                      {read && (
+                        <p title="이미 본 풀이입니다 — 다시 열면 저장된 결과가 바로 보입니다"
+                          style={{ fontFamily: SERIF, fontSize: 12.5, lineHeight: 1.4, color: INK.ink45, margin: '6px 0 0' }}>
+                          ✓ 본 적 있는 풀이
+                        </p>
                       )}
                     </div>
-                    <p style={{
-                      fontFamily: SERIF,
-                      fontSize: 13.5,
-                      lineHeight: 1.55,
-                      color: INK.ink45,
-                      marginTop: 5,
-                      marginBottom: 0,
-                      whiteSpace: 'pre-line',
-                    }}>
-                      {t.tagline}
-                    </p>
-                  </div>
 
-                  {/* Chevron */}
-                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style={{ flexShrink: 0 }}>
-                    <path d="M5 3l5 5-5 5" stroke={INK.ink28} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </Link>
-              ))}
+                    <svg aria-hidden width="18" height="18" viewBox="0 0 16 16" fill="none" style={{ flexShrink: 0 }}>
+                      <path d="M6 3l5 5-5 5" stroke={INK.ink45} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </Link>
+                );
+              })}
             </div>
 
-            {/* On mobile: history below list */}
+            {/* 모바일: 최근 본 풀이는 목록 아래 */}
             {isMobile && (
-              <SajuHistory variant="standalone" />
+              <div style={{ marginTop: 44 }}>
+                <SajuHistory variant="standalone" heading />
+              </div>
             )}
-          </div>
+          </section>
 
-          {/* RIGHT sidebar (desktop only) */}
+          {/* 데스크톱 사이드바 */}
           {!isMobile && (
-            <div style={{
+            <aside style={{
               background: INK.card,
               border: `1px solid ${INK.cardLine}`,
               borderRadius: 14,
-              padding: '10px 16px 14px',
+              padding: '18px 18px 10px',
             }}>
-              <div style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                padding: '14px 6px 10px',
-              }}>
-                <span style={{ fontFamily: SERIF, fontSize: 14.5, fontWeight: 600, color: INK.ink70 }}>
-                  최근 열람
-                </span>
-                <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: 1, color: INK.ink28, cursor: 'pointer' }}>
-                  모두 보기
-                </span>
-              </div>
-              <SajuHistory variant="sidebar" />
-            </div>
+              <SajuHistory variant="sidebar" heading />
+            </aside>
           )}
         </div>
       </div>

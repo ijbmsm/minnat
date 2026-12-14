@@ -15,7 +15,6 @@ const INK = {
   gold:  '#c2a35b',
 };
 const SERIF = 'var(--font-noto-serif-kr), serif';
-const MONO  = 'var(--font-ibm-plex-mono), monospace';
 
 // ── Element color map ──
 const OH: Record<string, { color: string; soft: string }> = {
@@ -53,11 +52,33 @@ interface SajuHistoryProps {
   variant?: 'standalone' | 'sidebar';
   /** 마이페이지 — 삭제 버튼, 더 보기, 빈 상태 안내를 켠다 */
   manage?: boolean;
+  /** "최근 본 풀이 · 모두 보기" 머리줄을 직접 그린다 (사주 홈) */
+  heading?: boolean;
+}
+
+/** 최근 본 풀이 머리줄 — "모두 보기" 는 마이페이지의 전체 목록으로 간다 */
+function HistoryHeading({ showAll }: { showAll: boolean }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
+      minHeight: 44, boxSizing: 'border-box', padding: '0 4px 4px', borderBottom: `1px solid ${INK.hair}` }}>
+      <h2 style={{ fontFamily: SERIF, fontSize: 16, fontWeight: 600, color: INK.ink70, margin: 0 }}>
+        최근 본 풀이
+      </h2>
+      {showAll && (
+        <Link href="/mypage" style={{
+          display: 'inline-flex', alignItems: 'center', minHeight: 44,
+          padding: '0 2px 0 12px', fontFamily: SERIF, fontSize: 13.5, color: INK.ink45, textDecoration: 'none',
+        }}>
+          모두 보기 ›
+        </Link>
+      )}
+    </div>
+  );
 }
 
 const PAGE = 20;
 
-export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = false }: SajuHistoryProps) {
+export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = false, heading = false }: SajuHistoryProps) {
   const [status, setStatus] = useState<Status>('loading');
   const [items, setItems] = useState<SajuHistoryItem[]>([]);
   const [hasMore, setHasMore] = useState(false);
@@ -112,24 +133,27 @@ export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = fal
 
   const isSidebar = variant === 'sidebar';
 
+  // 머리줄을 직접 그릴 때는 바깥 여백을 부모가 정한다
+  const outer: React.CSSProperties = heading || isSidebar ? {} : { marginTop: manage ? 0 : 40 };
+  const head = (showAll: boolean) => heading ? <HistoryHeading showAll={showAll} /> : null;
+
   // ── 로딩 스켈레톤 ──
   if (status === 'loading') {
     const skRows = isSidebar ? 4 : 3;
-    const rowPad = isSidebar ? '15px 6px' : '13px 4px';
     return (
-      <div style={!isSidebar ? { marginTop: 40 } : {}}>
+      <div style={outer}>
+        {head(false)}
         {Array.from({ length: skRows }).map((_, i) => (
           <div key={i} style={{
-            display: 'flex', alignItems: 'center', gap: isSidebar ? 14 : 12,
-            padding: rowPad,
+            display: 'flex', alignItems: 'center', gap: 12,
+            padding: '14px 4px', minHeight: 68, boxSizing: 'border-box',
             borderTop: i === 0 ? 'none' : `1px solid ${INK.hair}`,
           }}>
-            <div className="saju-skeleton" style={{ width: 38, height: 38, borderRadius: 8, flexShrink: 0 }} />
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 7 }}>
-              <div className="saju-skeleton" style={{ width: `${55 + i * 10}%`, height: 13, borderRadius: 4 }} />
-              <div className="saju-skeleton" style={{ width: `${35 + i * 8}%`, height: 11, borderRadius: 4 }} />
+            <div className="saju-skeleton" style={{ width: 36, height: 36, borderRadius: 8, flexShrink: 0 }} />
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div className="saju-skeleton" style={{ width: `${45 + i * 10}%`, height: 14, borderRadius: 4 }} />
+              <div className="saju-skeleton" style={{ width: `${60 + i * 8}%`, height: 12, borderRadius: 4 }} />
             </div>
-            <div className="saju-skeleton" style={{ width: 36, height: 11, borderRadius: 4, flexShrink: 0 }} />
           </div>
         ))}
       </div>
@@ -138,54 +162,53 @@ export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = fal
 
   // ── 비로그인 안내 ──
   if (status === 'unauthed') {
-    const wrapper: React.CSSProperties = isSidebar
-      ? { padding: '20px 6px 8px', textAlign: 'center' }
-      : { marginTop: 40, padding: '24px 4px', textAlign: 'center' };
     return (
-      <div style={wrapper}>
-        <p style={{
-          fontFamily: SERIF, fontSize: 13, lineHeight: 1.8,
-          color: INK.ink28, marginBottom: 12,
-        }}>
-          로그인하면 열람한 사주가<br />여기에 기록됩니다
-        </p>
-        <Link href={loginHref(currentPath())} style={{
-          display: 'inline-block',
-          fontFamily: MONO, fontSize: 11, letterSpacing: 0.8,
-          color: INK.gold,
-          border: `1px solid rgba(194,163,91,0.3)`,
-          borderRadius: 6,
-          padding: '5px 14px',
-          textDecoration: 'none',
-        }}>
-          로그인
-        </Link>
+      <div style={outer}>
+        {head(false)}
+        <div style={{ padding: '22px 4px 14px', textAlign: 'center' }}>
+          <p style={{ fontFamily: SERIF, fontSize: 14, lineHeight: 1.7, color: INK.ink45, margin: '0 0 12px' }}>
+            로그인하면 본 풀이가 여기에 쌓입니다
+          </p>
+          <Link href={loginHref(currentPath())} style={{
+            display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minHeight: 44,
+            fontFamily: SERIF, fontSize: 14, fontWeight: 600,
+            color: INK.gold,
+            border: `1px solid rgba(194,163,91,0.35)`,
+            borderRadius: 10,
+            padding: '0 22px',
+            textDecoration: 'none',
+          }}>
+            로그인
+          </Link>
+        </div>
       </div>
     );
   }
 
   // ── 로그인은 됐지만 이력 없음 ──
   if (status === 'empty') {
-    if (!manage) return null;
+    if (!manage && !heading) return null;
     return (
-      <p style={{ fontFamily: SERIF, fontSize: 13, color: INK.ink45, padding: '24px 4px', textAlign: 'center' }}>
-        아직 본 풀이가 없어요. 풀이를 보면 여기에 쌓입니다.
-      </p>
+      <div style={outer}>
+        {head(false)}
+        <p style={{ fontFamily: SERIF, fontSize: 14, lineHeight: 1.7, color: INK.ink45, padding: '22px 4px', margin: 0, textAlign: 'center' }}>
+          아직 본 풀이가 없어요. 풀이를 보면 여기에 쌓입니다.
+        </p>
+      </div>
     );
   }
 
   // ── 이력 목록 ──
-  const rowGap = isSidebar ? 14 : 12;
-  const rowPadV = isSidebar ? 15 : 13;
-  const rowPadH = isSidebar ? 6 : 4;
-
+  // 한 줄에 "누구 · 언제", 둘째 줄에 "무슨 풀이 · 무슨 질문". 이름과 질문이 먼저 읽히고
+  // 풀이 종류는 작은 꼬리표, 날짜는 오른쪽 끝에 붙는다.
   const rows = (
     <div>
       {(manage ? items : items.slice(0, maxItems)).map((item, idx) => {
         const el = item.day_element ? OH[item.day_element] : null;
         const elColor = el?.color ?? INK.ink45;
         const elSoft = el?.soft ?? 'rgba(232,223,200,0.06)';
-        const typeColor = item.type === 'today' ? INK.gold : elColor;
+        const birthLabel = `${item.birth_year}.${String(item.birth_month).padStart(2, '0')}.${String(item.birth_day).padStart(2, '0')}`;
+        const who = item.birth_name || birthLabel;
 
         return (
           <div key={item.id} style={{
@@ -199,66 +222,60 @@ export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = fal
               display: 'flex',
               flex: 1,
               minWidth: 0,
+              minHeight: 68,
+              boxSizing: 'border-box',
               alignItems: 'center',
-              gap: rowGap,
-              padding: `${rowPadV}px ${rowPadH}px`,
+              gap: 12,
+              padding: '14px 4px',
               cursor: 'pointer',
               textDecoration: 'none',
             }}
           >
-            {/* Day stem badge */}
-            <span style={{
+            {/* 일간 — 오행 색으로 칠한 작은 도장 */}
+            <span title={item.day_stem ? `${item.day_stem} 일간` : undefined} style={{
               display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-              width: 38, height: 38, borderRadius: 8, flexShrink: 0,
+              width: 36, height: 36, borderRadius: 8, flexShrink: 0,
               background: elSoft,
               color: elColor,
-              border: `1px solid ${elColor}33`,
-              fontFamily: SERIF, fontSize: 18, fontWeight: 600,
+              fontFamily: SERIF, fontSize: 16, fontWeight: 600,
             }}>
               {item.day_stem ?? '?'}
             </span>
 
-            {/* Middle */}
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              {/* 1줄: 누구 ……… 언제 */}
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
                 <span style={{
-                  fontFamily: MONO, fontSize: 11, letterSpacing: 0.5,
-                  color: typeColor,
+                  flex: 1, minWidth: 0,
+                  fontFamily: SERIF, fontSize: 16, fontWeight: 600, lineHeight: 1.4,
+                  color: item.birth_name ? INK.ink : INK.ink70,
+                  overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                }}>
+                  {who}
+                </span>
+                <span style={{ fontFamily: SERIF, fontSize: 12.5, color: INK.ink45, flexShrink: 0 }}>
+                  {relativeTime(item.last_viewed_at)}
+                </span>
+              </div>
+              {/* 2줄: [풀이 종류] 질문 */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 5, minWidth: 0 }}>
+                <span style={{
+                  flexShrink: 0, fontFamily: SERIF, fontSize: 11.5, fontWeight: 600, lineHeight: 1,
+                  color: INK.ink70, background: 'rgba(232,223,200,0.07)',
+                  borderRadius: 999, padding: '4px 8px',
                 }}>
                   {TYPE_LABEL[item.type] ?? item.type}
                 </span>
-                {item.birth_name ? (
+                {item.concern && (
                   <span style={{
-                    fontFamily: SERIF, fontSize: 15.5, fontWeight: 500,
-                    color: INK.ink,
+                    minWidth: 0, fontFamily: SERIF, fontSize: 14, lineHeight: 1.4, color: INK.ink70,
                     overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                   }}>
-                    {item.birth_name}
-                  </span>
-                ) : (
-                  <span style={{ fontFamily: SERIF, fontSize: 15.5, fontWeight: 500, color: INK.ink45 }}>
-                    {item.birth_year}.{String(item.birth_month).padStart(2, '0')}.{String(item.birth_day).padStart(2, '0')}
+                    {item.concern}
                   </span>
                 )}
               </div>
-              {item.concern && (
-                <p style={{
-                  fontFamily: SERIF, fontSize: 12.5, color: INK.ink45,
-                  marginTop: 4, marginBottom: 0,
-                  overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                }}>
-                  {item.concern}
-                </p>
-              )}
             </div>
-
-            {/* Time */}
-            <span style={{
-              fontFamily: MONO, fontSize: 11,
-              color: INK.ink28, flexShrink: 0,
-            }}>
-              {relativeTime(item.last_viewed_at)}
-            </span>
           </Link>
           {manage && (
             <button
@@ -267,8 +284,8 @@ export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = fal
               disabled={deleting === item.id}
               aria-label="이 풀이 삭제"
               style={{
-                flexShrink: 0, marginLeft: 4, padding: '8px 10px',
-                fontFamily: MONO, fontSize: 11, color: INK.ink28,
+                flexShrink: 0, marginLeft: 4, minWidth: 44, minHeight: 44, padding: '0 10px',
+                fontFamily: SERIF, fontSize: 13, color: INK.ink45,
                 background: 'transparent', border: 'none', cursor: 'pointer',
               }}
             >
@@ -281,10 +298,11 @@ export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = fal
     </div>
   );
 
-  if (isSidebar) return rows;
+  if (isSidebar) return <div>{head(true)}{rows}</div>;
 
   return (
-    <div style={{ marginTop: manage ? 0 : 40 }}>
+    <div style={outer}>
+      {head(true)}
       {rows}
       {manage && hasMore && (
         <button
@@ -292,8 +310,8 @@ export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = fal
           onClick={loadMore}
           disabled={loadingMore}
           style={{
-            display: 'block', width: '100%', marginTop: 12, padding: '10px 0',
-            fontFamily: MONO, fontSize: 12, color: INK.ink45,
+            display: 'block', width: '100%', marginTop: 12, minHeight: 44,
+            fontFamily: SERIF, fontSize: 14, color: INK.ink70,
             background: 'transparent', border: `1px solid ${INK.hair}`, borderRadius: 8, cursor: 'pointer',
           }}
         >

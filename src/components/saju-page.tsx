@@ -21,6 +21,7 @@ import { SECTION_TITLES, SECTION_SUBTITLES } from "@/lib/saju/sections";
 import type { SajuHistoryItem } from "@/app/api/saju/history/route";
 import type { SavedReading } from "@/app/api/saju/readings/[id]/route";
 import { track } from "@/lib/analytics";
+import { splitParagraphs } from "@/lib/paragraphs";
 import { Bokchae } from "./bokchae";
 
 // ── 디자인 토큰 ──
@@ -440,6 +441,13 @@ const POS_LABEL = { jeongi: '정기', junggi: '중기', yeogi: '여기' } as con
 // ── 타입 탭 ──
 type ReadingType = 'full' | 'today' | 'love' | 'career';
 
+// 풀이 아래 보조 버튼 — 손가락으로 누르기 쉬운 높이(44px)
+const ACTION_BTN: React.CSSProperties = {
+  border: `1px solid ${INK.cardLine}`, background: 'transparent', color: INK.ink70,
+  borderRadius: 8, minHeight: 44, padding: '0 18px', cursor: 'pointer',
+  fontFamily: SERIF, fontSize: 14,
+};
+
 // ── AI 해석 컴포넌트 ──
 function ReadingTab({ birth, initialType = 'full', cachedSections, onReadingId, onShare }: {
   birth: BirthParams | null;
@@ -454,6 +462,18 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, onReadingId, 
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [creditZero, setCreditZero] = useState<{ earn: { key: string; text: string }[] } | null>(null);
+  // 하루 새 풀이 상한(429) — 오류가 아니라 안내다. 빨간 글씨·"다시 시도" 를 붙이지 않는다
+  const [limitNote, setLimitNote] = useState<string | null>(null);
+  // "다시 풀이받기" 가 크레딧을 쓰는지 — 무료 모드·관리자면 쓰지 않는다.
+  // 저장된 풀이로 들어오면 응답에 credit 이 없으므로 따로 묻는다. 모르면 아무것도 적지 않는다.
+  const [refreshCosts, setRefreshCosts] = useState(false);
+  useEffect(() => {
+    if (!birth) return;
+    fetch('/api/saju/credits')
+      .then(r => r.ok ? r.json() : null)
+      .then((d: { free?: boolean; admin?: boolean } | null) => { if (d) setRefreshCosts(!d.free && !d.admin); })
+      .catch(() => {});
+  }, [birth]);
   const [slow, setSlow] = useState(false);
   useEffect(() => {
     if (!loading) { setSlow(false); return; }
@@ -463,7 +483,7 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, onReadingId, 
 
   const load = useCallback(async (refresh = false) => {
     if (!birth) { setErr('공유된 풀이입니다. 내 사주를 보시려면 아래에서 입력해 주세요.'); return; }
-    setLoading(true); setErr(null);
+    setLoading(true); setErr(null); setLimitNote(null);
     try {
       const res = await fetch('/api/saju/reading', {
         method: 'POST',
@@ -480,6 +500,10 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, onReadingId, 
         if (res.status === 402) {
           track('saju_credit_zero', { type: initialType });
           setCreditZero({ earn: j.earn ?? [] });
+          return;
+        }
+        if (res.status === 429 && j.error === 'daily_limit') {
+          setLimitNote(j.message ?? '오늘은 새 풀이를 많이 보셨어요. 내일 다시 열려요.');
           return;
         }
         throw new Error(j.message ?? j.error ?? `HTTP ${res.status}`);
@@ -533,12 +557,18 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, onReadingId, 
       {creditZero && !loading && (
         <CreditZeroPanel earn={creditZero.earn} type={initialType} />
       )}
+      {limitNote && !loading && (
+        <p style={{ margin: 0, padding: '24px 8px', textAlign: 'center', fontFamily: SERIF, fontSize: 15,
+          lineHeight: 1.7, color: INK.ink70, wordBreak: 'keep-all' }}>
+          {limitNote}
+        </p>
+      )}
       {err && !loading && (
         <div style={{ textAlign: 'center', padding: '24px 0' }}>
-          <p style={{ fontSize: 13, color: '#c4685a', marginBottom: 12 }}>{err}</p>
+          <p style={{ fontSize: 14.5, lineHeight: 1.6, color: '#d98a7c', margin: '0 0 12px' }}>{err}</p>
           <button onClick={() => load()}
-            style={{ border: `1px solid ${INK.cardLine}`, background: 'transparent', color: INK.ink45,
-              borderRadius: 4, padding: '8px 20px', cursor: 'pointer', fontFamily: MONO, fontSize: 12 }}>
+            style={{ border: `1px solid ${INK.cardLine}`, background: 'transparent', color: INK.ink70,
+              borderRadius: 8, minHeight: 44, padding: '0 22px', cursor: 'pointer', fontFamily: SERIF, fontSize: 14 }}>
             다시 시도
           </button>
         </div>
@@ -561,31 +591,25 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, onReadingId, 
                   <ReadingSectionCard key={i} section={s} index={i} />
                 ))}
               </>}
-          {birth && <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, marginTop: 8 }}>
+          {birth && <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, marginTop: 12 }}>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
               {initialType !== 'today' && reading.sections.length > 3 && (
                 <button onClick={() => document.getElementById('saju-sec-0')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-                  style={{ border: `1px solid ${INK.cardLine}`, background: 'transparent', color: INK.ink45,
-                    borderRadius: 4, padding: '9px 18px', cursor: 'pointer', fontFamily: MONO, fontSize: 12, letterSpacing: 1 }}>
+                  style={ACTION_BTN}>
                   ↑ 처음으로
                 </button>
               )}
               {onShare && (
-                <button onClick={onShare}
-                  style={{ border: `1px solid ${INK.cardLine}`, background: 'transparent', color: INK.ink45,
-                    borderRadius: 4, padding: '9px 18px', cursor: 'pointer', fontFamily: MONO, fontSize: 12, letterSpacing: 1 }}>
+                <button onClick={onShare} style={ACTION_BTN}>
                   카드 공유
                 </button>
               )}
-              <button onClick={() => load(true)}
-                style={{ border: `1px solid ${INK.cardLine}`, background: 'transparent', color: INK.ink45,
-                  borderRadius: 4, padding: '9px 18px', cursor: 'pointer', fontFamily: MONO, fontSize: 12,
-                  letterSpacing: 1 }}>
+              <button onClick={() => load(true)} style={ACTION_BTN}>
                 ↻ 다시 풀이받기
               </button>
             </div>
-            <span style={{ fontSize: 10, color: INK.ink45, fontFamily: MONO, textAlign: 'center', lineHeight: 1.6 }}>
-              사주 원국은 같지만 해석 표현이 새로 생성됩니다{reading.credit?.free ? '' : ' (크레딧 1개 소모)'}
+            <span style={{ fontSize: 12.5, color: INK.ink45, fontFamily: SERIF, textAlign: 'center', lineHeight: 1.6 }}>
+              사주 원국은 같고 해석 문장만 새로 씁니다{refreshCosts ? ' (크레딧 1개 소모)' : ''}
             </span>
           </div>}
           <Bokchae type={initialType} />
@@ -616,38 +640,38 @@ function splitRemedy(body: string): { text: string; remedy: string[] | null } {
 function ReadingSectionCard({ section, index }: { section: ReadingSection; index: number }) {
   const { m } = useContext(SajuUICtx);
   const { text, remedy } = splitRemedy(section.body);
-  const paras = text.split(/\n{2,}/).map(t => t.trim()).filter(Boolean);
+  // 빈 줄이 없으면 문장 2~3개씩 묶어 문단을 만든다 — 통으로 온 본문이 벽처럼 보이지 않게
+  const paras = splitParagraphs(text);
   return (
     <section id={`saju-sec-${index}`}
-      style={{ scrollMarginTop: m ? 84 : 108, padding: m ? '20px 18px' : '26px 28px', borderRadius: 10,
-        background: 'rgba(250,248,243,0.93)', border: '1px solid rgba(180,165,130,0.18)' }}>
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: 9, marginBottom: 7 }}>
-        <span style={{ fontFamily: MONO, fontSize: 11, color: 'rgba(150,120,60,0.8)' }}>
+      style={{ scrollMarginTop: m ? 84 : 108, padding: m ? '22px 18px 24px' : '30px 34px 32px', borderRadius: 12,
+        background: 'rgba(250,248,243,0.95)', border: '1px solid rgba(180,165,130,0.18)' }}>
+      {/* 꼬리표: 번호 · 이 칸이 무엇을 다루는지 */}
+      <p style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8,
+        fontFamily: SERIF, fontSize: 13, fontWeight: 600, color: '#8a6d2f' }}>
+        <span style={{ fontFamily: MONO, fontWeight: 400, color: 'rgba(138,109,47,0.75)' }}>
           {String(index + 1).padStart(2, '0')}
         </span>
-        {section.label && (
-          <span style={{ fontFamily: MONO, fontSize: 10.5, letterSpacing: 2, color: 'rgba(120,100,60,0.72)' }}>
-            {section.label}
-          </span>
-        )}
-      </div>
-      <h3 style={{ margin: 0, fontFamily: SERIF, fontSize: m ? 17 : 19, fontWeight: 600,
-        color: '#241d14', lineHeight: 1.45, letterSpacing: -0.2 }}>
+        {section.label && <span>{section.label}</span>}
+      </p>
+      <h3 style={{ margin: '8px 0 0', fontFamily: SERIF, fontSize: m ? 19.5 : 22, fontWeight: 700,
+        color: '#211a11', lineHeight: 1.45, letterSpacing: -0.3, wordBreak: 'keep-all' }}>
         {section.title}
       </h3>
-      <div style={{ height: 1, background: 'rgba(180,165,130,0.26)', margin: '14px 0 14px' }} />
+      <div style={{ height: 1, background: 'rgba(180,165,130,0.3)', margin: m ? '16px 0 18px' : '18px 0 20px' }} />
       {paras.map((para, k) => (
-        <p key={k} style={{ fontSize: m ? 14.5 : 14, color: '#2a2218', lineHeight: 1.9,
-          whiteSpace: 'pre-wrap', margin: k === paras.length - 1 ? 0 : '0 0 13px' }}>
+        <p key={k} style={{ fontSize: m ? 16 : 16.5, color: '#2b2319', lineHeight: 1.85,
+          wordBreak: 'keep-all', overflowWrap: 'anywhere',
+          margin: k === paras.length - 1 ? 0 : '0 0 1.05em' }}>
           {para}
         </p>
       ))}
       {remedy && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 14 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 18 }}>
           {remedy.map((r, k) => (
-            <span key={k} style={{ fontFamily: MONO, fontSize: 11.5, lineHeight: 1.5,
-              color: 'rgba(90,72,36,0.95)', background: 'rgba(194,163,91,0.16)',
-              border: '1px solid rgba(180,150,80,0.32)', borderRadius: 20, padding: '5px 12px' }}>
+            <span key={k} style={{ fontFamily: SERIF, fontSize: 14, lineHeight: 1.5,
+              color: '#4f3f1c', background: 'rgba(194,163,91,0.16)',
+              border: '1px solid rgba(180,150,80,0.32)', borderRadius: 20, padding: '6px 13px' }}>
               {r}
             </span>
           ))}
@@ -667,10 +691,10 @@ function ReadingToc({ sections }: { sections: ReadingSection[] }) {
         <button key={i}
           onClick={() => document.getElementById(`saju-sec-${i}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
           style={{ flex: '0 0 auto', cursor: 'pointer', whiteSpace: 'nowrap',
-            fontFamily: MONO, fontSize: m ? 11.5 : 11, letterSpacing: 0.5, color: INK.ink45,
+            fontFamily: SERIF, fontSize: m ? 14 : 13.5, color: INK.ink70,
             border: `1px solid ${INK.cardLine}`, background: INK.card,
-            borderRadius: 20, padding: '6px 12px' }}>
-          <span style={{ color: INK.ink28, marginRight: 6 }}>{String(i + 1).padStart(2, '0')}</span>
+            borderRadius: 20, minHeight: 40, padding: '0 14px' }}>
+          <span style={{ fontFamily: MONO, fontSize: 12, color: INK.ink45, marginRight: 6 }}>{String(i + 1).padStart(2, '0')}</span>
           {s.label || s.title}
         </button>
       ))}
@@ -681,14 +705,14 @@ function ReadingToc({ sections }: { sections: ReadingSection[] }) {
 /** 입력한 고민을 되돌려준다 — "내가 쓴 걸 보고 풀었구나" 가 보여야 신뢰가 생긴다. */
 function ConcernNote({ concern }: { concern: string }) {
   return (
-    <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '11px 14px',
-      borderRadius: 10, border: `1px solid ${INK.cardLine}`, background: INK.card }}>
-      <span style={{ fontFamily: SERIF, fontSize: 15, color: INK.gold, lineHeight: 1.3 }}>問</span>
-      <span style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}>
-        <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: 2, color: INK.ink28 }}>
+    <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start', padding: '14px 16px',
+      borderRadius: 12, border: `1px solid ${INK.cardLine}`, background: INK.card }}>
+      <span aria-hidden style={{ fontFamily: SERIF, fontSize: 15, color: INK.gold, lineHeight: 1.5, opacity: 0.8 }}>問</span>
+      <span style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
+        <span style={{ fontFamily: SERIF, fontSize: 12.5, color: INK.ink45 }}>
           적어주신 고민을 반영했습니다
         </span>
-        <span style={{ fontFamily: SERIF, fontSize: 13.5, color: INK.ink70, lineHeight: 1.6 }}>
+        <span style={{ fontFamily: SERIF, fontSize: 15, color: INK.ink, lineHeight: 1.6, wordBreak: 'keep-all' }}>
           &ldquo;{concern}&rdquo;
         </span>
       </span>
@@ -711,7 +735,7 @@ function TodayCards({ sections, todayPillar, streak, streakReward }: {
   const ACCENT = ['rgba(194,163,91,0.14)', 'rgba(126,154,111,0.14)', 'rgba(196,104,90,0.14)'];
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontFamily: MONO, fontSize: 11, color: INK.ink45 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontFamily: SERIF, fontSize: 13.5, color: INK.ink70 }}>
         <span>{todayPillar ? `오늘 일진 ${todayPillar.stem}${todayPillar.branch} · ${todayPillar.sipshinStem}` : '오늘'}</span>
         {streak !== undefined && streak > 0 && (
           <span style={{ color: streakReward ? INK.gold : INK.ink45 }}>
@@ -721,17 +745,17 @@ function TodayCards({ sections, todayPillar, streak, streakReward }: {
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: m ? '1fr' : 'repeat(3, minmax(0, 1fr))', gap: 10 }}>
         {sections.slice(0, 3).map((sec, i) => (
-          <div key={i} style={{ padding: m ? 16 : 18, borderRadius: 10, background: 'rgba(250,248,243,0.93)', border: '1px solid rgba(180,165,130,0.18)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div key={i} style={{ padding: m ? '20px 18px' : 22, borderRadius: 12, background: 'rgba(250,248,243,0.95)', border: '1px solid rgba(180,165,130,0.18)', display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
               <div style={{ minWidth: 0 }}>
-                <p style={{ fontSize: 10, color: 'rgba(120,100,60,0.7)', letterSpacing: 2, fontFamily: MONO, margin: 0 }}>
+                <p style={{ fontSize: 13, fontWeight: 600, color: '#8a6d2f', fontFamily: SERIF, margin: 0 }}>
                   {sec.label ?? ['에너지', '집중', '주의'][i]}
                 </p>
                 {/* title 은 이제 라벨이 아니라 오늘을 한 줄로 찌르는 문장이다 */}
-                <p style={{ fontSize: m ? 15 : 14.5, fontWeight: 600, fontFamily: SERIF, color: '#241d14',
-                  margin: '3px 0 0', lineHeight: 1.4 }}>
+                <h3 style={{ fontSize: m ? 18.5 : 18, fontWeight: 700, fontFamily: SERIF, color: '#211a11',
+                  margin: '6px 0 0', lineHeight: 1.45, wordBreak: 'keep-all' }}>
                   {sec.title}
-                </p>
+                </h3>
               </div>
               {i === 0 && energy !== null && (
                 <span style={{ display: 'flex', gap: 3, flexShrink: 0, marginTop: 4 }} aria-label={`에너지 ${energy}/5`}>
@@ -739,9 +763,14 @@ function TodayCards({ sections, todayPillar, streak, streakReward }: {
                 </span>
               )}
             </div>
-            <p style={{ fontSize: m ? 14 : 13.5, color: '#2a2218', lineHeight: 1.8, whiteSpace: 'pre-wrap', margin: 0, background: ACCENT[i], padding: '10px 12px', borderRadius: 6 }}>
-              {i === 0 ? firstBody : sec.body}
-            </p>
+            <div style={{ background: ACCENT[i], padding: '14px 16px', borderRadius: 8 }}>
+              {splitParagraphs(i === 0 ? firstBody : sec.body).map((para, k, all) => (
+                <p key={k} style={{ fontSize: m ? 16 : 15.5, color: '#2b2319', lineHeight: 1.8, wordBreak: 'keep-all',
+                  overflowWrap: 'anywhere', margin: k === all.length - 1 ? 0 : '0 0 0.9em' }}>
+                  {para}
+                </p>
+              ))}
+            </div>
           </div>
         ))}
       </div>
@@ -879,24 +908,24 @@ function TimingTimeline({ result, type }: { result: SajuUIResult; type: ReadingT
 // ── 다음으로 볼 것 (P3-2) — 타입 간 딥링크 ──
 const NEXT_LINKS: Record<ReadingType, { href: string; seal: string; ko: string; why: string }[]> = {
   full:   [{ href: '/saju/love', seal: '緣', ko: '연애운', why: '상대 유형과 만남 시기까지' }, { href: '/saju/career', seal: '財', ko: '직업·재물운', why: '직업군 3개와 타이밍' }],
-  love:   [{ href: '/saju/compat?mode=invite', seal: '合', ko: '궁합', why: '지금 만나는 사람이 있다면' }, { href: '/saju/today', seal: '日', ko: '오늘의 사주', why: '매일 무료' }],
+  love:   [{ href: '/saju/compat?mode=invite', seal: '合', ko: '궁합', why: '지금 만나는 사람이 있다면' }, { href: '/saju/today', seal: '日', ko: '오늘의 사주', why: '오늘 하루의 흐름' }],
   career: [{ href: '/saju/full', seal: '命', ko: '종합 사주', why: '전체 그림에서 다시' }, { href: '/saju/today', seal: '日', ko: '오늘의 사주', why: '오늘 결정해도 되는지' }],
   today:  [{ href: '/saju/compat?mode=invite', seal: '合', ko: '궁합', why: '오늘 둘은 어떤지' }, { href: '/saju/full', seal: '命', ko: '종합 사주', why: '올해 흐름 전체' }],
 };
 function NextReadings({ type }: { type: ReadingType }) {
   const { m } = useContext(SajuUICtx);
   return (
-    <div style={{ marginTop: 18 }}>
-      <KoLabel style={{ color: INK.ink45 }}>다음으로 볼 것</KoLabel>
+    <div style={{ marginTop: 24 }}>
+      <h3 style={{ margin: 0, fontFamily: SERIF, fontSize: 15, fontWeight: 600, color: INK.ink70 }}>다음으로 볼 풀이</h3>
       <div style={{ display: 'grid', gridTemplateColumns: m ? '1fr' : '1fr 1fr', gap: 8, marginTop: 10 }}>
         {NEXT_LINKS[type].map(l => (
-          <Link key={l.href} href={l.href} style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 10, border: `1px solid ${INK.cardLine}`, background: INK.card }}>
-            <span style={{ fontFamily: SERIF, fontSize: 20, color: INK.gold }}>{l.seal}</span>
-            <span style={{ display: 'flex', flexDirection: 'column' }}>
-              <span style={{ fontFamily: SERIF, fontSize: 14, fontWeight: 600, color: INK.ink }}>{l.ko}</span>
-              <span style={{ fontFamily: SERIF, fontSize: 12, color: INK.ink45 }}>{l.why}</span>
+          <Link key={l.href} href={l.href} style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 12, minHeight: 64, boxSizing: 'border-box', padding: '12px 16px', borderRadius: 12, border: `1px solid ${INK.cardLine}`, background: INK.card }}>
+            <span aria-hidden style={{ fontFamily: SERIF, fontSize: 17, color: INK.gold, opacity: 0.75 }}>{l.seal}</span>
+            <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <span style={{ fontFamily: SERIF, fontSize: 16, fontWeight: 600, color: INK.ink }}>{l.ko}</span>
+              <span style={{ fontFamily: SERIF, fontSize: 13.5, color: INK.ink70 }}>{l.why}</span>
             </span>
-            <span style={{ marginLeft: 'auto', color: INK.ink28 }}>›</span>
+            <span aria-hidden style={{ marginLeft: 'auto', color: INK.ink45, fontSize: 18 }}>›</span>
           </Link>
         ))}
       </div>
@@ -2192,8 +2221,10 @@ function ResultView({ result, defaultType = 'full', cachedSections, onReadingId,
   // 기능 스펙이 탭 구성을 정한다. 만세력 탭이 없는 풀이(오늘·연애·직업)는 AI 탭에서 시작한다.
   const visibleTabs = NATAL_FEATURES[defaultType].ui.tabs;
   const isLeanType = !visibleTabs.includes('manse');
-  // 비로그인은 게이트가 바로 보이도록 AI 탭에서 시작
-  const [tab, setTab] = useState<TabId>(isLeanType || !loggedIn ? 'ai' : 'manse');
+  // 비로그인은 게이트가 바로 보이도록 AI 탭에서 시작.
+  // 저장된 풀이(이력·공유 링크)로 들어오면 기다릴 것이 없으니 바로 풀이를 연다 —
+  // 만세력을 먼저 보여주는 건 새 풀이가 생성되는 동안 볼거리를 주려는 것이었다.
+  const [tab, setTab] = useState<TabId>(isLeanType || !loggedIn || cachedSections ? 'ai' : 'manse');
   const [detail, setDetail] = useState<DetailPayload | null>(null);
   const { birth, dayMaster } = result;
 
@@ -2207,33 +2238,34 @@ function ResultView({ result, defaultType = 'full', cachedSections, onReadingId,
       <div style={{ background: INK.bg, fontFamily: SERIF, color: INK.ink, minHeight: '100vh' }}>
         <div style={{ maxWidth: 1180, margin: '0 auto', padding: m ? '76px 15px 48px' : '96px 44px 64px', boxSizing: 'border-box' }}>
 
-          {/* 상단 바 */}
-          <div style={{ display: 'flex', alignItems: m ? 'flex-start' : 'center',
+          {/* 상단 바 — 무슨 풀이인지 · 누구의 사주인지 · 할 수 있는 일 */}
+          <div style={{ display: 'flex', alignItems: m ? 'stretch' : 'flex-end',
             justifyContent: 'space-between', flexDirection: m ? 'column' : 'row',
-            gap: m ? 12 : 0, paddingBottom: m ? 18 : 22, borderBottom: `1px solid ${INK.hair}` }}>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 14, flexWrap: 'wrap', minWidth: 0 }}>
-              {birth?.name && (
-                <span style={{ fontSize: m ? 20 : 22, fontWeight: 600, letterSpacing: 1, whiteSpace: 'nowrap', color: INK.ink }}>
-                  {birth.name}
-                </span>
-              )}
-              <span style={{ fontFamily: MONO, fontSize: m ? 10 : 11, color: INK.ink45, whiteSpace: 'nowrap' }}>
+            gap: m ? 14 : 16, paddingBottom: m ? 18 : 22, borderBottom: `1px solid ${INK.hair}` }}>
+            <div style={{ minWidth: 0 }}>
+              <p style={{ margin: 0, fontFamily: SERIF, fontSize: 13.5, fontWeight: 600, color: INK.gold }}>
+                {TYPE_META[defaultType]?.title ?? '사주 풀이'}
+              </p>
+              <h1 style={{ margin: '4px 0 0', fontFamily: SERIF, fontSize: m ? 24 : 28, fontWeight: 700,
+                lineHeight: 1.3, color: INK.ink, overflowWrap: 'anywhere' }}>
+                {birth?.name || (birth ? '내 사주' : `${dayMaster.stem}${result.pillars.day.branch} 일주`)}
+              </h1>
+              <p style={{ margin: '6px 0 0', fontFamily: SERIF, fontSize: 14, color: INK.ink70 }}>
                 {birth
-                  ? `${sexLabel} · ${birth.year}.${String(birth.month).padStart(2,'0')}.${String(birth.day).padStart(2,'0')} · ${hourLabel}`
-                  : `공유된 사주 · ${dayMaster.stem}${result.pillars.day.branch} 일주`}
-              </span>
+                  ? `${birth.year}.${String(birth.month).padStart(2,'0')}.${String(birth.day).padStart(2,'0')} · ${hourLabel} · ${sexLabel === '남' ? '남성' : '여성'}`
+                  : '공유받은 사주'}
+              </p>
             </div>
-            <div style={{ display: 'flex', gap: 8, flex: '0 0 auto', alignSelf: m ? 'stretch' : 'auto' }}>
+            <div style={{ display: 'flex', gap: 8, flex: '0 0 auto' }}>
               {[
                 { label: '카드 공유', action: onShare },
                 { label: birth ? '다시 입력' : '내 사주 보기', action: onReset },
               ].map(({ label, action }) => (
                 <button key={label} onClick={action}
                   style={{ flex: m ? 1 : '0 0 auto', textAlign: 'center',
-                    fontFamily: MONO, fontSize: 11, whiteSpace: 'nowrap',
-                    letterSpacing: 1, color: INK.ink45,
-                    border: `1px solid ${INK.cardLine}`, padding: '7px 13px',
-                    borderRadius: 4, background: 'transparent', cursor: 'pointer' }}>
+                    fontFamily: SERIF, fontSize: 14, whiteSpace: 'nowrap', color: INK.ink70,
+                    border: `1px solid ${INK.cardLine}`, minHeight: 44, padding: '0 16px',
+                    borderRadius: 8, background: 'transparent', cursor: 'pointer' }}>
                   {label}
                 </button>
               ))}
@@ -2244,15 +2276,15 @@ function ResultView({ result, defaultType = 'full', cachedSections, onReadingId,
           {(result.pillars.trace.tzAdjust || result.pillars.trace.boundaryCaution) && (
             <div style={{ marginTop: 14, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               {result.pillars.trace.tzAdjust && (
-                <span style={{ fontFamily: MONO, fontSize: 11, lineHeight: 1.5, color: INK.gold,
+                <span style={{ fontFamily: SERIF, fontSize: 13, lineHeight: 1.55, color: INK.gold,
                   border: `1px solid ${INK.gold}44`, background: 'rgba(194,163,91,0.07)',
-                  borderRadius: 6, padding: '6px 10px' }}>
+                  borderRadius: 8, padding: '8px 12px' }}>
                   ⓘ {result.pillars.trace.tzAdjust} — 입력하신 시각을 당시 시계 기준으로 환산했습니다
                 </span>
               )}
               {result.pillars.trace.boundaryCaution && (
-                <span style={{ fontFamily: MONO, fontSize: 11, lineHeight: 1.5, color: INK.ink45,
-                  border: `1px solid ${INK.cardLine}`, borderRadius: 6, padding: '6px 10px' }}>
+                <span style={{ fontFamily: SERIF, fontSize: 13, lineHeight: 1.55, color: INK.ink70,
+                  border: `1px solid ${INK.cardLine}`, borderRadius: 8, padding: '8px 12px' }}>
                   ⓘ 절기 경계 출생 — 월주가 갈릴 수 있습니다
                 </span>
               )}
@@ -2262,7 +2294,7 @@ function ResultView({ result, defaultType = 'full', cachedSections, onReadingId,
           {engineChanged && (
             <div style={{ marginTop: 16, padding: '12px 16px', borderRadius: 8,
               border: '1px solid rgba(194,163,91,0.35)', background: 'rgba(194,163,91,0.08)',
-              fontSize: 12.5, color: INK.ink70, lineHeight: 1.6 }}>
+              fontSize: 14, color: INK.ink70, lineHeight: 1.65 }}>
               계산 규칙이 업데이트되어, 지금 보시는 원국은 <b style={{ color: INK.ink }}>풀이받으실 당시 기준</b>입니다.
               최신 계산으로 보시려면 아래 "다시 풀이받기"를 눌러 주세요.
             </div>
@@ -2285,13 +2317,13 @@ function ResultView({ result, defaultType = 'full', cachedSections, onReadingId,
               return (
                 <button key={t.id} onClick={() => setTab(t.id)}
                   style={{ flex: m ? '0 0 auto' : 1, cursor: 'pointer',
-                    border: 'none', borderRadius: 7,
-                    padding: m ? '10px 16px' : '12px 8px', whiteSpace: 'nowrap',
-                    fontFamily: SERIF, fontSize: m ? 14 : 15,
+                    border: 'none', borderRadius: 7, minHeight: 44,
+                    padding: m ? '0 16px' : '0 8px', whiteSpace: 'nowrap',
+                    fontFamily: SERIF, fontSize: 15,
                     fontWeight: on ? 600 : 400, letterSpacing: 0.5,
                     transition: 'background-color .18s, color .18s',
                     backgroundColor: on ? 'rgba(232,223,200,0.10)' : 'rgba(0,0,0,0)',
-                    color: on ? INK.ink : INK.ink45,
+                    color: on ? INK.ink : INK.ink70,
                     boxShadow: on ? `inset 0 0 0 1px rgba(232,223,200,0.10)` : 'none' }}>
                   {t.mark && <span style={{ color: INK.gold, marginRight: 6, fontSize: 13 }}>{t.mark}</span>}
                   {t.ko}
@@ -2307,7 +2339,7 @@ function ResultView({ result, defaultType = 'full', cachedSections, onReadingId,
             <div style={{ display: tab === 'ai' ? 'flex' : 'none', flexDirection: 'column', gap: 10 }}>
               <OhaengAccordion result={result} />
               {(defaultType === 'love' || defaultType === 'career') && <TimingTimeline result={result} type={defaultType} />}
-              <Panel style={{ padding: m ? 20 : 28 }}>
+              <Panel style={{ padding: m ? '16px 10px' : 28 }}>
                 {!loggedIn && result.birth
                   ? <PreviewGate type={defaultType ?? 'full'} onLogin={() => onLogin?.()} />
                   : <ReadingTab birth={result.birth} initialType={defaultType ?? 'full'}

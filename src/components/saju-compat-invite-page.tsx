@@ -10,6 +10,7 @@ import type { CompatAnalysis } from "@/lib/saju/compat";
 import { RELATION_LABEL } from "@/lib/saju/compat";
 import { COMPAT_SECTION_TITLES } from "@/lib/saju/sections";
 import { track } from "@/lib/analytics";
+import { splitParagraphs } from "@/lib/paragraphs";
 
 const INK = {
   bg: '#0c0907', card: 'rgba(232,223,200,0.035)', cardLine: 'rgba(232,223,200,0.10)', hair: 'rgba(232,223,200,0.085)',
@@ -213,13 +214,17 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
             {result ? (
               <>
                 {result.sections.map((s, i) => (
-                  <div key={i} style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 10, background: INK.card, padding: '14px 18px' }}>
-                    <p style={{ margin: 0, fontFamily: SERIF, fontSize: 14, fontWeight: 500, color: INK.ink70 }}>{s.title}</p>
-                    <p style={{ margin: '10px 0 0', fontFamily: SERIF, fontSize: 14, lineHeight: 1.85, color: INK.ink, whiteSpace: 'pre-wrap' }}>{s.body}</p>
-                  </div>
+                  <section key={i} style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 12, background: INK.card, padding: '18px 18px 20px' }}>
+                    <h3 style={{ margin: 0, fontFamily: SERIF, fontSize: 18, fontWeight: 700, lineHeight: 1.45, color: INK.ink, wordBreak: 'keep-all' }}>{s.title}</h3>
+                    <div style={{ height: 1, background: INK.hair, margin: '14px 0 16px' }} />
+                    {splitParagraphs(s.body).map((para, k, all) => (
+                      <p key={k} style={{ margin: k === all.length - 1 ? 0 : '0 0 1em', fontFamily: SERIF, fontSize: 16, lineHeight: 1.85,
+                        color: INK.ink, wordBreak: 'keep-all', overflowWrap: 'anywhere' }}>{para}</p>
+                    ))}
+                  </section>
                 ))}
                 <p style={{ textAlign: 'center', fontFamily: MONO, fontSize: 11, color: INK.ink45, margin: '4px 0 0' }}>
-                  두 분 다 크레딧 +1. 이 결과는 내 이력에서 다시 보실 수 있습니다.
+                  이 결과는 내 이력에서 다시 보실 수 있습니다.
                 </p>
                 <button onClick={() => router.push('/saju/full')}
                   style={{ padding: 13, borderRadius: 10, border: `1px solid ${INK.cardLine}`, background: 'transparent', color: INK.ink70, fontFamily: SERIF, fontSize: 14, cursor: 'pointer' }}>
@@ -240,7 +245,7 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
                   <div style={{ width: '100%', maxWidth: 340, textAlign: 'center', padding: '22px 18px', borderRadius: 14, background: 'rgba(12,9,7,0.95)', border: `1px solid ${INK.cardLine}` }}>
                     <p style={{ margin: 0, fontFamily: SERIF, fontSize: 16, fontWeight: 600 }}>풀이 4편이 준비되어 있습니다</p>
                     <p style={{ margin: '8px 0 16px', fontFamily: SERIF, fontSize: 13, color: INK.ink45, lineHeight: 1.6 }}>
-                      초대로 보는 궁합은 크레딧을 쓰지 않고 두 분 다 보실 수 있습니다. 결과를 저장하시려면 로그인이 필요합니다.
+                      초대받은 궁합은 두 분 다 보실 수 있습니다. 결과를 저장하시려면 로그인이 필요합니다.
                     </p>
                     {error && <p style={{ color: '#c4685a', fontFamily: MONO, fontSize: 12, margin: '0 0 10px' }}>{error}</p>}
                     <button onClick={loggedIn ? accept : goLogin} disabled={loading}
