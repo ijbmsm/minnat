@@ -27,6 +27,12 @@ const TAIL_DAYS = 4;
  * 지금은 (1) 한눈에: 무슨 일 · 누가 어떻게 맞서나 · 지금 → (2) 날짜별 흐름: 그날 누가 뭘 했고
  * 누구 말에 대한 반응인지 → (3) 기사 원문으로 이어진다. 날짜가 늘 앞에 선다.
  */
+/** 앞뒤로 넘기는 범위 — 흐름 기사끼리, 다른 일을 다룬 기사끼리 */
+function laneOf<T extends { article: { id: string }; group: string }>(order: T[], id: string | null): T[] {
+  const group = order.find((o) => o.article.id === id)?.group;
+  return group ? order.filter((o) => o.group === group) : [];
+}
+
 export function StoryPage({ story }: Props) {
   const flow = story.flow;
   const order = useMemo(() => readingOrder(flow), [flow]);
@@ -35,12 +41,13 @@ export function StoryPage({ story }: Props) {
 
   const target: ModalTarget | null = useMemo(() => {
     if (!openId) return null;
-    const i = order.findIndex((o) => o.article.id === openId);
+    const lane = laneOf(order, openId);
+    const i = lane.findIndex((o) => o.article.id === openId);
     if (i < 0) return null;
-    const { article, beat } = order[i];
+    const { article, beat } = lane[i];
     // 같은 줄(같은 날 같은 일)을 다룬 다른 언론사 보도
     const siblings = beat ? beat.articles.filter((a) => a.id !== article.id) : [];
-    return { article, beat, siblings, index: i, total: order.length };
+    return { article, beat, siblings, index: i, total: lane.length };
   }, [openId, order]);
 
   useEffect(() => {
@@ -76,8 +83,9 @@ export function StoryPage({ story }: Props) {
   /** 앞뒤 이동은 replaceState — 뒤로가기 한 번에 모달이 닫히게 (업데이터 안에서 history 를 만지지 않는다) */
   const stepArticle = useCallback(
     (delta: -1 | 1) => {
-      const i = order.findIndex((o) => o.article.id === openId);
-      const next = order[i + delta];
+      const lane = laneOf(order, openId);
+      const i = lane.findIndex((o) => o.article.id === openId);
+      const next = lane[i + delta];
       if (i < 0 || !next) return;
       const url = new URL(window.location.href);
       url.searchParams.set(PARAM, next.article.id);

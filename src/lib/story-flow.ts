@@ -239,22 +239,29 @@ export function buildStoryFlow(raw: RawFlow | null | undefined, articles: StoryA
 }
 
 /** 모달에서 앞뒤로 넘길 순서 — 흐름에 나온 순서 그대로, 그 뒤에 나머지 기사 */
-export function readingOrder(flow: StoryFlow): { article: StoryArticle; beat: FlowBeat | null }[] {
-  const out: { article: StoryArticle; beat: FlowBeat | null }[] = [];
+export type ReadingGroup = "flow" | "rest" | "off";
+
+export function readingOrder(
+  flow: StoryFlow,
+): { article: StoryArticle; beat: FlowBeat | null; group: ReadingGroup }[] {
+  const out: { article: StoryArticle; beat: FlowBeat | null; group: ReadingGroup }[] = [];
   const seen = new Set<string>();
   for (const day of flow.days) {
     for (const beat of day.beats) {
       for (const a of beat.articles) {
         if (seen.has(a.id)) continue;
         seen.add(a.id);
-        out.push({ article: a, beat });
+        out.push({ article: a, beat, group: "flow" });
       }
     }
   }
-  for (const a of [...flow.rest, ...flow.off_topic]) {
-    if (seen.has(a.id)) continue;
-    seen.add(a.id);
-    out.push({ article: a, beat: null });
+  // 다른 일을 다룬 기사는 흐름 기사와 앞뒤로 이어 읽히지 않게 따로 묶는다
+  for (const [list, group] of [[flow.rest, "rest"], [flow.off_topic, "off"]] as const) {
+    for (const a of list) {
+      if (seen.has(a.id)) continue;
+      seen.add(a.id);
+      out.push({ article: a, beat: null, group });
+    }
   }
   return out;
 }
