@@ -4,16 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { currentPath, loginHref } from "@/lib/login";
 import type { SajuHistoryItem } from "@/app/api/saju/history/route";
+import { INK } from "@/lib/saju-ink";
 
 // ── Design tokens ──
-const INK = {
-  hair:  'rgba(232,223,200,0.085)',
-  ink:   'rgba(232,223,200,0.94)',
-  ink70: 'rgba(232,223,200,0.66)',
-  ink45: 'rgba(232,223,200,0.42)',
-  ink28: 'rgba(232,223,200,0.26)',
-  gold:  '#c2a35b',
-};
 const SERIF = 'var(--font-noto-serif-kr), serif';
 
 // ── Element color map ──
@@ -67,7 +60,7 @@ function HistoryHeading({ showAll }: { showAll: boolean }) {
       {showAll && (
         <Link href="/mypage" style={{
           display: 'inline-flex', alignItems: 'center', minHeight: 44,
-          padding: '0 2px 0 12px', fontFamily: SERIF, fontSize: 13.5, color: INK.ink45, textDecoration: 'none',
+          padding: '0 2px 0 12px', fontFamily: SERIF, fontSize: 14, color: INK.ink45, textDecoration: 'none',
         }}>
           모두 보기 ›
         </Link>
@@ -253,14 +246,14 @@ export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = fal
                 }}>
                   {who}
                 </span>
-                <span style={{ fontFamily: SERIF, fontSize: 12.5, color: INK.ink45, flexShrink: 0 }}>
+                <span style={{ fontFamily: SERIF, fontSize: 13, color: INK.ink45, flexShrink: 0 }}>
                   {relativeTime(item.last_viewed_at)}
                 </span>
               </div>
               {/* 2줄: [풀이 종류] 질문 */}
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 5, minWidth: 0 }}>
                 <span style={{
-                  flexShrink: 0, fontFamily: SERIF, fontSize: 11.5, fontWeight: 600, lineHeight: 1,
+                  flexShrink: 0, fontFamily: SERIF, fontSize: 12, fontWeight: 600, lineHeight: 1,
                   color: INK.ink70, background: 'rgba(232,223,200,0.07)',
                   borderRadius: 999, padding: '4px 8px',
                 }}>

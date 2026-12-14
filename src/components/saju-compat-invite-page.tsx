@@ -11,11 +11,8 @@ import { RELATION_LABEL } from "@/lib/saju/compat";
 import { COMPAT_SECTION_TITLES } from "@/lib/saju/sections";
 import { track } from "@/lib/analytics";
 import { splitParagraphs } from "@/lib/paragraphs";
+import { INK } from "@/lib/saju-ink";
 
-const INK = {
-  bg: '#0c0907', card: 'rgba(232,223,200,0.035)', cardLine: 'rgba(232,223,200,0.10)', hair: 'rgba(232,223,200,0.085)',
-  ink: 'rgba(232,223,200,0.94)', ink70: 'rgba(232,223,200,0.66)', ink45: 'rgba(232,223,200,0.42)', ink28: 'rgba(232,223,200,0.26)', gold: '#c2a35b',
-};
 const OH: Record<string, string> = { 목: '#7e9a6f', 화: '#c4685a', 토: '#c0974f', 금: '#c9c2ad', 수: '#6f88a6' };
 const SERIF = 'var(--font-noto-serif-kr), "Apple SD Gothic Neo", serif';
 const MONO  = 'var(--font-ibm-plex-mono), "Courier New", monospace';
@@ -43,7 +40,7 @@ function InviterCard({ v }: { v: InvitePublicView }) {
         <p style={{ margin: 0, fontFamily: MONO, fontSize: 11, letterSpacing: 1.5, color: INK.ink45 }}>
           {v.inviter.hook.dayPillarHanja} · {v.inviter.hook.keyword}
         </p>
-        <p style={{ margin: '8px 0 0', fontFamily: SERIF, fontSize: 15.5, lineHeight: 1.6, color: INK.ink }}>
+        <p style={{ margin: '8px 0 0', fontFamily: SERIF, fontSize: 16, lineHeight: 1.6, color: INK.ink }}>
           {v.inviter.hook.line}
         </p>
         <p style={{ margin: '8px 0 0', fontFamily: MONO, fontSize: 11, color: INK.ink28 }}>
@@ -135,7 +132,7 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
 
   const inputStyle: React.CSSProperties = {
     border: `1px solid ${INK.cardLine}`, background: 'transparent', color: INK.ink, borderRadius: 8,
-    padding: '11px 12px', fontFamily: MONO, fontSize: 15, outline: 'none', WebkitAppearance: 'none', MozAppearance: 'textfield',
+    padding: '11px 12px', fontFamily: MONO, fontSize: 16, outline: 'none', WebkitAppearance: 'none', MozAppearance: 'textfield',
   };
 
   if (!invite) {
@@ -154,7 +151,7 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
       <div style={{ maxWidth: 480, margin: '0 auto', padding: '0 16px' }}>
         <div style={{ textAlign: 'center', padding: '28px 0 20px' }}>
           <p style={{ margin: 0, fontFamily: MONO, fontSize: 11, letterSpacing: 2, color: INK.ink45 }}>{rel} 궁합 초대</p>
-          <h1 style={{ margin: '10px 0 0', fontSize: 24, fontWeight: 600, lineHeight: 1.4 }}>
+          <h1 style={{ margin: '10px 0 0', fontSize: 26, fontWeight: 600, lineHeight: 1.4 }}>
             {invite.inviter.name ? `${invite.inviter.name}이(가)` : '누군가'} 님과의 궁합을 궁금해합니다
           </h1>
         </div>
@@ -198,11 +195,11 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
             {!analysis ? (
               <button onClick={preview} disabled={loading}
                 style={{ width: '100%', marginTop: 16, padding: 14, borderRadius: 10, border: 'none', cursor: 'pointer',
-                  background: INK.gold, color: '#1a140c', fontFamily: SERIF, fontSize: 15, fontWeight: 600, letterSpacing: 1 }}>
+                  background: INK.gold, color: '#1a140c', fontFamily: SERIF, fontSize: 16, fontWeight: 600, letterSpacing: 1 }}>
                 {loading ? '계산 중…' : '둘의 궁합 보기'}
               </button>
             ) : null}
-            <p style={{ margin: '10px 0 0', textAlign: 'center', fontFamily: MONO, fontSize: 10.5, color: INK.ink28 }}>
+            <p style={{ margin: '10px 0 0', textAlign: 'center', fontFamily: MONO, fontSize: 11, color: INK.ink28 }}>
               내 생년월일은 상대에게 보이지 않습니다. 결과만 함께 보십니다.
             </p>
           </div>
@@ -237,7 +234,7 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
                   {COMPAT_SECTION_TITLES.map((t, i) => (
                     <div key={i} style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 10, background: INK.card, padding: '14px 18px' }}>
                       <span style={{ fontFamily: SERIF, fontSize: 14, color: INK.ink70 }}>{t}</span>
-                      <p style={{ margin: '10px 0 0', fontFamily: SERIF, fontSize: 13.5, lineHeight: 1.8, color: INK.ink45 }}>두 분의 일간·일지·십신 관계를 근거로 구체적으로 알려 드립니다.</p>
+                      <p style={{ margin: '10px 0 0', fontFamily: SERIF, fontSize: 14, lineHeight: 1.8, color: INK.ink45 }}>두 분의 일간·일지·십신 관계를 근거로 구체적으로 알려 드립니다.</p>
                     </div>
                   ))}
                 </div>
@@ -249,7 +246,7 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
                     </p>
                     {error && <p style={{ color: '#c4685a', fontFamily: MONO, fontSize: 12, margin: '0 0 10px' }}>{error}</p>}
                     <button onClick={loggedIn ? accept : goLogin} disabled={loading}
-                      style={{ width: '100%', padding: '12px 0', borderRadius: 10, border: 'none', cursor: 'pointer', background: INK.gold, color: '#1a140c', fontFamily: SERIF, fontSize: 14.5, fontWeight: 600 }}>
+                      style={{ width: '100%', padding: '12px 0', borderRadius: 10, border: 'none', cursor: 'pointer', background: INK.gold, color: '#1a140c', fontFamily: SERIF, fontSize: 14, fontWeight: 600 }}>
                       {loading ? '풀이 중…' : loggedIn ? '결과 보기' : '카카오로 1초 로그인'}
                     </button>
                   </div>

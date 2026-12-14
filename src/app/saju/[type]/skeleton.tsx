@@ -5,8 +5,8 @@ const INK = {
   card:     'rgba(232,223,200,0.035)',
   cardLine: 'rgba(232,223,200,0.10)',
   hair:     'rgba(232,223,200,0.085)',
-  ink45:    'rgba(232,223,200,0.42)',
-  ink28:    'rgba(232,223,200,0.26)',
+  ink45:    'rgba(232,223,200,0.52)',
+  ink28:    'rgba(232,223,200,0.32)',
 };
 
 function Sk({ w, h, br = 6, style = {} }: { w: number | string; h: number; br?: number; style?: React.CSSProperties }) {

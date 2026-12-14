@@ -6,7 +6,7 @@ import { BreadcrumbJsonLd, FaqPageJsonLd } from "@/components/json-ld";
 import { SITE_URL } from "@/lib/seo";
 
 const INK = "rgba(232,223,200,0.94)";
-const INK70 = "rgba(232,223,200,0.66)";
+const INK70 = "rgba(232,223,200,0.70)";
 const HAIR = "rgba(232,223,200,0.085)";
 const ORDER: SajuPageKey[] = ["full", "today", "love", "career", "compat"];
 
@@ -33,7 +33,7 @@ export function SajuGuide({ type }: { type: SajuPageKey }) {
       <FaqPageJsonLd items={guide.faq} />
       <section
         aria-labelledby="saju-type-guide"
-        style={{ maxWidth: 880, margin: "0 auto", padding: "24px 24px 96px", color: INK70, fontSize: 14.5, lineHeight: 1.7 }}
+        style={{ maxWidth: 880, margin: "0 auto", padding: "24px 24px 96px", color: INK70, fontSize: 14, lineHeight: 1.7 }}
       >
         <h2 id="saju-type-guide" style={{ ...h2, marginTop: 0 }}>
           {page.title} — 이 풀이에서 보는 것

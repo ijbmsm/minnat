@@ -5,20 +5,9 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { SajuHistory } from "@/components/saju-history";
 import type { CreditsResponse } from "@/app/api/saju/credits/route";
+import { INK } from "@/lib/saju-ink";
 
 // ── Design tokens ──
-const INK = {
-  bg:       '#0c0907',
-  bgRaise:  '#14100c',
-  card:     'rgba(232,223,200,0.035)',
-  cardLine: 'rgba(232,223,200,0.10)',
-  hair:     'rgba(232,223,200,0.085)',
-  ink:      'rgba(232,223,200,0.94)',
-  ink70:    'rgba(232,223,200,0.66)',
-  ink45:    'rgba(232,223,200,0.42)',
-  ink28:    'rgba(232,223,200,0.26)',
-  gold:     '#c2a35b',
-};
 const SERIF   = 'var(--font-noto-serif-kr), serif';
 const MONO    = 'var(--font-ibm-plex-mono), monospace';
 const DISPLAY = '"Shilla", var(--font-noto-serif-kr), serif';
@@ -80,7 +69,7 @@ function CreditBadge({ loggedIn, credits, align = 'right' }: {
   };
   // 무료 모드에서는 "남은 수량" 처럼 읽히는 것을 아무것도 보여주지 않는다 — 조용한 안내 한 줄만.
   const note: React.CSSProperties = {
-    fontFamily: SERIF, fontSize: 13.5, lineHeight: 1.5, color: INK.ink70, margin: 0,
+    fontFamily: SERIF, fontSize: 14, lineHeight: 1.5, color: INK.ink70, margin: 0,
   };
   if (loggedIn === null) return <p style={{ ...note, opacity: 0 }} aria-hidden>·</p>;
   if (!loggedIn) return <p style={note}>원국은 로그인 없이 · 풀이는 로그인 후 무료</p>;
@@ -288,7 +277,7 @@ export function SajuCards() {
                         </span>
                         {t.featured && (
                           <span style={{
-                            fontFamily: SERIF, fontSize: 11.5, fontWeight: 600, lineHeight: 1,
+                            fontFamily: SERIF, fontSize: 12, fontWeight: 600, lineHeight: 1,
                             color: INK.gold, background: 'rgba(194,163,91,0.12)',
                             borderRadius: 999, padding: '4px 8px',
                           }}>
@@ -309,7 +298,7 @@ export function SajuCards() {
                       {/* 이미 본 풀이 — 수량이 아니라 "다시 열면 바로 보인다" 는 뜻 */}
                       {read && (
                         <p title="이미 본 풀이입니다 — 다시 열면 저장된 결과가 바로 보입니다"
-                          style={{ fontFamily: SERIF, fontSize: 12.5, lineHeight: 1.4, color: INK.ink45, margin: '6px 0 0' }}>
+                          style={{ fontFamily: SERIF, fontSize: 13, lineHeight: 1.4, color: INK.ink45, margin: '6px 0 0' }}>
                           ✓ 본 적 있는 풀이
                         </p>
                       )}
