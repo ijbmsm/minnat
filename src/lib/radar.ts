@@ -1,4 +1,5 @@
 import { createPublicClient } from "@/lib/supabase/public";
+import { outletName } from "@/lib/outlet-names";
 
 /**
  * 지금 뜨는 이슈 — 크롤러 radar.py 가 30분마다 고른다.
@@ -118,7 +119,8 @@ export async function getRadarIssue(slug: string): Promise<{ issue: RadarIssue; 
     .order("ref");
   const { id: _id, ...issue } = data;
   void _id;
-  return { issue, articles: (arts as RadarArticle[] | null) ?? [] };
+  const articles = ((arts as RadarArticle[] | null) ?? []).map((a) => ({ ...a, outlet: outletName(a.outlet) }));
+  return { issue, articles };
 }
 
 const KST = "Asia/Seoul";
