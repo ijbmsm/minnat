@@ -405,6 +405,49 @@ export interface StoryArticle {
   /** 수집된 실제 기사와 이어졌으면 /issues/<id> 로 보낸다 */
   issue_id?: string;
   cross_verified?: string[];
+  /** 기사의 주 행위자와 소속 (흐름 줄에 쓴다) */
+  actor?: string;
+  party?: string;
+  camp?: Camp | null;
+}
+
+/** 사안 흐름 한 줄 — 한 날 한 사람(기관)이 한 일 */
+export interface FlowBeat {
+  id: string;
+  /** YYYY-MM-DD (일이 일어난 날) */
+  date: string;
+  kind: string;
+  who: string;
+  /** 소속 이름 — 점 색을 정한다 */
+  party: string;
+  text: string;
+  /** 앞선 어느 줄에 대한 반응인가 */
+  reacts_to: { who: string; text: string; date: string } | null;
+  articles: StoryArticle[];
+}
+
+export interface FlowDay {
+  date: string;
+  beats: FlowBeat[];
+}
+
+export interface StoryFlow {
+  /** ai: 크롤러가 쓴 흐름(storylines.flow) / articles: 기사 날짜로 기계적으로 만든 흐름 */
+  source: "ai" | "articles";
+  summary: {
+    what: string;
+    what_date: string;
+    sides: { who: string; party: string; says: string }[];
+    now: string;
+    as_of: string;
+  } | null;
+  days: FlowDay[];
+  /** 흐름에 쓰이지 않은 같은 사안 기사 */
+  rest: StoryArticle[];
+  /** 같은 사람이 나올 뿐 이 사안과 다른 일을 다룬 기사 */
+  off_topic: StoryArticle[];
+  /** 기사 수 · 언론사 수 · 첫·마지막 보도일 */
+  stats: { articles: number; outlets: number; first: string; last: string };
 }
 
 export interface StoryChapter {
@@ -491,6 +534,8 @@ export interface Storyline extends Omit<StorylineSummary, "chapter_count" | "art
    */
   outcome?: { label: string; description: string } | null;
   related: RelatedStory[];
+  /** 날짜순 흐름 — 사안 화면의 본문 */
+  flow: StoryFlow;
 }
 
 /** 이슈 라인 타임라인 한 줄. issues 전체 행(ai_analysis 등)을 싣지 않으려고 따로 둔다 */
