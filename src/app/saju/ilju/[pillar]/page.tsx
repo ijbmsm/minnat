@@ -54,15 +54,15 @@ export default async function IljuPage({ params }: { params: Promise<{ pillar: s
             <InkReveal style={{ fontSize: 96, lineHeight: 0.9, fontWeight: 600, color: col, textShadow: `0 0 50px ${col}55` }}>{c.stem}</InkReveal>
             <InkReveal delay={0.18} style={{ fontSize: 62, lineHeight: 0.9, fontWeight: 300, color: INK.ink70 }}>{c.branch}</InkReveal>
           </div>
-          <p style={{ margin: 0, textAlign: "center", fontFamily: MONO, fontSize: 12, color: INK.ink45 }}>{c.hanja} · {c.image} · {c.animal}</p>
+          <p style={{ margin: 0, textAlign: "center", fontFamily: MONO, fontSize: 13, color: INK.ink70 }}>{c.hanja} · {c.image} · {c.animal}</p>
 
           <RiseIn delay={0.5} style={{ textAlign: "center", marginTop: 22 }}>
-            <h1 style={{ margin: 0, fontSize: 15, fontWeight: 500, color: INK.gold }}>{c.pillar} 일주</h1>
-            <p style={{ margin: "10px 0 0", fontSize: 22, fontWeight: 600, lineHeight: 1.5, wordBreak: "keep-all" }}>{c.vibe}</p>
-            <p style={{ margin: "10px 0 0", fontSize: 15, lineHeight: 1.7, color: INK.ink70, wordBreak: "keep-all" }}>{c.seat}</p>
+            <h1 style={{ margin: 0, fontSize: 20, fontWeight: 600, color: INK.gold }}>{c.pillar} 일주</h1>
+            <p style={{ margin: "10px 0 0", fontSize: 25, fontWeight: 700, lineHeight: 1.45, wordBreak: "keep-all" }}>{c.vibe}</p>
+            <p style={{ margin: "10px 0 0", fontSize: 17, lineHeight: 1.65, color: INK.ink, wordBreak: "keep-all" }}>{c.seat}</p>
             <div style={{ display: "flex", gap: 6, justifyContent: "center", flexWrap: "wrap", marginTop: 14 }}>
               {c.keywords.map((k) => (
-                <span key={k} style={{ fontFamily: MONO, fontSize: 12, color: INK.ink70, border: `1px solid ${INK.cardLine}`, borderRadius: 20, padding: "4px 12px" }}>#{k}</span>
+                <span key={k} style={{ fontFamily: MONO, fontSize: 14, color: INK.ink, border: `1px solid ${INK.cardLine}`, borderRadius: 20, padding: "5px 13px" }}>#{k}</span>
               ))}
             </div>
           </RiseIn>

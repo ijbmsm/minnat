@@ -29,6 +29,7 @@ import { Bokchae } from "./bokchae";
 import { INK } from "@/lib/saju-ink";
 import { kakaoEnabled, shareToKakao } from "@/lib/kakao";
 import { SITE_URL } from "@/lib/seo";
+import { iljuOgPath, parseIlju } from "@/lib/saju/ilju";
 
 // ── 디자인 토큰 ──
 
@@ -1055,9 +1056,13 @@ function ShareModal({ params, shareLink: savedLink, onClose }: { params: SharePa
   const shareLink = savedLink ?? `/saju/ilju/${params.stem}${params.branch}`;
   const withFrom = (from: string) => `${shareLink}${shareLink.includes('?') ? '&' : '?'}from=${from}`;
 
-  const ogUrl = `/api/saju/og?${new URLSearchParams(
-    Object.fromEntries(Object.entries(params).filter(([, v]) => v))
-  ).toString()}`;
+  // 미리보기·저장·카톡 미리보기가 모두 같은 "나는 ○○ 일주" 카드(1200×630)를 쓴다.
+  const pillar = parseIlju(`${params.stem}${params.branch}`);
+  const ogUrl = pillar
+    ? iljuOgPath(pillar.stem, pillar.branch)
+    : `/api/saju/og?${new URLSearchParams(
+        Object.fromEntries(Object.entries(params).filter(([, v]) => v))
+      ).toString()}`;
 
   async function download() {
     track('saju_share_image', { pillar: `${params.stem}${params.branch}` });
@@ -1141,7 +1146,7 @@ function ShareModal({ params, shareLink: savedLink, onClose }: { params: SharePa
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={ogUrl} alt="사주 카드"
           className="w-full rounded-xl mb-2 border border-white/8"
-          style={{ aspectRatio: '1 / 1', objectFit: 'cover' }} />
+          style={{ aspectRatio: pillar ? '1200 / 630' : '1 / 1', objectFit: 'cover' }} />
         <div className="flex gap-2">
           <button onClick={download} disabled={downloading}
             className="flex-1 rounded-xl border border-white/10 bg-white/5 py-2.5 text-sm text-white hover:bg-white/10 transition-colors disabled:opacity-50">
