@@ -12,6 +12,8 @@ import { COMPAT_SECTION_TITLES } from "@/lib/saju/sections";
 import { track } from "@/lib/analytics";
 import { splitParagraphs } from "@/lib/paragraphs";
 import { INK } from "@/lib/saju-ink";
+import type { InviteCreateResponse } from "@/app/api/saju/compat/invite/route";
+import { InviteShareActions } from "./saju-invite-share";
 
 const OH: Record<string, string> = { 목: '#7e9a6f', 화: '#c4685a', 토: '#c0974f', 금: '#c9c2ad', 수: '#6f88a6' };
 const SERIF = 'var(--font-noto-serif-kr), "Apple SD Gothic Neo", serif';
@@ -63,6 +65,45 @@ function ScoreBlock({ a }: { a: CompatAnalysis }) {
           <span key={i} style={{ padding: '4px 10px', borderRadius: 20, fontSize: 11, border: `1px solid ${INK.cardLine}`, color: INK.ink45, fontFamily: MONO }}>{s}</span>
         ))}
       </div>
+    </div>
+  );
+}
+
+// ── 받은 사람이 바로 자기 링크를 만들어 다른 친구에게 보내게 (생년월일은 이미 넣었으니 버튼 하나) ──
+function PassItOn({ form, relation }: { form: PersonForm; relation: InvitePublicView['relation'] }) {
+  const [mine, setMine] = useState<InviteCreateResponse | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  async function make() {
+    const person = toPerson(form);
+    if (!person) return;
+    setBusy(true); setErr(null);
+    try {
+      const res = await fetch('/api/saju/compat/invite', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ person, relation }) });
+      const data = await res.json() as InviteCreateResponse & { error?: string };
+      if (!res.ok) { setErr(data.error ?? '오류'); return; }
+      track('saju_invite_create', { relation, place: 'invite_received', open: data.open });
+      setMine(data);
+    } catch { setErr('네트워크 오류'); }
+    finally { setBusy(false); }
+  }
+  return (
+    <div style={{ border: `1px solid rgba(194,163,91,0.35)`, borderRadius: 14, background: 'rgba(194,163,91,0.06)', padding: '18px 16px' }}>
+      <p style={{ margin: 0, fontFamily: SERIF, fontSize: 16, fontWeight: 600, color: INK.ink }}>
+        {mine ? '내 궁합 링크가 만들어졌어요' : '다른 친구랑도 맞춰볼까요?'}
+      </p>
+      <p style={{ margin: '6px 0 12px', fontFamily: SERIF, fontSize: 13, lineHeight: 1.6, color: INK.ink45 }}>
+        {mine ? '받은 사람이 생년월일만 넣으면 바로 점수가 나옵니다. 내 생년월일은 보이지 않아요.' : '방금 넣은 생년월일로 내 링크를 바로 만들어 드려요.'}
+      </p>
+      {mine
+        ? <InviteShareActions path={mine.path} hookLine={mine.hook.line} place="invite_received" />
+        : (
+          <button onClick={make} disabled={busy}
+            style={{ width: '100%', padding: '12px 0', borderRadius: 10, border: 'none', cursor: 'pointer', background: INK.gold, color: '#1a140c', fontFamily: SERIF, fontSize: 14, fontWeight: 600 }}>
+            {busy ? '만드는 중…' : '내 궁합 링크 만들기'}
+          </button>
+        )}
+      {err && <p style={{ color: '#c4685a', fontFamily: MONO, fontSize: 12, textAlign: 'center', margin: '10px 0 0' }}>{err}</p>}
     </div>
   );
 }
@@ -200,7 +241,7 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
               </button>
             ) : null}
             <p style={{ margin: '10px 0 0', textAlign: 'center', fontFamily: MONO, fontSize: 11, color: INK.ink28 }}>
-              내 생년월일은 상대에게 보이지 않습니다. 결과만 함께 보십니다.
+              {invite.open ? '내 생년월일은 보낸 사람에게 전달되지 않습니다.' : '내 생년월일은 상대에게 보이지 않습니다. 결과만 함께 보십니다.'}
             </p>
           </div>
         )}
@@ -208,6 +249,7 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
         {analysis && (
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 14 }}>
             <ScoreBlock a={analysis} />
+            <PassItOn form={form} relation={invite.relation} />
             {result ? (
               <>
                 {result.sections.map((s, i) => (
@@ -242,7 +284,7 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
                   <div style={{ width: '100%', maxWidth: 340, textAlign: 'center', padding: '22px 18px', borderRadius: 14, background: 'rgba(12,9,7,0.95)', border: `1px solid ${INK.cardLine}` }}>
                     <p style={{ margin: 0, fontFamily: SERIF, fontSize: 16, fontWeight: 600 }}>풀이 4편이 준비되어 있습니다</p>
                     <p style={{ margin: '8px 0 16px', fontFamily: SERIF, fontSize: 13, color: INK.ink45, lineHeight: 1.6 }}>
-                      초대받은 궁합은 두 분 다 보실 수 있습니다. 결과를 저장하시려면 로그인이 필요합니다.
+                      {invite.open ? '로그인하면 풀이 4편을 무료로 보고 내 이력에 저장됩니다.' : '초대받은 궁합은 두 분 다 보실 수 있습니다. 결과를 저장하시려면 로그인이 필요합니다.'}
                     </p>
                     {error && <p style={{ color: '#c4685a', fontFamily: MONO, fontSize: 12, margin: '0 0 10px' }}>{error}</p>}
                     <button onClick={loggedIn ? accept : goLogin} disabled={loading}

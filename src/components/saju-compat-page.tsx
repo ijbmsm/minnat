@@ -14,6 +14,7 @@ import { track } from "@/lib/analytics";
 import { splitParagraphs } from "@/lib/paragraphs";
 import { Bokchae } from "./bokchae";
 import { INK } from "@/lib/saju-ink";
+import { InviteShareActions } from "./saju-invite-share";
 
 // ── 절기 인덱스 (클라이언트, 1회 로드) ──
 let seolgiCache: SeolgiIndex | null = null;
@@ -325,18 +326,7 @@ function RelationChips({ value, onChange }: { value: CompatRelation; onChange: (
 
 // ── 초대 링크 결과 카드 ──
 function InviteLinkCard({ inv, onReset }: { inv: InviteCreateResponse; onReset: () => void }) {
-  const [copied, setCopied] = useState(false);
   const url = typeof window !== 'undefined' ? `${window.location.origin}${inv.path}` : inv.path;
-  async function copy() {
-    try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* ignore */ }
-  }
-  async function share() {
-    const text = `${inv.hook.line} — 생년월일만 넣으면 둘의 궁합이 열립니다`;
-    if (typeof navigator.share === 'function') {
-      try { await navigator.share({ title: '술자리 궁합 초대', text, url }); return; } catch { /* 취소 */ }
-    }
-    await copy();
-  }
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
       style={{ border: `1px solid rgba(194,163,91,0.35)`, borderRadius: 14, background: 'rgba(194,163,91,0.06)', padding: '20px 18px' }}>
@@ -345,17 +335,12 @@ function InviteLinkCard({ inv, onReset }: { inv: InviteCreateResponse; onReset: 
         <span style={{ color: INK.gold }}>{inv.hook.dayPillarHanja}</span> · {inv.hook.line}
       </p>
       <p style={{ margin: '6px 0 0', fontFamily: MONO, fontSize: 11, color: INK.ink28 }}>상대에게는 이 카드만 보입니다. 내 생년월일은 전달되지 않습니다.</p>
-      <div style={{ marginTop: 14, padding: '10px 12px', borderRadius: 8, background: 'rgba(0,0,0,0.3)', fontFamily: MONO, fontSize: 12, color: INK.ink70, wordBreak: 'break-all' }}>{url}</div>
-      <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-        <button onClick={share} style={{ flex: 1, padding: '12px 0', borderRadius: 10, border: 'none', cursor: 'pointer', background: INK.gold, color: '#1a140c', fontFamily: SERIF, fontSize: 14, fontWeight: 600 }}>
-          카톡·문자로 보내기
-        </button>
-        <button onClick={copy} style={{ flex: 1, padding: '12px 0', borderRadius: 10, border: `1px solid ${INK.cardLine}`, cursor: 'pointer', background: 'transparent', color: INK.ink70, fontFamily: SERIF, fontSize: 14 }}>
-          {copied ? '복사했습니다' : '링크 복사'}
-        </button>
-      </div>
+      <div style={{ margin: '14px 0 12px', padding: '10px 12px', borderRadius: 8, background: 'rgba(0,0,0,0.3)', fontFamily: MONO, fontSize: 12, color: INK.ink70, wordBreak: 'break-all' }}>{url}</div>
+      <InviteShareActions path={inv.path} hookLine={inv.hook.line} place="compat" />
       <p style={{ margin: '12px 0 0', textAlign: 'center', fontFamily: SERIF, fontSize: 13, lineHeight: 1.6, color: INK.ink70 }}>
-        상대가 생년월일을 넣으면 두 분 다 결과를 보실 수 있습니다.
+        {inv.open
+          ? '받은 사람이 자기 생년월일을 넣으면 바로 궁합 점수가 열립니다. 단톡방에 올려도 각자 볼 수 있어요.'
+          : '상대가 생년월일을 넣으면 두 분 다 결과를 보실 수 있습니다.'}
       </p>
       <button onClick={onReset} style={{ marginTop: 10, width: '100%', padding: 10, borderRadius: 8, border: 'none', background: 'transparent', color: INK.ink28, fontFamily: MONO, fontSize: 12, cursor: 'pointer' }}>
         다른 초대 만들기
@@ -436,19 +421,13 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
     } catch { /* ignore */ }
   }, [loggedIn, readingId]);
 
-  // 초대 링크 생성 (로그인 필요)
+  // 초대 링크 생성 — 로그인 없이도 된다 (그땐 열린 초대: 여러 친구가 각자 열어봄)
   const createInvite = useCallback(async () => {
     setError(null);
     const toNum = (s: string) => (s.trim() === '' ? null : parseInt(s, 10));
     const y = toNum(formA.year), m = toNum(formA.month), d = toNum(formA.day);
     if (!y || !m || !d) { setError('내 생년월일을 입력해 주세요.'); return; }
     try { sessionStorage.setItem('saju:compat-form', JSON.stringify({ a: formA, b: formB, relation, mode: 'invite' })); } catch { /* ignore */ }
-    if (!loggedIn) {
-      track('saju_login_prompt', { type: 'invite_create' });
-      try { sessionStorage.setItem('saju:compat-form', JSON.stringify({ a: formA, b: formB, relation, mode: 'invite', resume: true })); } catch { /* ignore */ }
-      router.push(`/auth/login?next=${encodeURIComponent('/saju/compat?mode=invite')}`);
-      return;
-    }
     setLoading(true);
     try {
       const res = await fetch('/api/saju/compat/invite', {
@@ -457,11 +436,11 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
       });
       const data = await res.json() as InviteCreateResponse & { error?: string };
       if (!res.ok) { setError(data.error ?? '오류'); return; }
-      track('saju_invite_create', { relation });
+      track('saju_invite_create', { relation, place: 'compat', open: data.open });
       setInvite(data);
     } catch { setError('네트워크 오류'); }
     finally { setLoading(false); }
-  }, [formA, formB, relation, loggedIn, router]);
+  }, [formA, formB, relation]);
 
   const handleSubmit = useCallback(async () => {
     setError(null);
@@ -612,7 +591,7 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
 
             <p style={{ textAlign: 'center', fontFamily: MONO, fontSize: 11, color: INK.ink28, margin: 0, lineHeight: 1.6 }}>
               {mode === 'invite'
-                ? '상대가 생년월일을 입력하면 두 분 다 무료로 결과를 보십니다. 상대에게 내 생년월일은 보이지 않습니다.'
+                ? (loggedIn ? '상대가 생년월일을 입력하면 두 분 다 무료로 결과를 보십니다.' : '로그인 없이 바로 만들 수 있어요.') + ' 상대에게 내 생년월일은 보이지 않습니다.'
                 : '점수·관계 분석은 바로 · 풀이는 로그인 후 무료'}
             </p>
           </div>

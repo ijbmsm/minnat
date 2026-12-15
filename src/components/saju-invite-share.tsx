@@ -1,0 +1,50 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { track } from "@/lib/analytics";
+import { kakaoEnabled, preloadKakao, shareToKakao } from "@/lib/kakao";
+import { SITE_URL } from "@/lib/seo";
+import { INK } from "@/lib/saju-ink";
+
+const SERIF = 'var(--font-noto-serif-kr), "Apple SD Gothic Neo", serif';
+
+/** 궁합 초대 링크 보내기 버튼 묶음 — 카카오톡(키가 있을 때) · 공유 시트 · 링크 복사 */
+export function InviteShareActions({ path, hookLine, place }: { path: string; hookLine: string; place: string }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => { if (kakaoEnabled) preloadKakao(); }, []);
+  const url = (from: string) => `${typeof window !== "undefined" ? window.location.origin : SITE_URL}${path}?from=${from}`;
+
+  async function copy() {
+    track("saju_invite_share", { via: "copy", place });
+    try { await navigator.clipboard.writeText(url("link")); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* ignore */ }
+  }
+  async function share() {
+    const text = `${hookLine} — 생년월일만 넣으면 우리 궁합이 바로 나와`;
+    if (typeof navigator.share === "function") {
+      track("saju_invite_share", { via: "sheet", place });
+      try { await navigator.share({ title: "술자리 궁합", text, url: url("link") }); return; } catch { /* 취소 */ return; }
+    }
+    await copy();
+  }
+  async function kakao() {
+    track("saju_invite_share", { via: "kakao", place });
+    if (!(await shareToKakao(`${SITE_URL}${path}?from=kakao`))) await share();
+  }
+
+  const primary = { flex: 1, padding: "13px 0", borderRadius: 10, border: "none", cursor: "pointer", fontFamily: SERIF, fontSize: 14, fontWeight: 600 } as const;
+  const ghost = { flex: 1, padding: "12px 0", borderRadius: 10, border: `1px solid ${INK.cardLine}`, cursor: "pointer", background: "transparent", color: INK.ink70, fontFamily: SERIF, fontSize: 14 } as const;
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      {kakaoEnabled && (
+        <button onClick={kakao} style={{ ...primary, background: "#FEE500", color: "#191919" }}>카카오톡으로 보내기</button>
+      )}
+      <div style={{ display: "flex", gap: 8 }}>
+        <button onClick={share} style={kakaoEnabled ? ghost : { ...primary, background: INK.gold, color: "#1a140c" }}>
+          {kakaoEnabled ? "다른 앱으로" : "카톡·문자로 보내기"}
+        </button>
+        <button onClick={copy} style={ghost}>{copied ? "복사했어요" : "링크 복사"}</button>
+      </div>
+    </div>
+  );
+}

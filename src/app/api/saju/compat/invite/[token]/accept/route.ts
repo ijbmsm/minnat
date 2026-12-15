@@ -2,6 +2,7 @@
  * POST /api/saju/compat/invite/[token]/accept — B 가 로그인 후 수락.
  * 궁합 풀이 1회 생성(캐시 키 공유) → A·B 양쪽 saju_readings 저장 → 양쪽 +1 크레딧.
  * 초대 경유 궁합은 양쪽 모두 크레딧 소모 없음 (코멘트: "상대가 자기 정보 입력했을 때 무료로").
+ * 로그인 없이 만든 열린 초대(inviter_id null)는 여러 명이 각자 수락할 수 있고, A 저장·크레딧 보상은 없다.
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
@@ -35,7 +36,8 @@ export async function POST(
   if (!invite) return NextResponse.json({ error: 'not found' }, { status: 404 });
   if (invite.expired) return NextResponse.json({ error: 'expired', message: '초대가 만료됐어. 다시 보내달라고 해줘.' }, { status: 410 });
   if (invite.inviter_id === user.id) return NextResponse.json({ error: 'self', message: '내가 만든 초대는 내가 수락할 수 없어.' }, { status: 400 });
-  if (invite.status === 'accepted' && invite.invitee_id !== user.id) {
+  const open = invite.inviter_id === null;
+  if (!open && invite.status === 'accepted' && invite.invitee_id !== user.id) {
     return NextResponse.json({ error: 'taken', message: '이미 다른 사람이 수락한 초대야.' }, { status: 409 });
   }
 
@@ -70,13 +72,13 @@ export async function POST(
     client: supabase, userId: user.id, self: personB, fpSelf: fpB, partner: invite.person_a, fpPartner: fpA,
     relation: invite.relation, cacheKey, sections,
   });
-  await saveCompatReading({
+  if (invite.inviter_id) await saveCompatReading({
     client: svc, userId: invite.inviter_id, self: invite.person_a, fpSelf: fpA, partner: personB, fpPartner: fpB,
     relation: invite.relation, cacheKey, sections,
   });
 
   // 최초 수락일 때만 보상·상태 갱신 (같은 B 가 다시 열면 그냥 결과)
-  if (invite.status === 'pending') {
+  if (invite.inviter_id && invite.status === 'pending') {
     await svc.from('saju_invites').update({
       status: 'accepted', invitee_id: user.id, reading_id: inviteeReadingId, accepted_at: new Date().toISOString(),
     }).eq('token', token).eq('status', 'pending');

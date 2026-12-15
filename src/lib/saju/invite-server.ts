@@ -10,7 +10,8 @@ import type { FourPillars } from '@/lib/saju/engine';
 export interface InviteRow {
   id: string;
   token: string;
-  inviter_id: string;
+  /** null = 로그인 없이 만든 열린 초대 (여러 친구가 각자 열어볼 수 있다) */
+  inviter_id: string | null;
   person_a: CompatPerson & { chart: FourPillars };
   relation: CompatRelation;
   status: 'pending' | 'accepted' | 'expired';
@@ -39,6 +40,8 @@ export interface InvitePublicView {
   expired:   boolean;
   relation:  CompatRelation;
   expiresAt: string;
+  /** 로그인 없이 만든 열린 초대 — 받은 사람만 결과를 본다 */
+  open:      boolean;
   inviter: {
     name:    string | null;
     stem:    string;
@@ -57,6 +60,7 @@ export function publicInviteView(inv: InviteRow): InvitePublicView {
     expired: inv.expired,
     relation: inv.relation,
     expiresAt: inv.expires_at,
+    open: inv.inviter_id === null,
     inviter: {
       name: inv.person_a.name ?? null,
       stem,

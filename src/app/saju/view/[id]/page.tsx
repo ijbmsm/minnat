@@ -1,10 +1,10 @@
 import { Suspense, cache } from "react";
+import { iljuCard, iljuOgPath } from "@/lib/saju/ilju";
 import { notFound } from "next/navigation";
 import { Nav } from "@/components/nav";
 import Skeleton from "./skeleton";
 import { SajuPage } from "@/components/saju-page";
 import { loadPublicReading as loadPublicReadingRaw } from "@/lib/saju/reading-public";
-import { STEM_DATA } from "@/lib/saju/constants";
 import { DAY_MASTER_PROFILE } from "@/lib/saju/interpret";
 import type { Metadata } from "next";
 
@@ -37,32 +37,23 @@ export async function generateMetadata({
 
   const typeLabel = TYPE_LABEL[reading.type] ?? "사주 풀이";
   const dm = reading.chart.day.stem;
-  const dmData = STEM_DATA[dm];
-  const profile = DAY_MASTER_PROFILE[dm];
   const dayPillar = `${dm}${reading.chart.day.branch}`;
 
-  // OG 이미지는 출생정보 없이 일주·오행만으로 그린다 (api/saju/og 쿼리 파라미터)
-  const og = new URLSearchParams({
-    stem: dm,
-    branch: reading.chart.day.branch,
-    hanja: dmData.hanja,
-    element: dmData.element,
-    image: dmData.image,
-    keywords: profile.keyword.slice(0, 3).join(","),
-  });
+  // 미리보기 카드는 출생정보 없이 일주만으로 그린다 — 카톡·링크 미리보기용 가로 카드 (variant=me)
+  const card = iljuCard(dm, reading.chart.day.branch);
 
   return {
     title: `${dayPillar} ${typeLabel}`,
     description: `${dayPillar} 일주의 ${typeLabel}. 전통 명리학 계산 + AI 풀이.`,
     alternates: { canonical: `https://drinkplace.kr/saju/view/${id}` },
     openGraph: {
-      title: `${dayPillar} ${typeLabel} — 술자리`,
-      description: `${profile.keyword.slice(0, 3).join(" · ")}`,
+      title: `나는 ${dayPillar} 일주 — ${typeLabel}`,
+      description: `${card.vibe} 너는 무슨 일주야?`,
       url: `https://drinkplace.kr/saju/view/${id}`,
       images: [{
-        url: `https://drinkplace.kr/api/saju/og?${og.toString()}`,
-        width: 1080,
-        height: 1080,
+        url: `https://drinkplace.kr${iljuOgPath(dm, reading.chart.day.branch)}`,
+        width: 1200,
+        height: 630,
       }],
     },
     twitter: { card: "summary_large_image" },

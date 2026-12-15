@@ -1,0 +1,94 @@
+/**
+ * 1st-party 측정 — 서버·클라이언트가 같이 쓰는 이벤트 목록과 정규화.
+ * 저장소: supabase/043-site-events.sql (site_events). 개인정보(IP·생년월일·이름)는 넣지 않는다.
+ */
+
+/** 받아 주는 이벤트. 여기 없는 이름은 버린다 — 아무나 아무 이름으로 쌓지 못하게. */
+export const SITE_EVENTS = [
+  'page_view',
+  'signup',
+  // 사주 퍼널
+  'saju_form_start',
+  'saju_form_submit',
+  'saju_result_view',
+  'saju_preview_view',
+  'saju_login_prompt',
+  'saju_reading_view',
+  'saju_share_click',
+  'saju_share_kakao',
+  'saju_share_link',
+  'saju_share_image',
+  'saju_credit_zero',
+  'saju_invite_create',
+  'saju_invite_share',
+  'saju_invite_accept',
+  'saju_bokchae_copy',
+  'ilju_view',
+  'ilju_cta_click',
+  // 정치
+  'issue_view',
+  'issue_read_depth',
+  'issue_reaction',
+  'radar_poll',
+  'issue_comment_focus',
+  'issue_comment_submit',
+  'issue_follow',
+  'issue_login_prompt',
+  'issue_next_click',
+  'debate_vote',
+  'debate_comment_submit',
+] as const;
+
+export type SiteEvent = (typeof SITE_EVENTS)[number];
+
+const ALLOWED = new Set<string>(SITE_EVENTS);
+export function isSiteEvent(e: unknown): e is SiteEvent {
+  return typeof e === 'string' && ALLOWED.has(e);
+}
+
+/** 미리보기 크롤러·봇은 세지 않는다 */
+const BOT_UA = /bot|crawl|spider|slurp|facebookexternalhit|kakaotalk-scrap|preview|headless|lighthouse|vercel-screenshot|python-requests|curl|wget/i;
+export function isBotUA(ua: string | null): boolean {
+  return !ua || BOT_UA.test(ua);
+}
+
+export function deviceOf(ua: string | null): 'mobile' | 'desktop' {
+  return ua && /Mobi|Android|iPhone|iPad/i.test(ua) ? 'mobile' : 'desktop';
+}
+
+/** 참조 URL → 도메인만. 자기 사이트면 null */
+export function referrerHost(ref: string | null | undefined, selfHost?: string | null): string | null {
+  if (!ref) return null;
+  try {
+    const h = new URL(ref).hostname.replace(/^www\./, '');
+    if (selfHost && h === selfHost.replace(/^www\./, '')) return null;
+    return h.slice(0, 80) || null;
+  } catch {
+    return null;
+  }
+}
+
+/** 경로는 쿼리 없이, 길이 제한 */
+export function cleanPath(p: unknown): string | null {
+  if (typeof p !== 'string' || !p.startsWith('/')) return null;
+  return p.split('?')[0].split('#')[0].slice(0, 200);
+}
+
+type Primitive = string | number | boolean;
+
+/** props: 원시값만, 키 10개, 문자열 80자 */
+export function cleanProps(raw: unknown): Record<string, Primitive> {
+  const out: Record<string, Primitive> = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>).slice(0, 10)) {
+    if (!/^[a-z_]{1,30}$/.test(k)) continue;
+    if (typeof v === 'string') out[k] = v.slice(0, 80);
+    else if (typeof v === 'number' && Number.isFinite(v)) out[k] = v;
+    else if (typeof v === 'boolean') out[k] = v;
+  }
+  return out;
+}
+
+export function cleanId(v: unknown): string | null {
+  return typeof v === 'string' && /^[A-Za-z0-9_-]{6,40}$/.test(v) ? v : null;
+}
