@@ -11,7 +11,7 @@ import type { IssueFlow, FlowItem, IssueFigure } from "@/lib/data";
 import { tokens, sameWord, type Relation } from "@/lib/relations";
 import { CATEGORY_MAP, CAMP_COLORS, SOURCE_TIER_LABEL, CRIMINAL_STAGE_LABEL, CRIMINAL_STAGE_WEIGHT } from "@/lib/constants";
 import { calculateIssueScore, calculateNetEventScore } from "@/lib/score";
-import { splitParagraphs } from "@/lib/paragraphs";
+import { NEWS_SPLIT, splitParagraphs } from "@/lib/paragraphs";
 import { FollowButton, CommentsSection, ReactionPoll, IssueReadTracker } from "./issue-engagement";
 import type { IssueStoryLink } from "@/lib/stories";
 import { track } from "@/lib/analytics";
@@ -390,7 +390,7 @@ function LeadParagraphs({ paragraphs }: { paragraphs: string[] }) {
       {paragraphs.map((p, i) => (
         <p
           key={i}
-          className="m-0 leading-[1.75] text-fg"
+          className="prose-news m-0 leading-[1.75] text-fg"
           style={{ fontSize: "clamp(18px, 2.1vw, 21px)" }}
         >
           <GlossText text={p} only={firsts[i]} />
@@ -427,7 +427,7 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
     day: "numeric",
   });
 
-  const leadParagraphs = splitParagraphs(issue.summary);
+  const leadParagraphs = splitParagraphs(issue.summary, NEWS_SPLIT);
 
   const scoreRows: [string, string][] = [
     ["보도 매체", `${coverageCount}개`],
@@ -555,7 +555,7 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
           {leadParagraphs.length > 0 && (
             <section className="pb-2 pt-12">
               <SectionLabel>기사 요약</SectionLabel>
-              <div className="flex flex-col gap-6">
+              <div className="flex flex-col gap-8">
                 <LeadParagraphs paragraphs={leadParagraphs} />
               </div>
             </section>

@@ -146,6 +146,16 @@ p, li, blockquote {
   text-wrap: wrap;
 }
 
+/* 기사 본문 — 국내 신문사 방식. 어절(keep-all)이 아니라 글자 단위로 줄을 넘겨
+   줄 끝이 오른쪽 끝까지 고르게 찬다. keep-all 은 긴 어절 앞에서 줄을 일찍 끊어
+   오른쪽이 들쭉날쭉하고 글이 왼쪽으로 몰려 보였다. 제목·라벨에는 쓰지 않는다. */
+@utility prose-news {
+  word-break: normal;
+  overflow-wrap: anywhere;
+  line-break: strict;
+  text-wrap: wrap;
+}
+
 /* 페이지 틀 — 읽는 화면(read)과 목록·표 화면(wide) 두 너비만 쓴다 */
 @utility page-read {
   width: 100%;
