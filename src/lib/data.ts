@@ -1,4 +1,5 @@
 import { createPublicClient } from "@/lib/supabase/public";
+import { queryWithRetry } from "@/lib/db-retry";
 import { relateIssues, mergeJudged, queryTerms, REL_DEFAULTS, type Relation, type JudgedRow } from "@/lib/relations";
 import type { Issue, IssueEvent, MemberIssue, Politician, ScoreSnapshot, PresidentProfile, PresidentFull, CreditEvent, SimilarCase, Camp } from "@/types";
 
@@ -137,11 +138,8 @@ export async function getEvents(options?: {
     query = query.limit(options.limit);
   }
 
-  const { data, error } = await query;
-  if (error) {
-    console.error("[data] getEvents error:", error.message);
-    return [];
-  }
+  // 실패하면 빈 목록 대신 던진다 — ISR 이 빈 화면을 캐시하지 않고 직전 화면을 유지하게
+  const data = await queryWithRetry("getEvents", () => query);
   return (data ?? []) as IssueEvent[];
 }
 

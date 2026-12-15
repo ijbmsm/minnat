@@ -32,7 +32,12 @@ const ELEM_LABEL: Record<string, string> = {
 async function loadFont(req: NextRequest): Promise<ArrayBuffer | null> {
   try {
     const url = new URL('/fonts/ShillaCulture-Bold.otf', req.url);
-    return await fetch(url).then(r => r.arrayBuffer());
+    const r = await fetch(url);
+    // 로그인 보호가 걸린 프리뷰 주소 등에서는 글꼴 대신 HTML 이 온다. 그걸 글꼴로 넘기면
+    // 이미지 생성 전체가 "Unsupported OpenType signature <!DO" 로 죽으니, 기본 글꼴로 그린다.
+    const type = r.headers.get('content-type') ?? '';
+    if (!r.ok || type.includes('text/html')) return null;
+    return await r.arrayBuffer();
   } catch {
     return null;
   }
