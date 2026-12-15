@@ -89,7 +89,7 @@ export const metadata: Metadata = {
 // 주소창·상태 표시줄 색 — 기기 테마를 따른다 (사용자가 고른 테마와 다를 때는 테마 스크립트가 맞춘다)
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f5f4f0" },
+    { media: "(prefers-color-scheme: light)", color: "#f4f4f4" },
     { media: "(prefers-color-scheme: dark)", color: "#17171b" },
   ],
 };

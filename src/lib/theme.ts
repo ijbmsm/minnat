@@ -14,7 +14,7 @@ export const THEME_STORAGE_KEY = "theme";
 export const THEME_EVENT = "themechange";
 
 /** 주소창 색 — globals.css 의 --canvas 와 같은 값 */
-export const THEME_BAR_COLOR: Record<ResolvedTheme, string> = { light: "#f5f4f0", dark: "#17171b" };
+export const THEME_BAR_COLOR: Record<ResolvedTheme, string> = { light: "#f4f4f4", dark: "#17171b" };
 
 // 스크립트 안에서 쓰므로 바깥 변수에 기대지 않는 독립 코드로 둔다
 export const THEME_INIT_SCRIPT = `(function(){try{
