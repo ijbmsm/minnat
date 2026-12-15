@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, createContext, useContext, useMemo } from "react";
+import { useState, useEffect, useCallback, createContext, useContext, useMemo, Fragment } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
@@ -17,6 +17,8 @@ import { analyzeChart, sinsalOf, seyunPillar } from "@/lib/saju/chart";
 import { analyzeCompat, dayBranchRelation, RELATION_LABEL, type CompatAnalysis, type CompatRelation } from "@/lib/saju/compat";
 import type { InviteCreateResponse } from "@/app/api/saju/compat/invite/route";
 import { InviteShareActions } from "./saju-invite-share";
+import { BirthDateInput } from "./saju-birth-input";
+import { birthDigitsError, partsToDigits, type BirthParts } from "@/lib/saju/birth-date";
 import { CompatPersonInput, CompatPlainPanel, CompatPair, GoldButton, COMPAT_PERSON_DEFAULTS, compatFormError, type CompatPersonForm } from "./saju-compat-ui";
 import { InkReveal, RevealRing } from "./saju-reveal";
 import { PillarTile, EL_VAR } from "./saju-visual";
@@ -27,6 +29,8 @@ import type { SajuHistoryItem } from "@/app/api/saju/history/route";
 import type { SavedReading } from "@/app/api/saju/readings/[id]/route";
 import { track } from "@/lib/analytics";
 import { splitParagraphs } from "@/lib/paragraphs";
+import { findTerms, segment } from "@/lib/glossary";
+import { sajuTerm, sajuTermMatcher } from "@/lib/saju/plain-terms";
 import { Bokchae } from "./bokchae";
 import { INK, mix } from "@/lib/saju-ink";
 import { kakaoEnabled, shareToKakao } from "@/lib/kakao";
@@ -221,6 +225,53 @@ function Term({ termKey, children, onOpen }: {
   );
 }
 
+// ── 풀이 글 속 어려운 말 — 밑줄 치고, 누르면 쉬운 뜻 (UX 기준 원칙 3) ──
+function plainTermPayload(term: string): DetailPayload {
+  const t = sajuTerm(term);
+  const more = GLOSS[term]?.body;
+  return {
+    head: term, han: t?.han ?? null, oh: null, chips: [],
+    blocks: [
+      { label: '쉽게 말하면', text: t?.short ?? '' },
+      ...(more && more !== t?.short ? [{ label: '조금 더', text: more }] : []),
+    ],
+  };
+}
+
+/** text 안의 명리 용어를 누를 수 있는 밑줄로. used 는 한 섹션에서 처음 나온 곳만 밑줄 치려고 넘긴다. */
+function PlainTermText({ text, used }: { text: string; used: Set<string> }) {
+  const { openDetail } = useContext(SajuUICtx);
+  const segs = segment(text, sajuTermMatcher(), used);
+  return (
+    <>
+      {segs.map((sg, i) => sg.term
+        ? (
+          <button key={i} type="button" aria-haspopup="dialog" aria-label={`${sg.text} 뜻 보기`}
+            onClick={e => { e.stopPropagation(); openDetail(plainTermPayload(sg.term!)); }}
+            style={{
+              display: 'inline', font: 'inherit', color: 'inherit', background: 'none', border: 'none',
+              padding: 0, margin: 0, cursor: 'pointer', lineHeight: 'inherit', letterSpacing: 'inherit',
+              textDecorationLine: 'underline', textDecorationStyle: 'dotted', textDecorationThickness: 1.5,
+              textUnderlineOffset: 4, textDecorationColor: 'color-mix(in srgb, currentColor 60%, transparent)',
+            }}>
+            {sg.text}
+          </button>
+        )
+        : <Fragment key={i}>{sg.text}</Fragment>)}
+    </>
+  );
+}
+
+function PlainTermHint({ texts }: { texts: string[] }) {
+  const m = sajuTermMatcher();
+  if (!texts.some(t => findTerms(t, m).length > 0)) return null;
+  return (
+    <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, lineHeight: 1.5, color: INK.ink45 }}>
+      점선 밑줄이 있는 말은 눌러 보면 쉬운 뜻이 나와요.
+    </p>
+  );
+}
+
 // ── DetailSheet ──
 function DetailSheet({ data, onClose }: { data: DetailPayload | null; onClose: () => void }) {
   const { m } = useContext(SajuUICtx);
@@ -269,12 +320,12 @@ function DetailSheet({ data, onClose }: { data: DetailPayload | null; onClose: (
       <div onClick={e => e.stopPropagation()} style={panelStyle}>
         {m && <div style={{ width: 40, height: 4, borderRadius: 2, background: INK.ink28, margin: '0 auto 18px' }} />}
         <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: m ? 0 : -10 }}>
-          <button onClick={onClose}
+          <button onClick={onClose} aria-label="닫기"
             style={{ border: 'none', background: 'transparent', color: INK.ink45,
-              fontSize: 21, lineHeight: 1, cursor: 'pointer', padding: 4 }}>×</button>
+              fontSize: 21, lineHeight: 1, cursor: 'pointer', padding: 4, minWidth: 44, minHeight: 44 }}>×</button>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
-          <span style={{ fontSize: 72, lineHeight: 0.9, fontWeight: 500, color: accent,
+        <div style={{ display: 'flex', alignItems: 'center', gap: 18, flexWrap: 'wrap' }}>
+          <span style={{ fontSize: data.head.length > 2 ? (m ? 44 : 52) : 72, lineHeight: data.head.length > 2 ? 1.1 : 0.9, wordBreak: 'keep-all', fontWeight: 500, color: accent,
             textShadow: data.oh ? `0 0 44px ${glow}` : 'none', fontFamily: SERIF }}>{data.head}</span>
           {data.han && <span style={{ fontSize: 30, fontWeight: 300, fontFamily: SERIF, color: INK.ink70 }}>{data.han}</span>}
         </div>
@@ -585,6 +636,7 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, onReadingId, 
                 <ReadingSummary sections={reading.sections} type={initialType} />
                 {birth?.concern && <ConcernNote concern={birth.concern} />}
                 <ReadingToc sections={reading.sections} />
+                <PlainTermHint texts={reading.sections.map((x: ReadingSection) => x.body)} />
                 {reading.sections.map((s: ReadingSection, i: number) => (
                   <ReadingSectionCard key={i} section={s} index={i} />
                 ))}
@@ -644,6 +696,8 @@ function ReadingSectionCard({ section, index }: { section: ReadingSection; index
   const hasAction = !remedy && paras.length >= 3 && /\n\s*\n/.test(text);
   const bodyParas = hasAction ? paras.slice(0, -1) : paras;
   const action = hasAction ? paras[paras.length - 1] : null;
+  // 섹션마다 처음 나온 용어만 밑줄 (렌더마다 새로 — 같은 Set 을 다시 쓰면 두 번째 렌더에서 밑줄이 사라진다)
+  const used = new Set<string>();
   return (
     <section id={`saju-sec-${index}`}
       style={{ scrollMarginTop: m ? 84 : 108, padding: m ? '22px 18px 24px' : '30px 34px 32px', borderRadius: 12,
@@ -665,7 +719,7 @@ function ReadingSectionCard({ section, index }: { section: ReadingSection; index
         <p key={k} style={{ fontFamily: SANS, fontSize: m ? 16 : 16.5, color: INK.ink, lineHeight: 1.8,
           letterSpacing: -0.1, wordBreak: 'keep-all', overflowWrap: 'anywhere',
           margin: k === bodyParas.length - 1 ? 0 : '0 0 1em' }}>
-          {para}
+          <PlainTermText text={para} used={used} />
         </p>
       ))}
       {action && (
@@ -674,7 +728,7 @@ function ReadingSectionCard({ section, index }: { section: ReadingSection; index
           <p style={{ margin: '0 0 6px', fontFamily: SANS, fontSize: 12.5, fontWeight: 700, color: INK.gold }}>해볼 것</p>
           <p style={{ margin: 0, fontFamily: SANS, fontSize: m ? 15.5 : 16, color: INK.ink, lineHeight: 1.7,
             wordBreak: 'keep-all', overflowWrap: 'anywhere' }}>
-            {action}
+            <PlainTermText text={action} used={used} />
           </p>
         </div>
       )}
@@ -832,16 +886,20 @@ function TodayCards({ sections, todayPillar, streak, streakReward }: {
               )}
             </div>
             <div style={{ background: ACCENT[i], padding: '14px 16px', borderRadius: 8 }}>
-              {splitParagraphs(i === 0 ? firstBody : sec.body).map((para, k, all) => (
-                <p key={k} style={{ fontSize: m ? 16 : 15.5, color: '#2b2319', lineHeight: 1.8, wordBreak: 'keep-all',
-                  overflowWrap: 'anywhere', margin: k === all.length - 1 ? 0 : '0 0 0.9em' }}>
-                  {para}
-                </p>
-              ))}
+              {(() => {
+                const used = new Set<string>();
+                return splitParagraphs(i === 0 ? firstBody : sec.body).map((para, k, all) => (
+                  <p key={k} style={{ fontSize: m ? 16 : 15.5, color: '#2b2319', lineHeight: 1.8, wordBreak: 'keep-all',
+                    overflowWrap: 'anywhere', margin: k === all.length - 1 ? 0 : '0 0 0.9em' }}>
+                    <PlainTermText text={para} used={used} />
+                  </p>
+                ));
+              })()}
             </div>
           </div>
         ))}
       </div>
+      <PlainTermHint texts={sections.slice(0, 3).map(x => x.body)} />
       <TodayCompatLine todayPillar={todayPillar} />
     </div>
   );
@@ -2464,6 +2522,8 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
   // 값은 sessionStorage 에 두고 URL 에는 표식만 남겨 뒤로가기·새로고침에서 복원한다.
   const resultParam = searchParams.get('r');
   const [formStarted, setFormStarted] = useState(false);
+  const [dateErrorShown, setDateErrorShown] = useState(false);
+  const [cityOpen, setCityOpen] = useState(false);
   const [form, setForm] = useState(FORM_DEFAULTS);
   const [selectedType, setSelectedType] = useState<ReadingType>(fixedType ?? 'full');
   const [result, setResult] = useState<SajuUIResult | null>(null);
@@ -2616,16 +2676,20 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
       .finally(() => setLoading(false));
   }, [resultParam]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const set = (k: string, v: string | boolean) => {
+  const markStarted = () => {
     if (!formStarted) { setFormStarted(true); track('saju_form_start', { type: selectedType }); }
+  };
+  const set = (k: string, v: string | boolean) => {
+    markStarted();
     setForm(f => ({ ...f, [k]: v }));
+  };
+  const setBirth = (p: BirthParts) => {
+    markStarted();
+    setForm(f => ({ ...f, ...p }));
   };
 
   // 숫자 칸: 숫자만 받고, 다 채우면 다음 칸으로 넘어간다 (폰에서 칸마다 다시 누르지 않게)
   const NUM_NEXT: Record<string, { max: number; next: string; full: (v: string) => boolean }> = {
-    year:   { max: 4, next: 'sj-month',  full: v => v.length >= 4 },
-    month:  { max: 2, next: 'sj-day',    full: v => v.length >= 2 || Number(v) >= 2 },
-    day:    { max: 2, next: 'sj-hour',   full: v => v.length >= 2 || Number(v) >= 4 },
     hour:   { max: 2, next: 'sj-minute', full: v => v.length >= 2 || Number(v) >= 3 },
     minute: { max: 2, next: '',          full: () => false },
   };
@@ -2656,8 +2720,12 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
     const h = form.unknownHour ? null : parseInt(form.hour);
     const min = form.unknownHour ? 0 : (parseInt(form.minute) || 0);
 
-    if (!y || !m || !d || y < 1880 || y > 2100 || m < 1 || m > 12 || d < 1 || d > 31) {
-      setError('날짜를 올바르게 입력해주세요. (1880~2100)'); setLoading(false); return;
+    const dateErr = birthDigitsError(partsToDigits(form), form.calType);
+    if (dateErr || !y || !m || !d) {
+      setDateErrorShown(true);
+      setError(dateErr ?? '생년월일 8자리를 입력해 주세요. 예) 19950314'); setLoading(false);
+      document.getElementById('sj-birth')?.focus();
+      return;
     }
     if (!form.unknownHour && (isNaN(h!) || h! < 0 || h! > 23)) {
       setError('시간은 0~23 사이로 입력하거나 "모름"을 체크하세요.'); setLoading(false); return;
@@ -2876,7 +2944,7 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
                 {/* 생년월일 */}
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 11 }}>
-                    <label style={{ ...labelStyle, marginBottom: 0 }}>생년월일</label>
+                    <label htmlFor="sj-birth" style={{ ...labelStyle, marginBottom: 0 }}>생년월일</label>
                     {/* Cal toggle */}
                     <div style={{
                       display: 'inline-flex', padding: '3px', gap: 3,
@@ -2897,31 +2965,15 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
                       ))}
                     </div>
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr 1fr', gap: 10 }}>
-                    {[
-                      { key: 'year', placeholder: '1995', unit: '년', val: form.year },
-                      { key: 'month', placeholder: '3', unit: '월', val: form.month },
-                      { key: 'day', placeholder: '14', unit: '일', val: form.day },
-                    ].map(({ key, placeholder, unit, val }) => (
-                      <div key={key} style={{ position: 'relative' }}>
-                        <input
-                          type="text" inputMode="numeric" pattern="[0-9]*"
-                          id={`sj-${key}`} aria-label={`태어난 ${unit}`}
-                          placeholder={placeholder} value={val}
-                          onChange={e => setNum(key, e.target.value)}
-                          style={{ ...inputBase, paddingRight: 36 }}
-                        />
-                        <span style={{
-                          position: 'absolute', right: 14, top: '50%',
-                          transform: 'translateY(-50%)',
-                          fontFamily: MONO, fontSize: 12, color: INK.ink28,
-                          pointerEvents: 'none',
-                        }}>
-                          {unit}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
+                  <BirthDateInput
+                    id="sj-birth"
+                    year={form.year} month={form.month} day={form.day}
+                    calType={form.calType} isLeapMonth={form.isLeapMonth}
+                    onChange={setBirth}
+                    nextId={form.unknownHour ? undefined : 'sj-hour'}
+                    inputStyle={inputBase}
+                    forceShowError={dateErrorShown}
+                  />
                   {form.calType === 'lunar' && (
                     <label style={{
                       marginTop: 10, display: 'flex', alignItems: 'center', gap: 8,
@@ -2956,7 +3008,7 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
                       <span style={{
                         position: 'absolute', right: 14, top: '50%',
                         transform: 'translateY(-50%)',
-                        fontFamily: MONO, fontSize: 12, color: INK.ink28,
+                        fontFamily: MONO, fontSize: 12, color: INK.ink45,
                         pointerEvents: 'none',
                       }}>시</span>
                     </div>
@@ -2976,7 +3028,7 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
                       <span style={{
                         position: 'absolute', right: 14, top: '50%',
                         transform: 'translateY(-50%)',
-                        fontFamily: MONO, fontSize: 12, color: INK.ink28,
+                        fontFamily: MONO, fontSize: 12, color: INK.ink45,
                         pointerEvents: 'none',
                       }}>분</span>
                     </div>
@@ -3053,26 +3105,47 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
                 <p style={{ fontFamily: SANS, fontSize: 12, fontWeight: 600, color: INK.ink45, margin: '0 0 4px' }}>있으면 더 정확해요</p>
                 <p style={{ fontFamily: SERIF, fontSize: 16, fontWeight: 600, color: INK.ink70, marginBottom: isMobile ? 20 : 24 }}>태어난 곳 · 이름</p>
 
-                {/* 태어난 곳 */}
+                {/* 태어난 곳 — 대부분 서울 근처라 접어 두고, 바꿀 때만 고른다 */}
                 <div>
-                  <label style={labelStyle}>
+                  <label htmlFor="sj-city" style={labelStyle}>
                     태어난 곳{' '}
-                    <span style={{ fontFamily: SANS, fontSize: 12, color: INK.ink28 }}>시간을 지역 경도에 맞춰 보정해요</span>
+                    <span style={{ fontFamily: SANS, fontSize: 12, color: INK.ink45 }}>시간을 지역 경도에 맞춰 보정해요</span>
                   </label>
-                  <select
-                    value={form.city} onChange={e => set('city', e.target.value)}
-                    style={{ ...inputBase, appearance: 'none', WebkitAppearance: 'none' }}
-                  >
-                    <option value="" style={{ background: 'var(--sj-bg-raise)' }}>도시 선택</option>
-                    {DOMESTIC_CITIES.map(c => (
-                      <option key={c.label} value={c.label} style={{ background: 'var(--sj-bg-raise)' }}>{c.label}</option>
-                    ))}
-                    <option value="__overseas__" disabled style={{ background: 'var(--sj-bg-raise)' }}>── 해외 ──</option>
-                    {OVERSEAS_CITIES.map(c => (
-                      <option key={c.label} value={c.label} style={{ background: 'var(--sj-bg-raise)' }}>{c.label}</option>
-                    ))}
-                    <option value="__custom__" style={{ background: 'var(--sj-bg-raise)' }}>직접 입력 (경도)</option>
-                  </select>
+                  {!cityOpen && form.city === '서울' ? (
+                    <div style={{
+                      ...inputBase, display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                      gap: 12, padding: '6px 6px 6px 16px', minHeight: 50,
+                    }}>
+                      <span>서울</span>
+                      <button
+                        type="button" onClick={() => setCityOpen(true)}
+                        aria-label="태어난 곳 바꾸기"
+                        style={{
+                          minHeight: 38, minWidth: 64, padding: '0 14px', borderRadius: 7, cursor: 'pointer',
+                          border: `1px solid ${INK.cardLine}`, background: 'transparent',
+                          color: INK.ink70, fontFamily: SANS, fontSize: 14,
+                        }}
+                      >
+                        바꾸기
+                      </button>
+                    </div>
+                  ) : (
+                    <select
+                      id="sj-city" autoFocus={cityOpen}
+                      value={form.city} onChange={e => set('city', e.target.value)}
+                      style={{ ...inputBase, appearance: 'none', WebkitAppearance: 'none' }}
+                    >
+                      <option value="" style={{ background: 'var(--sj-bg-raise)' }}>도시 선택</option>
+                      {DOMESTIC_CITIES.map(c => (
+                        <option key={c.label} value={c.label} style={{ background: 'var(--sj-bg-raise)' }}>{c.label}</option>
+                      ))}
+                      <option value="__overseas__" disabled style={{ background: 'var(--sj-bg-raise)' }}>── 해외 ──</option>
+                      {OVERSEAS_CITIES.map(c => (
+                        <option key={c.label} value={c.label} style={{ background: 'var(--sj-bg-raise)' }}>{c.label}</option>
+                      ))}
+                      <option value="__custom__" style={{ background: 'var(--sj-bg-raise)' }}>직접 입력 (경도)</option>
+                    </select>
+                  )}
                   {form.city === '__custom__' && (
                     <input
                       type="number" placeholder="경도 (예: 127.0 = 서울, -118.2 = LA)"
@@ -3086,7 +3159,7 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
                 <div style={{ marginTop: fieldGap }}>
                   <label style={labelStyle}>
                     이름{' '}
-                    <span style={{ fontFamily: SANS, fontSize: 12, color: INK.ink28 }}>선택 · 결과 카드에 표시</span>
+                    <span style={{ fontFamily: SANS, fontSize: 12, color: INK.ink45 }}>선택 · 결과 카드에 표시</span>
                   </label>
                   <input
                     type="text" placeholder="홍길동" maxLength={20} value={form.name}
