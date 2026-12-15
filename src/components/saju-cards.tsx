@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { SajuHistory } from "@/components/saju-history";
 import type { CreditsResponse } from "@/app/api/saju/credits/route";
 import { INK, mix } from "@/lib/saju-ink";
+import { SajuTypeArt, type SajuArtKind } from "@/components/saju-visual";
 
 // ── Design tokens ──
 const SERIF   = 'var(--font-noto-serif-kr), serif';
@@ -133,24 +134,6 @@ function CreditBadge({ loggedIn, credits, align = 'right' }: {
   );
 }
 
-// ── Seal — 한자는 장식이다. 라벨보다 튀지 않게 작고 옅게 ──
-function Seal({ ch, size = 36, featured = false }: { ch: string; size?: number; featured?: boolean }) {
-  const color = featured ? INK.gold : INK.ink45;
-  return (
-    <span aria-hidden style={{
-      display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-      width: size, height: size, borderRadius: 8,
-      border: `1px solid ${featured ? `${mix(INK.gold, 0x40)}` : INK.hair}`,
-      background: featured ? 'rgb(var(--sj-gold-rgb) / 0.06)' : 'transparent',
-      color, opacity: featured ? 0.9 : 0.75,
-      fontFamily: SERIF, fontSize: Math.round(size * 0.46), fontWeight: 500,
-      flexShrink: 0,
-    }}>
-      {ch}
-    </span>
-  );
-}
-
 // ── SectionHead ──
 function SectionHead({ children }: { children: React.ReactNode }) {
   return (
@@ -167,7 +150,6 @@ function SectionHead({ children }: { children: React.ReactNode }) {
 export function SajuCards() {
   const isMobile = useBp(940);
   const isSmall = useBp(760);
-  const [hovered, setHovered] = useState<string | null>(null);
   const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
   const [credits, setCredits] = useState<CreditsResponse | null>(null);
 
@@ -238,44 +220,53 @@ export function SajuCards() {
           {/* LEFT — 풀이 종류 */}
           <section aria-label="풀이 종류">
             <SectionHead>어떤 풀이를 볼까요</SectionHead>
-            <div>
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+              gap: isSmall ? 10 : 14,
+              marginTop: isSmall ? 14 : 18,
+            }}>
               {SAJU_TYPES.map(t => {
                 const read = readTypes.includes(t.id as CreditsResponse['readTypes'][number]);
+                const featured = !!t.featured;
                 return (
                   // <a href> 라야 검색엔진이 기능별 페이지(/saju/full …)로 따라간다. onClick div 는 링크로 안 읽힌다
                   <Link
                     key={t.id}
                     href={t.href}
-                    onMouseEnter={() => setHovered(t.id)}
-                    onMouseLeave={() => setHovered(null)}
+                    className="sj-type-card"
                     style={{
-                      minHeight: 76,
-                      padding: isSmall ? '16px 4px' : '20px 8px',
-                      borderBottom: `1px solid ${INK.hair}`,
+                      gridColumn: featured ? '1 / -1' : undefined,
                       display: 'flex',
-                      alignItems: 'center',
-                      gap: isSmall ? 14 : 18,
-                      cursor: 'pointer',
+                      flexDirection: featured ? 'row' : 'column',
+                      alignItems: featured ? 'center' : 'stretch',
+                      gap: featured ? (isSmall ? 12 : 24) : 10,
+                      padding: featured ? (isSmall ? '18px 16px' : '22px 26px') : (isSmall ? '14px 14px 16px' : '18px 18px 20px'),
+                      borderRadius: 16,
+                      background: featured ? 'rgb(var(--sj-gold-rgb) / 0.05)' : INK.card,
+                      border: `1px solid ${featured ? mix(INK.gold, 0x48) : INK.cardLine}`,
                       color: 'inherit',
                       textDecoration: 'none',
-                      background: hovered === t.id ? 'rgb(var(--sj-ink-rgb) / 0.03)' : 'transparent',
-                      transition: 'background 0.15s',
+                      minWidth: 0,
                     }}
                   >
-                    <Seal ch={t.seal} size={isSmall ? 36 : 40} featured={t.featured} />
-
+                    {!featured && (
+                      <span className="sj-type-art" style={{ display: 'block', width: '100%', maxWidth: isSmall ? 132 : 168 }}>
+                        <SajuTypeArt kind={t.id as SajuArtKind} />
+                      </span>
+                    )}
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                         <span style={{
                           fontFamily: SERIF,
-                          fontSize: isSmall ? 18 : 20,
+                          fontSize: featured ? (isSmall ? 21 : 26) : (isSmall ? 17 : 19),
                           fontWeight: 600,
-                          lineHeight: 1.35,
+                          lineHeight: 1.3,
                           color: INK.ink,
                         }}>
                           {t.ko}
                         </span>
-                        {t.featured && (
+                        {featured && (
                           <span style={{
                             fontFamily: SERIF, fontSize: 12, fontWeight: 600, lineHeight: 1,
                             color: INK.gold, background: 'rgb(var(--sj-gold-rgb) / 0.12)',
@@ -287,10 +278,10 @@ export function SajuCards() {
                       </div>
                       <p style={{
                         fontFamily: SERIF,
-                        fontSize: isSmall ? 14.5 : 15,
+                        fontSize: featured ? (isSmall ? 14.5 : 16) : (isSmall ? 13.5 : 14.5),
                         lineHeight: 1.55,
                         color: INK.ink70,
-                        margin: '4px 0 0',
+                        margin: '5px 0 0',
                         wordBreak: 'keep-all',
                       }}>
                         {t.tagline}
@@ -302,11 +293,22 @@ export function SajuCards() {
                           ✓ 본 적 있는 풀이
                         </p>
                       )}
+                      {featured && (
+                        <span style={{
+                          display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 14,
+                          fontFamily: 'var(--font-sans, sans-serif)', fontSize: 14, fontWeight: 600,
+                          color: INK.onGold, background: INK.gold, borderRadius: 999,
+                          padding: isSmall ? '8px 14px' : '9px 16px',
+                        }}>
+                          내 여덟 글자 보기 →
+                        </span>
+                      )}
                     </div>
-
-                    <svg aria-hidden width="18" height="18" viewBox="0 0 16 16" fill="none" style={{ flexShrink: 0 }}>
-                      <path d="M6 3l5 5-5 5" stroke={INK.ink45} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
+                    {featured && (
+                      <span className="sj-type-art" style={{ display: 'block', width: isSmall ? 118 : 220, flexShrink: 0 }}>
+                        <SajuTypeArt kind="full" />
+                      </span>
+                    )}
                   </Link>
                 );
               })}
