@@ -17,6 +17,7 @@ import { analyzeChart, sinsalOf, seyunPillar } from "@/lib/saju/chart";
 import { analyzeCompat, dayBranchRelation, RELATION_LABEL, type CompatAnalysis, type CompatRelation } from "@/lib/saju/compat";
 import type { InviteCreateResponse } from "@/app/api/saju/compat/invite/route";
 import { InviteShareActions } from "./saju-invite-share";
+import { CompatPersonInput, CompatPlainPanel, CompatPair, GoldButton, COMPAT_PERSON_DEFAULTS, compatFormError, type CompatPersonForm } from "./saju-compat-ui";
 import { InkReveal, RevealRing } from "./saju-reveal";
 import { NATAL_FEATURES, type ResultTab } from "@/lib/saju/features";
 import { kstYear } from "@/lib/saju/time";
@@ -570,10 +571,10 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, onReadingId, 
       )}
       {reading && !loading && (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-          style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          style={{ display: 'flex', flexDirection: 'column', gap: 12, width: '100%', maxWidth: 760, margin: '0 auto' }}>
           {reading.cautions.length > 0 && (
-            <p style={{ fontSize: 11, color: 'rgba(251,191,36,0.7)', border: '1px solid rgba(251,191,36,0.2)',
-              borderRadius: 6, padding: '8px 12px', margin: 0 }}>
+            <p style={{ fontSize: 13, lineHeight: 1.6, fontFamily: SANS, color: INK.ink70, border: `1px solid ${mix(INK.gold, 0x55)}`,
+              background: mix(INK.gold, 0x12), borderRadius: 8, padding: '10px 12px', margin: 0, wordBreak: 'keep-all' }}>
               ⚠ {reading.cautions.join(' · ')}
             </p>
           )}
@@ -2102,58 +2103,65 @@ function OlhaeTab({ result }: { result: SajuUIResult }) {
 // 별도 표(getCompat)를 써서 같은 두 사람이 이 탭과 궁합 페이지에서 다른 결과를 받았다.
 function GunghapTab({ result }: { result: SajuUIResult }) {
   const { m } = useContext(SajuUICtx);
-  const [form, setForm] = useState({ year: '', month: '', day: '' });
-  const [res, setRes] = useState<{ analysis: CompatAnalysis; dm: string } | null>(null);
+  const [form, setForm] = useState<CompatPersonForm>({ ...COMPAT_PERSON_DEFAULTS });
+  const [relation, setRelation] = useState<CompatRelation>('lover');
+  const [res, setRes] = useState<CompatAnalysis | null>(null);
+  const [err, setErr] = useState<string | null>(null);
 
   async function check() {
-    const y=parseInt(form.year), mm=parseInt(form.month), d=parseInt(form.day);
-    if (!y||!mm||!d) return;
+    const bad = compatFormError(form, '상대');
+    if (bad) { setErr(bad); return; }
+    setErr(null);
+    const y = parseInt(form.year, 10), mm = parseInt(form.month, 10), d = parseInt(form.day, 10);
+    const hour = form.unknownHour || form.hour.trim() === '' ? null : parseInt(form.hour, 10);
+    const sexB = form.sex as 'male' | 'female';
     const index = await loadSeolgi();
-    const fp2 = computeFourPillars(index, fromKST(y,mm,d,null), 'male');
-    const { analysis } = analyzeCompat(result.pillars, fp2);
-    setRes({ analysis, dm: `${fp2.day.stem}(${STEM_DATA[fp2.day.stem].hanja}) · ${STEM_DATA[fp2.day.stem].element}` });
+    const fp2 = computeFourPillars(index, fromKST(y, mm, d, hour), sexB);
+    const { analysis } = analyzeCompat(result.pillars, fp2, { relation, sexA: result.birth?.sex, sexB });
+    setRes(analysis);
   }
 
   return (
-    <Panel style={{ padding: m ? '48px 22px' : '64px 28px', textAlign: 'center' }}>
-      <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-        width: 52, height: 52, borderRadius: 5, border: `1px solid ${mix(INK.gold, 0x55)}`, color: INK.gold,
-        fontFamily: SERIF, fontSize: 28, fontWeight: 500 }}>合</span>
-      <div style={{ fontSize: m ? 18 : 20, fontWeight: 600, marginTop: 22, color: INK.ink }}>궁합 볼 상대를 추가해 주세요</div>
-      <p style={{ fontSize: m ? 14 : 15, lineHeight: 1.75, color: INK.ink70, maxWidth: 420, margin: '12px auto 28px' }}>
-        상대의 생년월일을 입력하시면 두 사람의 일간·일지·오행이 어떻게 만나는지 읽어 드립니다.
-      </p>
-      <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap', marginBottom: 16 }}>
-        {([['년도','year','80px'],['월','month','60px'],['일','day','60px']] as [string,string,string][]).map(([ph,k,w])=>(
-          <input key={k} type="number" placeholder={ph} value={form[k as keyof typeof form]}
-            onChange={e=>setForm(f=>({...f,[k]:e.target.value}))}
-            style={{ width: w, border: `1px solid ${INK.cardLine}`, background: 'transparent',
-              color: INK.ink, borderRadius: 4, padding: '8px 10px', fontFamily: MONO, fontSize: 13 }} />
-        ))}
-        <button onClick={check}
-          style={{ background: INK.gold, color: INK.onGold, border: 'none', borderRadius: 4,
-            padding: '8px 20px', fontFamily: MONO, fontSize: 12, letterSpacing: 1,
-            cursor: 'pointer', fontWeight: 600 }}>
-          궁합 보기
-        </button>
-      </div>
-      {res && (
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
-          style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 8, padding: '20px 24px',
-            textAlign: 'left', background: INK.card, maxWidth: 420, margin: '0 auto' }}>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 10 }}>
-            <span style={{ fontSize: 28, fontFamily: SERIF, color: INK.gold }}>{res.analysis.score}</span>
-            <span style={{ fontSize: 16, fontWeight: 700, color: INK.ink }}>{res.analysis.level}</span>
-            <span style={{ marginLeft: 'auto', fontSize: 12, color: INK.ink45, fontFamily: MONO }}>{res.dm}</span>
+    <Panel style={{ padding: m ? '32px 18px' : '44px 28px' }}>
+      <div style={{ maxWidth: 460, margin: '0 auto' }}>
+        <div style={{ fontFamily: SANS, fontSize: m ? 18 : 20, fontWeight: 700, color: INK.ink, textAlign: 'center' }}>누구랑 맞춰 볼까요?</div>
+        <p style={{ fontFamily: SANS, fontSize: 14, lineHeight: 1.7, color: INK.ink70, margin: '8px 0 20px', textAlign: 'center', wordBreak: 'keep-all' }}>
+          상대의 생년월일을 넣으면 두 사람이 어떻게 맞는지 바로 보여 드려요.
+        </p>
+        {!res ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, textAlign: 'left' }}>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              {(Object.keys(RELATION_LABEL) as CompatRelation[]).map(r => (
+                <button key={r} type="button" onClick={() => setRelation(r)}
+                  style={{ minHeight: 40, padding: '0 14px', borderRadius: 20, cursor: 'pointer', fontFamily: SANS, fontSize: 14, fontWeight: relation === r ? 700 : 500,
+                    border: `1px solid ${relation === r ? INK.gold : INK.cardLine}`, background: relation === r ? mix(INK.gold, 0x1f) : 'transparent', color: relation === r ? INK.ink : INK.ink70 }}>
+                  {RELATION_LABEL[r]}
+                </button>
+              ))}
+            </div>
+            <CompatPersonInput idPrefix="gh" label="상대" form={form} onChange={setForm} showName={false} />
+            {err && <p role="alert" style={{ margin: 0, fontFamily: SANS, fontSize: 14, color: '#c0453a', textAlign: 'center' }}>{err}</p>}
+            <GoldButton onClick={() => { void check(); }}>궁합 보기</GoldButton>
           </div>
-          <ul style={{ fontSize: 14, color: INK.ink70, lineHeight: 1.7, margin: 0, paddingLeft: 18 }}>
-            {res.analysis.summary.slice(0, 3).map(line => <li key={line}>{line}</li>)}
-          </ul>
-          <Link href="/saju/compat" style={{ display: 'inline-block', marginTop: 14, fontSize: 13, color: INK.gold, textDecoration: 'none' }}>
-            태어난 시간까지 넣고 AI 궁합 풀이 보기 →
-          </Link>
-        </motion.div>
-      )}
+        ) : (
+          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} style={{ display: 'flex', flexDirection: 'column', gap: 12, textAlign: 'left' }}>
+            <div style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 12, background: INK.card, padding: '18px 18px 14px', textAlign: 'center' }}>
+              <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 600, color: INK.ink45 }}>{RELATION_LABEL[relation]} 궁합</div>
+              <div style={{ fontFamily: SANS, fontSize: 40, fontWeight: 800, color: INK.gold, lineHeight: 1.15 }}>{res.score}<span style={{ fontSize: 16, fontWeight: 600 }}>점</span></div>
+              <div style={{ fontFamily: SANS, fontSize: 15, fontWeight: 700, color: INK.ink }}>{res.level}</div>
+              <CompatPair a={res.stems} b={res.dayBranches} nameA="나" nameB="상대" />
+            </div>
+            <CompatPlainPanel analysis={res} nameA="나" nameB="상대" />
+            <Link href="/saju/compat" style={{ display: 'block', textAlign: 'center', padding: '12px 0', fontFamily: SANS, fontSize: 15, fontWeight: 600, color: INK.gold, textDecoration: 'none' }}>
+              두 사람 궁합 풀이 글로 보기 →
+            </Link>
+            <button type="button" onClick={() => setRes(null)}
+              style={{ minHeight: 44, border: 'none', background: 'transparent', color: INK.ink45, fontFamily: SANS, fontSize: 14, cursor: 'pointer' }}>
+              다른 사람으로 다시 보기
+            </button>
+          </motion.div>
+        )}
+      </div>
     </Panel>
   );
 }
