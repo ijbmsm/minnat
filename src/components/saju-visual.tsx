@@ -114,10 +114,10 @@ const LABELS = ["시주", "일주", "월주", "년주"] as const;
 // 서버와 첫 화면이 같게 — 처음엔 정해진 글자, 그다음부터만 바뀐다
 const START: [Stem, Branch][] = [["경", "오"], ["갑", "자"], ["병", "인"], ["임", "진"]];
 
-export function CyclingPillars() {
+export function CyclingPillars({ still = false }: { still?: boolean } = {}) {
   const [pairs, setPairs] = useState(START);
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (still || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let i = 0;
     const id = window.setInterval(() => {
       i += 1;
@@ -133,7 +133,7 @@ export function CyclingPillars() {
       });
     }, 1400);
     return () => window.clearInterval(id);
-  }, []);
+  }, [still]);
   return (
     <span aria-hidden style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0,1fr))", gap: 6 }}>
       {pairs.map(([st, br], i) => (

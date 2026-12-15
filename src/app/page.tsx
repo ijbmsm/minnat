@@ -5,7 +5,6 @@ import { STATUS_LABEL, ago, kstClock, kstDay, listRadarIssues } from "@/lib/rada
 import { listStories } from "@/lib/stories";
 import { dayLabel } from "@/lib/story-flow";
 import { CAMP_COLORS } from "@/lib/constants";
-import { RadarSpark } from "@/components/radar-spark";
 import { CyclingPillars } from "@/components/saju-visual";
 
 export const metadata = {
@@ -29,14 +28,6 @@ const CARD =
   "relative flex flex-col overflow-hidden rounded-3xl border border-line bg-card shadow-surface transition-colors hover:border-line-strong";
 const GLOW_LEFT = { backgroundImage: "radial-gradient(ellipse at 0% 0%, rgb(var(--fg-max-rgb) / 0.045) 0%, transparent 55%)" };
 const GLOW_RIGHT = { backgroundImage: "radial-gradient(ellipse at 100% 0%, rgb(var(--fg-max-rgb) / 0.045) 0%, transparent 55%)" };
-
-const ELEMENTS = [
-  ["wood", "목"],
-  ["fire", "화"],
-  ["earth", "토"],
-  ["metal", "금"],
-  ["water", "수"],
-] as const;
 
 /** 사건이 어느 쪽 일인지 색으로 — 양쪽이거나 모르면 강조색 */
 function campTint(camp: string | null): string {
@@ -63,7 +54,6 @@ export default async function LandingPage() {
   const [issues, stories] = await Promise.all([listRadarIssues(12), listStories()]);
   const now = issues.filter((i) => i.status !== "past").slice(0, 3);
   const tracking = stories.filter((s) => s.status === "ongoing").slice(0, 2);
-  const maxArticles = Math.max(1, ...tracking.map((s) => s.article_count));
 
   return (
     <>
@@ -93,37 +83,22 @@ export default async function LandingPage() {
           </Link>
           {tracking.length > 0 && (
             <div className="flex-1 border-t border-line px-6 pb-5 pt-4">
-              <p className="mb-2 text-caption font-semibold text-accent">지금 추적 중인 사건</p>
-              <ul className="m-0 flex list-none flex-col gap-2 p-0">
+              <p className="mb-1 text-caption text-fg-3">지금 추적 중인 사건</p>
+              <ul className="m-0 flex list-none flex-col divide-y divide-line p-0">
                 {tracking.map((s) => {
-                  const tint = campTint(s.camp);
                   const days = daysSince(s.started_at);
-                  const pct = Math.max(8, Math.round((s.article_count / maxArticles) * 100));
                   return (
                     <li key={s.slug}>
-                      <Link
-                        href={`/stories/${s.slug}`}
-                        className="group flex gap-3 rounded-2xl py-2.5 pl-3 pr-3 transition-colors hover:bg-fg/[0.04]"
-                        style={{ boxShadow: `inset 3px 0 0 ${tint}` }}
-                      >
-                        <span className="flex w-12 shrink-0 flex-col items-center justify-center rounded-xl py-1.5" style={{ background: `color-mix(in srgb, ${tint} 13%, transparent)` }}>
-                          <span className="text-[10px] font-semibold leading-none" style={{ color: tint }}>D+</span>
-                          <span className="mt-0.5 text-lg font-bold leading-none tabular-nums text-white">{days ?? "–"}</span>
+                      <Link href={`/stories/${s.slug}`} className="group block py-3">
+                        <span className="block text-body font-semibold leading-[1.45] text-white group-hover:underline">
+                          {s.title}
                         </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-body font-semibold leading-[1.4] text-white group-hover:underline">
-                            {s.title}
-                          </span>
-                          <span className="mt-1 flex items-center gap-2 text-caption text-fg-3">
-                            <span className="truncate">{s.status_label}</span>
-                            {s.article_count > 0 && (
-                              <>
-                                <span aria-hidden className="h-1 w-14 shrink-0 overflow-hidden rounded-full bg-fg/10">
-                                  <span className="block h-full rounded-full" style={{ width: `${pct}%`, background: tint }} />
-                                </span>
-                                <span className="shrink-0 tabular-nums">기사 {s.article_count}건</span>
-                              </>
-                            )}
+                        <span className="mt-1 flex items-center gap-1.5 text-caption text-fg-3">
+                          <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: campTint(s.camp) }} />
+                          <span className="truncate">
+                            {s.status_label}
+                            {days != null ? ` · ${days}일째` : ""}
+                            {s.article_count > 0 ? ` · 기사 ${s.article_count}건` : ""}
                           </span>
                         </span>
                       </Link>
@@ -151,17 +126,9 @@ export default async function LandingPage() {
               <span className="shrink-0 rounded-full bg-accent/15 px-3 py-1 text-caption font-semibold text-accent">무료</span>
             )}
           </div>
-          {/* 네 기둥 — 사주가 무엇인지 한눈에 */}
-          <div aria-hidden className="mt-5 md:mb-6">
-            <CyclingPillars />
-            <span className="mt-2.5 flex items-center justify-center gap-3 text-caption text-fg-3">
-              {ELEMENTS.map(([el, ko]) => (
-                <span key={el} className="inline-flex items-center gap-1">
-                  <span className="h-2 w-2 rounded-full" style={{ background: `var(--sj-el-${el})` }} />
-                  {ko}
-                </span>
-              ))}
-            </span>
+          {/* 네 기둥 — 움직이지 않는 한 장으로 */}
+          <div aria-hidden className="mt-6 md:mb-6">
+            <CyclingPillars still />
           </div>
           <span className="mt-5 block rounded-xl bg-fg py-3 text-center text-body font-semibold text-canvas md:mt-auto">
             내 사주 보기
@@ -174,36 +141,22 @@ export default async function LandingPage() {
           <section className="mt-10 md:mt-14">
             <div className="mb-1 flex items-baseline justify-between px-1">
               <h2 className="m-0 flex items-center gap-2 text-meta font-semibold text-fg-2">
-                <span aria-hidden className="live-dot h-1.5 w-1.5 rounded-full bg-accent" />
                 지금 뜨는 이슈
               </h2>
               <Link href="/now" className="text-meta text-fg-3 hover:text-white">전체 보기</Link>
             </div>
-            <ol className="m-0 grid list-none grid-cols-1 divide-y divide-line p-0 md:grid-cols-3 md:gap-6 md:divide-y-0">
+            <ol className="m-0 grid list-none grid-cols-1 divide-y divide-line p-0 md:grid-cols-3 md:gap-8 md:divide-y-0">
               {now.map((i) => (
                 <li key={i.slug}>
-                  <Link href={`/now/${i.slug}`} className="group block px-1 py-3.5 md:border-t md:border-line md:pt-4">
-                    <span className="flex items-start justify-between gap-3">
-                      <span className="min-w-0">
-                        <span className="flex items-center gap-1.5 text-caption">
-                          <span
-                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold ${i.status === "rising" ? "bg-accent/15 text-accent" : "bg-fg/[0.07] text-fg-2"}`}
-                          >
-                            {i.status === "rising" && <span aria-hidden className="live-dot h-1.5 w-1.5 rounded-full bg-accent" />}
-                            {STATUS_LABEL[i.status]}
-                          </span>
-                          <span className="truncate text-fg-3">{i.section}</span>
-                        </span>
-                        <time dateTime={i.first_seen_at} className="mt-1.5 block text-caption tabular-nums text-fg-3">
-                          {when(i.first_seen_at)}
-                        </time>
-                      </span>
-                      <RadarSpark hours={i.signals?.hourly} className="mt-0.5 shrink-0" />
+                  <Link href={`/now/${i.slug}`} className="group block px-1 py-4 md:border-t md:border-line md:pt-5">
+                    <span className="block text-caption text-fg-3">
+                      {i.status === "rising" && <span className="font-semibold text-accent">{STATUS_LABEL[i.status]} · </span>}
+                      {i.section} · <time dateTime={i.first_seen_at} className="tabular-nums">{when(i.first_seen_at)}</time>
                     </span>
-                    <span className="mt-1.5 block text-body font-semibold leading-[1.4] text-white group-hover:underline">
+                    <span className="mt-1.5 block text-[17px] font-semibold leading-[1.45] text-white group-hover:underline">
                       {i.explain.headline || i.title}
                     </span>
-                    <span className="mt-1 block text-caption text-fg-3">
+                    <span className="mt-1.5 block text-caption text-fg-3">
                       {i.signals?.articles ? `기사 ${i.signals.articles}건 · ${i.signals.outlets ?? 0}곳 · ` : ""}
                       {ago(i.updated_at || i.last_seen_at)} 갱신
                     </span>

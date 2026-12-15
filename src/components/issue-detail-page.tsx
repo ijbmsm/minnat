@@ -265,13 +265,7 @@ function FigureSection({ figures }: { figures: IssueFigure[] }) {
           const token = CAMP_TOKENS[f.camp];
           const inner = (
             <>
-              <span
-                aria-hidden
-                className="flex h-9 w-9 flex-none items-center justify-center rounded-full text-sm font-bold"
-                style={{ backgroundColor: token.bg, color: token.text }}
-              >
-                {f.name.slice(0, 1)}
-              </span>
+              <span aria-hidden className="mt-[9px] h-2 w-2 flex-none self-start rounded-full" style={{ backgroundColor: token.text }} />
               <span className="min-w-0">
                 <span className="flex flex-wrap items-baseline gap-2">
                   <span className="text-body font-bold text-fg">{f.name}</span>

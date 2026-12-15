@@ -150,16 +150,11 @@ export default async function PoliticianPage({ params }: Props) {
         </Link>
 
         {/* 프로필 헤더 */}
-        <div className="mb-8 flex items-center gap-4">
-          <div
-            className="flex h-14 w-14 items-center justify-center rounded-full text-xl font-bold text-white"
-            style={{ backgroundColor: colors.primary }}
-          >
-            {politician.name[0]}
-          </div>
+        <div className="mb-8">
           <div>
             <h1 className="text-2xl font-bold">{politician.name}</h1>
-            <p className="text-sm text-fg-2">
+            <p className="flex items-center gap-1.5 text-sm text-fg-2">
+              <span aria-hidden className="h-2 w-2 rounded-full" style={{ backgroundColor: colors.primary }} />
               {politician.party?.name} · {politician.position}
               {politician.region ? ` · ${politician.region}` : ""}
             </p>
