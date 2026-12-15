@@ -11,6 +11,7 @@ import { CATEGORY_MAP, CAMP_COLORS, CRIMINAL_STAGE_LABEL } from "@/lib/constants
 import type { IssueEvent, CriminalStage, DisplayCamp } from "@/types";
 import { createClient } from "@/lib/supabase/client";
 import { stripLeadingActor } from "@/lib/actor-name";
+import { ActorAvatar, CategoryIcon, CoverageDots } from "./politics-visual";
 
 const EASE = [0.32, 0.72, 0, 1] as const;
 
@@ -45,6 +46,9 @@ function formatRelative(dateStr: string): string {
 function FeedCard({ event, index }: { event: IssueEvent; index: number }) {
   const colors = CAMP_COLORS[event.camp];
   const config = CATEGORY_MAP[event.category];
+  // 맨 위 한 건은 크게 — 목록이 한 줄짜리 글로만 늘어서지 않게 시선이 먼저 갈 곳을 만든다
+  const featured = index === 0;
+  const summary = stripLeadingActor(event.summary ?? '', event.actor_name) || config?.label;
 
   return (
     <motion.div
@@ -57,61 +61,65 @@ function FeedCard({ event, index }: { event: IssueEvent; index: number }) {
         href={`/issues/${event.representative_issue_id}`}
         className="group relative block"
       >
-        <div className="flex gap-5 border-b border-line py-6 transition-colors duration-300 group-hover:bg-white/[0.01]">
-          {/* 좌측: 진영 인디케이터 */}
-          <div className="flex shrink-0 flex-col items-center gap-2 pt-1">
-            <div
-              className="h-2.5 w-2.5 rounded-full"
-              style={{ backgroundColor: colors.primary }}
-            />
-            <div
-              className="h-8 w-px"
-              style={{ background: `linear-gradient(to bottom, ${colors.primary}30, transparent)` }}
-            />
-          </div>
+        <div
+          className={
+            featured
+              ? "mb-4 flex gap-5 rounded-3xl border p-6 transition-colors duration-300 md:p-7"
+              : "flex gap-4 border-b border-line py-5 transition-colors duration-300 group-hover:bg-fg/[0.02]"
+          }
+          style={
+            featured
+              ? {
+                  borderColor: `color-mix(in srgb, ${colors.primary} 28%, transparent)`,
+                  backgroundImage: `radial-gradient(ellipse at 0% 0%, color-mix(in srgb, ${colors.primary} 14%, transparent) 0%, transparent 65%)`,
+                }
+              : undefined
+          }
+        >
+          <ActorAvatar name={event.actor_name} color={colors.primary} category={event.category} size={featured ? 56 : 44} />
 
-          {/* 우측: 콘텐츠 */}
           <div className="min-w-0 flex-1">
             {/* 메타 라인 */}
-            <div className="mb-2 flex flex-wrap items-center gap-2.5 text-caption">
-              <span style={{ color: `${colors.glow}cc` }} className="font-medium">
-                {CAMP_COLORS[event.camp].label}
+            <div className="mb-1.5 flex flex-wrap items-center gap-2 text-caption">
+              {event.actor_name ? (
+                <span className={featured ? "text-body font-bold text-white" : "font-semibold text-white"}>{event.actor_name}</span>
+              ) : null}
+              <span className="font-medium" style={{ color: colors.primary }}>
+                {colors.label}
               </span>
-              <span className="text-fg-2">&middot;</span>
-              <span
-                className="rounded-full px-2 py-0.5 text-tiny"
-                style={{ backgroundColor: `${colors.primary}0d`, color: `${colors.glow}99` }}
-              >
-                {config?.label}
-              </span>
-              {event.criminal_stage && (event.criminal_stage in CRIMINAL_STAGE_LABEL) && (
-                <>
-                  <span className="text-fg-2">&middot;</span>
-                  <span className="text-red-400/80">
-                    {CRIMINAL_STAGE_LABEL[event.criminal_stage as CriminalStage]}
-                  </span>
-                </>
-              )}
-              <span className="ml-auto text-fg-2">{formatRelative(getRefDate(event))}</span>
+              <span className="ml-auto shrink-0 text-fg-3">{formatRelative(getRefDate(event))}</span>
             </div>
 
-            {/* 행위자 */}
-            {event.actor_name && (
-              <p className="mb-1 text-xs font-semibold text-fg-2">{event.actor_name}</p>
-            )}
-
             {/* 요약 — 위에 이름을 따로 붙이므로 요약이 이름으로 시작하면 떼어낸다 */}
-            <p className="line-clamp-2 text-body leading-relaxed text-fg-2 transition-colors duration-300 group-hover:text-white">
-              {stripLeadingActor(event.summary ?? '', event.actor_name) || config?.label}
+            <p
+              className={
+                featured
+                  ? "line-clamp-3 text-lg font-semibold leading-[1.5] text-white md:text-xl"
+                  : "line-clamp-2 text-body leading-relaxed text-fg-2 transition-colors duration-300 group-hover:text-white"
+              }
+            >
+              {summary}
             </p>
 
-            {/* 하단 메트릭 */}
-            {(event.coverage_count > 1 || event.headline_days > 1) && (
-              <div className="mt-2.5 flex items-center gap-4 text-tiny text-fg-2">
-                {event.coverage_count > 1 && <span>{event.coverage_count}개 매체</span>}
-                {event.headline_days > 1 && <span>{event.headline_days}일째</span>}
-              </div>
-            )}
+            {/* 종류 · 단계 · 보도량 */}
+            <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-tiny text-fg-3">
+              {config && (
+                <span
+                  className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-medium"
+                  style={{ background: `color-mix(in srgb, ${colors.primary} 12%, transparent)`, color: colors.primary }}
+                >
+                  <CategoryIcon category={event.category} size={12} />
+                  {config.label}
+                </span>
+              )}
+              {event.criminal_stage && (event.criminal_stage in CRIMINAL_STAGE_LABEL) && (
+                <span className="rounded-full bg-red-500/10 px-2 py-0.5 font-medium text-red-500 dark:text-red-400">
+                  {CRIMINAL_STAGE_LABEL[event.criminal_stage as CriminalStage]}
+                </span>
+              )}
+              {event.coverage_count > 1 && <CoverageDots count={event.coverage_count} color={colors.primary} />}
+              {event.headline_days > 1 && <span>{event.headline_days}일째</span>}
+            </div>
           </div>
         </div>
       </Link>
@@ -125,20 +133,22 @@ function SideFeed({ camp, events }: { camp: "blue" | "red"; events: IssueEvent[]
   const colors = CAMP_COLORS[camp];
 
   return (
-    <div>
-      <div className="mb-5 flex items-center gap-2.5">
-        <div
-          className="h-2 w-2 rounded-full"
-          style={{ backgroundColor: colors.primary }}
-        />
-        <span className="text-sm font-semibold text-fg-2">{colors.label}</span>
-        <div
-          className="h-px flex-1"
-          style={{ background: `linear-gradient(to right, ${colors.primary}20, transparent)` }}
-        />
+    <div className="overflow-hidden rounded-2xl border border-line">
+      {/* 정당 색 머리 — 어느 쪽 목록인지 글보다 색으로 먼저 */}
+      <div
+        className="flex items-center justify-between px-4 py-3"
+        style={{ background: `color-mix(in srgb, ${colors.primary} 14%, transparent)`, boxShadow: `inset 0 -1px 0 color-mix(in srgb, ${colors.primary} 30%, transparent)` }}
+      >
+        <span className="flex items-center gap-2 text-sm font-bold text-white">
+          <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: colors.primary }} />
+          {colors.label}
+        </span>
+        <span className="text-caption tabular-nums" style={{ color: colors.primary }}>
+          최근 {events.length}건
+        </span>
       </div>
 
-      <div className="space-y-0.5">
+      <div className="p-1.5">
         {events.map((event, i) => {
           const config = CATEGORY_MAP[event.category];
           return (
@@ -151,17 +161,29 @@ function SideFeed({ camp, events }: { camp: "blue" | "red"; events: IssueEvent[]
             >
               <Link
                 href={`/issues/${event.representative_issue_id}`}
-                className="group flex items-start gap-3 rounded-lg px-2 py-2.5 transition-colors duration-200 hover:bg-card"
+                className="group flex items-start gap-3 rounded-xl px-2.5 py-2.5 transition-colors duration-200 hover:bg-fg/[0.04]"
               >
-                <span className="mt-1 text-caption font-bold tabular-nums text-fg-2">{i + 1}</span>
+                <span
+                  className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-caption font-bold tabular-nums"
+                  style={
+                    i < 3
+                      ? { background: colors.primary, color: "#fff" }
+                      : { background: `color-mix(in srgb, ${colors.primary} 12%, transparent)`, color: colors.primary }
+                  }
+                >
+                  {i + 1}
+                </span>
                 <div className="min-w-0 flex-1">
                   <p className="line-clamp-2 text-meta leading-snug text-fg-2 transition-colors duration-200 group-hover:text-white">
                     {event.actor_name && (
-                      <span className="font-medium text-fg-2">{event.actor_name} </span>
+                      <span className="font-semibold text-white">{event.actor_name} </span>
                     )}
                     {stripLeadingActor(event.summary ?? '', event.actor_name) || config?.label}
                   </p>
-                  <span className="mt-1 block text-tiny text-fg-2">{formatRelative(getRefDate(event))}</span>
+                  <span className="mt-1 flex items-center gap-1.5 text-tiny text-fg-3">
+                    <CategoryIcon category={event.category} size={11} />
+                    {config?.label} · {formatRelative(getRefDate(event))}
+                  </span>
                 </div>
               </Link>
             </motion.div>
@@ -341,7 +363,7 @@ export function HomePage({ scores, events }: HomePageProps) {
 
             {/* 사이드바 — 4칸 */}
             <aside className="lg:col-span-4">
-              <div className="sticky top-20 space-y-10">
+              <div className="sticky top-20 space-y-5">
                 <SideFeed camp="blue" events={blueSide} />
                 <SideFeed camp="red" events={redSide} />
 

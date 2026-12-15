@@ -19,6 +19,7 @@ import type { InviteCreateResponse } from "@/app/api/saju/compat/invite/route";
 import { InviteShareActions } from "./saju-invite-share";
 import { CompatPersonInput, CompatPlainPanel, CompatPair, GoldButton, COMPAT_PERSON_DEFAULTS, compatFormError, type CompatPersonForm } from "./saju-compat-ui";
 import { InkReveal, RevealRing } from "./saju-reveal";
+import { PillarTile, EL_VAR } from "./saju-visual";
 import { NATAL_FEATURES, type ResultTab } from "@/lib/saju/features";
 import { kstYear } from "@/lib/saju/time";
 import { SECTION_TITLES, SECTION_SUBTITLES } from "@/lib/saju/sections";
@@ -2379,6 +2380,65 @@ interface SavedReadingLike {
   birth_name?: string | null; concern?: string | null;
 }
 
+// ── 입력하는 동안 원국 미리보기 — 빈 폼 대신 내 여덟 글자가 채워지는 걸 바로 본다 ──
+// 성별은 기둥에 영향이 없다(대운 방향만 바뀐다). 그래서 성별 없이도 그린다.
+function FormPillarPreview({ year, month, day, hour, minute, unknownHour, calType, isLeapMonth, longitudeE, dayBoundaryRule, compact }: {
+  year: string; month: string; day: string; hour: string; minute: string; unknownHour: boolean;
+  calType: 'solar' | 'lunar'; isLeapMonth: boolean; longitudeE: number; dayBoundaryRule: 'midnight' | 'zi_hour';
+  compact: boolean;
+}) {
+  const [fp, setFp] = useState<FourPillars | null>(null);
+  useEffect(() => {
+    let y = parseInt(year), m = parseInt(month), d = parseInt(day);
+    if (!y || !m || !d || y < 1880 || y > 2100 || m < 1 || m > 12 || d < 1 || d > 31 || year.length < 4) { setFp(null); return; }
+    const h = unknownHour || hour === '' ? null : parseInt(hour);
+    if (h !== null && (isNaN(h) || h < 0 || h > 23)) { setFp(null); return; }
+    const min = h === null ? 0 : (parseInt(minute) || 0);
+    let alive = true;
+    const t = window.setTimeout(() => {
+      try {
+        if (calType === 'lunar') {
+          const sd = lunarToSolar(y, m, d, isLeapMonth);
+          y = sd.year; m = sd.month; d = sd.day;
+        }
+      } catch { if (alive) setFp(null); return; }
+      loadSeolgi()
+        .then(index => { if (alive) setFp(computeFourPillars(index, fromKST(y, m, d, h, min, longitudeE, dayBoundaryRule), 'male')); })
+        .catch(() => { if (alive) setFp(null); });
+    }, 180);
+    return () => { alive = false; window.clearTimeout(t); };
+  }, [year, month, day, hour, minute, unknownHour, calType, isLeapMonth, longitudeE, dayBoundaryRule]);
+
+  const hourKnown = !!fp && !unknownHour && hour !== '';
+  const dm = fp ? STEM_DATA[fp.day.stem] : null;
+  return (
+    <div aria-live="polite" style={{
+      marginTop: compact ? 22 : 28,
+      padding: compact ? '14px 12px 12px' : '16px 14px 14px',
+      borderRadius: 14,
+      background: 'rgb(var(--sj-ink-rgb) / 0.025)',
+      border: `1px solid ${INK.hair}`,
+    }}>
+      <p style={{ fontFamily: SANS, fontSize: 12.5, fontWeight: 600, color: fp ? INK.gold : INK.ink45, margin: '0 0 10px 4px' }}>
+        {fp ? '내 여덟 글자' : '생년월일을 넣으면 여덟 글자가 채워져요'}
+      </p>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0,1fr))', gap: compact ? 4 : 6 }}>
+        <PillarTile label="시주" stem={hourKnown ? fp!.hour?.stem : null} branch={hourKnown ? fp!.hour?.branch : null} size={compact ? 'sm' : 'md'} delay={0.24} />
+        <PillarTile label="일주 · 나" stem={fp?.day.stem} branch={fp?.day.branch} highlight size={compact ? 'sm' : 'md'} delay={0.16} />
+        <PillarTile label="월주" stem={fp?.month.stem} branch={fp?.month.branch} size={compact ? 'sm' : 'md'} delay={0.08} />
+        <PillarTile label="년주" stem={fp?.year.stem} branch={fp?.year.branch} size={compact ? 'sm' : 'md'} delay={0} />
+      </div>
+      {dm && fp && (
+        <p className="sj-tile-in" style={{ fontFamily: SERIF, fontSize: 14, lineHeight: 1.55, color: INK.ink70, margin: '12px 4px 0', wordBreak: 'keep-all', animationDelay: '0.3s' }}>
+          나를 나타내는 글자는 <b style={{ color: EL_VAR[dm.element], fontWeight: 600 }}>{fp.day.stem}{fp.day.branch}</b>
+          {' '}— {dm.image} 같은 {dm.element} 기운이에요.
+          {!hourKnown && <span style={{ color: INK.ink45 }}> 시간을 넣으면 시주도 채워져요.</span>}
+        </p>
+      )}
+    </div>
+  );
+}
+
 // 결과 복원용 — 출생정보는 URL 이 아니라 여기에 둔다 (개인정보를 쿼리스트링에 싣지 않는다)
 const RESULT_KEY = 'saju:result-birth';
 
@@ -3034,6 +3094,12 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
                     style={inputBase}
                   />
                 </div>
+
+                <FormPillarPreview
+                  year={form.year} month={form.month} day={form.day} hour={form.hour} minute={form.minute}
+                  unknownHour={form.unknownHour} calType={form.calType} isLeapMonth={form.isLeapMonth}
+                  longitudeE={getLongitude()} dayBoundaryRule={form.dayBoundaryRule} compact={isSmall}
+                />
 
               </div>
             </div>
