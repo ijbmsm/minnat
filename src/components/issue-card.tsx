@@ -55,7 +55,7 @@ export function IssueCard({ issue, index }: IssueCardProps) {
 
           {/* 형사 단계 */}
           {issue.criminal_stage && (
-            <span className="rounded-md bg-red-500/10 px-1.5 py-0.5 text-tiny text-red-400/60">
+            <span className="rounded-md bg-red-500/10 px-1.5 py-0.5 text-tiny text-red-400/80">
               {CRIMINAL_STAGE_LABEL[issue.criminal_stage]}
             </span>
           )}
@@ -70,15 +70,15 @@ export function IssueCard({ issue, index }: IssueCardProps) {
           {/* 신뢰도 */}
           {isScored && (
             issue.trust_level === "high" ? (
-              <span className="rounded-md bg-green-500/10 px-1.5 py-0.5 text-tiny text-green-400/50">
+              <span className="rounded-md bg-green-500/10 px-1.5 py-0.5 text-tiny text-green-400/80">
                 검증됨
               </span>
             ) : issue.verified ? (
-              <span className="rounded-md bg-blue-500/10 px-1.5 py-0.5 text-tiny text-blue-400/50">
+              <span className="rounded-md bg-blue-500/10 px-1.5 py-0.5 text-tiny text-blue-400/80">
                 교차검증
               </span>
             ) : (
-              <span className="rounded-md bg-amber-500/10 px-1.5 py-0.5 text-tiny text-amber-400/50">
+              <span className="rounded-md bg-amber-500/10 px-1.5 py-0.5 text-tiny text-amber-400/80">
                 확정 전
               </span>
             )

@@ -14,8 +14,9 @@ interface SplitScreenProps {
 }
 
 export function SplitScreen({ score, view, onViewChange }: SplitScreenProps) {
+  // 먹물 배경 스코어보드는 테마와 상관없이 늘 어둡게 (data-theme="dark" 로 안쪽 토큰을 다크로 고정)
   return (
-    <section className="relative h-[100dvh] w-full overflow-clip bg-[#0c0c10]">
+    <section data-theme="dark" className="relative h-[100dvh] w-full overflow-clip bg-[#0c0c10] text-fg">
       {/* 배경 */}
       <FluidBackground score={score} />
 

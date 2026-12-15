@@ -50,7 +50,7 @@ function LoginForm() {
       <button
         onClick={handleKakaoLogin}
         disabled={loading}
-        className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#FEE500] px-4 py-3 text-sm font-semibold text-fg-4 transition-opacity hover:opacity-90 disabled:opacity-50"
+        className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#FEE500] px-4 py-3 text-sm font-semibold text-[#191919] transition-opacity hover:opacity-90 disabled:opacity-50"
       >
         {loading ? "로그인 중..." : "카카오로 시작하기"}
       </button>

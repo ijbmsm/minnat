@@ -6,7 +6,7 @@ import { CATEGORY_MAP, CAMP_COLORS, CRIMINAL_STAGE_LABEL } from "@/lib/constants
 
 // 상세 페이지와 같은 토큰. 중첩 카드를 걷어내고 구분선 리스트로 둔다.
 const CAMP_DOT: Record<string, string> = { blue: "#3b82f6", red: "#ef4444" };
-const CAMP_TEXT: Record<string, string> = { blue: "#7aa7ff", red: "#ff8a8a" };
+const CAMP_TEXT: Record<string, string> = { blue: "var(--camp-blue-text)", red: "var(--camp-red-text)" };
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return <p className="mb-5 text-caption font-bold tracking-[0.02em] text-fg-3">{children}</p>;

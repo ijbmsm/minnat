@@ -5,7 +5,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { SajuHistory } from "@/components/saju-history";
 import type { CreditsResponse } from "@/app/api/saju/credits/route";
-import { INK } from "@/lib/saju-ink";
+import { INK, mix } from "@/lib/saju-ink";
 
 // ── Design tokens ──
 const SERIF   = 'var(--font-noto-serif-kr), serif';
@@ -43,11 +43,11 @@ function CreditCoin({ filled }: { filled: boolean }) {
       display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
       border: `1.5px solid ${filled ? INK.gold : INK.ink28}`,
       background: filled ? INK.gold : 'transparent',
-      boxShadow: filled ? `0 0 0 3px ${INK.gold}22` : 'none',
+      boxShadow: filled ? `0 0 0 3px ${mix(INK.gold, 0x22)}` : 'none',
       transition: 'background-color .15s, border-color .15s',
     }}>
       {/* 찼을 때만 가운데 각인 — 멀리서도 채워짐이 보인다 */}
-      {filled && <span style={{ width: 5, height: 5, borderRadius: '50%', background: '#1a140c' }} />}
+      {filled && <span style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--sj-bg-raise)' }} />}
     </span>
   );
 }
@@ -84,7 +84,7 @@ function CreditBadge({ loggedIn, credits, align = 'right' }: {
   }
   if (credits.admin) {
     return (
-      <div style={{ ...base, borderColor: `${INK.gold}55`, color: INK.ink }}>
+      <div style={{ ...base, borderColor: `${mix(INK.gold, 0x55)}`, color: INK.ink }}>
         <CreditCoin filled />
         <span>관리자</span>
         <span style={{ fontSize: 13, letterSpacing: 0, color: INK.gold }}><b style={{ fontWeight: 700 }}>∞</b></span>
@@ -106,7 +106,7 @@ function CreditBadge({ loggedIn, credits, align = 'right' }: {
         aria-label={`크레딧 ${n}개 (자정마다 ${credits.dailyCap}개까지 충전)`}
         style={{
           ...base, cursor: 'help',
-          borderColor: has ? `${INK.gold}55` : INK.cardLine,
+          borderColor: has ? `${mix(INK.gold, 0x55)}` : INK.cardLine,
           color: has ? INK.ink : INK.ink45,
         }}>
         <CreditCoin filled={has} />
@@ -121,7 +121,7 @@ function CreditBadge({ loggedIn, credits, align = 'right' }: {
           position: 'absolute', top: 'calc(100% + 8px)', zIndex: 20,
           ...(align === 'left' ? { left: 0 } : { right: 0 }),
           width: 230, maxWidth: '78vw', padding: '10px 12px', borderRadius: 8,
-          border: `1px solid ${INK.cardLine}`, background: 'rgba(12,9,7,0.98)',
+          border: `1px solid ${INK.cardLine}`, background: 'rgb(var(--sj-bg-rgb) / 0.98)',
           boxShadow: '0 12px 34px rgba(0,0,0,0.55)',
           fontFamily: SERIF, fontSize: 12, lineHeight: 1.6, color: INK.ink70,
           whiteSpace: 'pre-line', textAlign: 'left',
@@ -140,8 +140,8 @@ function Seal({ ch, size = 36, featured = false }: { ch: string; size?: number; 
     <span aria-hidden style={{
       display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
       width: size, height: size, borderRadius: 8,
-      border: `1px solid ${featured ? `${INK.gold}40` : INK.hair}`,
-      background: featured ? 'rgba(194,163,91,0.06)' : 'transparent',
+      border: `1px solid ${featured ? `${mix(INK.gold, 0x40)}` : INK.hair}`,
+      background: featured ? 'rgb(var(--sj-gold-rgb) / 0.06)' : 'transparent',
       color, opacity: featured ? 0.9 : 0.75,
       fontFamily: SERIF, fontSize: Math.round(size * 0.46), fontWeight: 500,
       flexShrink: 0,
@@ -258,7 +258,7 @@ export function SajuCards() {
                       cursor: 'pointer',
                       color: 'inherit',
                       textDecoration: 'none',
-                      background: hovered === t.id ? 'rgba(232,223,200,0.03)' : 'transparent',
+                      background: hovered === t.id ? 'rgb(var(--sj-ink-rgb) / 0.03)' : 'transparent',
                       transition: 'background 0.15s',
                     }}
                   >
@@ -278,7 +278,7 @@ export function SajuCards() {
                         {t.featured && (
                           <span style={{
                             fontFamily: SERIF, fontSize: 12, fontWeight: 600, lineHeight: 1,
-                            color: INK.gold, background: 'rgba(194,163,91,0.12)',
+                            color: INK.gold, background: 'rgb(var(--sj-gold-rgb) / 0.12)',
                             borderRadius: 999, padding: '4px 8px',
                           }}>
                             추천

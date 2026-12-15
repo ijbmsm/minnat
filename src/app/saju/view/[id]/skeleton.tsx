@@ -1,9 +1,9 @@
 // Suspense fallback (loading.tsx 아님 — loading.tsx 는 notFound() 를 200 으로 만든다) for /saju/view/[id] — public share page
 
 const INK = {
-  bg:    '#0c0907',
-  hair:  'rgba(232,223,200,0.085)',
-  ink45: 'rgba(232,223,200,0.52)',
+  bg:    'var(--sj-bg)',
+  hair:  'rgb(var(--sj-ink-rgb) / 0.085)',
+  ink45: 'rgb(var(--sj-ink-rgb) / 0.52)',
 };
 
 function Sk({ w, h, br = 6, style = {} }: { w: number | string; h: number; br?: number; style?: React.CSSProperties }) {
@@ -16,8 +16,8 @@ function SectionSk() {
   return (
     <div style={{
       padding: 20, borderRadius: 8,
-      background: 'rgba(250,248,243,0.06)',
-      border: '1px solid rgba(232,223,200,0.08)',
+      background: 'rgb(var(--sj-ink-rgb) / 0.05)',
+      border: '1px solid rgb(var(--sj-ink-rgb) / 0.08)',
       display: 'flex', flexDirection: 'column', gap: 10,
     }}>
       <Sk w={80} h={10} br={3} />

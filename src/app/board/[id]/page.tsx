@@ -170,7 +170,7 @@ export default function BoardDetailPage() {
               {isOwner && (
                 <button
                   onClick={handleDelete}
-                  className="rounded-lg px-4 py-2 text-xs text-fg-2 transition-colors hover:text-red-400/60"
+                  className="rounded-lg px-4 py-2 text-xs text-fg-2 transition-colors hover:text-red-400/80"
                 >
                   삭제
                 </button>

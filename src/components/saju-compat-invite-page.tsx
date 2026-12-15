@@ -15,7 +15,7 @@ import { INK } from "@/lib/saju-ink";
 import type { InviteCreateResponse } from "@/app/api/saju/compat/invite/route";
 import { InviteShareActions } from "./saju-invite-share";
 
-const OH: Record<string, string> = { 목: '#7e9a6f', 화: '#c4685a', 토: '#c0974f', 금: '#c9c2ad', 수: '#6f88a6' };
+const OH: Record<string, string> = { 목: 'var(--sj-el-wood)', 화: 'var(--sj-el-fire)', 토: 'var(--sj-el-earth)', 금: 'var(--sj-el-metal)', 수: 'var(--sj-el-water)' };
 const SERIF = 'var(--font-noto-serif-kr), "Apple SD Gothic Neo", serif';
 const MONO  = 'var(--font-ibm-plex-mono), "Courier New", monospace';
 
@@ -54,7 +54,7 @@ function InviterCard({ v }: { v: InvitePublicView }) {
 }
 
 function ScoreBlock({ a }: { a: CompatAnalysis }) {
-  const color = a.score >= 80 ? '#c2a35b' : a.score >= 65 ? '#7e9a6f' : a.score >= 45 ? '#6f88a6' : a.score >= 30 ? '#c0974f' : '#c4685a';
+  const color = a.score >= 80 ? 'var(--sj-gold)' : a.score >= 65 ? 'var(--sj-el-wood)' : a.score >= 45 ? 'var(--sj-el-water)' : a.score >= 30 ? 'var(--sj-el-earth)' : 'var(--sj-el-fire)';
   return (
     <div style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 12, background: INK.card, padding: '20px 18px', textAlign: 'center' }}>
       <div style={{ fontFamily: SERIF, fontSize: 12, color: INK.ink45, letterSpacing: 2 }}>궁합 점수</div>
@@ -88,7 +88,7 @@ function PassItOn({ form, relation }: { form: PersonForm; relation: InvitePublic
     finally { setBusy(false); }
   }
   return (
-    <div style={{ border: `1px solid rgba(194,163,91,0.35)`, borderRadius: 14, background: 'rgba(194,163,91,0.06)', padding: '18px 16px' }}>
+    <div style={{ border: `1px solid rgb(var(--sj-gold-rgb) / 0.35)`, borderRadius: 14, background: 'rgb(var(--sj-gold-rgb) / 0.06)', padding: '18px 16px' }}>
       <p style={{ margin: 0, fontFamily: SERIF, fontSize: 16, fontWeight: 600, color: INK.ink }}>
         {mine ? '내 궁합 링크가 만들어졌어요' : '다른 친구랑도 맞춰볼까요?'}
       </p>
@@ -99,11 +99,11 @@ function PassItOn({ form, relation }: { form: PersonForm; relation: InvitePublic
         ? <InviteShareActions path={mine.path} hookLine={mine.hook.line} place="invite_received" />
         : (
           <button onClick={make} disabled={busy}
-            style={{ width: '100%', padding: '12px 0', borderRadius: 10, border: 'none', cursor: 'pointer', background: INK.gold, color: '#1a140c', fontFamily: SERIF, fontSize: 14, fontWeight: 600 }}>
+            style={{ width: '100%', padding: '12px 0', borderRadius: 10, border: 'none', cursor: 'pointer', background: INK.gold, color: 'var(--sj-on-gold)', fontFamily: SERIF, fontSize: 14, fontWeight: 600 }}>
             {busy ? '만드는 중…' : '내 궁합 링크 만들기'}
           </button>
         )}
-      {err && <p style={{ color: '#c4685a', fontFamily: MONO, fontSize: 12, textAlign: 'center', margin: '10px 0 0' }}>{err}</p>}
+      {err && <p style={{ color: 'var(--sj-el-fire)', fontFamily: MONO, fontSize: 12, textAlign: 'center', margin: '10px 0 0' }}>{err}</p>}
     </div>
   );
 }
@@ -201,7 +201,7 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
         <InviterCard v={invite} />
 
         {invite.expired && (
-          <p style={{ marginTop: 14, textAlign: 'center', color: '#c4685a', fontFamily: MONO, fontSize: 12 }}>초대가 만료되었습니다. 다시 보내 달라고 요청해 주세요.</p>
+          <p style={{ marginTop: 14, textAlign: 'center', color: 'var(--sj-el-fire)', fontFamily: MONO, fontSize: 12 }}>초대가 만료되었습니다. 다시 보내 달라고 요청해 주세요.</p>
         )}
         {isInviter && (
           <p style={{ marginTop: 14, textAlign: 'center', color: INK.ink45, fontFamily: MONO, fontSize: 12 }}>내가 만든 초대입니다. 상대가 수락하면 이력에 결과가 올라옵니다.</p>
@@ -226,18 +226,18 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
               {(['female', 'male'] as const).map(sx => (
                 <button key={sx} onClick={() => setForm({ ...form, sex: sx })}
                   style={{ flex: 1, padding: '10px 0', borderRadius: 8, border: `1px solid ${form.sex === sx ? INK.gold : INK.cardLine}`,
-                    background: form.sex === sx ? 'rgba(194,163,91,0.12)' : 'transparent', color: form.sex === sx ? INK.gold : INK.ink45, cursor: 'pointer', fontFamily: MONO, fontSize: 13 }}>
+                    background: form.sex === sx ? 'rgb(var(--sj-gold-rgb) / 0.12)' : 'transparent', color: form.sex === sx ? INK.gold : INK.ink45, cursor: 'pointer', fontFamily: MONO, fontSize: 13 }}>
                   {sx === 'female' ? '여' : '남'}
                 </button>
               ))}
             </div>
             <input type="text" placeholder="이름 (선택)" value={form.name} maxLength={20} onChange={e => setForm({ ...form, name: e.target.value })}
               style={{ ...inputStyle, width: '100%', boxSizing: 'border-box', marginTop: 10 }} />
-            {error && <p style={{ color: '#c4685a', fontFamily: MONO, fontSize: 12, textAlign: 'center', margin: '12px 0 0' }}>{error}</p>}
+            {error && <p style={{ color: 'var(--sj-el-fire)', fontFamily: MONO, fontSize: 12, textAlign: 'center', margin: '12px 0 0' }}>{error}</p>}
             {!analysis ? (
               <button onClick={preview} disabled={loading}
                 style={{ width: '100%', marginTop: 16, padding: 14, borderRadius: 10, border: 'none', cursor: 'pointer',
-                  background: INK.gold, color: '#1a140c', fontFamily: SERIF, fontSize: 16, fontWeight: 600, letterSpacing: 1 }}>
+                  background: INK.gold, color: 'var(--sj-on-gold)', fontFamily: SERIF, fontSize: 16, fontWeight: 600, letterSpacing: 1 }}>
                 {loading ? '계산 중…' : '둘의 궁합 보기'}
               </button>
             ) : null}
@@ -282,14 +282,14 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
                   ))}
                 </div>
                 <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-                  <div style={{ width: '100%', maxWidth: 340, textAlign: 'center', padding: '22px 18px', borderRadius: 14, background: 'rgba(12,9,7,0.95)', border: `1px solid ${INK.cardLine}` }}>
+                  <div style={{ width: '100%', maxWidth: 340, textAlign: 'center', padding: '22px 18px', borderRadius: 14, background: 'rgb(var(--sj-bg-rgb) / 0.95)', border: `1px solid ${INK.cardLine}` }}>
                     <p style={{ margin: 0, fontFamily: SERIF, fontSize: 16, fontWeight: 600 }}>풀이 4편이 준비되어 있습니다</p>
                     <p style={{ margin: '8px 0 16px', fontFamily: SERIF, fontSize: 13, color: INK.ink45, lineHeight: 1.6 }}>
                       {invite.open ? '로그인하면 풀이 4편을 무료로 보고 내 이력에 저장됩니다.' : '초대받은 궁합은 두 분 다 보실 수 있습니다. 결과를 저장하시려면 로그인이 필요합니다.'}
                     </p>
-                    {error && <p style={{ color: '#c4685a', fontFamily: MONO, fontSize: 12, margin: '0 0 10px' }}>{error}</p>}
+                    {error && <p style={{ color: 'var(--sj-el-fire)', fontFamily: MONO, fontSize: 12, margin: '0 0 10px' }}>{error}</p>}
                     <button onClick={loggedIn ? accept : goLogin} disabled={loading}
-                      style={{ width: '100%', padding: '12px 0', borderRadius: 10, border: 'none', cursor: 'pointer', background: INK.gold, color: '#1a140c', fontFamily: SERIF, fontSize: 14, fontWeight: 600 }}>
+                      style={{ width: '100%', padding: '12px 0', borderRadius: 10, border: 'none', cursor: 'pointer', background: INK.gold, color: 'var(--sj-on-gold)', fontFamily: SERIF, fontSize: 14, fontWeight: 600 }}>
                       {loading ? '풀이 중…' : loggedIn ? '결과 보기' : '카카오로 1초 로그인'}
                     </button>
                   </div>

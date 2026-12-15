@@ -2,6 +2,7 @@
 
 import { motion, useReducedMotion } from "framer-motion";
 import type { CSSProperties, ReactNode } from "react";
+import { mix } from "@/lib/saju-ink";
 
 /**
  * 결과가 열리는 순간 한 번만 — 먹이 번지듯 글자가 맺히고, 뒤에서 금빛 고리가 한 번 퍼진다.
@@ -23,7 +24,7 @@ export function InkReveal({ children, delay = 0, style, play = true }: { childre
 }
 
 /** 글자 뒤 금빛 고리 한 번 (부모는 position: relative) */
-export function RevealRing({ color = "#c2a35b", size = 150, delay = 0.25, style }: { color?: string; size?: number; delay?: number; style?: CSSProperties }) {
+export function RevealRing({ color = "var(--sj-gold)", size = 150, delay = 0.25, style }: { color?: string; size?: number; delay?: number; style?: CSSProperties }) {
   const reduce = useReducedMotion();
   if (reduce) return null;
   return (
@@ -31,7 +32,7 @@ export function RevealRing({ color = "#c2a35b", size = 150, delay = 0.25, style 
       aria-hidden
       style={{
         position: "absolute", left: "50%", top: "50%", width: size, height: size, marginLeft: -size / 2, marginTop: -size / 2,
-        borderRadius: "50%", border: `1.5px solid ${color}`, pointerEvents: "none", boxShadow: `0 0 40px ${color}55`,
+        borderRadius: "50%", border: `1.5px solid ${color}`, pointerEvents: "none", boxShadow: `0 0 40px ${mix(color, 0x55)}`,
         ...style,
       }}
       initial={{ opacity: 0.85, scale: 0.35 }}

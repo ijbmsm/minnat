@@ -5,9 +5,9 @@ import { SAJU_GUIDE, SAJU_PAGES, type SajuPageKey } from "@/lib/saju-pages";
 import { BreadcrumbJsonLd, FaqPageJsonLd } from "@/components/json-ld";
 import { SITE_URL } from "@/lib/seo";
 
-const INK = "rgba(232,223,200,0.94)";
-const INK70 = "rgba(232,223,200,0.70)";
-const HAIR = "rgba(232,223,200,0.085)";
+const INK = "rgb(var(--sj-ink-rgb) / 0.94)";
+const INK70 = "rgb(var(--sj-ink-rgb) / 0.70)";
+const HAIR = "rgb(var(--sj-ink-rgb) / 0.085)";
 const ORDER: SajuPageKey[] = ["full", "today", "love", "career", "compat"];
 
 /**
@@ -22,7 +22,7 @@ export function SajuGuide({ type }: { type: SajuPageKey }) {
   const h2 = { color: INK, fontSize: 18, fontWeight: 600, margin: "40px 0 12px" } as const;
 
   return (
-    <div style={{ background: "#0c0907" }}>
+    <div style={{ background: "var(--sj-bg)" }}>
       <BreadcrumbJsonLd
         items={[
           { name: "술자리", url: SITE_URL },

@@ -41,7 +41,7 @@ export function TodayButton({ profile }: { profile: BirthProfile }) {
     <button
       onClick={go}
       className="w-full flex items-center justify-between rounded-2xl border border-line px-5 py-4 text-left transition-all hover:border-white/[0.14] hover:bg-card active:scale-[0.99]"
-      style={{ background: 'rgba(255,255,255,0.012)' }}
+      style={{ background: 'rgb(var(--fg-max-rgb) / 0.012)' }}
     >
       <div>
         <p className="text-white font-medium text-sm">{dateStr} 오늘의 사주</p>

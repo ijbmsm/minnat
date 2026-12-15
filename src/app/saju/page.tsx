@@ -15,9 +15,9 @@ export const metadata = pageMeta({
 
 const ORDER: SajuPageKey[] = ["full", "today", "love", "career", "compat"];
 
-const INK = "rgba(232,223,200,0.94)";
-const INK70 = "rgba(232,223,200,0.70)";
-const HAIR = "rgba(232,223,200,0.085)";
+const INK = "rgb(var(--sj-ink-rgb) / 0.94)";
+const INK70 = "rgb(var(--sj-ink-rgb) / 0.70)";
+const HAIR = "rgb(var(--sj-ink-rgb) / 0.085)";
 
 export default function SajuLandingPage() {
   return (
@@ -31,7 +31,7 @@ export default function SajuLandingPage() {
       <Nav />
       <SajuCards />
       {/* 검색엔진·AI 답변이 읽는 설명. 카드 목록은 클라이언트 컴포넌트라 여기서 서버 HTML 로 한 번 더 적는다 */}
-      <div style={{ background: "#0c0907" }}>
+      <div style={{ background: "var(--sj-bg)" }}>
       <section
         aria-labelledby="saju-guide"
         style={{ maxWidth: 880, margin: "0 auto", padding: "8px 24px 96px", color: INK70, fontSize: 14, lineHeight: 1.7 }}

@@ -13,7 +13,7 @@ export function IljuCta({ pillar }: { pillar: string }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       <Link href="/saju/full?from=ilju" onClick={() => track("ilju_cta_click", { pillar, to: "full" })}
-        style={{ display: "block", textAlign: "center", padding: "15px 0", borderRadius: 12, background: INK.gold, color: "#1a140c",
+        style={{ display: "block", textAlign: "center", padding: "15px 0", borderRadius: 12, background: INK.gold, color: "var(--sj-on-gold)",
           fontFamily: SERIF, fontSize: 16, fontWeight: 700, textDecoration: "none" }}>
         내 일주도 보기 · 무료, 로그인 없이
       </Link>

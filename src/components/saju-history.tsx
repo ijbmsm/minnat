@@ -11,11 +11,11 @@ const SERIF = 'var(--font-noto-serif-kr), serif';
 
 // ── Element color map ──
 const OH: Record<string, { color: string; soft: string }> = {
-  목: { color: '#7e9a6f', soft: 'rgba(126,154,111,0.16)' },
-  화: { color: '#c4685a', soft: 'rgba(196,104,90,0.16)'  },
-  토: { color: '#c0974f', soft: 'rgba(192,151,79,0.16)'  },
-  금: { color: '#c9c2ad', soft: 'rgba(201,194,173,0.14)' },
-  수: { color: '#6f88a6', soft: 'rgba(111,136,166,0.16)' },
+  목: { color: 'var(--sj-el-wood)', soft: 'color-mix(in srgb, var(--sj-el-wood) 16%, transparent)' },
+  화: { color: 'var(--sj-el-fire)', soft: 'color-mix(in srgb, var(--sj-el-fire) 16%, transparent)'  },
+  토: { color: 'var(--sj-el-earth)', soft: 'color-mix(in srgb, var(--sj-el-earth) 16%, transparent)'  },
+  금: { color: 'var(--sj-el-metal)', soft: 'color-mix(in srgb, var(--sj-el-metal) 14%, transparent)' },
+  수: { color: 'var(--sj-el-water)', soft: 'color-mix(in srgb, var(--sj-el-water) 16%, transparent)' },
 };
 
 const TYPE_LABEL: Record<string, string> = {
@@ -166,7 +166,7 @@ export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = fal
             display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minHeight: 44,
             fontFamily: SERIF, fontSize: 14, fontWeight: 600,
             color: INK.gold,
-            border: `1px solid rgba(194,163,91,0.35)`,
+            border: `1px solid rgb(var(--sj-gold-rgb) / 0.35)`,
             borderRadius: 10,
             padding: '0 22px',
             textDecoration: 'none',
@@ -199,7 +199,7 @@ export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = fal
       {(manage ? items : items.slice(0, maxItems)).map((item, idx) => {
         const el = item.day_element ? OH[item.day_element] : null;
         const elColor = el?.color ?? INK.ink45;
-        const elSoft = el?.soft ?? 'rgba(232,223,200,0.06)';
+        const elSoft = el?.soft ?? 'rgb(var(--sj-ink-rgb) / 0.06)';
         const birthLabel = `${item.birth_year}.${String(item.birth_month).padStart(2, '0')}.${String(item.birth_day).padStart(2, '0')}`;
         const who = item.birth_name || birthLabel;
 
@@ -254,7 +254,7 @@ export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = fal
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 5, minWidth: 0 }}>
                 <span style={{
                   flexShrink: 0, fontFamily: SERIF, fontSize: 12, fontWeight: 600, lineHeight: 1,
-                  color: INK.ink70, background: 'rgba(232,223,200,0.07)',
+                  color: INK.ink70, background: 'rgb(var(--sj-ink-rgb) / 0.07)',
                   borderRadius: 999, padding: '4px 8px',
                 }}>
                   {TYPE_LABEL[item.type] ?? item.type}

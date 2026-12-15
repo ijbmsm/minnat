@@ -25,11 +25,11 @@ const TERM_END_LABEL: Record<TermEndReason, string> = {
 };
 
 const TERM_END_STYLE: Partial<Record<TermEndReason, string>> = {
-  impeachment: "bg-red-500/10 text-red-400/50",
-  resignation: "bg-red-500/10 text-red-400/50",
-  assassination: "bg-red-500/10 text-red-400/50",
-  coup: "bg-amber-500/10 text-amber-400/50",
-  ongoing: "bg-green-500/10 text-green-400/50",
+  impeachment: "bg-red-500/10 text-red-400/80",
+  resignation: "bg-red-500/10 text-red-400/80",
+  assassination: "bg-red-500/10 text-red-400/80",
+  coup: "bg-amber-500/10 text-amber-400/80",
+  ongoing: "bg-green-500/10 text-green-400/80",
 };
 
 function PoliticianRow({ p, count }: { p: Politician; count: number }) {

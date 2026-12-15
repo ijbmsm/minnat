@@ -99,7 +99,7 @@ export default function ReportPage() {
             {/* 대상 정치인 */}
             <div>
               <label className="mb-1.5 block text-xs font-medium text-fg-2">
-                대상 정치인 <span className="text-red-400/50">*</span>
+                대상 정치인 <span className="text-red-400/80">*</span>
               </label>
               <input
                 type="text"
@@ -114,7 +114,7 @@ export default function ReportPage() {
             {/* 카테고리 */}
             <div>
               <label className="mb-1.5 block text-xs font-medium text-fg-2">
-                처분 유형 <span className="text-red-400/50">*</span>
+                처분 유형 <span className="text-red-400/80">*</span>
               </label>
               <select
                 required
@@ -134,7 +134,7 @@ export default function ReportPage() {
             {/* 설명 */}
             <div>
               <label className="mb-1.5 block text-xs font-medium text-fg-2">
-                내용 <span className="text-red-400/50">*</span>
+                내용 <span className="text-red-400/80">*</span>
               </label>
               <textarea
                 required
@@ -149,7 +149,7 @@ export default function ReportPage() {
             {/* 출처 URL */}
             <div>
               <label className="mb-1.5 block text-xs font-medium text-fg-2">
-                출처 URL <span className="text-red-400/50">*</span>
+                출처 URL <span className="text-red-400/80">*</span>
               </label>
               <input
                 type="url"

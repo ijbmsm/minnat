@@ -172,21 +172,21 @@ export const EVIDENCE_GRADE: Record<
 > = {
   confirmed: {
     label: "확정",
-    ink: "#e8e8e8",
-    bg: "rgba(232,232,232,.08)",
-    border: "rgba(232,232,232,.22)",
+    ink: "var(--status-ink)",
+    bg: "rgb(var(--fg-max-rgb) / .08)",
+    border: "rgb(var(--fg-max-rgb) / .22)",
     note: "판결·공식기록으로 확인된 사실",
   },
   alleged: {
     label: "혐의",
-    ink: "#d3a24a",
+    ink: "var(--accent)",
     bg: "rgba(211,162,74,.1)",
     border: "rgba(211,162,74,.26)",
     note: "수사기관의 판단이며 유무죄가 정해진 것은 아니다",
   },
   claim: {
     label: "주장·보도",
-    ink: "#8a8a8a",
+    ink: "var(--fg-3)",
     bg: "rgba(138,138,138,.08)",
     border: "rgba(138,138,138,.2)",
     note: "한쪽의 주장이거나 확인되지 않은 보도",

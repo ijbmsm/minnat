@@ -5,7 +5,7 @@ import { IljuCta } from "@/components/ilju-cta";
 import { InkReveal, RevealRing, RiseIn } from "@/components/saju-reveal";
 import { ALL_ILJU, iljuCard, iljuOgPath, parseIlju } from "@/lib/saju/ilju";
 import { pageMeta } from "@/lib/seo";
-import { INK } from "@/lib/saju-ink";
+import { INK, mix } from "@/lib/saju-ink";
 
 /**
  * 일주 카드 공개 페이지 (60갑자). 사주 결과를 로그인 없이·생년월일 없이 공유할 때 받는 사람이 여기로 온다.
@@ -16,7 +16,7 @@ export function generateStaticParams() {
   return ALL_ILJU.map((pillar) => ({ pillar }));
 }
 
-const OH: Record<string, string> = { 목: "#7e9a6f", 화: "#c4685a", 토: "#c0974f", 금: "#c9c2ad", 수: "#6f88a6" };
+const OH: Record<string, string> = { 목: "var(--sj-el-wood)", 화: "var(--sj-el-fire)", 토: "var(--sj-el-earth)", 금: "var(--sj-el-metal)", 수: "var(--sj-el-water)" };
 const SERIF = 'var(--font-noto-serif-kr), "Apple SD Gothic Neo", serif';
 const MONO = 'var(--font-ibm-plex-mono), "Courier New", monospace';
 
@@ -51,7 +51,7 @@ export default async function IljuPage({ params }: { params: Promise<{ pillar: s
 
           <div style={{ position: "relative", display: "flex", justifyContent: "center", alignItems: "flex-end", gap: 10, margin: "22px 0 6px" }}>
             <RevealRing color={col} size={170} />
-            <InkReveal style={{ fontSize: 96, lineHeight: 0.9, fontWeight: 600, color: col, textShadow: `0 0 50px ${col}55` }}>{c.stem}</InkReveal>
+            <InkReveal style={{ fontSize: 96, lineHeight: 0.9, fontWeight: 600, color: col, textShadow: `0 0 50px ${mix(col, 0x55)}` }}>{c.stem}</InkReveal>
             <InkReveal delay={0.18} style={{ fontSize: 62, lineHeight: 0.9, fontWeight: 300, color: INK.ink70 }}>{c.branch}</InkReveal>
           </div>
           <p style={{ margin: 0, textAlign: "center", fontFamily: MONO, fontSize: 12, color: INK.ink45 }}>{c.hanja} · {c.image} · {c.animal}</p>

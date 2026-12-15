@@ -87,7 +87,7 @@ function FeedCard({ event, index }: { event: IssueEvent; index: number }) {
               {event.criminal_stage && (event.criminal_stage in CRIMINAL_STAGE_LABEL) && (
                 <>
                   <span className="text-fg-2">&middot;</span>
-                  <span className="text-red-400/50">
+                  <span className="text-red-400/80">
                     {CRIMINAL_STAGE_LABEL[event.criminal_stage as CriminalStage]}
                   </span>
                 </>
@@ -181,7 +181,7 @@ function SideFeed({ camp, events }: { camp: "blue" | "red"; events: IssueEvent[]
 const CAMP_OPTIONS: { value: DisplayCamp; label: string; desc: string; color: string }[] = [
   { value: "red",  label: "국민의힘",     desc: "보수",        color: CAMP_COLORS.red.primary },
   { value: "blue", label: "민주당",       desc: "진보",        color: CAMP_COLORS.blue.primary },
-  { value: "free", label: "무관",         desc: "중립 / 기타", color: "rgba(255,255,255,0.5)" },
+  { value: "free", label: "무관",         desc: "중립 / 기타", color: "rgb(var(--fg-max-rgb) / 0.5)" },
 ];
 
 function CampSetupModal({ userId, onDone }: { userId: string; onDone: () => void }) {

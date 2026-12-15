@@ -58,7 +58,7 @@ function SetupForm() {
                 : "bg-card border border-line hover:bg-raised"
             }`}
           >
-            <p className="text-sm font-semibold" style={{ color: opt.color === "var(--fg-3)" ? "rgba(255,255,255,0.9)" : opt.color }}>{opt.label}</p>
+            <p className="text-sm font-semibold" style={{ color: opt.color === "var(--fg-3)" ? "rgb(var(--fg-max-rgb) / 0.9)" : opt.color }}>{opt.label}</p>
             <p className="mt-0.5 text-caption text-fg-2">{opt.description}</p>
           </button>
         ))}
