@@ -52,6 +52,36 @@ describe('parseSections', () => {
   });
 });
 
+describe('runPaidReading — 같은 풀이 두 번 쓰지 않기', () => {
+  it('이미 쓰는 중이면 크레딧·AI 없이 409 generating', async () => {
+    const { deps, calls } = fake({ claim: async () => { calls.push('claim'); return false; }, release: async () => { calls.push('unlock'); } });
+    const r = await runPaidReading(deps);
+    expect(r.ok).toBe(false);
+    if (!r.ok) { expect(r.status).toBe(409); expect(r.body.error).toBe('generating'); }
+    expect(calls).toEqual(['loadSeen', 'claim']);
+  });
+  it('잡으면 저장까지 한 뒤에 푼다', async () => {
+    const { deps, calls } = fake({ claim: async () => { calls.push('claim'); return true; }, release: async () => { calls.push('unlock'); } });
+    const r = await runPaidReading(deps);
+    expect(r.ok).toBe(true);
+    expect(calls.indexOf('claim')).toBeLessThan(calls.indexOf('charge'));
+    expect(calls.indexOf('save')).toBeLessThan(calls.indexOf('unlock'));
+    expect(calls[calls.length - 1]).toBe('unlock');
+  });
+  it('AI 가 실패해도 푼다', async () => {
+    const { deps, calls } = fake({ claim: async () => true, release: async () => { calls.push('unlock'); } }, { llmFails: true });
+    const r = await runPaidReading(deps);
+    expect(r.ok).toBe(false);
+    expect(calls).toContain('unlock');
+  });
+  it('이미 본 풀이면 잡지 않는다', async () => {
+    const { deps, calls } = fake({ loadSeen: async () => ({ id: 'old', sections: [{ title: 'a', body: 'b' }] }), claim: async () => { calls.push('claim'); return false; } });
+    const r = await runPaidReading(deps);
+    expect(r.ok).toBe(true);
+    expect(calls).not.toContain('claim');
+  });
+});
+
 describe('runPaidReading', () => {
   it('이미 본 풀이는 크레딧 없이 바로 돌려준다', async () => {
     const { deps, calls } = fake({ loadSeen: async () => ({ id: 'old', sections: [{ title: 'a', body: 'b' }] }), onSeen: async () => { calls.push('onSeen'); } });

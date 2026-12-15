@@ -43,6 +43,8 @@ export function parseSections(raw: string): ParsedSection[] {
 export type PipelineError = { ok: false; status: number; body: Record<string, unknown> };
 
 const MONTHLY_CAP_BODY = { error: 'monthly_cap', message: '이번 달 준비된 풀이가 다 나갔어. 다음 달 1일에 다시 열려.' };
+/** 같은 풀이를 이미 쓰고 있다 — 화면은 저장된 결과를 기다린다 (409: 예전 화면은 "다시 시도" 로 떨어진다) */
+export const GENERATING_BODY = { error: 'generating', message: '지금 이 풀이를 쓰고 있어요. 끝나면 바로 보여 드릴게요.' };
 const DAILY_LIMIT_BODY = { error: 'daily_limit', message: '오늘은 새 풀이를 많이 보셨어요. 내일 다시 열려요. 이미 보신 풀이는 지금도 다시 볼 수 있어요.' };
 
 // ── ③④: 캐시 → LLM ──
@@ -133,6 +135,13 @@ export interface PaidReadingDeps<S, C> extends Omit<GenerateDeps<S>, 'useCache' 
   /** ⑤ */
   save(sections: S[]): Promise<string | null>;
   rewardReferrer(): void;
+  /**
+   * 같은 풀이(user+cacheKey)를 쓰기 시작한다고 표시. 이미 누가 쓰고 있으면 false.
+   * 새로고침·재진입 후 다시 누른 요청이 AI 를 두 번 부르지 않게 한다. 오류가 나면 true 로(막지 않는다).
+   */
+  claim?(): Promise<boolean>;
+  /** 저장(또는 실패)이 끝나면 표시를 지운다 */
+  release?(): Promise<void>;
 }
 
 export type PaidReadingResult<S, C> =
@@ -149,6 +158,18 @@ export async function runPaidReading<S, C>(d: PaidReadingDeps<S, C>): Promise<Pa
     }
   }
 
+  // 같은 풀이를 이미 쓰는 중이면 새로 쓰지 않는다 (크레딧도 깎지 않는다)
+  if (d.claim && !(await d.claim())) {
+    return { ok: false, status: 409, body: GENERATING_BODY };
+  }
+  try {
+    return await chargeGenerateSave(d);
+  } finally {
+    await d.release?.();
+  }
+}
+
+async function chargeGenerateSave<S, C>(d: PaidReadingDeps<S, C>): Promise<PaidReadingResult<S, C>> {
   // ② 크레딧
   const charge = await d.charge();
   if (!charge.ok && charge.reason === 'daily_limit') {

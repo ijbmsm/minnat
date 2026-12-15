@@ -17,6 +17,9 @@ import { chargeForReading, refundCredit, maybeRewardReferrer, isSajuFree } from 
 import { reserveLLMCall, releaseLLMCall, MonthlyCapError } from '@/lib/saju/spend';
 import { computeCompat, saveCompatReading, findSeenCompat, PersonSchema, RelationSchema, COMPAT_MAX_TOKENS, type CompatPerson } from '@/lib/saju/compat-server';
 import { parseSections, runPaidReading } from '@/lib/saju/pipeline';
+import { generationLock } from '@/lib/saju/generating';
+
+export const maxDuration = 120;
 import type { ReadingCredit } from '@/app/api/saju/reading/route';
 
 // ── 요청 스키마 ──
@@ -86,6 +89,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
   const result = await runPaidReading<CompatSection, ReadingCredit>({
     refresh, cacheKey,
+    ...generationLock(supabase, cacheKey),
     cacheGet, cacheSet, cacheDel,
     loadSeen: async () => (seen?.exact ? { id: seen.exact.id, sections: seen.exact.sections as CompatSection[] } : null),
     // 궁합은 이미 본 풀이를 다시 저장하지 않는다 (상대 정보가 같은 행에 이미 있다)

@@ -533,22 +533,57 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
   // 실제 진행률은 모른다 — 보통 걸리는 시간(~35초)에 맞춰 90%까지 차오르다 멈춘다
   const progress = Math.min(92, Math.round((1 - Math.exp(-elapsed / 16)) * 100));
 
+  // 아까 시작한 풀이를 이어서 기다리는 중인지 (새로고침·재진입 뒤) — 로딩 문구만 다르다
+  const [resumed, setResumed] = useState(false);
+
+  const payloadOf = (b: BirthParams) => ({
+    year: b.year, month: b.month, day: b.day,
+    hour: b.hour, minute: b.minute, sex: b.sex, longitudeE: b.longitudeE,
+    dayBoundaryRule: b.dayBoundaryRule, applyHapHwa: b.applyHapHwa,
+    name: b.name, concern: b.concern, tier: 'free', type: initialType,
+  });
+
+  const show = (data: ReadingResponse) => {
+    setReading(data);
+    track('saju_reading_view', { type: initialType, cached: data.cached });
+    if (data.readingId) onReadingId?.(data.readingId);
+  };
+
+  /**
+   * 서버가 저장할 때까지 몇 초마다 확인한다. 새로 쓰지도, 크레딧을 쓰지도 않는다.
+   * before: 다시 풀이받기처럼 예전 글이 이미 있으면 그 첫 문단 — 바뀔 때까지 기다린다.
+   * 서버가 "쓰는 중 아님" 을 두 번 연속 말하면(실패로 끝남) 그만 기다린다.
+   */
+  const waitSaved = async (payload: object, since: string, before?: string): Promise<{ data: ReadingResponse; tries: number } | null> => {
+    let idle = 0;
+    for (let i = 0; i < 40; i++) {
+      await new Promise(r => setTimeout(r, 4000));
+      try {
+        const p = await fetch('/api/saju/reading', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...payload, peek: true, since }),
+        });
+        if (p.status === 200) {
+          const data = await p.json() as ReadingResponse;
+          if (before && data.sections[0]?.body === before) continue;
+          return { data, tries: i + 1 };
+        }
+        if (p.status === 202) {
+          const j = await p.json().catch(() => ({})) as { generating?: boolean };
+          if (j.generating === false) { if (++idle >= 2) return null; } else idle = 0;
+        }
+      } catch { /* 연결이 아직 불안정 — 다음 확인으로 */ }
+    }
+    return null;
+  };
+
   const load = useCallback(async (refresh = false) => {
     if (!birth) { setErr('공유된 풀이입니다. 내 사주를 보시려면 아래에서 입력해 주세요.'); return; }
-    setLoading(true); setErr(null); setLimitNote(null);
-    const payload = {
-      year: birth.year, month: birth.month, day: birth.day,
-      hour: birth.hour, minute: birth.minute, sex: birth.sex, longitudeE: birth.longitudeE,
-      dayBoundaryRule: birth.dayBoundaryRule, applyHapHwa: birth.applyHapHwa,
-      name: birth.name, concern: birth.concern, tier: 'free', type: initialType,
-    };
+    setLoading(true); setErr(null); setLimitNote(null); setResumed(false);
+    const payload = payloadOf(birth);
     const since = new Date().toISOString();
     const before = reading?.sections[0]?.body;
-    const show = (data: ReadingResponse) => {
-      setReading(data);
-      track('saju_reading_view', { type: initialType, cached: data.cached });
-      if (data.readingId) onReadingId?.(data.readingId);
-    };
     try {
       let res: Response;
       try {
@@ -559,25 +594,21 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
         });
       } catch (netErr) {
         // 휴대폰·앱 안 브라우저는 30초 넘게 기다리는 요청을 끊기도 한다 (화면엔 "Failed to fetch").
-        // 서버는 끝까지 써서 저장하므로, 새로 쓰지 않고 저장된 결과를 몇 초마다 확인해 이어서 보여 준다.
-        for (let i = 0; i < 30; i++) {
-          await new Promise(r => setTimeout(r, 4000));
-          try {
-            const p = await fetch('/api/saju/reading', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ ...payload, peek: true, since }),
-            });
-            if (p.status !== 200) continue;
-            const data = await p.json() as ReadingResponse;
-            // 다시 풀이받기: 아직 예전 글이면 새 글이 저장될 때까지 기다린다
-            if (refresh && before && data.sections[0]?.body === before) continue;
-            track('saju_reading_resume', { type: initialType, tries: i + 1 });
-            show(data);
-            return;
-          } catch { /* 연결이 아직 불안정 — 다음 확인으로 */ }
-        }
-        throw netErr;
+        // 서버는 끝까지 써서 저장하므로, 새로 쓰지 않고 저장된 결과를 기다려 이어서 보여 준다.
+        const got = await waitSaved(payload, since, refresh ? before : undefined);
+        if (!got) throw netErr;
+        track('saju_reading_resume', { type: initialType, tries: got.tries });
+        show(got.data);
+        return;
+      }
+      if (res.status === 409) {
+        // 같은 풀이를 이미 쓰고 있다 (새로고침·재진입 뒤 다시 누름) — 두 번 쓰지 않고 그 결과를 기다린다
+        setResumed(true);
+        const got = await waitSaved(payload, since, before);
+        if (!got) throw new Error('풀이가 아직 끝나지 않았어요. 잠시 뒤 다시 시도를 눌러 주세요.');
+        track('saju_reading_resume', { type: initialType, tries: got.tries, via: 'busy' });
+        show(got.data);
+        return;
       }
       if (!res.ok) {
         const j = await res.json().catch(() => ({})) as { error?: string; message?: string; earn?: { key: string; text: string }[] };
@@ -599,12 +630,37 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
       setErr(e instanceof TypeError || /fetch|network|load failed/i.test(msg)
         ? '연결이 잠깐 끊겼어요. 다시 시도를 누르면 이어서 받아 올게요.'
         : (msg || '알 수 없는 오류'));
-    } finally { setLoading(false); }
+    } finally { setLoading(false); setResumed(false); }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reading]);
 
   useEffect(() => {
-    if (!cachedSections && birth) load();
+    if (!birth) return;
+    if (!cachedSections) { load(); return; }
+    // 저장된 풀이로 들어왔는데 "다시 풀이받기" 를 쓰는 중일 수 있다 (쓰다가 새로고침).
+    // 쓰는 중이면 로딩을 이어서 보여 주고 새 글이 저장되면 바꿔 넣는다.
+    let cancelled = false;
+    (async () => {
+      const payload = payloadOf(birth);
+      const since = new Date().toISOString();
+      try {
+        const p = await fetch('/api/saju/reading', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...payload, peek: true, since }),
+        });
+        if (p.status !== 202) return;
+        const j = await p.json().catch(() => ({})) as { generating?: boolean };
+        if (!j.generating || cancelled) return;
+        setLoading(true); setResumed(true);
+        const got = await waitSaved(payload, since, cachedSections[0]?.body);
+        if (got && !cancelled) {
+          track('saju_reading_resume', { type: initialType, tries: got.tries, via: 'reenter' });
+          show(got.data);
+        }
+      } catch { /* 저장된 풀이를 그대로 보여 준다 */ }
+      finally { if (!cancelled) { setLoading(false); setResumed(false); } }
+    })();
+    return () => { cancelled = true; };
   }, []); // eslint-disable-line
 
   return (
@@ -612,7 +668,9 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
       {loading && (
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, padding: '48px 0 40px' }}>
           <span style={{ fontSize: 15, color: INK.ink70, fontFamily: SANS, fontWeight: 600 }}>
-            내 사주로 풀이 {SECTION_TITLES[initialType].length}편을 쓰고 있어요
+            {resumed
+              ? '아까 시작한 풀이를 마저 쓰고 있어요'
+              : `내 사주로 풀이 ${SECTION_TITLES[initialType].length}편을 쓰고 있어요`}
           </span>
           <div role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}
             style={{ width: '100%', maxWidth: 320, height: 6, borderRadius: 3, background: INK.hair, overflow: 'hidden' }}>
@@ -630,7 +688,9 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
           <span style={{ fontSize: 13, color: INK.ink45, fontFamily: SANS, textAlign: 'center', lineHeight: 1.6 }}>
             {slow
               ? '평소보다 오래 걸리고 있어요. 조금만 더 기다려 주세요.'
-              : '보통 30초쯤 걸려요. 화면을 닫지 말아 주세요.'}
+              : resumed
+                ? '다시 누르지 않아도 돼요. 다 쓰면 여기에 바로 나와요.'
+                : '보통 30초쯤 걸려요. 화면을 나갔다 와도 이어서 보여 드려요.'}
           </span>
         </div>
       )}
