@@ -20,8 +20,11 @@ export const THEME_BAR_COLOR: Record<ResolvedTheme, string> = { light: "#f5f4f0"
 export const THEME_INIT_SCRIPT = `(function(){try{
 var K=${JSON.stringify(THEME_STORAGE_KEY)},C=${JSON.stringify(THEME_BAR_COLOR)},d=document.documentElement,m=window.matchMedia("(prefers-color-scheme: light)");
 function pref(){var p=null;try{p=localStorage.getItem(K)}catch(e){}return p==="light"||p==="dark"?p:"system"}
-function apply(){var p=pref(),r=p==="system"?(m.matches?"light":"dark"):p;d.setAttribute("data-theme",r);d.setAttribute("data-theme-pref",p);d.style.colorScheme=r;
-var ms=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<ms.length;i++){if(p==="system"){var q=ms[i].getAttribute("data-media");if(q){ms[i].setAttribute("media",q);ms[i].removeAttribute("data-media")}}else{var mq=ms[i].getAttribute("media");if(mq){ms[i].setAttribute("data-media",mq);ms[i].removeAttribute("media")}ms[i].setAttribute("content",C[r])}}}
+function apply(){var p=pref(),r=p==="system"?(m.matches?"light":"dark"):p,o=d.getAttribute("data-theme"),st=null;
+if(o&&o!==r&&document.head){st=document.createElement("style");st.textContent="*,*::before,*::after{transition:none!important}";document.head.appendChild(st)}
+d.setAttribute("data-theme",r);d.setAttribute("data-theme-pref",p);d.style.colorScheme=r;
+var ms=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<ms.length;i++){if(p==="system"){var q=ms[i].getAttribute("data-media");if(q){ms[i].setAttribute("media",q);ms[i].removeAttribute("data-media")}}else{var mq=ms[i].getAttribute("media");if(mq){ms[i].setAttribute("data-media",mq);ms[i].removeAttribute("media")}ms[i].setAttribute("content",C[r])}}
+if(st){void d.offsetHeight;setTimeout(function(){st.remove()},0)}}
 window.__applyTheme=apply;apply();
 if(m.addEventListener)m.addEventListener("change",apply);else if(m.addListener)m.addListener(apply);
 window.addEventListener("storage",function(e){if(e.key===K)apply()});

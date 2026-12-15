@@ -23,7 +23,7 @@ export function PoliticsSubNav() {
   if (!isPoliticsPath(pathname)) return null;
 
   return (
-    <div className="fixed top-14 z-40 w-full border-b border-line bg-canvas/70 backdrop-blur-xl">
+    <div className="fixed top-14 z-40 w-full border-b border-line bg-canvas/85 backdrop-blur-xl">
       <div className="mx-auto flex h-10 max-w-6xl items-center gap-0.5 px-4 overflow-x-auto scrollbar-none">
         {ITEMS.map(({ href, label }) => {
           const isActive = pathname === href || (href !== "/politics" && pathname.startsWith(href));

@@ -54,7 +54,7 @@ export function Nav() {
 
   return (
     <>
-      <nav className="fixed top-0 z-50 w-full border-b border-line bg-canvas/80 backdrop-blur-xl">
+      <nav className="fixed top-0 z-50 w-full border-b border-line bg-canvas/90 backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
 
           {/* 로고 + 섹션 버튼 (좌측 그룹) */}
