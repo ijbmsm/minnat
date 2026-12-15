@@ -34,7 +34,7 @@ const FRAME = 'rgba(216, 180, 106, 0.42)';
 const FRAME_INNER = 'rgba(216, 180, 106, 0.22)';
 // 모바일 정사각에 가까운 카드에서 주제가 잘리지 않게 고른 초점
 const FOCUS_SMALL: Record<string, string> = {
-  today: '50% 70%', love: '52% 72%', career: '30% 72%', compat: '50% 80%',
+  today: '50% 70%', love: '52% 72%', career: '40% 60%', compat: '50% 75%',
 };
 
 // ── SAJU_TYPES ──
@@ -234,6 +234,8 @@ export function SajuCards() {
               const featured = !!t.featured;
               // 추천 카드: 데스크톱은 글을 오른쪽(별·구름 쪽)에, 소나무·학은 왼쪽에 그대로 둔다
               const textRight = featured && !isSmall;
+              // 모바일 작은 카드는 글이 그림을 가리지 않게 그림 아래에 둔다
+              const stacked = !featured && isSmall;
               return (
                 // <a href> 라야 검색엔진이 기능별 페이지(/saju/full …)로 따라간다
                 <Link
@@ -246,29 +248,40 @@ export function SajuCards() {
                     display: 'block',
                     overflow: 'hidden',
                     borderRadius: isSmall ? 12 : 16,
-                    aspectRatio: featured ? (isSmall ? '4 / 3.4' : '21 / 9') : (isSmall ? '1 / 1.12' : '3 / 2'),
+                    aspectRatio: featured ? (isSmall ? '4 / 3.4' : '21 / 9') : (isSmall ? undefined : '3 / 2'),
                     background: '#121522',
                     border: `1px solid ${FRAME}`,
                     color: CREAM,
                     textDecoration: 'none',
                     minWidth: 0,
                     isolation: 'isolate',
+                    zIndex: 0,
                   }}
                 >
-                  <SajuArt
-                    kind={t.id as SajuArtKind}
-                    eager={featured}
-                    sizes={featured ? '(max-width: 760px) 100vw, 1000px' : '(max-width: 760px) 50vw, 500px'}
-                    position={featured ? (isSmall ? '30% 50%' : '50% 55%') : (isSmall ? FOCUS_SMALL[t.id] : '50% 70%')}
-                    style={{ position: 'absolute', inset: 0, zIndex: -2 }}
-                  />
-                  {/* 글자가 읽히게 그림 한쪽만 어둡게 */}
-                  <span aria-hidden style={{
-                    position: 'absolute', inset: 0, zIndex: -1, pointerEvents: 'none',
-                    background: textRight
-                      ? 'linear-gradient(to left, rgba(9,11,20,0.9) 0%, rgba(9,11,20,0.72) 30%, rgba(9,11,20,0) 58%)'
-                      : 'linear-gradient(to top, rgba(9,11,20,0.92) 0%, rgba(9,11,20,0.7) 30%, rgba(9,11,20,0) 62%)',
-                  }} />
+                  {/* 그림 — 넓은 카드는 카드 전체, 모바일 작은 카드는 위쪽에만 두고 글은 그 아래 */}
+                  <span style={{
+                    display: 'block', zIndex: 0,
+                    ...(stacked
+                      ? { position: 'relative', aspectRatio: '4 / 3' }
+                      : { position: 'absolute', inset: 0 }),
+                  }}>
+                    <SajuArt
+                      kind={t.id as SajuArtKind}
+                      eager={featured}
+                      sizes={featured ? '(max-width: 760px) 100vw, 1000px' : '(max-width: 760px) 50vw, 500px'}
+                      position={featured ? (isSmall ? '30% 50%' : '50% 55%') : (isSmall ? FOCUS_SMALL[t.id] : '50% 70%')}
+                      style={{ position: 'absolute', inset: 0 }}
+                    />
+                    {/* 글자가 읽히게 그림 한쪽만 어둡게 (모바일 작은 카드는 아래 글 칸으로 스며들게) */}
+                    <span aria-hidden style={{
+                      position: 'absolute', inset: 0, pointerEvents: 'none',
+                      background: textRight
+                        ? 'linear-gradient(to left, rgba(9,11,20,0.9) 0%, rgba(9,11,20,0.72) 30%, rgba(9,11,20,0) 58%)'
+                        : stacked
+                          ? 'linear-gradient(to top, #121522 0%, rgba(18,21,34,0) 28%)'
+                          : 'linear-gradient(to top, rgba(9,11,20,0.92) 0%, rgba(9,11,20,0.7) 30%, rgba(9,11,20,0) 62%)',
+                    }} />
+                  </span>
                   {/* 표구 안쪽 금선 */}
                   <span aria-hidden style={{
                     position: 'absolute', inset: isSmall ? 6 : 9, pointerEvents: 'none',
@@ -285,10 +298,10 @@ export function SajuCards() {
                     </span>
                   )}
                   <div style={{
-                    position: 'absolute',
-                    ...(textRight
+                    position: stacked ? 'relative' : 'absolute', zIndex: 1,
+                    ...(stacked ? { padding: '2px 13px 15px' } : textRight
                       ? { top: 0, bottom: 0, right: 0, width: '42%', display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '0 44px 0 12px' }
-                      : { left: 0, right: 0, bottom: 0, padding: featured ? '0 20px 22px' : (isSmall ? '0 13px 14px' : '0 22px 22px') }),
+                      : { left: 0, right: 0, bottom: 0, padding: featured ? '0 20px 22px' : '0 22px 22px' }),
                   }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                       <span style={{
