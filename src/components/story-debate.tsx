@@ -128,7 +128,7 @@ export function StoryDebate({ debate, findArticle, openArticle }: Props) {
       </p>
 
       <div className="mt-4 rounded-2xl border border-line bg-card px-5 py-5">
-        <p className="m-0 text-title font-bold leading-[1.45] tracking-[-0.02em] text-white [text-wrap:pretty]">
+        <p className="m-0 text-title font-bold leading-[1.45] tracking-[-0.02em] text-white">
           {debate.question}
         </p>
         {debate.background && (

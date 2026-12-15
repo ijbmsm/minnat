@@ -185,7 +185,7 @@ export function FlowMapNote({ days: raw }: { days: FlowDay[] }) {
   const peak = days.reduce((a, b) => (b.articles > a.articles ? b : a));
   const gap = longestGap(days);
   return (
-    <p className="m-0 mt-2 text-meta leading-[1.6] text-fg-3 [text-wrap:pretty]">
+    <p className="m-0 mt-2 text-meta leading-[1.6] text-fg-3">
       가장 많이 보도된 날은 <span className="text-fg-2">{label(peak.date)}</span>(기사 {peak.articles}건)
       {gap && (
         <>

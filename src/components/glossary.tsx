@@ -123,9 +123,9 @@ function GlossarySheet({ entry, onClose }: { entry: GlossaryEntry | null; onClos
           낱말 풀이{entry.kind && <span className="ml-1.5 font-normal tracking-normal text-fg-3">{entry.kind}</span>}
         </p>
         <h3 className="m-0 mt-1.5 text-title font-extrabold tracking-[-0.02em] text-white">{entry.term}</h3>
-        <p className="m-0 mt-3 text-body font-semibold leading-[1.65] text-fg [text-wrap:pretty]">{entry.short}</p>
+        <p className="m-0 mt-3 text-body font-semibold leading-[1.65] text-fg">{entry.short}</p>
         {entry.detail && (
-          <p className="m-0 mt-3 text-body leading-[1.75] text-fg-2 [text-wrap:pretty]">{entry.detail}</p>
+          <p className="m-0 mt-3 text-body leading-[1.75] text-fg-2">{entry.detail}</p>
         )}
         <button
           type="button"
@@ -154,12 +154,12 @@ export function EasyBlock({ easy, tone = "story" }: { easy: EasyText; tone?: "st
       className={`rounded-2xl border border-accent-line bg-[linear-gradient(180deg,rgba(211,162,74,0.08),rgba(211,162,74,0.02))] ${big ? "mt-8 px-5 py-5" : "mt-5 px-4 py-4"}`}
     >
       <p className="m-0 text-caption font-bold tracking-[0.06em] text-accent">쉽게 보기</p>
-      <p className={`m-0 mt-2 font-semibold text-white [text-wrap:pretty] ${big ? "text-lead leading-[1.6]" : "text-body leading-[1.6]"}`}>
+      <p className={`m-0 mt-2 font-semibold text-white ${big ? "text-lead leading-[1.6]" : "text-body leading-[1.6]"}`}>
         <GlossText text={easy.one_line} only={firsts[0]} />
       </p>
       <div className={big ? "mt-4" : "mt-3"}>
         <p className="m-0 text-meta font-bold text-accent-muted">왜 중요해?</p>
-        <p className={`m-0 mt-1 text-fg-2 [text-wrap:pretty] ${big ? "text-body leading-[1.75]" : "text-small leading-[1.7]"}`}>
+        <p className={`m-0 mt-1 text-fg-2 ${big ? "text-body leading-[1.75]" : "text-small leading-[1.7]"}`}>
           <GlossText text={easy.why} only={firsts[1]} />
         </p>
       </div>
@@ -169,7 +169,7 @@ export function EasyBlock({ easy, tone = "story" }: { easy: EasyText; tone?: "st
             다음엔?
             {easy.next_kind === "procedure" && <span className="ml-1.5 font-normal text-accent-faint">이런 일의 보통 순서</span>}
           </p>
-          <p className={`m-0 mt-1 text-fg-2 [text-wrap:pretty] ${big ? "text-body leading-[1.75]" : "text-small leading-[1.7]"}`}>
+          <p className={`m-0 mt-1 text-fg-2 ${big ? "text-body leading-[1.75]" : "text-small leading-[1.7]"}`}>
             <GlossText text={next} only={firsts[2]} />
           </p>
         </div>

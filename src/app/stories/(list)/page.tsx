@@ -47,7 +47,7 @@ export default async function Page() {
       <main className="min-h-screen bg-canvas px-5 pb-28 text-fg">
         <div className="mx-auto w-full max-w-[680px] pt-28">
           <h1 className="m-0 text-[32px] font-extrabold tracking-[-0.025em] text-white">사건 추적</h1>
-          <p className="mt-3 text-body leading-[1.8] text-fg-2 [text-wrap:pretty]">
+          <p className="mt-3 text-body leading-[1.8] text-fg-2">
             하나의 사안이 처음 제기된 시점부터 지금까지 어떻게 이어졌는지를 국면별로 정리합니다.
             확정된 사실과 수사기관의 혐의, 한쪽의 주장을 색으로 구분합니다.
           </p>

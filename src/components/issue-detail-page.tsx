@@ -99,7 +99,7 @@ function gapLabel(days: number): string {
   return days < 0 ? `${when} 전` : `${when} 뒤`;
 }
 
-/** 다음 분기점은 지금 기사와 겹치는 말이 있을 때만 — 클러스터가 엉뚱한 일을 섞어 와서 무관한 일정이 붙곤 했다 */
+/** 다음 일정은 지금 기사와 겹치는 말이 있을 때만 — 클러스터가 엉뚱한 일을 섞어 와서 무관한 일정이 붙곤 했다 */
 function branchFits(branch: NextBranch, issue: Issue): boolean {
   const cur = tokens(`${issue.title} ${issue.summary ?? ""}`, [issue.actor_name ?? ""]);
   const b = tokens(`${branch.title} ${branch.description ?? ""}`, [issue.actor_name ?? ""]);
@@ -178,8 +178,8 @@ function IssueFlowSection({ issue, flow, nextBranch }: { issue: Issue; flow: Iss
     <section className="pt-12">
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-3">
         <div>
-          <SectionLabel>앞뒤 흐름</SectionLabel>
-          <h2 className="section-title">이 일은 어디서 왔고 어디로 갔나</h2>
+          <SectionLabel>흐름</SectionLabel>
+          <h2 className="section-title">앞뒤로 이어진 기사</h2>
         </div>
         <FollowButton issueId={issue.id} />
       </div>
@@ -215,7 +215,7 @@ function IssueFlowSection({ issue, flow, nextBranch }: { issue: Issue; flow: Iss
             </li>
           ))}
 
-          {/* 다음 분기점 — 날짜가 확정된 예정 일정 중 이 기사와 같은 말이 나오는 것만 */}
+          {/* 다음 일정 — 날짜가 확정된 예정 일정 중 이 기사와 같은 말이 나오는 것만 */}
           {branch && (
             <li className="relative pb-3">
               <span
@@ -226,7 +226,7 @@ function IssueFlowSection({ issue, flow, nextBranch }: { issue: Issue; flow: Iss
                 <div className="mb-2 flex flex-wrap items-center gap-2.5">
                   <span className="text-xs font-semibold tabular-nums text-fg-3">{shortDate(branch.date)}</span>
                   <span className="rounded-full border border-accent/25 bg-accent-soft px-[9px] py-[3px] text-caption font-bold text-accent">
-                    다음 분기점
+                    다음 일정
                   </span>
                 </div>
                 <p className="m-0 text-base font-semibold leading-[1.45] text-fg-2">{branch.title}</p>
@@ -249,7 +249,7 @@ function IssueFlowSection({ issue, flow, nextBranch }: { issue: Issue; flow: Iss
       )}
 
       <p className="mt-5 text-xs leading-[1.7] text-fg-3">
-        제목·요약에 같은 말이 나오는 기록만 이었습니다. 근거가 약한 기록은 보여주지 않습니다. 입장을 요약하거나 우열을 매기지 않습니다.
+        제목이나 요약에 같은 말이 나오는 기사만 이었어요. 근거가 약한 연결은 빼고, 어느 쪽이 옳은지는 따지지 않아요.
       </p>
     </section>
   );
@@ -391,7 +391,7 @@ function LeadParagraphs({ paragraphs }: { paragraphs: string[] }) {
         <p
           key={i}
           className="m-0 leading-[1.75] text-fg"
-          style={{ fontSize: "clamp(18px, 2.1vw, 23px)", textWrap: "pretty" }}
+          style={{ fontSize: "clamp(18px, 2.1vw, 21px)" }}
         >
           <GlossText text={p} only={firsts[i]} />
         </p>
@@ -477,7 +477,7 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
 
             <h1
               className="m-0 font-extrabold leading-[1.22] tracking-[-0.02em] text-white"
-              style={{ fontSize: "clamp(30px, 4.4vw, 50px)", textWrap: "pretty" }}
+              style={{ fontSize: "clamp(30px, 4.4vw, 50px)", textWrap: "balance" }}
             >
               {issue.title}
             </h1>
@@ -554,8 +554,8 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
           {/* 무슨 일이 있었나 */}
           {leadParagraphs.length > 0 && (
             <section className="pb-2 pt-12">
-              <SectionLabel>무슨 일이 있었나</SectionLabel>
-              <div className="space-y-5">
+              <SectionLabel>기사 요약</SectionLabel>
+              <div className="flex max-w-[40rem] flex-col gap-6">
                 <LeadParagraphs paragraphs={leadParagraphs} />
               </div>
             </section>

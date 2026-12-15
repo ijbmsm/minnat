@@ -279,7 +279,7 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
           {summary && (
             <section className={`${story.easy ? "mt-3" : "mt-8"} rounded-2xl border border-line bg-card px-5 py-5`}>
               <Label>무슨 일</Label>
-              <p className="m-0 mt-1.5 text-lead font-semibold leading-[1.6] tracking-[-0.01em] text-white [text-wrap:pretty]">
+              <p className="m-0 mt-1.5 text-lead font-semibold leading-[1.6] tracking-[-0.01em] text-white">
                 {summary.what_date && (
                   <span className="mr-1.5 text-accent">{dayLabel(summary.what_date, notThisYear(summary.what_date)).replace(/ \(.\)$/, "")}</span>
                 )}
@@ -293,7 +293,7 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
                     {summary.sides.map((s, i) => (
                       <li key={s.who} className="flex gap-2.5">
                         <Dot party={s.party} className="mt-[9px]" />
-                        <p className="m-0 text-body leading-[1.7] text-fg-2 [text-wrap:pretty]">
+                        <p className="m-0 text-body leading-[1.7] text-fg-2">
                           <span className="font-semibold text-white">{s.who}</span> <GlossText text={s.says} only={summaryFirsts[1 + i]} />
                         </p>
                       </li>
@@ -312,7 +312,7 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
                       </span>
                     )}
                   </Label>
-                  <p className="m-0 mt-1.5 text-body leading-[1.75] text-fg-2 [text-wrap:pretty]">
+                  <p className="m-0 mt-1.5 text-body leading-[1.75] text-fg-2">
                     <GlossText text={summary.now} only={summaryFirsts[1 + summary.sides.length]} />
                   </p>
                 </div>
@@ -372,7 +372,7 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
               <div className="mt-4 flex flex-col gap-3">
                 {story.disputes.map((d) => (
                   <div key={d.question} className="rounded-2xl border border-line bg-card px-5 py-5">
-                    <p className="m-0 text-body font-bold leading-[1.5] text-white [text-wrap:pretty]">{d.question}</p>
+                    <p className="m-0 text-body font-bold leading-[1.5] text-white">{d.question}</p>
                     {[d.claim, d.counter].map((side, i) => (
                       <div key={i} className="mt-3 border-l-[3px] pl-3.5" style={{ borderColor: i === 0 ? "var(--fg)" : "var(--fg-4)" }}>
                         <p className="m-0 text-body leading-[1.75] text-fg-2">{side.text}</p>
@@ -554,7 +554,7 @@ function BeatRow({ beat, onOpen, only }: { beat: FlowBeat; onOpen: (id: string) 
       <span className="flex gap-2.5">
         <Dot party={beat.party} className="mt-[9px]" />
         <span className="min-w-0 flex-1">
-          <span className="block text-body leading-[1.65] text-fg-2 [text-wrap:pretty]">
+          <span className="block text-body leading-[1.65] text-fg-2">
             {beat.who && <span className="font-semibold text-white">{beat.who} </span>}
             <GlossText text={beat.text} only={only ?? new Set()} />
           </span>
