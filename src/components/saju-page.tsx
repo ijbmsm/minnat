@@ -17,6 +17,7 @@ import { analyzeChart, sinsalOf, seyunPillar } from "@/lib/saju/chart";
 import { analyzeCompat, dayBranchRelation, RELATION_LABEL, type CompatAnalysis, type CompatRelation } from "@/lib/saju/compat";
 import type { InviteCreateResponse } from "@/app/api/saju/compat/invite/route";
 import { InviteShareActions } from "./saju-invite-share";
+import { CompatPersonInput, CompatPlainPanel, CompatPair, GoldButton, COMPAT_PERSON_DEFAULTS, compatFormError, type CompatPersonForm } from "./saju-compat-ui";
 import { InkReveal, RevealRing } from "./saju-reveal";
 import { NATAL_FEATURES, type ResultTab } from "@/lib/saju/features";
 import { kstYear } from "@/lib/saju/time";
@@ -570,10 +571,10 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, onReadingId, 
       )}
       {reading && !loading && (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-          style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          style={{ display: 'flex', flexDirection: 'column', gap: 12, width: '100%', maxWidth: 760, margin: '0 auto' }}>
           {reading.cautions.length > 0 && (
-            <p style={{ fontSize: 11, color: 'rgba(251,191,36,0.7)', border: '1px solid rgba(251,191,36,0.2)',
-              borderRadius: 6, padding: '8px 12px', margin: 0 }}>
+            <p style={{ fontSize: 13, lineHeight: 1.6, fontFamily: SANS, color: INK.ink70, border: `1px solid ${mix(INK.gold, 0x55)}`,
+              background: mix(INK.gold, 0x12), borderRadius: 8, padding: '10px 12px', margin: 0, wordBreak: 'keep-all' }}>
               ⚠ {reading.cautions.join(' · ')}
             </p>
           )}
@@ -1155,72 +1156,62 @@ function ShareModal({ params, shareLink: savedLink, onClose }: { params: SharePa
     } catch { /* cancelled */ }
   }
 
-  async function copyCard() {
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      setCopied('card');
-      setTimeout(() => setCopied(null), 2000);
-    } catch { /* cancelled */ }
-  }
+  const btn: React.CSSProperties = { width: '100%', minHeight: 50, borderRadius: 12, cursor: 'pointer', fontFamily: SANS, fontSize: 15, fontWeight: 600 };
 
   return (
     <motion.div
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
       onClick={onClose}
+      style={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
+        background: 'rgb(0 0 0 / 0.6)', backdropFilter: 'blur(4px)' }}
     >
       <motion.div
-        initial={{ opacity: 0, scale: 0.95, y: 8 }}
+        role="dialog" aria-modal="true" aria-label="공유하기"
+        initial={{ opacity: 0, scale: 0.96, y: 8 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.95 }}
+        exit={{ opacity: 0, scale: 0.96 }}
         transition={{ duration: 0.2 }}
         onClick={e => e.stopPropagation()}
-        className="rounded-2xl border border-white/10 bg-zinc-950 p-4 w-full max-w-sm"
+        style={{ width: '100%', maxWidth: 400, borderRadius: 18, background: INK.bgRaise, border: `1px solid ${INK.cardLine}`,
+          padding: '14px 16px 16px', boxShadow: `0 20px 50px ${mix(INK.ink, 0x30)}` }}
       >
-        <div className="flex items-center justify-between mb-3">
-          <p className="text-sm font-medium text-white">공유하기</p>
-          <button onClick={onClose} className="text-white/40 hover:text-white text-lg leading-none">×</button>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+          <p style={{ margin: 0, fontFamily: SANS, fontSize: 17, fontWeight: 700, color: INK.ink }}>내 일주 카드 공유하기</p>
+          <button onClick={onClose} aria-label="닫기"
+            style={{ width: 44, height: 44, marginRight: -10, border: 'none', background: 'transparent', color: INK.ink45, fontSize: 24, lineHeight: 1, cursor: 'pointer' }}>×</button>
         </div>
 
-        {/* 카카오톡 — NEXT_PUBLIC_KAKAO_JS_KEY 가 있을 때만 (src/lib/kakao.ts) */}
-        {kakaoEnabled && (
-          <button onClick={async () => {
-            track('saju_share_kakao', { pillar: `${params.stem}${params.branch}`, saved: !!savedLink });
-            if (!(await shareToKakao(`${SITE_URL}${withFrom('kakao')}`))) await copyLink();
-          }}
-            className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#FEE500] px-4 py-3 mb-2 text-sm font-semibold text-[#191919] hover:opacity-90 transition-opacity">
-            카카오톡으로 보내기
-          </button>
-        )}
-
-        {/* 링크 공유 — 로그인 없이 볼 수 있는 공개 URL */}
-        {(
-          <button onClick={copyLink}
-            className="w-full flex items-center gap-3 rounded-xl border border-white/12 bg-white/[0.05] px-4 py-3 mb-2 text-left hover:bg-white/[0.09] transition-colors">
-            <span className="text-lg">🔗</span>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm text-white font-medium">{copied === 'link' ? '링크 복사됨!' : '링크로 공유'}</p>
-              <p className="text-xs text-white/35 truncate">{window.location.origin}{shareLink}</p>
-            </div>
-          </button>
-        )}
-
-        {/* 이미지 카드 */}
+        {/* 받는 사람이 보게 될 카드 */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={ogUrl} alt="사주 카드"
-          className="w-full rounded-xl mb-2 border border-white/8"
-          style={{ aspectRatio: pillar ? '1200 / 630' : '1 / 1', objectFit: 'cover' }} />
-        <div className="flex gap-2">
-          <button onClick={download} disabled={downloading}
-            className="flex-1 rounded-xl border border-white/10 bg-white/5 py-2.5 text-sm text-white hover:bg-white/10 transition-colors disabled:opacity-50">
-            {downloading ? '저장 중...' : '이미지 저장'}
+        <img src={ogUrl} alt="공유될 일주 카드"
+          style={{ display: 'block', width: '100%', borderRadius: 12, border: `1px solid ${INK.cardLine}`, marginBottom: 12,
+            aspectRatio: pillar ? '1200 / 630' : '1 / 1', objectFit: 'cover' }} />
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {/* 카카오톡 — NEXT_PUBLIC_KAKAO_JS_KEY 가 있을 때만 (src/lib/kakao.ts) */}
+          {kakaoEnabled && (
+            <button onClick={async () => {
+              track('saju_share_kakao', { pillar: `${params.stem}${params.branch}`, saved: !!savedLink });
+              if (!(await shareToKakao(`${SITE_URL}${withFrom('kakao')}`))) await copyLink();
+            }}
+              style={{ ...btn, border: 'none', background: '#FEE500', color: '#191919' }}>
+              카카오톡으로 보내기
+            </button>
+          )}
+          {/* 링크 공유 — 로그인 없이 볼 수 있는 공개 URL */}
+          <button onClick={copyLink}
+            style={{ ...btn, border: kakaoEnabled ? `1px solid ${INK.cardLine}` : 'none', background: kakaoEnabled ? 'transparent' : INK.gold,
+              color: kakaoEnabled ? INK.ink : 'var(--sj-on-gold)' }}>
+            {copied === 'link' ? '링크를 복사했어요' : '링크 보내기'}
           </button>
-          <button onClick={copyCard}
-            className="flex-1 rounded-xl bg-white/10 py-2.5 text-sm text-white hover:bg-white/15 transition-colors">
-            {copied === 'card' ? '복사됨!' : 'URL 복사'}
+          <button onClick={download} disabled={downloading}
+            style={{ ...btn, border: `1px solid ${INK.cardLine}`, background: 'transparent', color: INK.ink70, opacity: downloading ? 0.6 : 1 }}>
+            {downloading ? '저장하는 중…' : '카드 이미지로 저장'}
           </button>
         </div>
-        <p className="mt-2 text-[10px] text-white/25 text-center">{savedLink ? '링크를 받으신 분은 로그인 없이 보실 수 있습니다' : '생년월일은 빼고 일주 카드만 공유돼요'}</p>
+        <p style={{ margin: '10px 0 0', textAlign: 'center', fontFamily: SANS, fontSize: 13, lineHeight: 1.6, color: INK.ink45, wordBreak: 'keep-all' }}>
+          {savedLink ? '받은 사람은 로그인 없이 내 풀이를 볼 수 있어요.' : '생년월일은 빼고 일주 카드만 보내져요.'}
+        </p>
       </motion.div>
     </motion.div>
   );
@@ -2102,58 +2093,65 @@ function OlhaeTab({ result }: { result: SajuUIResult }) {
 // 별도 표(getCompat)를 써서 같은 두 사람이 이 탭과 궁합 페이지에서 다른 결과를 받았다.
 function GunghapTab({ result }: { result: SajuUIResult }) {
   const { m } = useContext(SajuUICtx);
-  const [form, setForm] = useState({ year: '', month: '', day: '' });
-  const [res, setRes] = useState<{ analysis: CompatAnalysis; dm: string } | null>(null);
+  const [form, setForm] = useState<CompatPersonForm>({ ...COMPAT_PERSON_DEFAULTS });
+  const [relation, setRelation] = useState<CompatRelation>('lover');
+  const [res, setRes] = useState<CompatAnalysis | null>(null);
+  const [err, setErr] = useState<string | null>(null);
 
   async function check() {
-    const y=parseInt(form.year), mm=parseInt(form.month), d=parseInt(form.day);
-    if (!y||!mm||!d) return;
+    const bad = compatFormError(form, '상대');
+    if (bad) { setErr(bad); return; }
+    setErr(null);
+    const y = parseInt(form.year, 10), mm = parseInt(form.month, 10), d = parseInt(form.day, 10);
+    const hour = form.unknownHour || form.hour.trim() === '' ? null : parseInt(form.hour, 10);
+    const sexB = form.sex as 'male' | 'female';
     const index = await loadSeolgi();
-    const fp2 = computeFourPillars(index, fromKST(y,mm,d,null), 'male');
-    const { analysis } = analyzeCompat(result.pillars, fp2);
-    setRes({ analysis, dm: `${fp2.day.stem}(${STEM_DATA[fp2.day.stem].hanja}) · ${STEM_DATA[fp2.day.stem].element}` });
+    const fp2 = computeFourPillars(index, fromKST(y, mm, d, hour), sexB);
+    const { analysis } = analyzeCompat(result.pillars, fp2, { relation, sexA: result.birth?.sex, sexB });
+    setRes(analysis);
   }
 
   return (
-    <Panel style={{ padding: m ? '48px 22px' : '64px 28px', textAlign: 'center' }}>
-      <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-        width: 52, height: 52, borderRadius: 5, border: `1px solid ${mix(INK.gold, 0x55)}`, color: INK.gold,
-        fontFamily: SERIF, fontSize: 28, fontWeight: 500 }}>合</span>
-      <div style={{ fontSize: m ? 18 : 20, fontWeight: 600, marginTop: 22, color: INK.ink }}>궁합 볼 상대를 추가해 주세요</div>
-      <p style={{ fontSize: m ? 14 : 15, lineHeight: 1.75, color: INK.ink70, maxWidth: 420, margin: '12px auto 28px' }}>
-        상대의 생년월일을 입력하시면 두 사람의 일간·일지·오행이 어떻게 만나는지 읽어 드립니다.
-      </p>
-      <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap', marginBottom: 16 }}>
-        {([['년도','year','80px'],['월','month','60px'],['일','day','60px']] as [string,string,string][]).map(([ph,k,w])=>(
-          <input key={k} type="number" placeholder={ph} value={form[k as keyof typeof form]}
-            onChange={e=>setForm(f=>({...f,[k]:e.target.value}))}
-            style={{ width: w, border: `1px solid ${INK.cardLine}`, background: 'transparent',
-              color: INK.ink, borderRadius: 4, padding: '8px 10px', fontFamily: MONO, fontSize: 13 }} />
-        ))}
-        <button onClick={check}
-          style={{ background: INK.gold, color: INK.onGold, border: 'none', borderRadius: 4,
-            padding: '8px 20px', fontFamily: MONO, fontSize: 12, letterSpacing: 1,
-            cursor: 'pointer', fontWeight: 600 }}>
-          궁합 보기
-        </button>
-      </div>
-      {res && (
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
-          style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 8, padding: '20px 24px',
-            textAlign: 'left', background: INK.card, maxWidth: 420, margin: '0 auto' }}>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 10 }}>
-            <span style={{ fontSize: 28, fontFamily: SERIF, color: INK.gold }}>{res.analysis.score}</span>
-            <span style={{ fontSize: 16, fontWeight: 700, color: INK.ink }}>{res.analysis.level}</span>
-            <span style={{ marginLeft: 'auto', fontSize: 12, color: INK.ink45, fontFamily: MONO }}>{res.dm}</span>
+    <Panel style={{ padding: m ? '32px 18px' : '44px 28px' }}>
+      <div style={{ maxWidth: 460, margin: '0 auto' }}>
+        <div style={{ fontFamily: SANS, fontSize: m ? 18 : 20, fontWeight: 700, color: INK.ink, textAlign: 'center' }}>누구랑 맞춰 볼까요?</div>
+        <p style={{ fontFamily: SANS, fontSize: 14, lineHeight: 1.7, color: INK.ink70, margin: '8px 0 20px', textAlign: 'center', wordBreak: 'keep-all' }}>
+          상대의 생년월일을 넣으면 두 사람이 어떻게 맞는지 바로 보여 드려요.
+        </p>
+        {!res ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, textAlign: 'left' }}>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              {(Object.keys(RELATION_LABEL) as CompatRelation[]).map(r => (
+                <button key={r} type="button" onClick={() => setRelation(r)}
+                  style={{ minHeight: 40, padding: '0 14px', borderRadius: 20, cursor: 'pointer', fontFamily: SANS, fontSize: 14, fontWeight: relation === r ? 700 : 500,
+                    border: `1px solid ${relation === r ? INK.gold : INK.cardLine}`, background: relation === r ? mix(INK.gold, 0x1f) : 'transparent', color: relation === r ? INK.ink : INK.ink70 }}>
+                  {RELATION_LABEL[r]}
+                </button>
+              ))}
+            </div>
+            <CompatPersonInput idPrefix="gh" label="상대" form={form} onChange={setForm} showName={false} />
+            {err && <p role="alert" style={{ margin: 0, fontFamily: SANS, fontSize: 14, color: '#c0453a', textAlign: 'center' }}>{err}</p>}
+            <GoldButton onClick={() => { void check(); }}>궁합 보기</GoldButton>
           </div>
-          <ul style={{ fontSize: 14, color: INK.ink70, lineHeight: 1.7, margin: 0, paddingLeft: 18 }}>
-            {res.analysis.summary.slice(0, 3).map(line => <li key={line}>{line}</li>)}
-          </ul>
-          <Link href="/saju/compat" style={{ display: 'inline-block', marginTop: 14, fontSize: 13, color: INK.gold, textDecoration: 'none' }}>
-            태어난 시간까지 넣고 AI 궁합 풀이 보기 →
-          </Link>
-        </motion.div>
-      )}
+        ) : (
+          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} style={{ display: 'flex', flexDirection: 'column', gap: 12, textAlign: 'left' }}>
+            <div style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 12, background: INK.card, padding: '18px 18px 14px', textAlign: 'center' }}>
+              <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 600, color: INK.ink45 }}>{RELATION_LABEL[relation]} 궁합</div>
+              <div style={{ fontFamily: SANS, fontSize: 40, fontWeight: 800, color: INK.gold, lineHeight: 1.15 }}>{res.score}<span style={{ fontSize: 16, fontWeight: 600 }}>점</span></div>
+              <div style={{ fontFamily: SANS, fontSize: 15, fontWeight: 700, color: INK.ink }}>{res.level}</div>
+              <CompatPair a={res.stems} b={res.dayBranches} nameA="나" nameB="상대" />
+            </div>
+            <CompatPlainPanel analysis={res} nameA="나" nameB="상대" />
+            <Link href="/saju/compat" style={{ display: 'block', textAlign: 'center', padding: '12px 0', fontFamily: SANS, fontSize: 15, fontWeight: 600, color: INK.gold, textDecoration: 'none' }}>
+              두 사람 궁합 풀이 글로 보기 →
+            </Link>
+            <button type="button" onClick={() => setRes(null)}
+              style={{ minHeight: 44, border: 'none', background: 'transparent', color: INK.ink45, fontFamily: SANS, fontSize: 14, cursor: 'pointer' }}>
+              다른 사람으로 다시 보기
+            </button>
+          </motion.div>
+        )}
+      </div>
     </Panel>
   );
 }

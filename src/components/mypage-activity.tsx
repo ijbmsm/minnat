@@ -52,7 +52,7 @@ export function MyComments() {
     return (
       <div className={EMPTY}>
         <p>아직 쓴 댓글이 없어요.</p>
-        <Link href="/issues" className="mt-3 inline-block text-fg-3 underline underline-offset-4 hover:text-white">
+        <Link href="/issues" className="mt-3 inline-block text-fg-3 underline underline-offset-4 hover:text-fg">
           오늘의 사건 보러 가기
         </Link>
       </div>
@@ -143,7 +143,7 @@ export function MyFollows() {
           <li key={f.eventId} className="flex items-start gap-3 py-4" style={{ opacity: busy === f.eventId ? 0.4 : 1 }}>
             <div className="min-w-0 flex-1">
               {f.issueId ? (
-                <Link href={`/issues/${f.issueId}`} className="text-body leading-snug text-fg hover:text-white line-clamp-2">
+                <Link href={`/issues/${f.issueId}`} className="text-body leading-snug text-fg hover:underline line-clamp-2">
                   {f.summary || "제목 없는 사건"}
                 </Link>
               ) : (
@@ -159,7 +159,7 @@ export function MyFollows() {
                 type="button"
                 onClick={() => unfollow(f)}
                 disabled={busy === f.eventId}
-                className="flex-none rounded-full border border-line px-3 py-1 text-xs text-fg-3 hover:text-white"
+                className="flex-none rounded-full border border-line px-3 py-1 text-xs text-fg-3 hover:text-fg"
               >
                 팔로우 해제
               </button>

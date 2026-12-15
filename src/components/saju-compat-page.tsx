@@ -15,6 +15,7 @@ import { splitParagraphs } from "@/lib/paragraphs";
 import { Bokchae } from "./bokchae";
 import { INK } from "@/lib/saju-ink";
 import { InviteShareActions } from "./saju-invite-share";
+import { CompatPersonInput, CompatPlainPanel, CompatLockedGate, CompatPair, GoldButton, COMPAT_PERSON_DEFAULTS, compatFormError, SANS, type CompatPersonForm } from "./saju-compat-ui";
 
 // ── 절기 인덱스 (클라이언트, 1회 로드) ──
 let seolgiCache: SeolgiIndex | null = null;
@@ -32,98 +33,12 @@ function calcLocal(index: SeolgiIndex, p: { year: number; month: number; day: nu
 
 // ── 디자인 토큰 (saju-page와 동일 팔레트) ──
 
-const OH: Record<string, { color: string }> = {
-  목: { color: 'var(--sj-el-wood)' }, 화: { color: 'var(--sj-el-fire)' },
-  토: { color: 'var(--sj-el-earth)' }, 금: { color: 'var(--sj-el-metal)' }, 수: { color: 'var(--sj-el-water)' },
-};
 
 const SERIF = 'var(--font-noto-serif-kr), "Apple SD Gothic Neo", serif';
 const MONO  = 'var(--font-ibm-plex-mono), "Courier New", monospace';
 
-// ── 폼 기본값 ──
-const PERSON_DEFAULTS = {
-  name: '', year: '', month: '', day: '', hour: '', sex: 'female' as 'male' | 'female', unknownHour: false,
-};
-
-type PersonForm = typeof PERSON_DEFAULTS;
-
-// ── 서브컴포넌트: 한 명 입력 폼 ──
-function PersonInput({
-  label, form, onChange,
-}: {
-  label: string;
-  form: PersonForm;
-  onChange: (f: PersonForm) => void;
-}) {
-  const inputStyle: React.CSSProperties = {
-    border: `1px solid ${INK.cardLine}`, background: 'transparent',
-    color: INK.ink, borderRadius: 6, padding: '8px 12px',
-    fontFamily: MONO, fontSize: 13, outline: 'none',
-    WebkitAppearance: 'none', MozAppearance: 'textfield',
-  };
-
-  return (
-    <div style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 12, padding: '18px 20px', background: INK.card }}>
-      <div style={{ fontFamily: SERIF, fontSize: 13, letterSpacing: 2, color: INK.ink45, marginBottom: 14 }}>
-        {label}
-      </div>
-
-      {/* 이름 */}
-      <input
-        type="text" placeholder="이름 (선택)"
-        value={form.name}
-        onChange={e => onChange({ ...form, name: e.target.value })}
-        maxLength={20}
-        style={{ ...inputStyle, width: '100%', marginBottom: 10, boxSizing: 'border-box' }}
-      />
-
-      {/* 생년월일 */}
-      <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
-        {([['년도', 'year', '90px'], ['월', 'month', '55px'], ['일', 'day', '55px']] as [string, keyof PersonForm, string][]).map(([ph, k, w]) => (
-          <input key={k} type="number" placeholder={ph}
-            value={form[k] as string}
-            onChange={e => onChange({ ...form, [k]: e.target.value })}
-            style={{ ...inputStyle, width: w }}
-          />
-        ))}
-      </div>
-
-      {/* 시간 + 모름 */}
-      <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 10 }}>
-        <input type="number" placeholder="시 (0~23)"
-          value={form.hour}
-          onChange={e => onChange({ ...form, hour: e.target.value, unknownHour: false })}
-          disabled={form.unknownHour}
-          style={{ ...inputStyle, width: 90, opacity: form.unknownHour ? 0.35 : 1 }}
-        />
-        <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', color: INK.ink45, fontFamily: MONO, fontSize: 12 }}>
-          <input type="checkbox" checked={form.unknownHour}
-            onChange={e => onChange({ ...form, unknownHour: e.target.checked, hour: '' })}
-            style={{ cursor: 'pointer' }}
-          />
-          시간 모름
-        </label>
-      </div>
-
-      {/* 성별 */}
-      <div style={{ display: 'flex', gap: 8 }}>
-        {(['female', 'male'] as const).map(s => (
-          <button key={s}
-            onClick={() => onChange({ ...form, sex: s })}
-            style={{
-              padding: '6px 16px', borderRadius: 6, border: `1px solid ${form.sex === s ? INK.gold : INK.cardLine}`,
-              background: form.sex === s ? 'rgb(var(--sj-gold-rgb) / 0.12)' : 'transparent',
-              color: form.sex === s ? INK.gold : INK.ink45, cursor: 'pointer',
-              fontFamily: MONO, fontSize: 12, transition: 'all .15s',
-            }}
-          >
-            {s === 'female' ? '여' : '남'}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
+type PersonForm = CompatPersonForm;
+const PERSON_DEFAULTS = COMPAT_PERSON_DEFAULTS;
 
 // ── 궁합 점수 게이지 ──
 function CompatScoreBar({ score, level, headline }: { score: number; level: string; headline?: string }) {
@@ -135,15 +50,14 @@ function CompatScoreBar({ score, level, headline }: { score: number; level: stri
 
   return (
     <div style={{ textAlign: 'center', padding: '24px 0 16px' }}>
-      <div style={{ fontFamily: SERIF, fontSize: 14, fontWeight: 600, color: INK.ink70, marginBottom: 8 }}>
+      <div style={{ fontFamily: SANS, fontSize: 14, fontWeight: 600, color: INK.ink70, marginBottom: 8 }}>
         궁합 점수
       </div>
-      <div style={{ fontSize: 52, fontWeight: 700, color, fontFamily: MONO, lineHeight: 1 }}>
-        {score}
+      <div style={{ fontSize: 52, fontWeight: 700, color, fontFamily: SANS, lineHeight: 1 }}>
+        {score}<span style={{ fontSize: 16, fontWeight: 500, color: INK.ink45, marginLeft: 4 }}>점</span>
       </div>
-      <div style={{ fontSize: 13, color: INK.ink45, fontFamily: MONO, marginTop: 4 }}>/100</div>
       <div style={{ display: 'inline-block', marginTop: 10, padding: '5px 14px', borderRadius: 20,
-        border: `1px solid ${color}`, color, fontFamily: SERIF, fontSize: 14, fontWeight: 600 }}>
+        border: `1px solid ${color}`, color, fontFamily: SANS, fontSize: 14, fontWeight: 600 }}>
         {level}
       </div>
       {/* 숫자만 있으면 무슨 뜻인지 모른다 — 관계를 한 줄로 정의해 붙인다 */}
@@ -167,23 +81,6 @@ function CompatScoreBar({ score, level, headline }: { score: number; level: stri
   );
 }
 
-// ── 궁합 요약 태그 ──
-function SummaryChips({ summary }: { summary: string[] }) {
-  return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 12 }}>
-      {summary.map((s, i) => (
-        <span key={i} style={{
-          padding: '6px 12px', borderRadius: 20, fontSize: 13,
-          border: `1px solid ${INK.cardLine}`, color: INK.ink70,
-          fontFamily: SERIF, background: INK.card, lineHeight: 1.4,
-        }}>
-          {s}
-        </span>
-      ))}
-    </div>
-  );
-}
-
 // ── 섹션 카드 ──
 // 접기 기능은 두되 기본은 펼침. 머리(꼬리표 → 제목)와 본문(문단)을 분리해 훑어 읽을 수 있게 한다.
 function SectionCard({ section, index }: { section: CompatSection; index?: number }) {
@@ -191,7 +88,7 @@ function SectionCard({ section, index }: { section: CompatSection; index?: numbe
   const paras = splitParagraphs(section.body);
   return (
     <section
-      style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 12, overflow: 'hidden', background: INK.card }}
+      style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 12, overflow: 'hidden', background: INK.bgRaise }}
     >
       <button
         onClick={() => setOpen(v => !v)}
@@ -201,9 +98,9 @@ function SectionCard({ section, index }: { section: CompatSection; index?: numbe
       >
         <span style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
           {(section.label || index !== undefined) && (
-            <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontFamily: SERIF, fontSize: 13, fontWeight: 600, color: INK.gold }}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontFamily: SANS, fontSize: 13, fontWeight: 600, color: INK.gold }}>
               {index !== undefined && (
-                <span style={{ fontFamily: MONO, fontWeight: 400, color: INK.ink45 }}>{String(index + 1).padStart(2, '0')}</span>
+                <span style={{ fontWeight: 500, color: INK.ink45 }}>{String(index + 1).padStart(2, '0')}</span>
               )}
               {section.label && <span>{section.label}</span>}
             </span>
@@ -226,8 +123,8 @@ function SectionCard({ section, index }: { section: CompatSection; index?: numbe
             <div style={{ height: 1, background: INK.hair, margin: '0 18px' }} />
             <div style={{ padding: '16px 18px 20px' }}>
               {paras.map((para, k) => (
-                <p key={k} style={{ margin: k === paras.length - 1 ? 0 : '0 0 1em', fontFamily: SERIF, fontSize: 16,
-                  lineHeight: 1.85, color: INK.ink, wordBreak: 'keep-all', overflowWrap: 'anywhere' }}>
+                <p key={k} style={{ margin: k === paras.length - 1 ? 0 : '0 0 1em', fontFamily: SANS, fontSize: 16,
+                  lineHeight: 1.8, color: INK.ink, wordBreak: 'keep-all', overflowWrap: 'anywhere' }}>
                   {para}
                 </p>
               ))}
@@ -236,68 +133,6 @@ function SectionCard({ section, index }: { section: CompatSection; index?: numbe
         )}
       </AnimatePresence>
     </section>
-  );
-}
-
-// ── 분석 요약 패널 ──
-function AnalysisPanel({ analysis }: { analysis: CompatAnalysis }) {
-  const rows: [string, string][] = [
-    ['일간 관계', analysis.stemRelation.label],
-    ['일지 관계', analysis.dayBranchRelation.label],
-    ['십신 역학', analysis.sipshinDynamic.label],
-    ['오행 보완', analysis.elementComplement.label],
-  ];
-  return (
-    <div style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 10, background: INK.card, overflow: 'hidden' }}>
-      <div style={{ padding: '14px 18px 10px', fontFamily: SERIF, fontSize: 14, fontWeight: 600, color: INK.ink70 }}>
-        분석 요약
-      </div>
-      {rows.map(([label, value], i) => (
-        <div key={i} style={{ display: 'flex', padding: '12px 18px', gap: 14,
-          borderTop: `1px solid ${INK.hair}` }}>
-          <span style={{ fontFamily: SERIF, fontSize: 13, color: INK.ink45, minWidth: 64, flexShrink: 0, lineHeight: 1.6 }}>{label}</span>
-          <span style={{ fontFamily: SERIF, fontSize: 16, color: INK.ink, lineHeight: 1.6, wordBreak: 'keep-all' }}>{value}</span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-// ── 비로그인 게이트: 엔진 분석은 보여주고 AI 섹션은 블러 ──
-function CompatPreviewGate({ onLogin }: { onLogin: () => void }) {
-  useEffect(() => { track('saju_preview_view', { type: 'compat' }); }, []);
-  return (
-    <div style={{ position: 'relative' }}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, filter: 'blur(3px)', opacity: 0.5, pointerEvents: 'none' }} aria-hidden>
-        {COMPAT_SECTION_TITLES.map((t, i) => (
-          <div key={i} style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 10, background: INK.card, padding: '14px 18px' }}>
-            <span style={{ fontFamily: MONO, fontSize: 11, letterSpacing: 2, color: INK.ink28 }}>
-              {String(i + 1).padStart(2, '0')}  {t}
-            </span>
-            <p style={{ margin: '4px 0 0', fontFamily: SERIF, fontSize: 14, fontWeight: 600, color: INK.ink }}>
-              {COMPAT_SECTION_SUBTITLES[i]}
-            </p>
-            <p style={{ margin: '10px 0 0', fontFamily: SERIF, fontSize: 14, lineHeight: 1.8, color: INK.ink45 }}>
-              두 사람의 일간·일지·십신 관계를 근거로 어떤 상황에서 끌리고 부딪히는지 구체적으로 써준다.
-            </p>
-          </div>
-        ))}
-      </div>
-      <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-        <div style={{ width: '100%', maxWidth: 360, textAlign: 'center', padding: '24px 20px', borderRadius: 14,
-          background: 'rgb(var(--sj-bg-rgb) / 0.94)', border: `1px solid ${INK.cardLine}`, boxShadow: '0 20px 60px rgba(0,0,0,0.45)' }}>
-          <p style={{ fontFamily: SERIF, fontSize: 16, fontWeight: 600, color: INK.ink, margin: 0 }}>끌리는 이유, 부딪히는 이유</p>
-          <p style={{ fontFamily: SERIF, fontSize: 13, color: INK.ink45, margin: '8px 0 16px', lineHeight: 1.6 }}>
-            점수와 관계 분석은 위에 그대로 보실 수 있습니다. 풀이 {COMPAT_SECTION_TITLES.length}편은 로그인하시면 바로 보실 수 있습니다.
-          </p>
-          <button onClick={onLogin}
-            style={{ width: '100%', padding: '12px 0', borderRadius: 10, border: 'none', cursor: 'pointer',
-              background: INK.gold, color: 'var(--sj-on-gold)', fontFamily: SERIF, fontSize: 14, fontWeight: 600, letterSpacing: 1 }}>
-            궁합 풀이 보기
-          </button>
-        </div>
-      </div>
-    </div>
   );
 }
 
@@ -314,9 +149,9 @@ function RelationChips({ value, onChange }: { value: CompatRelation; onChange: (
     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
       {RELATIONS.map(r => (
         <button key={r} onClick={() => onChange(r)}
-          style={{ padding: '7px 14px', borderRadius: 20, cursor: 'pointer', fontFamily: MONO, fontSize: 12,
+          style={{ minHeight: 40, padding: '0 16px', borderRadius: 20, cursor: 'pointer', fontFamily: SANS, fontSize: 14, fontWeight: value === r ? 700 : 500,
             border: `1px solid ${value === r ? INK.gold : INK.cardLine}`,
-            background: value === r ? 'rgb(var(--sj-gold-rgb) / 0.12)' : 'transparent', color: value === r ? INK.gold : INK.ink45 }}>
+            background: value === r ? 'rgb(var(--sj-gold-rgb) / 0.12)' : 'transparent', color: value === r ? INK.ink : INK.ink70 }}>
           {RELATION_LABEL[r]}
         </button>
       ))}
@@ -330,19 +165,19 @@ function InviteLinkCard({ inv, onReset }: { inv: InviteCreateResponse; onReset: 
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
       style={{ border: `1px solid rgb(var(--sj-gold-rgb) / 0.35)`, borderRadius: 14, background: 'rgb(var(--sj-gold-rgb) / 0.06)', padding: '20px 18px' }}>
-      <p style={{ margin: 0, fontFamily: MONO, fontSize: 11, letterSpacing: 1.5, color: INK.ink45 }}>초대 링크 · {RELATION_LABEL[inv.relation]} · 7일</p>
+      <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 600, color: INK.ink70 }}>{RELATION_LABEL[inv.relation]} 초대 링크 · 7일 동안 열려요</p>
       <p style={{ margin: '10px 0 0', fontFamily: SERIF, fontSize: 16, lineHeight: 1.6, color: INK.ink }}>
         <span style={{ color: INK.gold }}>{inv.hook.dayPillarHanja}</span> · {inv.hook.line}
       </p>
-      <p style={{ margin: '6px 0 0', fontFamily: MONO, fontSize: 11, color: INK.ink28 }}>상대에게는 이 카드만 보입니다. 내 생년월일은 전달되지 않습니다.</p>
-      <div style={{ margin: '14px 0 12px', padding: '10px 12px', borderRadius: 8, background: 'rgba(0,0,0,0.3)', fontFamily: MONO, fontSize: 12, color: INK.ink70, wordBreak: 'break-all' }}>{url}</div>
+      <p style={{ margin: '6px 0 0', fontFamily: SANS, fontSize: 13, color: INK.ink45, lineHeight: 1.6 }}>상대에게는 이 카드만 보여요. 내 생년월일은 전달되지 않아요.</p>
+      <div style={{ margin: '14px 0 12px', padding: '10px 12px', borderRadius: 8, background: INK.card, border: `1px solid ${INK.cardLine}`, fontFamily: MONO, fontSize: 12, color: INK.ink70, wordBreak: 'break-all' }}>{url}</div>
       <InviteShareActions path={inv.path} hookLine={inv.hook.line} place="compat" />
-      <p style={{ margin: '12px 0 0', textAlign: 'center', fontFamily: SERIF, fontSize: 13, lineHeight: 1.6, color: INK.ink70 }}>
+      <p style={{ margin: '12px 0 0', textAlign: 'center', fontFamily: SANS, fontSize: 14, lineHeight: 1.6, color: INK.ink70, wordBreak: 'keep-all' }}>
         {inv.open
-          ? '받은 사람이 자기 생년월일을 넣으면 바로 궁합 점수가 열립니다. 단톡방에 올려도 각자 볼 수 있어요.'
-          : '상대가 생년월일을 넣으면 두 분 다 결과를 보실 수 있습니다.'}
+          ? '받은 사람이 자기 생년월일을 넣으면 바로 궁합 점수가 나와요. 단톡방에 올려도 각자 볼 수 있어요.'
+          : '상대가 생년월일을 넣으면 두 사람 다 결과를 볼 수 있어요.'}
       </p>
-      <button onClick={onReset} style={{ marginTop: 10, width: '100%', padding: 10, borderRadius: 8, border: 'none', background: 'transparent', color: INK.ink28, fontFamily: MONO, fontSize: 12, cursor: 'pointer' }}>
+      <button onClick={onReset} style={{ marginTop: 10, width: '100%', padding: 10, borderRadius: 8, border: 'none', background: 'transparent', color: INK.ink45, fontFamily: SANS, fontSize: 14, minHeight: 44, cursor: 'pointer' }}>
         다른 초대 만들기
       </button>
     </motion.div>
@@ -353,12 +188,12 @@ function InviteLinkCard({ inv, onReset }: { inv: InviteCreateResponse; onReset: 
 function CompatCreditZero({ onInvite }: { onInvite: () => void }) {
   return (
     <div style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 14, background: INK.card, padding: '20px 18px' }}>
-      <p style={{ margin: 0, fontFamily: SERIF, fontSize: 16, fontWeight: 600, color: INK.ink }}>오늘 한 편은 이미 읽으셨습니다</p>
-      <p style={{ margin: '6px 0 14px', fontFamily: SERIF, fontSize: 13, color: INK.ink45, lineHeight: 1.6 }}>
-        풀이 한 편에 크레딧 1개입니다. 다만 궁합은 길이 하나 더 있습니다. 상대에게 초대 링크를 보내시면
-        <b style={{ color: INK.ink70 }}> 크레딧을 쓰지 않고 두 분 다</b> 보시고, 두 분 다 크레딧 +1입니다.
+      <p style={{ margin: 0, fontFamily: SANS, fontSize: 16, fontWeight: 700, color: INK.ink }}>오늘 볼 수 있는 풀이를 다 봤어요</p>
+      <p style={{ margin: '6px 0 14px', fontFamily: SANS, fontSize: 14, color: INK.ink70, lineHeight: 1.6, wordBreak: 'keep-all' }}>
+        궁합은 방법이 하나 더 있어요. 상대에게 초대 링크를 보내면
+        <b style={{ color: INK.ink }}> 크레딧 없이 두 사람 다</b> 결과를 보고, 둘 다 크레딧 1개를 더 받아요.
       </p>
-      <button onClick={onInvite} style={{ width: '100%', padding: '12px 0', borderRadius: 10, border: 'none', cursor: 'pointer', background: INK.gold, color: 'var(--sj-on-gold)', fontFamily: SERIF, fontSize: 14, fontWeight: 600 }}>
+      <button onClick={onInvite} style={{ width: '100%', padding: '12px 0', borderRadius: 10, border: 'none', cursor: 'pointer', background: INK.gold, color: 'var(--sj-on-gold)', fontFamily: SANS, fontSize: 15, fontWeight: 700, minHeight: 48 }}>
         초대 링크로 보내기
       </button>
     </div>
@@ -425,14 +260,16 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
   const createInvite = useCallback(async () => {
     setError(null);
     const toNum = (s: string) => (s.trim() === '' ? null : parseInt(s, 10));
-    const y = toNum(formA.year), m = toNum(formA.month), d = toNum(formA.day);
-    if (!y || !m || !d) { setError('내 생년월일을 입력해 주세요.'); return; }
+    const bad = compatFormError(formA);
+    if (bad) { setError(bad); return; }
+    const y = toNum(formA.year)!, m = toNum(formA.month)!, d = toNum(formA.day)!;
+    const sexA = formA.sex as 'male' | 'female';
     try { sessionStorage.setItem('saju:compat-form', JSON.stringify({ a: formA, b: formB, relation, mode: 'invite' })); } catch { /* ignore */ }
     setLoading(true);
     try {
       const res = await fetch('/api/saju/compat/invite', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ relation, person: { year: y, month: m, day: d, hour: formA.unknownHour ? null : toNum(formA.hour), sex: formA.sex, name: formA.name || undefined, longitudeE: 127.0 } }),
+        body: JSON.stringify({ relation, person: { year: y, month: m, day: d, hour: formA.unknownHour ? null : toNum(formA.hour), sex: sexA, name: formA.name || undefined, longitudeE: 127.0 } }),
       });
       const data = await res.json() as InviteCreateResponse & { error?: string };
       if (!res.ok) { setError(data.error ?? '오류'); return; }
@@ -450,10 +287,9 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
     const yA = toNum(formA.year), mA = toNum(formA.month), dA = toNum(formA.day);
     const yB = toNum(formB.year), mB = toNum(formB.month), dB = toNum(formB.day);
 
-    if (!yA || !mA || !dA || !yB || !mB || !dB) {
-      setError('두 분 모두 생년월일을 입력해 주세요.');
-      return;
-    }
+    const bad = compatFormError(formA, '첫 번째 사람') ?? compatFormError(formB, '두 번째 사람');
+    if (bad || !yA || !mA || !dA || !yB || !mB || !dB) { setError(bad ?? '생년월일을 넣어 주세요.'); return; }
+    const sexA = formA.sex as 'male' | 'female', sexB = formB.sex as 'male' | 'female';
 
     track('saju_form_submit', { type: 'compat', logged_in: loggedIn });
     try { sessionStorage.setItem('saju:compat-form', JSON.stringify({ a: formA, b: formB, relation, mode: 'both' })); } catch { /* ignore */ }
@@ -462,9 +298,9 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
     setLoading(true);
     try {
       const index = await loadSeolgi();
-      const fpA = calcLocal(index, { year: yA, month: mA, day: dA, hour: formA.unknownHour ? null : toNum(formA.hour), sex: formA.sex });
-      const fpB = calcLocal(index, { year: yB, month: mB, day: dB, hour: formB.unknownHour ? null : toNum(formB.hour), sex: formB.sex });
-      setLocal({ analysis: analyzeCompat(fpA, fpB, { relation, sexA: formA.sex, sexB: formB.sex }).analysis });
+      const fpA = calcLocal(index, { year: yA, month: mA, day: dA, hour: formA.unknownHour ? null : toNum(formA.hour), sex: sexA });
+      const fpB = calcLocal(index, { year: yB, month: mB, day: dB, hour: formB.unknownHour ? null : toNum(formB.hour), sex: sexB });
+      setLocal({ analysis: analyzeCompat(fpA, fpB, { relation, sexA, sexB }).analysis });
     } catch (e) {
       setError(`계산 오류: ${e instanceof Error ? e.message : '알 수 없는 오류'}`);
       setLoading(false);
@@ -481,13 +317,13 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
           personA: {
             year: yA, month: mA, day: dA,
             hour: formA.unknownHour ? null : toNum(formA.hour),
-            sex: formA.sex, name: formA.name || undefined,
+            sex: sexA, name: formA.name || undefined,
             longitudeE: 127.0,
           },
           personB: {
             year: yB, month: mB, day: dB,
             hour: formB.unknownHour ? null : toNum(formB.hour),
-            sex: formB.sex, name: formB.name || undefined,
+            sex: sexB, name: formB.name || undefined,
             longitudeE: 127.0,
           },
           relation,
@@ -524,10 +360,12 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
   }
 
   const analysis = result?.analysis ?? local?.analysis ?? null;
+  const nameA = saved ? '나' : (formA.name.trim() || 'A');
+  const nameB = saved ? (saved.partner?.name?.trim() || '상대') : (formB.name.trim() || 'B');
 
   return (
     <main style={{ minHeight: '100dvh', paddingTop: 56, paddingBottom: 32 }}>
-      <div style={{ maxWidth: 480, margin: '0 auto', padding: '0 16px' }}>
+      <div style={{ maxWidth: 520, margin: '0 auto', padding: '0 16px' }}>
 
         {/* 헤더 */}
         <div style={{ textAlign: 'center', padding: '32px 0 24px' }}>
@@ -551,48 +389,43 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
             <div style={{ display: 'flex', borderRadius: 10, border: `1px solid ${INK.cardLine}`, padding: 4, background: 'rgb(var(--sj-ink-rgb) / 0.02)' }}>
               {([['both', '둘 다 입력'], ['invite', '상대에게 링크 보내기']] as [Mode, string][]).map(([mv, label]) => (
                 <button key={mv} onClick={() => setMode(mv)}
-                  style={{ flex: 1, padding: '10px 0', borderRadius: 7, border: 'none', cursor: 'pointer', fontFamily: SERIF, fontSize: 14,
+                  style={{ flex: 1, minHeight: 44, borderRadius: 7, border: 'none', cursor: 'pointer', fontFamily: SANS, fontSize: 15,
                     background: mode === mv ? 'rgb(var(--sj-ink-rgb) / 0.10)' : 'transparent', color: mode === mv ? INK.ink : INK.ink45, fontWeight: mode === mv ? 600 : 400 }}>
                   {label}
                 </button>
               ))}
             </div>
 
-            <RelationChips value={relation} onChange={setRelation} />
+            <div>
+              <p style={{ margin: '4px 0 8px', fontFamily: SANS, fontSize: 13, fontWeight: 600, color: INK.ink70 }}>어떤 사이인가요?</p>
+              <RelationChips value={relation} onChange={setRelation} />
+            </div>
 
-            <PersonInput label={mode === 'invite' ? '나' : '첫 번째 사람 (A)'} form={formA} onChange={setFormA} />
+            <CompatPersonInput idPrefix="cp-a" label={mode === 'invite' ? '나' : '첫 번째 사람'} form={formA} onChange={setFormA} />
 
             {mode === 'both' && (
               <>
-                <div style={{ textAlign: 'center', color: INK.ink28, fontFamily: SERIF, fontSize: 21 }}>×</div>
-                <PersonInput label="두 번째 사람 (B)" form={formB} onChange={setFormB} />
+                <div aria-hidden style={{ textAlign: 'center', color: INK.ink28, fontFamily: SANS, fontSize: 20, lineHeight: 1 }}>×</div>
+                <CompatPersonInput idPrefix="cp-b" label="두 번째 사람" form={formB} onChange={setFormB} />
               </>
             )}
 
             {error && (
-              <p style={{ color: 'var(--sj-el-fire)', fontFamily: MONO, fontSize: 12, textAlign: 'center', margin: 0 }}>
+              <p role="alert" style={{ color: '#c0453a', fontFamily: SANS, fontSize: 14, textAlign: 'center', margin: 0 }}>
                 {error}
               </p>
             )}
 
-            <button
-              onClick={mode === 'invite' ? createInvite : handleSubmit}
-              disabled={loading}
-              style={{
-                marginTop: 8, padding: '14px', borderRadius: 10, border: 'none',
-                background: loading ? 'rgb(var(--sj-gold-rgb) / 0.3)' : 'rgb(var(--sj-gold-rgb) / 0.15)',
-                color: INK.gold, fontFamily: SERIF, fontSize: 16, cursor: loading ? 'default' : 'pointer',
-                letterSpacing: 2, transition: 'background .2s', width: '100%',
-                borderWidth: 1, borderStyle: 'solid', borderColor: 'rgb(var(--sj-gold-rgb) / 0.3)',
-              }}
-            >
-              {loading ? (mode === 'invite' ? '링크 만드는 중…' : '분석 중…') : (mode === 'invite' ? '초대 링크 만들기' : '궁합 보기')}
-            </button>
+            <div style={{ marginTop: 4 }}>
+              <GoldButton onClick={mode === 'invite' ? createInvite : handleSubmit} disabled={loading}>
+                {loading ? (mode === 'invite' ? '링크 만드는 중…' : '계산하는 중…') : (mode === 'invite' ? '초대 링크 만들기' : '궁합 보기')}
+              </GoldButton>
+            </div>
 
-            <p style={{ textAlign: 'center', fontFamily: MONO, fontSize: 11, color: INK.ink28, margin: 0, lineHeight: 1.6 }}>
+            <p style={{ textAlign: 'center', fontFamily: SANS, fontSize: 13, color: INK.ink45, margin: 0, lineHeight: 1.6, wordBreak: 'keep-all' }}>
               {mode === 'invite'
                 ? (loggedIn ? '상대가 생년월일을 입력하면 두 분 다 무료로 결과를 보십니다.' : '로그인 없이 바로 만들 수 있어요.') + ' 상대에게 내 생년월일은 보이지 않습니다.'
-                : '점수·관계 분석은 바로 · 풀이는 로그인 후 무료'}
+                : '점수와 분석은 바로 나와요. 글로 쓴 풀이는 로그인하면 무료로 볼 수 있어요.'}
             </p>
           </div>
         ) : (
@@ -612,27 +445,30 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
               )}
 
               {/* 점수 */}
-              <div style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 12, background: INK.card }}>
+              <div style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 12, background: INK.card, paddingBottom: 16 }}>
                 <CompatScoreBar score={analysis.score} level={analysis.level} headline={result?.sections?.[0]?.title} />
+                <CompatPair a={analysis.stems} b={analysis.dayBranches} nameA={nameA} nameB={nameB} />
               </div>
 
-              {/* 분석 요약 */}
-              <AnalysisPanel analysis={analysis} />
-              <SummaryChips summary={analysis.summary} />
+              {/* 분석 — 쉬운 말 먼저, 전문 용어는 줄마다 작은 글씨로 */}
+              <CompatPlainPanel analysis={analysis} nameA={nameA} nameB={nameB} />
 
               {/* AI 섹션 — 로그인 전엔 게이트, 로그인 후 로딩 중엔 스피너 */}
               {result
                 ? result.sections.map((s, i) => <SectionCard key={i} section={s} index={i} />)
                 : loggedIn
-                  ? <p style={{ textAlign: 'center', fontFamily: SERIF, fontSize: 14, lineHeight: 1.6, color: INK.ink70, padding: '20px 0' }}>{loading ? '풀이를 쓰는 중입니다. 보통 20~40초 걸립니다.' : (error ?? '')}</p>
-                  : <CompatPreviewGate onLogin={handleLogin} />}
+                  ? <p role={error ? 'alert' : undefined} style={{ textAlign: 'center', fontFamily: SANS, fontSize: 15, lineHeight: 1.6, color: error ? '#c0453a' : INK.ink70, padding: '20px 0', margin: 0 }}>{loading ? '두 사람 풀이를 쓰고 있어요. 보통 30초쯤 걸려요.' : (error ?? '')}</p>
+                  : <CompatLockedGate titles={COMPAT_SECTION_TITLES} subtitles={COMPAT_SECTION_SUBTITLES}
+                      heading={`두 사람 궁합 풀이 ${COMPAT_SECTION_TITLES.length}편이 준비됐어요`}
+                      button="카카오로 로그인하고 풀이 보기" onClick={handleLogin}
+                      note="입력한 생년월일은 그대로 이어지고, 풀이는 마이페이지에 저장돼요. 위의 점수와 분석은 로그인 없이 볼 수 있어요." />}
               {result && <Bokchae type="compat" />}
 
               {/* 다시 보기 버튼 */}
               <button
                 onClick={() => { if (saved) { router.push('/saju/compat'); return; } setResult(null); setLocal(null); }}
                 style={{ minHeight: 48, borderRadius: 10, border: `1px solid ${INK.cardLine}`,
-                  background: 'transparent', color: INK.ink70, fontFamily: SERIF, fontSize: 16,
+                  background: 'transparent', color: INK.ink70, fontFamily: SANS, fontSize: 15,
                   cursor: 'pointer', marginTop: 4 }}
               >
                 다시 입력

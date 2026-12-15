@@ -213,6 +213,12 @@ export interface CompatAnalysis {
 
 // ── 내부 헬퍼 ──
 
+/** 받침 있으면 a, 없으면 b — 오행 글자(목·금 받침 / 화·토·수 없음) 조사용 */
+function jo(w: string, a: string, b: string): string {
+  const c = w.charCodeAt(w.length - 1);
+  return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? a : b;
+}
+
 function stemRelation(a: Stem, b: Stem): StemRelation {
   // 천간합
   for (const [x, y, el] of STEM_COMBINE_PAIRS) {
@@ -227,10 +233,10 @@ function stemRelation(a: Stem, b: Stem): StemRelation {
   // A극B (A가 B를 극)
   const elA = STEM_DATA[a].element, elB = STEM_DATA[b].element;
   if (CONTROLS[elA] === elB) {
-    return { type: 'controls', label: `${elA}이 ${elB}를 극 — 주도/압박 관계`, score: -1 };
+    return { type: 'controls', label: `${elA}${jo(elA, '이', '가')} ${elB}${jo(elB, '을', '를')} 극 — 주도/압박 관계`, score: -1 };
   }
   if (CONTROLS[elB] === elA) {
-    return { type: 'controls', label: `${elB}이 ${elA}를 극 — 압박받는 관계`, score: -1 };
+    return { type: 'controls', label: `${elB}${jo(elB, '이', '가')} ${elA}${jo(elA, '을', '를')} 극 — 압박받는 관계`, score: -1 };
   }
   // 상생
   if (GENERATES[elA] === elB || GENERATES[elB] === elA) {
@@ -263,9 +269,9 @@ export function dayBranchRelation(a: Branch, b: Branch): BranchRelation {
   // 같은 오행
   const elA = BRANCH_DATA[a].element, elB = BRANCH_DATA[b].element;
   if (elA === elB) {
-    return { type: 'neutral', label: `같은 ${elA} 오행 일지`, score: 1 };
+    return { type: 'neutral', label: `${a}${b} 같은 ${elA} 오행`, score: 1 };
   }
-  return { type: 'neutral', label: `${elA}×${elB} 일지`, score: 0 };
+  return { type: 'neutral', label: `${a}${b} 합·충 없음`, score: 0 };
 }
 
 function elementComplement(

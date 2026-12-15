@@ -18,7 +18,14 @@ export function generateStaticParams() {
 
 const OH: Record<string, string> = { 목: "var(--sj-el-wood)", 화: "var(--sj-el-fire)", 토: "var(--sj-el-earth)", 금: "var(--sj-el-metal)", 수: "var(--sj-el-water)" };
 const SERIF = 'var(--font-noto-serif-kr), "Apple SD Gothic Neo", serif';
-const MONO = 'var(--font-ibm-plex-mono), "Courier New", monospace';
+/** 받침 없음·ㄹ받침 → '로', 그 밖 → '으로' */
+function euro(w: string): string {
+  const code = w.charCodeAt(w.length - 1) - 0xac00;
+  if (code < 0 || code > 11171) return '로';
+  const jong = code % 28;
+  return jong === 0 || jong === 8 ? '로' : '으로';
+}
+const SANS = 'var(--font-sans), "Apple SD Gothic Neo", sans-serif';
 
 export async function generateMetadata({ params }: { params: Promise<{ pillar: string }> }) {
   const { pillar } = await params;
@@ -47,14 +54,14 @@ export default async function IljuPage({ params }: { params: Promise<{ pillar: s
       <Nav />
       <main style={{ minHeight: "100dvh", background: INK.bg, color: INK.ink, fontFamily: SERIF, padding: "76px 16px 56px" }}>
         <div style={{ maxWidth: 520, margin: "0 auto" }}>
-          <p style={{ margin: 0, textAlign: "center", fontFamily: MONO, fontSize: 11, letterSpacing: 2, color: INK.ink45 }}>日柱 · 일주 카드</p>
+          <p style={{ margin: 0, textAlign: "center", fontFamily: SANS, fontSize: 13, fontWeight: 600, color: INK.ink45 }}>일주 카드 · 日柱</p>
 
           <div style={{ position: "relative", display: "flex", justifyContent: "center", alignItems: "flex-end", gap: 10, margin: "22px 0 6px" }}>
             <RevealRing color={col} size={170} />
             <InkReveal style={{ fontSize: 96, lineHeight: 0.9, fontWeight: 600, color: col, textShadow: `0 0 50px ${mix(col, 0x55)}` }}>{c.stem}</InkReveal>
             <InkReveal delay={0.18} style={{ fontSize: 62, lineHeight: 0.9, fontWeight: 300, color: INK.ink70 }}>{c.branch}</InkReveal>
           </div>
-          <p style={{ margin: 0, textAlign: "center", fontFamily: MONO, fontSize: 13, color: INK.ink70 }}>{c.hanja} · {c.image} · {c.animal}</p>
+          <p style={{ margin: 0, textAlign: "center", fontFamily: SANS, fontSize: 14, color: INK.ink70 }}>{c.hanja} · {c.image} · {c.animal}</p>
 
           <RiseIn delay={0.5} style={{ textAlign: "center", marginTop: 22 }}>
             <h1 style={{ margin: 0, fontSize: 20, fontWeight: 600, color: INK.gold }}>{c.pillar} 일주</h1>
@@ -62,7 +69,7 @@ export default async function IljuPage({ params }: { params: Promise<{ pillar: s
             <p style={{ margin: "10px 0 0", fontSize: 17, lineHeight: 1.65, color: INK.ink, wordBreak: "keep-all" }}>{c.seat}</p>
             <div style={{ display: "flex", gap: 6, justifyContent: "center", flexWrap: "wrap", marginTop: 14 }}>
               {c.keywords.map((k) => (
-                <span key={k} style={{ fontFamily: MONO, fontSize: 14, color: INK.ink, border: `1px solid ${INK.cardLine}`, borderRadius: 20, padding: "5px 13px" }}>#{k}</span>
+                <span key={k} style={{ fontFamily: SANS, fontSize: 14, color: INK.ink, border: `1px solid ${INK.cardLine}`, borderRadius: 20, padding: "5px 13px" }}>#{k}</span>
               ))}
             </div>
           </RiseIn>
@@ -78,24 +85,24 @@ export default async function IljuPage({ params }: { params: Promise<{ pillar: s
                 ["바탕", c.core],
                 ["강점", c.strength],
                 ["약점", c.weakness],
-                [`일지 ${c.sipshin}`, c.seatDetail],
+                [`깔고 앉은 기운 · ${c.sipshin}`, c.seatDetail],
               ].map(([k, v]) => (
                 <div key={k}>
-                  <dt style={{ fontFamily: MONO, fontSize: 11, letterSpacing: 1, color: INK.gold }}>{k}</dt>
-                  <dd style={{ margin: "4px 0 0", fontSize: 15, lineHeight: 1.75, color: INK.ink, wordBreak: "keep-all" }}>{v}</dd>
+                  <dt style={{ fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.gold }}>{k}</dt>
+                  <dd style={{ margin: "4px 0 0", fontSize: 16, lineHeight: 1.75, color: INK.ink, wordBreak: "keep-all" }}>{v}</dd>
                 </div>
               ))}
             </dl>
-            <p style={{ margin: "14px 0 0", fontSize: 13, lineHeight: 1.65, color: INK.ink45 }}>
+            <p style={{ margin: "14px 0 0", fontFamily: SANS, fontSize: 13, lineHeight: 1.65, color: INK.ink45, wordBreak: "keep-all" }}>
               일주는 여덟 글자 중 두 글자예요. 같은 {c.pillar} 일주라도 태어난 달과 시간에 따라 사주 전체는 달라집니다.
             </p>
           </section>
 
           <nav aria-label={`${c.stem} 일간의 다른 일주`} style={{ marginTop: 22, textAlign: "center" }}>
-            <p style={{ margin: "0 0 8px", fontFamily: MONO, fontSize: 11, color: INK.ink45 }}>{c.stem} 일간의 다른 일주</p>
+            <p style={{ margin: "0 0 10px", fontFamily: SANS, fontSize: 13, fontWeight: 600, color: INK.ink45 }}>{c.stem}{euro(c.stem)} 시작하는 다른 일주</p>
             <div style={{ display: "flex", gap: 6, justifyContent: "center", flexWrap: "wrap" }}>
               {sameStem.map((x) => (
-                <Link key={x} href={`/saju/ilju/${x}`} style={{ fontSize: 14, color: INK.ink70, textDecoration: "none", border: `1px solid ${INK.cardLine}`, borderRadius: 8, padding: "6px 10px" }}>
+                <Link key={x} href={`/saju/ilju/${x}`} style={{ display: "inline-flex", alignItems: "center", minHeight: 40, fontFamily: SANS, fontSize: 15, color: INK.ink70, textDecoration: "none", border: `1px solid ${INK.cardLine}`, borderRadius: 8, padding: "0 14px" }}>
                   {x}
                 </Link>
               ))}
