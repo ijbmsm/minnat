@@ -1156,72 +1156,62 @@ function ShareModal({ params, shareLink: savedLink, onClose }: { params: SharePa
     } catch { /* cancelled */ }
   }
 
-  async function copyCard() {
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      setCopied('card');
-      setTimeout(() => setCopied(null), 2000);
-    } catch { /* cancelled */ }
-  }
+  const btn: React.CSSProperties = { width: '100%', minHeight: 50, borderRadius: 12, cursor: 'pointer', fontFamily: SANS, fontSize: 15, fontWeight: 600 };
 
   return (
     <motion.div
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
       onClick={onClose}
+      style={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
+        background: 'rgb(0 0 0 / 0.6)', backdropFilter: 'blur(4px)' }}
     >
       <motion.div
-        initial={{ opacity: 0, scale: 0.95, y: 8 }}
+        role="dialog" aria-modal="true" aria-label="공유하기"
+        initial={{ opacity: 0, scale: 0.96, y: 8 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.95 }}
+        exit={{ opacity: 0, scale: 0.96 }}
         transition={{ duration: 0.2 }}
         onClick={e => e.stopPropagation()}
-        className="rounded-2xl border border-white/10 bg-zinc-950 p-4 w-full max-w-sm"
+        style={{ width: '100%', maxWidth: 400, borderRadius: 18, background: INK.bgRaise, border: `1px solid ${INK.cardLine}`,
+          padding: '14px 16px 16px', boxShadow: `0 20px 50px ${mix(INK.ink, 0x30)}` }}
       >
-        <div className="flex items-center justify-between mb-3">
-          <p className="text-sm font-medium text-white">공유하기</p>
-          <button onClick={onClose} className="text-white/40 hover:text-white text-lg leading-none">×</button>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+          <p style={{ margin: 0, fontFamily: SANS, fontSize: 17, fontWeight: 700, color: INK.ink }}>내 일주 카드 공유하기</p>
+          <button onClick={onClose} aria-label="닫기"
+            style={{ width: 44, height: 44, marginRight: -10, border: 'none', background: 'transparent', color: INK.ink45, fontSize: 24, lineHeight: 1, cursor: 'pointer' }}>×</button>
         </div>
 
-        {/* 카카오톡 — NEXT_PUBLIC_KAKAO_JS_KEY 가 있을 때만 (src/lib/kakao.ts) */}
-        {kakaoEnabled && (
-          <button onClick={async () => {
-            track('saju_share_kakao', { pillar: `${params.stem}${params.branch}`, saved: !!savedLink });
-            if (!(await shareToKakao(`${SITE_URL}${withFrom('kakao')}`))) await copyLink();
-          }}
-            className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#FEE500] px-4 py-3 mb-2 text-sm font-semibold text-[#191919] hover:opacity-90 transition-opacity">
-            카카오톡으로 보내기
-          </button>
-        )}
-
-        {/* 링크 공유 — 로그인 없이 볼 수 있는 공개 URL */}
-        {(
-          <button onClick={copyLink}
-            className="w-full flex items-center gap-3 rounded-xl border border-white/12 bg-white/[0.05] px-4 py-3 mb-2 text-left hover:bg-white/[0.09] transition-colors">
-            <span className="text-lg">🔗</span>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm text-white font-medium">{copied === 'link' ? '링크 복사됨!' : '링크로 공유'}</p>
-              <p className="text-xs text-white/35 truncate">{window.location.origin}{shareLink}</p>
-            </div>
-          </button>
-        )}
-
-        {/* 이미지 카드 */}
+        {/* 받는 사람이 보게 될 카드 */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={ogUrl} alt="사주 카드"
-          className="w-full rounded-xl mb-2 border border-white/8"
-          style={{ aspectRatio: pillar ? '1200 / 630' : '1 / 1', objectFit: 'cover' }} />
-        <div className="flex gap-2">
-          <button onClick={download} disabled={downloading}
-            className="flex-1 rounded-xl border border-white/10 bg-white/5 py-2.5 text-sm text-white hover:bg-white/10 transition-colors disabled:opacity-50">
-            {downloading ? '저장 중...' : '이미지 저장'}
+        <img src={ogUrl} alt="공유될 일주 카드"
+          style={{ display: 'block', width: '100%', borderRadius: 12, border: `1px solid ${INK.cardLine}`, marginBottom: 12,
+            aspectRatio: pillar ? '1200 / 630' : '1 / 1', objectFit: 'cover' }} />
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {/* 카카오톡 — NEXT_PUBLIC_KAKAO_JS_KEY 가 있을 때만 (src/lib/kakao.ts) */}
+          {kakaoEnabled && (
+            <button onClick={async () => {
+              track('saju_share_kakao', { pillar: `${params.stem}${params.branch}`, saved: !!savedLink });
+              if (!(await shareToKakao(`${SITE_URL}${withFrom('kakao')}`))) await copyLink();
+            }}
+              style={{ ...btn, border: 'none', background: '#FEE500', color: '#191919' }}>
+              카카오톡으로 보내기
+            </button>
+          )}
+          {/* 링크 공유 — 로그인 없이 볼 수 있는 공개 URL */}
+          <button onClick={copyLink}
+            style={{ ...btn, border: kakaoEnabled ? `1px solid ${INK.cardLine}` : 'none', background: kakaoEnabled ? 'transparent' : INK.gold,
+              color: kakaoEnabled ? INK.ink : 'var(--sj-on-gold)' }}>
+            {copied === 'link' ? '링크를 복사했어요' : '링크 보내기'}
           </button>
-          <button onClick={copyCard}
-            className="flex-1 rounded-xl bg-white/10 py-2.5 text-sm text-white hover:bg-white/15 transition-colors">
-            {copied === 'card' ? '복사됨!' : 'URL 복사'}
+          <button onClick={download} disabled={downloading}
+            style={{ ...btn, border: `1px solid ${INK.cardLine}`, background: 'transparent', color: INK.ink70, opacity: downloading ? 0.6 : 1 }}>
+            {downloading ? '저장하는 중…' : '카드 이미지로 저장'}
           </button>
         </div>
-        <p className="mt-2 text-[10px] text-white/25 text-center">{savedLink ? '링크를 받으신 분은 로그인 없이 보실 수 있습니다' : '생년월일은 빼고 일주 카드만 공유돼요'}</p>
+        <p style={{ margin: '10px 0 0', textAlign: 'center', fontFamily: SANS, fontSize: 13, lineHeight: 1.6, color: INK.ink45, wordBreak: 'keep-all' }}>
+          {savedLink ? '받은 사람은 로그인 없이 내 풀이를 볼 수 있어요.' : '생년월일은 빼고 일주 카드만 보내져요.'}
+        </p>
       </motion.div>
     </motion.div>
   );

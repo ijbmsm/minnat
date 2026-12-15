@@ -84,7 +84,7 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
               <p className="text-fg-3 text-xs mt-0.5">
                 댓글에 보이는 성향: {CAMP_LABEL[profile?.display_camp ?? 'free'] ?? '무관'}
                 {' · '}
-                <Link href="/auth/setup?next=/mypage" className="underline underline-offset-2 hover:text-white">바꾸기</Link>
+                <Link href="/auth/setup?next=/mypage" className="underline underline-offset-2 hover:text-fg">바꾸기</Link>
               </p>
             </div>
           </div>
@@ -144,7 +144,7 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
                       <Link
                         key={href}
                         href={href}
-                        className="rounded-xl border border-line px-3 py-2.5 text-center text-sm text-fg-2 transition-all hover:border-line-strong hover:text-white hover:bg-card"
+                        className="rounded-xl border border-line px-3 py-2.5 text-center text-sm text-fg-2 transition-all hover:border-line-strong hover:text-fg hover:bg-card"
                       >
                         {label}
                       </Link>
@@ -159,7 +159,7 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
                   <p className="text-fg-3 text-sm">아직 저장된 출생 정보가 없어요</p>
                   <Link
                     href="/saju/full"
-                    className="inline-block rounded-xl border border-line bg-raised px-5 py-2 text-sm text-fg-3 hover:text-white hover:bg-raised transition-all"
+                    className="inline-block rounded-xl border border-line bg-raised px-5 py-2 text-sm text-fg-3 hover:text-fg hover:bg-raised transition-all"
                   >
                     사주 보러 가기
                   </Link>

@@ -8,6 +8,7 @@ import { INK } from "@/lib/saju-ink";
 
 // ── Design tokens ──
 const SERIF = 'var(--font-noto-serif-kr), serif';
+const SANS = 'var(--font-sans), "Apple SD Gothic Neo", sans-serif';
 
 // ── Element color map ──
 const OH: Record<string, { color: string; soft: string }> = {
@@ -54,13 +55,13 @@ function HistoryHeading({ showAll }: { showAll: boolean }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
       minHeight: 44, boxSizing: 'border-box', padding: '0 4px 4px', borderBottom: `1px solid ${INK.hair}` }}>
-      <h2 style={{ fontFamily: SERIF, fontSize: 16, fontWeight: 600, color: INK.ink70, margin: 0 }}>
+      <h2 style={{ fontFamily: SANS, fontSize: 16, fontWeight: 700, color: INK.ink, margin: 0 }}>
         최근 본 풀이
       </h2>
       {showAll && (
         <Link href="/mypage" style={{
           display: 'inline-flex', alignItems: 'center', minHeight: 44,
-          padding: '0 2px 0 12px', fontFamily: SERIF, fontSize: 14, color: INK.ink45, textDecoration: 'none',
+          padding: '0 2px 0 12px', fontFamily: SANS, fontSize: 14, color: INK.ink45, textDecoration: 'none',
         }}>
           모두 보기 ›
         </Link>
@@ -108,7 +109,7 @@ export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = fal
 
   const remove = useCallback(async (item: SajuHistoryItem) => {
     const what = item.type === 'compat' ? '이 궁합 풀이와 상대방 출생 정보' : '이 풀이';
-    if (!window.confirm(`${what}를 삭제할까요? 되돌릴 수 없습니다.`)) return;
+    if (!window.confirm(`${what}를 지울까요? 되돌릴 수 없어요.`)) return;
     setDeleting(item.id);
     try {
       const r = await fetch(`/api/saju/readings/${item.id}`, { method: 'DELETE' });
@@ -119,7 +120,7 @@ export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = fal
           return next;
         });
       } else {
-        window.alert('삭제하지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
+        window.alert('지우지 못했어요. 잠시 뒤 다시 해 주세요.');
       }
     } finally { setDeleting(null); }
   }, []);
@@ -159,12 +160,12 @@ export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = fal
       <div style={outer}>
         {head(false)}
         <div style={{ padding: '22px 4px 14px', textAlign: 'center' }}>
-          <p style={{ fontFamily: SERIF, fontSize: 14, lineHeight: 1.7, color: INK.ink45, margin: '0 0 12px' }}>
-            로그인하면 본 풀이가 여기에 쌓입니다
+          <p style={{ fontFamily: SANS, fontSize: 14, lineHeight: 1.7, color: INK.ink45, margin: '0 0 12px' }}>
+            로그인하면 본 풀이가 여기 모여요
           </p>
           <Link href={loginHref(currentPath())} style={{
             display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minHeight: 44,
-            fontFamily: SERIF, fontSize: 14, fontWeight: 600,
+            fontFamily: SANS, fontSize: 14, fontWeight: 600,
             color: INK.gold,
             border: `1px solid rgb(var(--sj-gold-rgb) / 0.35)`,
             borderRadius: 10,
@@ -184,9 +185,17 @@ export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = fal
     return (
       <div style={outer}>
         {head(false)}
-        <p style={{ fontFamily: SERIF, fontSize: 14, lineHeight: 1.7, color: INK.ink45, padding: '22px 4px', margin: 0, textAlign: 'center' }}>
-          아직 본 풀이가 없어요. 풀이를 보면 여기에 쌓입니다.
+        <p style={{ fontFamily: SANS, fontSize: 14, lineHeight: 1.7, color: INK.ink45, padding: '22px 4px', margin: 0, textAlign: 'center' }}>
+          아직 본 풀이가 없어요. 풀이를 보면 여기 모여요.
         </p>
+        {manage && (
+          <div style={{ textAlign: 'center', paddingBottom: 8 }}>
+            <Link href="/saju/full" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '0 22px', borderRadius: 10,
+              background: INK.gold, color: 'var(--sj-on-gold)', fontFamily: SANS, fontSize: 15, fontWeight: 700, textDecoration: 'none' }}>
+              내 사주 보기
+            </Link>
+          </div>
+        )}
       </div>
     );
   }
@@ -240,20 +249,20 @@ export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = fal
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
                 <span style={{
                   flex: 1, minWidth: 0,
-                  fontFamily: SERIF, fontSize: 16, fontWeight: 600, lineHeight: 1.4,
+                  fontFamily: SANS, fontSize: 16, fontWeight: 600, lineHeight: 1.4,
                   color: item.birth_name ? INK.ink : INK.ink70,
                   overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                 }}>
                   {who}
                 </span>
-                <span style={{ fontFamily: SERIF, fontSize: 13, color: INK.ink45, flexShrink: 0 }}>
+                <span style={{ fontFamily: SANS, fontSize: 13, color: INK.ink45, flexShrink: 0 }}>
                   {relativeTime(item.last_viewed_at)}
                 </span>
               </div>
               {/* 2줄: [풀이 종류] 질문 */}
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 5, minWidth: 0 }}>
                 <span style={{
-                  flexShrink: 0, fontFamily: SERIF, fontSize: 12, fontWeight: 600, lineHeight: 1,
+                  flexShrink: 0, fontFamily: SANS, fontSize: 12, fontWeight: 600, lineHeight: 1,
                   color: INK.ink70, background: 'rgb(var(--sj-ink-rgb) / 0.07)',
                   borderRadius: 999, padding: '4px 8px',
                 }}>
@@ -261,7 +270,7 @@ export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = fal
                 </span>
                 {item.concern && (
                   <span style={{
-                    minWidth: 0, fontFamily: SERIF, fontSize: 14, lineHeight: 1.4, color: INK.ink70,
+                    minWidth: 0, fontFamily: SANS, fontSize: 14, lineHeight: 1.4, color: INK.ink70,
                     overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                   }}>
                     {item.concern}
@@ -278,7 +287,7 @@ export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = fal
               aria-label="이 풀이 삭제"
               style={{
                 flexShrink: 0, marginLeft: 4, minWidth: 44, minHeight: 44, padding: '0 10px',
-                fontFamily: SERIF, fontSize: 13, color: INK.ink45,
+                fontFamily: SANS, fontSize: 13, color: INK.ink45,
                 background: 'transparent', border: 'none', cursor: 'pointer',
               }}
             >
@@ -304,7 +313,7 @@ export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = fal
           disabled={loadingMore}
           style={{
             display: 'block', width: '100%', marginTop: 12, minHeight: 44,
-            fontFamily: SERIF, fontSize: 14, color: INK.ink70,
+            fontFamily: SANS, fontSize: 14, color: INK.ink70,
             background: 'transparent', border: `1px solid ${INK.hair}`, borderRadius: 8, cursor: 'pointer',
           }}
         >
