@@ -227,15 +227,9 @@ function Term({ termKey, children, onOpen }: {
 
 // ── 풀이 글 속 어려운 말 — 밑줄 치고, 누르면 쉬운 뜻 (UX 기준 원칙 3) ──
 function plainTermPayload(term: string): DetailPayload {
+  // 전문가용 풀이(GLOSS)는 일부러 붙이지 않는다 — 여기선 쉬운 말 한두 문장만
   const t = sajuTerm(term);
-  const more = GLOSS[term]?.body;
-  return {
-    head: term, han: t?.han ?? null, oh: null, chips: [],
-    blocks: [
-      { label: '쉽게 말하면', text: t?.short ?? '' },
-      ...(more && more !== t?.short ? [{ label: '조금 더', text: more }] : []),
-    ],
-  };
+  return { head: term, han: t?.han ?? null, oh: null, chips: [], blocks: [{ label: '쉽게 말하면', text: t?.short ?? '' }] };
 }
 
 /** text 안의 명리 용어를 누를 수 있는 밑줄로. used 는 한 섹션에서 처음 나온 곳만 밑줄 치려고 넘긴다. */

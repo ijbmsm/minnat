@@ -126,7 +126,24 @@ const CORE_TERMS: SajuTerm[] = [
   { term: "교운기", han: "交運期", short: "대운이 바뀌는 무렵. 생활이 크게 바뀌기 쉬운 때예요." },
 ];
 
-export const SAJU_TERMS: SajuTerm[] = [...CORE_TERMS, ...STEM_TERMS, ...MONTH_TERMS];
+/** 격국 이름 — "편재격" 처럼 십신 이름 뒤에 격이 붙는다 */
+const GYEOK_SHORT: Record<string, string> = {
+  식신격: "꾸준히 만들어 내는 재능이 사주의 중심인 유형이에요.",
+  상관격: "말·표현·재주로 틀을 깨는 힘이 사주의 중심인 유형이에요.",
+  편재격: "돈과 일을 크게 직접 굴리는 힘이 사주의 중심인 유형이에요.",
+  정재격: "성실하게 모으고 관리하는 힘이 사주의 중심인 유형이에요.",
+  편관격: "압박을 버티며 결단하는 힘이 사주의 중심인 유형이에요.",
+  정관격: "규칙과 책임, 조직 속 신뢰가 사주의 중심인 유형이에요.",
+  편인격: "남다른 생각과 직감이 사주의 중심인 유형이에요.",
+  정인격: "배움과 받쳐 주는 사람이 사주의 중심인 유형이에요.",
+};
+const GYEOK_HAN: Record<string, string> = {
+  식신격: "食神格", 상관격: "傷官格", 편재격: "偏財格", 정재격: "正財格",
+  편관격: "偏官格", 정관격: "正官格", 편인격: "偏印格", 정인격: "正印格",
+};
+const GYEOK_TERMS: SajuTerm[] = Object.entries(GYEOK_SHORT).map(([term, short]) => ({ term, han: GYEOK_HAN[term], short }));
+
+export const SAJU_TERMS: SajuTerm[] = [...CORE_TERMS, ...GYEOK_TERMS, ...STEM_TERMS, ...MONTH_TERMS];
 
 const BY_TERM = new Map(SAJU_TERMS.map(t => [t.term, t]));
 export function sajuTerm(term: string): SajuTerm | undefined {
