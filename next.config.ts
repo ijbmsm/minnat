@@ -13,11 +13,12 @@ const securityHeaders = [
       "default-src 'self'",
       // 구글 애널리틱스(gtag) 스크립트와 수집 요청. 빠져 있어 GA 가 한 건도 못 보냈다 (2026-12-13)
       // 카카오톡 공유 SDK (키가 있을 때만 불러온다 — src/lib/kakao.ts)
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://t1.kakaocdn.net",
+      // Microsoft Clarity (프로젝트 ID 가 있을 때만 — src/lib/clarity.ts). 태그는 www.clarity.ms, 본체는 scripts.clarity.ms
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://t1.kakaocdn.net https://*.clarity.ms",
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: https:",
       "font-src 'self' https://fonts.gstatic.com",
-      "connect-src 'self' https://*.supabase.co https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.kakao.com",
+      "connect-src 'self' https://*.supabase.co https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.kakao.com https://*.clarity.ms https://c.bing.com",
       "frame-src 'self' https://*.kakao.com",
       "frame-ancestors 'none'",
     ].join("; "),

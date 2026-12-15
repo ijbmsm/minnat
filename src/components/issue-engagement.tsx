@@ -181,7 +181,7 @@ export function CommentsSection({ issueId }: { issueId: string }) {
   const canSubmit = !data.loggedIn || (draft.trim().length >= 2 && !submitting);
 
   return (
-    <section id="comments" className="mt-12 scroll-mt-20 border-t border-line pt-12">
+    <section id="comments" className="mt-12 scroll-mt-20 border-t border-line pt-12" data-clarity-mask="true">
       <div className="mb-6 flex items-baseline gap-3">
         <h2 className="section-title">댓글</h2>
         <span className="text-body font-semibold tabular-nums text-fg-2">{data.total}</span>
@@ -342,7 +342,7 @@ export function ReactionPoll({ issueId }: { issueId: string }) {
   const campRows = CAMP_ROW.filter(c => data.byCamp[c.key]);
 
   return (
-    <section className="pt-12" aria-labelledby="reaction-title">
+    <section className="pt-12" aria-labelledby="reaction-title" data-clarity-mask="true">
       <div className="rounded-2xl border border-line bg-card px-5 py-5">
         <div className="flex items-baseline gap-3">
           <h2 id="reaction-title" className="section-title">이 사건, 어떻게 보세요?</h2>
