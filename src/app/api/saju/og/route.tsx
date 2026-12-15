@@ -78,7 +78,7 @@ export async function GET(req: NextRequest) {
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', maxWidth: '700px' }}>
               <span style={{ fontSize: '40px', color: '#c2a35b' }}>나는 {c.pillar} 일주</span>
-              <span style={{ fontSize: '46px', color: 'rgba(232,223,200,0.96)', lineHeight: 1.4 }}>{c.vibe}</span>
+              <span style={{ fontSize: '46px', color: 'rgba(232,223,200,0.96)', lineHeight: 1.4, wordBreak: 'keep-all' }}>{c.vibe}</span>
               <span style={{ fontSize: '26px', color: 'rgba(232,223,200,0.55)', lineHeight: 1.5 }}>{c.seat}</span>
               <div style={{ display: 'flex', gap: '10px', marginTop: '4px' }}>
                 {c.keywords.map((k) => (
@@ -87,7 +87,7 @@ export async function GET(req: NextRequest) {
               </div>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '22px', borderTop: '1px solid rgba(232,223,200,0.1)' }}>
-              <span style={{ fontSize: '26px', color: '#c2a35b' }}>너는 무슨 일주야? 생일만 넣으면 바로 →</span>
+              <span style={{ fontSize: '26px', color: '#c2a35b' }}>너는 무슨 일주야? 생일만 넣으면바로</span>
               <span style={{ fontSize: '22px', color: 'rgba(232,223,200,0.3)' }}>drinkplace.kr</span>
             </div>
           </div>
@@ -131,7 +131,7 @@ export async function GET(req: NextRequest) {
               )}
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '28px', borderTop: '1px solid rgba(232,223,200,0.1)' }}>
-              <span style={{ fontSize: '26px', color: '#c2a35b' }}>생년월일만 넣으면 둘의 궁합이 열려 →</span>
+              <span style={{ fontSize: '26px', color: '#c2a35b' }}>생년월일만 넣으면 둘의 궁합이 열려</span>
               <span style={{ fontSize: '22px', color: 'rgba(232,223,200,0.25)' }}>drinkplace.kr</span>
             </div>
           </div>
