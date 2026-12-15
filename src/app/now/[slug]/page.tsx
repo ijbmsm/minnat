@@ -405,7 +405,7 @@ export default async function Page({ params }: Props) {
                 {issue.related.story && (
                   <li>
                     <Link href={`/stories/${issue.related.story.slug}`} className="text-fg-2 underline decoration-line-strong underline-offset-4 hover:text-white">
-                      사건 추적: {issue.related.story.title}
+                      사안: {issue.related.story.title}
                     </Link>
                   </li>
                 )}

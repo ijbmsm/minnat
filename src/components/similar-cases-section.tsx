@@ -17,7 +17,7 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 export function SimilarCasesSkeleton() {
   return (
     <div>
-      <SectionLabel>같은 카테고리 사건</SectionLabel>
+      <SectionLabel>같은 종류의 기록</SectionLabel>
       <div>
         {[...Array(3)].map((_, i) => (
           <div key={i} className="animate-pulse border-b border-line py-4">
@@ -40,7 +40,7 @@ export function SimilarCasesContent({ cases }: { cases: SimilarCase[] }) {
 
   return (
     <div>
-      <SectionLabel>같은 카테고리 사건</SectionLabel>
+      <SectionLabel>같은 종류의 기록</SectionLabel>
 
       <div>
         {cases.map((c) => {
@@ -84,7 +84,7 @@ export function SimilarCasesContent({ cases }: { cases: SimilarCase[] }) {
         })}
       </div>
 
-      <p className="mt-4 text-xs text-fg-3">※ 사건의 세부 맥락은 다를 수 있습니다</p>
+      <p className="mt-4 text-xs text-fg-3">※ 기록마다 세부 맥락은 다를 수 있습니다</p>
     </div>
   );
 }

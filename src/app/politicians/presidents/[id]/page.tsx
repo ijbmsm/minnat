@@ -328,7 +328,7 @@ export default async function PresidentDetailPage({ params }: Props) {
               </SectionShell>
             )}
             {controversyAssociates.length > 0 && (
-              <SectionShell title="주요 이슈" count={controversyAssociates.length}>
+              <SectionShell title="주요 기록" count={controversyAssociates.length}>
                 <div className="space-y-3">
                   {controversyAssociates.map((a) => (
                     <div key={a.id} className="rounded-xl bg-card px-4 py-3">

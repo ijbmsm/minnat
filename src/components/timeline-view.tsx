@@ -28,7 +28,7 @@ export function TimelineView({ issues, view }: TimelineViewProps) {
   if (years.length === 0) {
     return (
       <div className="rounded-xl border border-line py-12 text-center text-fg-2">
-        타임라인에 표시할 공식 처분 이슈가 없습니다.
+        타임라인에 표시할 공식 처분 기록이 없습니다.
       </div>
     );
   }

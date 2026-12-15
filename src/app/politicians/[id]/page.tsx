@@ -36,7 +36,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description:
       issueCount > 0
         ? `${desc} 관련 보도 ${issueCount}건 기록. 공식 처분 기반, 원문 출처 링크 포함.`
-        : `${desc} 관련 이슈 기록. 공식 처분 기반 팩트만.`,
+        : `${desc} 관련 기록. 공식 처분 기반 팩트만.`,
     path: `/politicians/${id}`,
     kicker: "정치인",
     // 기록이 하나도 없는 정치인 페이지는 이름만 있는 빈 페이지다 — 검색·AI 답변에 싣지 않는다.
@@ -77,7 +77,7 @@ function EventCard({ event, colors }: { event: IssueEvent; colors: (typeof CAMP_
       </div>
 
       <h3 className="mb-2 text-body font-medium leading-snug text-white transition-colors group-hover:text-white">
-        {event.summary || "사건 요약 없음"}
+        {event.summary || "요약 없음"}
       </h3>
 
       <div className="flex items-center justify-between">
@@ -170,7 +170,7 @@ export default async function PoliticianPage({ params }: Props) {
 
         {/* 공식 처분 (Events) */}
         <h2 className="mb-4 text-sm font-semibold text-fg-2">
-          공식 처분 ({scoredEvents.length + scoredOrphans.length}건의 사건)
+          공식 처분 ({scoredEvents.length + scoredOrphans.length}건의 기록)
         </h2>
         {scoredEvents.length === 0 && scoredOrphans.length === 0 ? (
           <div className="mb-8 rounded-xl border border-line py-8 text-center text-fg-2">

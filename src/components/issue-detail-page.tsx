@@ -504,7 +504,7 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
             {/* 지표 */}
             <div className="mt-8 flex flex-wrap gap-8">
               <Metric value={String(coverageCount)} unit="개 매체" label="이 기사를 보도" />
-              <Metric value={String(headlineDays)} unit="일" label="이슈 라인 지속" />
+              <Metric value={String(headlineDays)} unit="일" label="보도 지속" />
               {event && event.issue_count > 1 && (
                 <Metric value={String(event.issue_count)} unit="건" label="묶인 보도" />
               )}
@@ -593,7 +593,7 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
               <div className="rounded-2xl border border-line bg-canvas px-5 py-5">
                 <p className="mb-5 text-meta leading-[1.7] text-fg-3">
                   base = 보도량(×0.40) + 공식처리(×0.35) + 지속일수(×0.25) → ×다양도 ×직책 ×시간감쇠
-                  {event && event.issue_count > 1 && ` · ${event.issue_count}개 보도를 묶은 사건 단위로 산출`}
+                  {event && event.issue_count > 1 && ` · ${event.issue_count}개 보도를 하나로 묶어 산출`}
                 </p>
                 <dl className="grid gap-x-9 [grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))]">
                   {scoreRows.map(([k, v]) => (

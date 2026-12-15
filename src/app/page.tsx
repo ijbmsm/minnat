@@ -12,7 +12,7 @@ export const metadata = {
   ...pageMeta({
     title: "술자리 — 정치 팩트체크 · 무료 사주팔자",
     description:
-      "공식 처분(기소·판결·징계)만 모은 정치 사건 기록과 전통 명리학 계산 기반 무료 사주 풀이.",
+      "공식 처분(기소·판결·징계) 기록과 정치 사안의 흐름, 전통 명리학 계산 기반 무료 사주 풀이.",
     path: "/",
   }),
 };
@@ -77,13 +77,13 @@ export default async function LandingPage() {
               <span className="block text-6xl font-bold leading-none tracking-tight text-white" style={BRUSH}>
                 정치
               </span>
-              <span className="mt-3 block text-meta text-fg-2">기소·판결·징계, 공식 처분만 모은 사건 기록</span>
+              <span className="mt-3 block text-meta text-fg-2">진행 중인 사안과 기소·판결·징계 기록</span>
             </span>
             <span className="shrink-0 rounded-full border border-line px-3.5 py-1.5 text-meta text-fg-2">보러 가기 →</span>
           </Link>
           {tracking.length > 0 && (
             <div className="flex-1 border-t border-line px-6 pb-5 pt-4">
-              <p className="mb-1 text-caption text-fg-3">지금 추적 중인 사건</p>
+              <p className="mb-1 text-caption text-fg-3">지금 진행 중인 사안</p>
               <ul className="m-0 flex list-none flex-col divide-y divide-line p-0">
                 {tracking.map((s) => {
                   const days = daysSince(s.started_at);

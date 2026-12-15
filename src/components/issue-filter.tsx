@@ -38,8 +38,8 @@ export function IssueFilter({ onFilterChange }: IssueFilterProps) {
         {([
           { value: "all" as const, label: "전체" },
           { value: "scored" as const, label: "공식 처분" },
-          { value: "social" as const, label: "사회 이슈" },
-          { value: "archive" as const, label: "기록" },
+          { value: "social" as const, label: "사회" },
+          { value: "archive" as const, label: "발언·정책" },
         ] as const).map(({ value, label }) => (
           <button
             key={value}

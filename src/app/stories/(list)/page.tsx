@@ -8,11 +8,11 @@ import { CAMP_COLORS } from "@/lib/constants";
 import { pageMeta } from "@/lib/seo";
 
 export const metadata = pageMeta({
-  title: "사건 추적",
+  title: "정치 사안",
   description:
     "하나의 사안이 처음 제기된 시점부터 지금까지 어떻게 이어졌는지를 국면별로 정리합니다. 확정된 사실과 수사기관의 혐의, 한쪽의 주장을 구분해 표시합니다.",
   path: "/stories",
-  kicker: "사건 추적",
+  kicker: "사안",
 });
 
 export const revalidate = 300;
@@ -32,12 +32,12 @@ export default async function Page() {
       <BreadcrumbJsonLd
         items={[
           { name: "술자리", url: "https://drinkplace.kr" },
-          { name: "사건 추적", url: "https://drinkplace.kr/stories" },
+          { name: "사안", url: "https://drinkplace.kr/stories" },
         ]}
       />
       {/* 첫 화면은 30건만 그리고 나머지는 "더 보기"로 받는다 — 근거 기사가 있는 사안 전체를 크롤러에 알린다 */}
       <ItemListJsonLd
-        name="사건 추적"
+        name="정치 사안"
         url="https://drinkplace.kr/stories"
         items={stories
           .filter((s) => s.article_count > 0)
@@ -46,7 +46,7 @@ export default async function Page() {
       <Nav />
       <main className="min-h-screen bg-canvas px-5 pb-28 text-fg">
         <div className="mx-auto w-full max-w-[680px] pt-28">
-          <h1 className="m-0 text-[32px] font-extrabold tracking-[-0.025em] text-white">사건 추적</h1>
+          <h1 className="m-0 text-[32px] font-extrabold tracking-[-0.025em] text-white">전체 사안</h1>
           <p className="mt-3 text-body leading-[1.8] text-fg-2">
             하나의 사안이 처음 제기된 시점부터 지금까지 어떻게 이어졌는지를 국면별로 정리합니다.
             확정된 사실과 수사기관의 혐의, 한쪽의 주장을 색으로 구분합니다.

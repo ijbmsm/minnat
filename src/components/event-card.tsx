@@ -58,7 +58,7 @@ export function EventCard({ event, size }: EventCardProps) {
           {event.actor_name && (
             <span className="mr-1.5 text-fg-2">{event.actor_name}</span>
           )}
-          {stripLeadingActor(event.summary ?? "", event.actor_name) || "사건 요약 없음"}
+          {stripLeadingActor(event.summary ?? "", event.actor_name) || "요약 없음"}
         </h3>
 
         {/* 하단: 메트릭 + 점수 */}
@@ -107,7 +107,7 @@ export function EventCard({ event, size }: EventCardProps) {
               {event.actor_name && (
                 <span className="text-fg-2">{event.actor_name} — </span>
               )}
-              {stripLeadingActor(event.summary ?? "", event.actor_name) || "사건 요약 없음"}
+              {stripLeadingActor(event.summary ?? "", event.actor_name) || "요약 없음"}
             </p>
           </div>
           {isScored && score > 0 && (

@@ -18,7 +18,7 @@ const CAMP_COLOR: Record<DisplayCamp, string> = {
 const isSajuPath     = (p: string) => p.startsWith("/saju");
 const isBigPath      = (p: string) => p.startsWith("/big");
 const isNowPath      = (p: string) => p.startsWith("/now");
-const isPoliticsPath = (p: string) => p.startsWith("/politics") || p.startsWith("/issues") || p.startsWith("/explore") || p.startsWith("/politicians") || p.startsWith("/report");
+const isPoliticsPath = (p: string) => p.startsWith("/politics") || p.startsWith("/stories") || p.startsWith("/issues") || p.startsWith("/explore") || p.startsWith("/politicians") || p.startsWith("/report");
 
 export function Nav() {
   const pathname = usePathname();
@@ -154,7 +154,7 @@ export function Nav() {
                     onPolitics ? "bg-white/10 text-white" : "text-fg-2 hover:text-white"
                   }`}>
                   <span>정치</span>
-                  <span className="text-sm text-fg-3">스코어보드 · 이슈 · 정치인</span>
+                  <span className="text-sm text-fg-3">사안 · 기록 · 정치인</span>
                 </Link>
               </motion.div>
 

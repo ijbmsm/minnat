@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: story.blurb,
     path: `/stories/${slug}`,
     type: "article",
-    kicker: "사건 추적",
+    kicker: "사안",
     publishedTime: story.started_at || undefined,
     modifiedTime: story.updated_at,
     // 근거 기사가 하나도 이어지지 않은 사안은 원문으로 확인할 길이 없다 — 검색·AI 답변에 싣지 않는다.
@@ -58,7 +58,7 @@ export default async function Page({ params }: Props) {
       <BreadcrumbJsonLd
         items={[
           { name: "술자리", url: "https://drinkplace.kr" },
-          { name: "사건 추적", url: "https://drinkplace.kr/stories" },
+          { name: "사안", url: "https://drinkplace.kr/stories" },
           { name: story.title, url: `https://drinkplace.kr/stories/${slug}` },
         ]}
       />
@@ -68,7 +68,7 @@ export default async function Page({ params }: Props) {
         datePublished={story.started_at || story.updated_at || ""}
         dateModified={story.updated_at}
         url={`https://drinkplace.kr/stories/${slug}`}
-        image={ogImageUrl(`${story.title} — 전체 흐름`, "사건 추적")}
+        image={ogImageUrl(`${story.title} — 전체 흐름`, "사안")}
         section="정치"
         about={story.people.slice(0, 10).map((p) => ({ name: p.name, role: p.role }))}
         citations={story.chapters

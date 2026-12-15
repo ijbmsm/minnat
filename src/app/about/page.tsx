@@ -16,7 +16,7 @@ export default function AboutPage() {
     <>
       <DatasetJsonLd
         name="대한민국 정치인 공식 처분 데이터"
-        description="검찰·법원·윤리위·감사원·팩트체크 기관의 공식 처분 기반 정치 이슈 데이터. 진영 불문 동일 기준 적용."
+        description="검찰·법원·윤리위·감사원·팩트체크 기관의 공식 처분 기반 정치 기록 데이터. 진영 불문 동일 기준 적용."
       />
       <Nav />
       <main className="mx-auto max-w-[680px] px-5 pt-24 pb-24">
@@ -38,7 +38,7 @@ export default function AboutPage() {
               원문을 보존하되 점수를 매기지 않습니다.
             </p>
             <p>
-              정치인 개인을 종합 평가하지 않습니다. 이슈 단위만 다룹니다.
+              정치인 개인을 종합 평가하지 않습니다. 기록과 사안 단위로만 다룹니다.
               판단은 사용자의 몫입니다.
             </p>
           </div>

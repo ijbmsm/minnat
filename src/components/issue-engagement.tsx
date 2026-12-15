@@ -85,7 +85,7 @@ export function FollowButton({ issueId }: { issueId: string }) {
           : "border border-line bg-transparent text-fg-2 hover:border-line-strong")
       }
     >
-      {on ? "팔로우 중 ✓" : "이슈 라인 팔로우"}
+      {on ? "팔로우 중 ✓" : "이 기록 팔로우"}
     </button>
   );
 }
@@ -211,7 +211,7 @@ export function CommentsSection({ issueId }: { issueId: string }) {
           value={draft}
           onChange={e => setDraft(e.target.value.slice(0, COMMENT_MAX))}
           onFocus={() => { if (!focusTracked) { setFocusTracked(true); track("issue_comment_focus", { issue_id: issueId }); } }}
-          placeholder="이 사건, 어떻게 보세요? 한 줄이어도 좋습니다. 근거 없는 비방은 삭제됩니다."
+          placeholder="이 일, 어떻게 보세요? 한 줄이어도 좋습니다. 근거 없는 비방은 삭제됩니다."
           className="block w-full resize-y border-0 bg-transparent p-0 text-body leading-[1.65] text-fg outline-none placeholder:text-fg-4"
         />
         <div className="mt-4 flex items-center gap-3 border-t border-line pt-3.5">
@@ -345,7 +345,7 @@ export function ReactionPoll({ issueId }: { issueId: string }) {
     <section className="pt-12" aria-labelledby="reaction-title" data-clarity-mask="true">
       <div className="rounded-2xl border border-line bg-card px-5 py-5">
         <div className="flex items-baseline gap-3">
-          <h2 id="reaction-title" className="section-title">이 사건, 어떻게 보세요?</h2>
+          <h2 id="reaction-title" className="section-title">이 일, 어떻게 보세요?</h2>
           {voted && <span className="text-xs tabular-nums text-fg-3">{data.total.toLocaleString()}명 참여</span>}
         </div>
         {!voted && <p className="mt-1 text-xs text-fg-3">한 번 누르면 다른 사람들의 생각이 열립니다. 로그인하지 않아도 됩니다.</p>}
