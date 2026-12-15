@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { Nav } from "@/components/nav";
 import { pageMeta } from "@/lib/seo";
-import { STATUS_LABEL, listRadarIssues } from "@/lib/radar";
-import { RadarSpark } from "@/components/radar-spark";
+import { STATUS_LABEL, ago, kstClock, kstDay, listRadarIssues } from "@/lib/radar";
+import { listStories } from "@/lib/stories";
+import { dayLabel } from "@/lib/story-flow";
 
 export const metadata = {
   // 루트 page 에는 layout 의 title.template 이 적용되지 않는다 — 여기서 완성된 제목을 준다
@@ -17,107 +18,134 @@ export const metadata = {
 // 사주 무료 여부는 서버 설정(SAJU_FREE_MODE)을 따른다 — credits.ts 의 isSajuFree 와 같은 규칙
 const SAJU_FREE = process.env.SAJU_FREE_MODE !== "0";
 
-const CARDS = [
-  {
-    href:  "/politics",
-    label: "정치",
-    desc:  "공식 처분만 모은 사건 기록",
-    glow:  "radial-gradient(ellipse at 20% 0%, rgba(255,255,255,0.04) 0%, transparent 60%)",
-  },
-  {
-    href:  "/saju",
-    label: "사주",
-    desc:  SAJU_FREE ? "지금은 모든 풀이 무료" : "원국은 로그인 없이 무료",
-    glow:  "radial-gradient(ellipse at 80% 0%, rgba(255,255,255,0.04) 0%, transparent 60%)",
-  },
-];
-
-// 지금 뜨는 이슈 세 개를 첫 화면에 보인다 — 처음 온 사람이 지금 무슨 얘기가 도는지 바로 보게
 export const revalidate = 120;
 
+const BRUSH = { fontFamily: "'Shilla Culture', serif", WebkitTextStroke: "0.5px currentColor" } as const;
+const CARD = "relative overflow-hidden rounded-3xl border border-line transition-colors hover:border-white/[0.16]";
+
+/** "12월 14일 (월) 오후 3:20" — 언제 일인지 한눈에 */
+function when(iso: string): string {
+  return `${dayLabel(kstDay(iso))} ${kstClock(iso)}`;
+}
+
+/** 첫 화면의 주인공은 정치와 사주. 지금 뜨는 이슈는 그 아래에 언제 일인지와 함께 짧게. */
 export default async function LandingPage() {
-  const now = (await listRadarIssues(12)).filter((i) => i.status !== "past").slice(0, 3);
+  const [issues, stories] = await Promise.all([listRadarIssues(12), listStories()]);
+  const now = issues.filter((i) => i.status !== "past").slice(0, 3);
+  const tracking = stories.filter((s) => s.status === "ongoing").slice(0, 2);
+
   return (
     <>
       <Nav />
-      <main className="flex min-h-dvh flex-col items-center justify-center px-4 pb-16">
-
+      <main className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col px-4 pb-20 pt-24">
         {/* 로고 */}
-        <div className={`${now.length > 0 ? "mb-10" : "mb-16"} text-center`}>
-          <h1
-            className="text-6xl font-bold text-white tracking-tight"
-            style={{ fontFamily: "'Shilla Culture', serif", WebkitTextStroke: "0.5px currentColor" }}
-          >
+        <header className="mb-8 text-center">
+          <h1 className="text-5xl font-bold tracking-tight text-white" style={BRUSH}>
             술자리
           </h1>
-          <p className="mt-4 text-sm text-fg-3">술자리에서 꼭 나오는 두 이야기, 정치와 사주</p>
-        </div>
+          <p className="mt-3 text-sm text-fg-3">술자리에서 꼭 나오는 두 이야기, 정치와 사주</p>
+        </header>
 
-        {/* 지금 뜨는 이슈 */}
+        {/* 정치 */}
+        <section
+          className={CARD}
+          style={{ background: "radial-gradient(ellipse at 0% 0%, rgba(255,255,255,0.05) 0%, transparent 55%), rgba(255,255,255,0.02)" }}
+        >
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/25 to-transparent" />
+          <Link href="/politics" className="flex items-end justify-between gap-4 px-6 pb-5 pt-7">
+            <span>
+              <span className="block text-6xl font-bold leading-none tracking-tight text-white" style={BRUSH}>
+                정치
+              </span>
+              <span className="mt-3 block text-meta text-fg-2">기소·판결·징계, 공식 처분만 모은 사건 기록</span>
+            </span>
+            <span className="shrink-0 rounded-full border border-line px-3.5 py-1.5 text-meta text-fg-2">보러 가기 →</span>
+          </Link>
+          {tracking.length > 0 && (
+            <div className="border-t border-line px-6 pb-5 pt-4">
+              <p className="mb-2 text-caption font-semibold text-accent">지금 추적 중인 사건</p>
+              <ul className="m-0 flex list-none flex-col gap-1 p-0">
+                {tracking.map((s) => (
+                  <li key={s.slug}>
+                    <Link href={`/stories/${s.slug}`} className="group block py-1.5">
+                      <span className="block text-body font-semibold leading-[1.4] text-white [text-wrap:pretty] group-hover:underline">
+                        {s.title}
+                      </span>
+                      <span className="mt-0.5 block text-caption text-fg-3">
+                        {s.status_label}
+                        {s.article_count > 0 ? ` · 기사 ${s.article_count}건` : ""}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+
+        {/* 사주 */}
+        <Link
+          href="/saju"
+          className={`${CARD} mt-3 block px-6 pb-6 pt-7`}
+          style={{ background: "radial-gradient(ellipse at 100% 0%, rgba(255,255,255,0.05) 0%, transparent 55%), rgba(255,255,255,0.02)" }}
+        >
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/25 to-transparent" />
+          <div className="flex items-end justify-between gap-4">
+            <span>
+              <span className="block text-6xl font-bold leading-none tracking-tight text-white" style={BRUSH}>
+                사주
+              </span>
+              <span className="mt-3 block text-meta text-fg-2">
+                생년월일과 태어난 시각으로 보는 원국과 풀이
+              </span>
+            </span>
+            {SAJU_FREE && (
+              <span className="shrink-0 rounded-full bg-accent/15 px-3 py-1 text-caption font-semibold text-accent">무료</span>
+            )}
+          </div>
+          {/* 네 기둥 — 사주가 무엇인지 한눈에 */}
+          <div aria-hidden className="mt-5 grid grid-cols-4 gap-2">
+            {["시", "일", "월", "년"].map((p) => (
+              <span key={p} className="flex flex-col items-center gap-1 rounded-xl border border-line py-3">
+                <span className="text-caption text-fg-3">{p}주</span>
+                <span className="text-xl text-fg-2" style={BRUSH}>?</span>
+              </span>
+            ))}
+          </div>
+          <span className="mt-5 block rounded-xl bg-white py-3 text-center text-body font-semibold text-black">
+            내 사주 보기
+          </span>
+        </Link>
+
+        {/* 지금 뜨는 이슈 — 메인 아래, 언제 일인지와 함께 */}
         {now.length > 0 && (
-          <section className="mb-6 w-full max-w-[440px]">
-            <div className="mb-2 flex items-baseline justify-between px-1">
+          <section className="mt-10">
+            <div className="mb-1 flex items-baseline justify-between px-1">
               <h2 className="m-0 flex items-center gap-2 text-meta font-semibold text-fg-2">
                 <span aria-hidden className="live-dot h-1.5 w-1.5 rounded-full bg-accent" />
                 지금 뜨는 이슈
               </h2>
               <Link href="/now" className="text-meta text-fg-3 hover:text-white">전체 보기</Link>
             </div>
-            <ol className="m-0 flex list-none flex-col gap-2 p-0">
-              {now.map((i, n) => (
+            <ol className="m-0 list-none divide-y divide-line p-0">
+              {now.map((i) => (
                 <li key={i.slug}>
-                  <Link
-                    href={`/now/${i.slug}`}
-                    className="flex items-start gap-3 rounded-2xl border border-line px-4 py-3.5 transition-colors hover:border-white/[0.16]"
-                    style={{ background: "rgba(255,255,255,0.018)" }}
-                  >
-                    <span className="mt-px tabular-nums text-meta font-semibold text-fg-3">{n + 1}</span>
-                    <span className="flex-1">
-                      <span className="block text-body font-semibold leading-[1.4] text-white [text-wrap:pretty]">
-                        {i.explain.headline || i.title}
-                      </span>
-                      <span className="mt-1 block text-caption text-fg-3">
-                        {STATUS_LABEL[i.status]} · {i.section}
-                      </span>
+                  <Link href={`/now/${i.slug}`} className="group block px-1 py-3.5">
+                    <time dateTime={i.first_seen_at} className="block text-caption tabular-nums text-fg-3">
+                      {when(i.first_seen_at)} · {i.section}
+                    </time>
+                    <span className="mt-1 block text-body font-semibold leading-[1.4] text-white [text-wrap:pretty] group-hover:underline">
+                      {i.explain.headline || i.title}
                     </span>
-                    <RadarSpark hours={i.signals.hourly} className="mt-1 shrink-0" />
+                    <span className="mt-1 block text-caption text-fg-3">
+                      {STATUS_LABEL[i.status]} · {ago(i.updated_at || i.last_seen_at)} 갱신
+                    </span>
                   </Link>
                 </li>
               ))}
             </ol>
           </section>
         )}
-
-        {/* 카드 */}
-        <div className="grid grid-cols-2 gap-3 w-full max-w-[440px]">
-          {CARDS.map(({ href, label, desc, glow }) => (
-            <Link
-              key={href}
-              href={href}
-              className="group relative flex flex-col overflow-hidden rounded-2xl border border-line p-7 min-h-[220px] transition-all duration-300 hover:border-white/[0.16]"
-              style={{ background: `${glow}, rgba(255,255,255,0.018)` }}
-            >
-              {/* 상단 광택 */}
-              <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/25 to-transparent" />
-              {/* hover 내부 밝기 */}
-              <div className="pointer-events-none absolute inset-0 bg-white/[0.015] opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-
-              {/* 타이틀 — 카드 중앙 */}
-              <div className="relative flex flex-1 items-center justify-center">
-                <p
-                  className="text-5xl font-bold tracking-tight text-white"
-                  style={{ fontFamily: "'Shilla Culture', serif", WebkitTextStroke: "0.5px currentColor" }}
-                >
-                  {label}
-                </p>
-              </div>
-              {/* 카드만 봐서는 뭘 하는 곳인지 몰라 그냥 나가는 경우가 있어 한 줄 설명을 단다 */}
-              <p className="relative mt-3 text-center text-meta leading-snug text-fg-3">{desc}</p>
-
-            </Link>
-          ))}
-        </div>
-
       </main>
     </>
   );
