@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Nav } from "@/components/nav";
 import { BreadcrumbJsonLd, ItemListJsonLd } from "@/components/json-ld";
-import { STATUS_LABEL, ago, listRadarIssues, signalChips } from "@/lib/radar";
+import { STATUS_LABEL, ago, kstClock, kstDay, listRadarIssues, signalChips } from "@/lib/radar";
+import { dayLabel } from "@/lib/story-flow";
 import { pageMeta } from "@/lib/seo";
 
 export const metadata = pageMeta({
@@ -56,7 +57,7 @@ export default async function Page() {
                     <span className="text-fg-4">·</span>
                     <span className="text-fg-3">{i.section}</span>
                     <span className="text-fg-4">·</span>
-                    <span className="text-fg-3">처음 잡힘 {ago(i.first_seen_at)}</span>
+                    <time dateTime={i.first_seen_at} className="text-fg-3">{dayLabel(kstDay(i.first_seen_at))} {kstClock(i.first_seen_at)} ({ago(i.first_seen_at)})</time>
                   </div>
                   <h2 className="m-0 mt-3 text-title font-bold leading-[1.35] tracking-[-0.02em] text-white [text-wrap:pretty]">
                     {i.explain.headline || i.title}
