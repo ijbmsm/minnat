@@ -111,7 +111,7 @@ function TimelineCard({
         <div className="mb-1 flex items-center justify-between">
           <span className="text-tiny text-fg-2">{month}</span>
           {issue.criminal_stage && (
-            <span className="rounded bg-red-500/10 px-1.5 py-0.5 text-tiny text-red-400/50">
+            <span className="rounded bg-red-500/10 px-1.5 py-0.5 text-tiny text-red-400/80">
               {CRIMINAL_STAGE_LABEL[issue.criminal_stage]}
             </span>
           )}

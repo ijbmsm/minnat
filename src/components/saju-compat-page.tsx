@@ -33,8 +33,8 @@ function calcLocal(index: SeolgiIndex, p: { year: number; month: number; day: nu
 // ── 디자인 토큰 (saju-page와 동일 팔레트) ──
 
 const OH: Record<string, { color: string }> = {
-  목: { color: '#7e9a6f' }, 화: { color: '#c4685a' },
-  토: { color: '#c0974f' }, 금: { color: '#c9c2ad' }, 수: { color: '#6f88a6' },
+  목: { color: 'var(--sj-el-wood)' }, 화: { color: 'var(--sj-el-fire)' },
+  토: { color: 'var(--sj-el-earth)' }, 금: { color: 'var(--sj-el-metal)' }, 수: { color: 'var(--sj-el-water)' },
 };
 
 const SERIF = 'var(--font-noto-serif-kr), "Apple SD Gothic Neo", serif';
@@ -112,7 +112,7 @@ function PersonInput({
             onClick={() => onChange({ ...form, sex: s })}
             style={{
               padding: '6px 16px', borderRadius: 6, border: `1px solid ${form.sex === s ? INK.gold : INK.cardLine}`,
-              background: form.sex === s ? 'rgba(194,163,91,0.12)' : 'transparent',
+              background: form.sex === s ? 'rgb(var(--sj-gold-rgb) / 0.12)' : 'transparent',
               color: form.sex === s ? INK.gold : INK.ink45, cursor: 'pointer',
               fontFamily: MONO, fontSize: 12, transition: 'all .15s',
             }}
@@ -128,10 +128,10 @@ function PersonInput({
 // ── 궁합 점수 게이지 ──
 function CompatScoreBar({ score, level, headline }: { score: number; level: string; headline?: string }) {
   const color =
-    score >= 80 ? '#c2a35b' :
-    score >= 65 ? '#7e9a6f' :
-    score >= 45 ? '#6f88a6' :
-    score >= 30 ? '#c0974f' : '#c4685a';
+    score >= 80 ? 'var(--sj-gold)' :
+    score >= 65 ? 'var(--sj-el-wood)' :
+    score >= 45 ? 'var(--sj-el-water)' :
+    score >= 30 ? 'var(--sj-el-earth)' : 'var(--sj-el-fire)';
 
   return (
     <div style={{ textAlign: 'center', padding: '24px 0 16px' }}>
@@ -285,14 +285,14 @@ function CompatPreviewGate({ onLogin }: { onLogin: () => void }) {
       </div>
       <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
         <div style={{ width: '100%', maxWidth: 360, textAlign: 'center', padding: '24px 20px', borderRadius: 14,
-          background: 'rgba(12,9,7,0.94)', border: `1px solid ${INK.cardLine}`, boxShadow: '0 20px 60px rgba(0,0,0,0.45)' }}>
+          background: 'rgb(var(--sj-bg-rgb) / 0.94)', border: `1px solid ${INK.cardLine}`, boxShadow: '0 20px 60px rgba(0,0,0,0.45)' }}>
           <p style={{ fontFamily: SERIF, fontSize: 16, fontWeight: 600, color: INK.ink, margin: 0 }}>끌리는 이유, 부딪히는 이유</p>
           <p style={{ fontFamily: SERIF, fontSize: 13, color: INK.ink45, margin: '8px 0 16px', lineHeight: 1.6 }}>
             점수와 관계 분석은 위에 그대로 보실 수 있습니다. 풀이 {COMPAT_SECTION_TITLES.length}편은 로그인하시면 바로 보실 수 있습니다.
           </p>
           <button onClick={onLogin}
             style={{ width: '100%', padding: '12px 0', borderRadius: 10, border: 'none', cursor: 'pointer',
-              background: INK.gold, color: '#1a140c', fontFamily: SERIF, fontSize: 14, fontWeight: 600, letterSpacing: 1 }}>
+              background: INK.gold, color: 'var(--sj-on-gold)', fontFamily: SERIF, fontSize: 14, fontWeight: 600, letterSpacing: 1 }}>
             궁합 풀이 보기
           </button>
         </div>
@@ -316,7 +316,7 @@ function RelationChips({ value, onChange }: { value: CompatRelation; onChange: (
         <button key={r} onClick={() => onChange(r)}
           style={{ padding: '7px 14px', borderRadius: 20, cursor: 'pointer', fontFamily: MONO, fontSize: 12,
             border: `1px solid ${value === r ? INK.gold : INK.cardLine}`,
-            background: value === r ? 'rgba(194,163,91,0.12)' : 'transparent', color: value === r ? INK.gold : INK.ink45 }}>
+            background: value === r ? 'rgb(var(--sj-gold-rgb) / 0.12)' : 'transparent', color: value === r ? INK.gold : INK.ink45 }}>
           {RELATION_LABEL[r]}
         </button>
       ))}
@@ -329,7 +329,7 @@ function InviteLinkCard({ inv, onReset }: { inv: InviteCreateResponse; onReset: 
   const url = typeof window !== 'undefined' ? `${window.location.origin}${inv.path}` : inv.path;
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
-      style={{ border: `1px solid rgba(194,163,91,0.35)`, borderRadius: 14, background: 'rgba(194,163,91,0.06)', padding: '20px 18px' }}>
+      style={{ border: `1px solid rgb(var(--sj-gold-rgb) / 0.35)`, borderRadius: 14, background: 'rgb(var(--sj-gold-rgb) / 0.06)', padding: '20px 18px' }}>
       <p style={{ margin: 0, fontFamily: MONO, fontSize: 11, letterSpacing: 1.5, color: INK.ink45 }}>초대 링크 · {RELATION_LABEL[inv.relation]} · 7일</p>
       <p style={{ margin: '10px 0 0', fontFamily: SERIF, fontSize: 16, lineHeight: 1.6, color: INK.ink }}>
         <span style={{ color: INK.gold }}>{inv.hook.dayPillarHanja}</span> · {inv.hook.line}
@@ -358,7 +358,7 @@ function CompatCreditZero({ onInvite }: { onInvite: () => void }) {
         풀이 한 편에 크레딧 1개입니다. 다만 궁합은 길이 하나 더 있습니다. 상대에게 초대 링크를 보내시면
         <b style={{ color: INK.ink70 }}> 크레딧을 쓰지 않고 두 분 다</b> 보시고, 두 분 다 크레딧 +1입니다.
       </p>
-      <button onClick={onInvite} style={{ width: '100%', padding: '12px 0', borderRadius: 10, border: 'none', cursor: 'pointer', background: INK.gold, color: '#1a140c', fontFamily: SERIF, fontSize: 14, fontWeight: 600 }}>
+      <button onClick={onInvite} style={{ width: '100%', padding: '12px 0', borderRadius: 10, border: 'none', cursor: 'pointer', background: INK.gold, color: 'var(--sj-on-gold)', fontFamily: SERIF, fontSize: 14, fontWeight: 600 }}>
         초대 링크로 보내기
       </button>
     </div>
@@ -548,11 +548,11 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
           // ── 입력 폼 ──
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             {/* 모드 토글 */}
-            <div style={{ display: 'flex', borderRadius: 10, border: `1px solid ${INK.cardLine}`, padding: 4, background: 'rgba(232,223,200,0.02)' }}>
+            <div style={{ display: 'flex', borderRadius: 10, border: `1px solid ${INK.cardLine}`, padding: 4, background: 'rgb(var(--sj-ink-rgb) / 0.02)' }}>
               {([['both', '둘 다 입력'], ['invite', '상대에게 링크 보내기']] as [Mode, string][]).map(([mv, label]) => (
                 <button key={mv} onClick={() => setMode(mv)}
                   style={{ flex: 1, padding: '10px 0', borderRadius: 7, border: 'none', cursor: 'pointer', fontFamily: SERIF, fontSize: 14,
-                    background: mode === mv ? 'rgba(232,223,200,0.10)' : 'transparent', color: mode === mv ? INK.ink : INK.ink45, fontWeight: mode === mv ? 600 : 400 }}>
+                    background: mode === mv ? 'rgb(var(--sj-ink-rgb) / 0.10)' : 'transparent', color: mode === mv ? INK.ink : INK.ink45, fontWeight: mode === mv ? 600 : 400 }}>
                   {label}
                 </button>
               ))}
@@ -570,7 +570,7 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
             )}
 
             {error && (
-              <p style={{ color: '#c4685a', fontFamily: MONO, fontSize: 12, textAlign: 'center', margin: 0 }}>
+              <p style={{ color: 'var(--sj-el-fire)', fontFamily: MONO, fontSize: 12, textAlign: 'center', margin: 0 }}>
                 {error}
               </p>
             )}
@@ -580,10 +580,10 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
               disabled={loading}
               style={{
                 marginTop: 8, padding: '14px', borderRadius: 10, border: 'none',
-                background: loading ? 'rgba(194,163,91,0.3)' : 'rgba(194,163,91,0.15)',
+                background: loading ? 'rgb(var(--sj-gold-rgb) / 0.3)' : 'rgb(var(--sj-gold-rgb) / 0.15)',
                 color: INK.gold, fontFamily: SERIF, fontSize: 16, cursor: loading ? 'default' : 'pointer',
                 letterSpacing: 2, transition: 'background .2s', width: '100%',
-                borderWidth: 1, borderStyle: 'solid', borderColor: 'rgba(194,163,91,0.3)',
+                borderWidth: 1, borderStyle: 'solid', borderColor: 'rgb(var(--sj-gold-rgb) / 0.3)',
               }}
             >
               {loading ? (mode === 'invite' ? '링크 만드는 중…' : '분석 중…') : (mode === 'invite' ? '초대 링크 만들기' : '궁합 보기')}

@@ -62,7 +62,7 @@ export function Bokchae({ type }: { type: string }) {
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginTop: 4 }}>
         <button type="button" onClick={copy}
           style={{ padding: '10px 16px', borderRadius: 10, border: 'none', cursor: 'pointer',
-            background: INK.gold, color: '#1a140c', fontFamily: SERIF, fontSize: 14, fontWeight: 600 }}>
+            background: INK.gold, color: 'var(--sj-on-gold)', fontFamily: SERIF, fontSize: 14, fontWeight: 600 }}>
           {copied ? '계좌번호를 복사했어요' : '계좌번호 복사'}
         </button>
         <button type="button" onClick={() => setOpen(v => !v)}

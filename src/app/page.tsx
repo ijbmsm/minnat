@@ -21,7 +21,11 @@ const SAJU_FREE = process.env.SAJU_FREE_MODE !== "0";
 export const revalidate = 120;
 
 const BRUSH = { fontFamily: "'Shilla Culture', serif", WebkitTextStroke: "0.5px currentColor" } as const;
-const CARD = "relative overflow-hidden rounded-3xl border border-line transition-colors hover:border-white/[0.16]";
+// 두 카드는 PC 에서 나란히 같은 높이로 선다 — 안쪽은 세로 flex 로 두고 아래 요소를 바닥에 붙인다
+const CARD =
+  "relative flex flex-col overflow-hidden rounded-3xl border border-line bg-card shadow-surface transition-colors hover:border-line-strong";
+const GLOW_LEFT = { backgroundImage: "radial-gradient(ellipse at 0% 0%, rgb(var(--fg-max-rgb) / 0.045) 0%, transparent 55%)" };
+const GLOW_RIGHT = { backgroundImage: "radial-gradient(ellipse at 100% 0%, rgb(var(--fg-max-rgb) / 0.045) 0%, transparent 55%)" };
 
 /** "12월 14일 (월) 오후 3:20" — 언제 일인지 한눈에 */
 function when(iso: string): string {
@@ -37,21 +41,20 @@ export default async function LandingPage() {
   return (
     <>
       <Nav />
-      <main className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col px-4 pb-20 pt-24">
+      {/* 모바일은 한 줄(480px), PC 는 정치·사주를 나란히 (위아래로 길게 늘어서면 한눈에 안 들어온다) */}
+      <main className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col px-4 pb-20 pt-24 md:max-w-[1040px] md:px-8 md:pt-28">
         {/* 로고 */}
-        <header className="mb-8 text-center">
+        <header className="mb-8 text-center md:mb-12">
           <h1 className="text-5xl font-bold tracking-tight text-white" style={BRUSH}>
             술자리
           </h1>
           <p className="mt-3 text-sm text-fg-3">술자리에서 꼭 나오는 두 이야기, 정치와 사주</p>
         </header>
 
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-5">
         {/* 정치 */}
-        <section
-          className={CARD}
-          style={{ background: "radial-gradient(ellipse at 0% 0%, rgba(255,255,255,0.05) 0%, transparent 55%), rgba(255,255,255,0.02)" }}
-        >
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/25 to-transparent" />
+        <section className={CARD} style={GLOW_LEFT}>
+          <div className="pointer-events-none absolute inset-x-0 top-0 hidden h-px bg-gradient-to-r from-transparent via-white/25 to-transparent dark:block" />
           <Link href="/politics" className="flex items-end justify-between gap-4 px-6 pb-5 pt-7">
             <span>
               <span className="block text-6xl font-bold leading-none tracking-tight text-white" style={BRUSH}>
@@ -62,7 +65,7 @@ export default async function LandingPage() {
             <span className="shrink-0 rounded-full border border-line px-3.5 py-1.5 text-meta text-fg-2">보러 가기 →</span>
           </Link>
           {tracking.length > 0 && (
-            <div className="border-t border-line px-6 pb-5 pt-4">
+            <div className="flex-1 border-t border-line px-6 pb-5 pt-4">
               <p className="mb-2 text-caption font-semibold text-accent">지금 추적 중인 사건</p>
               <ul className="m-0 flex list-none flex-col gap-1 p-0">
                 {tracking.map((s) => (
@@ -84,12 +87,8 @@ export default async function LandingPage() {
         </section>
 
         {/* 사주 */}
-        <Link
-          href="/saju"
-          className={`${CARD} mt-3 block px-6 pb-6 pt-7`}
-          style={{ background: "radial-gradient(ellipse at 100% 0%, rgba(255,255,255,0.05) 0%, transparent 55%), rgba(255,255,255,0.02)" }}
-        >
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/25 to-transparent" />
+        <Link href="/saju" className={`${CARD} px-6 pb-6 pt-7`} style={GLOW_RIGHT}>
+          <div className="pointer-events-none absolute inset-x-0 top-0 hidden h-px bg-gradient-to-r from-transparent via-white/25 to-transparent dark:block" />
           <div className="flex items-end justify-between gap-4">
             <span>
               <span className="block text-6xl font-bold leading-none tracking-tight text-white" style={BRUSH}>
@@ -104,7 +103,7 @@ export default async function LandingPage() {
             )}
           </div>
           {/* 네 기둥 — 사주가 무엇인지 한눈에 */}
-          <div aria-hidden className="mt-5 grid grid-cols-4 gap-2">
+          <div aria-hidden className="mt-5 grid grid-cols-4 gap-2 md:mb-6">
             {["시", "일", "월", "년"].map((p) => (
               <span key={p} className="flex flex-col items-center gap-1 rounded-xl border border-line py-3">
                 <span className="text-caption text-fg-3">{p}주</span>
@@ -112,14 +111,15 @@ export default async function LandingPage() {
               </span>
             ))}
           </div>
-          <span className="mt-5 block rounded-xl bg-white py-3 text-center text-body font-semibold text-black">
+          <span className="mt-5 block rounded-xl bg-fg py-3 text-center text-body font-semibold text-canvas md:mt-auto">
             내 사주 보기
           </span>
         </Link>
+        </div>
 
         {/* 지금 뜨는 이슈 — 메인 아래, 언제 일인지와 함께 */}
         {now.length > 0 && (
-          <section className="mt-10">
+          <section className="mt-10 md:mt-14">
             <div className="mb-1 flex items-baseline justify-between px-1">
               <h2 className="m-0 flex items-center gap-2 text-meta font-semibold text-fg-2">
                 <span aria-hidden className="live-dot h-1.5 w-1.5 rounded-full bg-accent" />
@@ -127,10 +127,10 @@ export default async function LandingPage() {
               </h2>
               <Link href="/now" className="text-meta text-fg-3 hover:text-white">전체 보기</Link>
             </div>
-            <ol className="m-0 list-none divide-y divide-line p-0">
+            <ol className="m-0 grid list-none grid-cols-1 divide-y divide-line p-0 md:grid-cols-3 md:gap-6 md:divide-y-0">
               {now.map((i) => (
                 <li key={i.slug}>
-                  <Link href={`/now/${i.slug}`} className="group block px-1 py-3.5">
+                  <Link href={`/now/${i.slug}`} className="group block px-1 py-3.5 md:border-t md:border-line md:pt-4">
                     <time dateTime={i.first_seen_at} className="block text-caption tabular-nums text-fg-3">
                       {when(i.first_seen_at)} · {i.section}
                     </time>

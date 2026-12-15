@@ -111,7 +111,7 @@ export default async function Page() {
                       기사 {(n.evidence.articles ?? 0).toLocaleString()}건 · 주요 언론 {n.evidence.major_outlets ?? 0}곳 ·
                       주요 언론이 다룬 날 {n.evidence.active_days ?? 0}일
                     </p>
-                    <p className="m-0 mt-1 text-meta text-[#8a7a5a]">남은 기준: {n.missing.join(", ")}</p>
+                    <p className="m-0 mt-1 text-meta text-accent-muted">남은 기준: {n.missing.join(", ")}</p>
                   </li>
                 ))}
               </ul>

@@ -90,18 +90,18 @@ export default async function PublicSajuPage({
         aria-label="풀이 요약"
         style={{
           maxWidth: 640, margin: "0 auto", padding: "32px 20px 64px",
-          borderTop: "1px solid rgba(232,223,200,0.085)",
-          fontFamily: "var(--font-noto-serif-kr), serif", color: "rgba(232,223,200,0.70)",
+          borderTop: "1px solid rgb(var(--sj-ink-rgb) / 0.085)",
+          fontFamily: "var(--font-noto-serif-kr), serif", color: "rgb(var(--sj-ink-rgb) / 0.70)",
         }}
       >
-        <h2 style={{ fontSize: 16, fontWeight: 500, color: "rgba(232,223,200,0.94)", margin: "0 0 8px" }}>
+        <h2 style={{ fontSize: 16, fontWeight: 500, color: "rgb(var(--sj-ink-rgb) / 0.94)", margin: "0 0 8px" }}>
           {dayPillar} 일주 · {typeLabel} 요약
         </h2>
-        <p style={{ fontSize: 13, margin: "0 0 12px", color: "#c2a35b" }}>{profile.keyword.join(" · ")}</p>
+        <p style={{ fontSize: 13, margin: "0 0 12px", color: "var(--sj-gold)" }}>{profile.keyword.join(" · ")}</p>
         <p style={{ fontSize: 14, lineHeight: 1.75, margin: "0 0 12px" }}>{profile.core}</p>
         {first && (
           <>
-            <h3 style={{ fontSize: 14, fontWeight: 500, color: "rgba(232,223,200,0.94)", margin: "16px 0 6px" }}>{first.title}</h3>
+            <h3 style={{ fontSize: 14, fontWeight: 500, color: "rgb(var(--sj-ink-rgb) / 0.94)", margin: "16px 0 6px" }}>{first.title}</h3>
             <p style={{ fontSize: 14, lineHeight: 1.75, margin: 0 }}>{excerpt(first.body)}</p>
           </>
         )}

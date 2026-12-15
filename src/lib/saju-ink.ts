@@ -1,18 +1,32 @@
 /**
  * 사주 화면 팔레트. 정치 화면(globals.css 토큰)과 달리 한지·먹 느낌의 따뜻한 색을 쓴다.
  * 여러 파일에 복사돼 있던 값을 한 곳으로 모았다.
- * ink45 는 작은 글자에도 쓰이므로 대비 4.5:1 이상이 되도록 0.52 로 올렸다.
- * gold 는 뒤에 알파 hex 를 붙여 쓰므로(`${INK.gold}22`) 반드시 6자리 hex 로 둔다.
+ *
+ * 2026-12-15: 값은 CSS 변수(globals.css 의 --sj-*)를 가리킨다 — 다크는 먹 바탕에 한지색 글자,
+ * 라이트는 한지 바탕에 먹 글자. 그래서 hex 뒤에 알파를 붙이는 식(`${INK.gold}22`)은 더 못 쓴다.
+ * 투명도를 줄 때는 mix(INK.gold, 0x22) 처럼 쓴다.
+ * ink45 는 작은 글자에도 쓰이므로 두 테마 모두 대비 4.5:1 이상이 되게 맞췄다.
  */
 export const INK = {
-  bg:       "#0c0907",
-  bgRaise:  "#14100c",
-  card:     "rgba(232,223,200,0.035)",
-  cardLine: "rgba(232,223,200,0.10)",
-  hair:     "rgba(232,223,200,0.085)",
-  ink:      "rgba(232,223,200,0.94)",
-  ink70:    "rgba(232,223,200,0.70)",
-  ink45:    "rgba(232,223,200,0.52)",
-  ink28:    "rgba(232,223,200,0.32)",
-  gold:     "#c2a35b",
+  bg:       "var(--sj-bg)",
+  bgRaise:  "var(--sj-bg-raise)",
+  card:     "var(--sj-card)",
+  cardLine: "var(--sj-card-line)",
+  hair:     "var(--sj-hair)",
+  ink:      "var(--sj-ink)",
+  ink70:    "var(--sj-ink70)",
+  ink45:    "var(--sj-ink45)",
+  ink28:    "var(--sj-ink28)",
+  gold:     "var(--sj-gold)",
+  /** 금색 버튼 위 글자 */
+  onGold:   "var(--sj-on-gold)",
 } as const;
+
+/**
+ * 색에 투명도를 준다. alpha 는 0~1 또는 예전 hex 알파 바이트(0x22 = 13%).
+ * hex 든 CSS 변수든 상관없이 동작한다.
+ */
+export function mix(color: string, alpha: number): string {
+  const a = alpha > 1 ? alpha / 255 : alpha;
+  return `color-mix(in srgb, ${color} ${Math.round(a * 1000) / 10}%, transparent)`;
+}

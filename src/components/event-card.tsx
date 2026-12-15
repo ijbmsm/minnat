@@ -37,17 +37,17 @@ export function EventCard({ event, size }: EventCardProps) {
             {config?.label}
           </span>
           {event.criminal_stage && (
-            <span className="rounded-md bg-red-500/10 px-2 py-0.5 text-caption text-red-400/60">
+            <span className="rounded-md bg-red-500/10 px-2 py-0.5 text-caption text-red-400/80">
               {CRIMINAL_STAGE_LABEL[event.criminal_stage]}
             </span>
           )}
           {event.issue_count > 1 && (
-            <span className="rounded-md bg-blue-500/10 px-2 py-0.5 text-caption text-blue-400/50">
+            <span className="rounded-md bg-blue-500/10 px-2 py-0.5 text-caption text-blue-400/80">
               {event.issue_count}개 보도
             </span>
           )}
           {event.verified && (
-            <span className="rounded-md bg-green-500/10 px-2 py-0.5 text-caption text-green-400/50">
+            <span className="rounded-md bg-green-500/10 px-2 py-0.5 text-caption text-green-400/80">
               검증됨
             </span>
           )}
@@ -95,7 +95,7 @@ export function EventCard({ event, size }: EventCardProps) {
               <div className="h-2 w-2 rounded-full" style={{ backgroundColor: colors.primary }} />
               <span className="text-caption text-fg-2">{config?.label}</span>
               {event.criminal_stage && (
-                <span className="rounded bg-red-500/10 px-1.5 py-0.5 text-tiny text-red-400/50">
+                <span className="rounded bg-red-500/10 px-1.5 py-0.5 text-tiny text-red-400/80">
                   {CRIMINAL_STAGE_LABEL[event.criminal_stage]}
                 </span>
               )}

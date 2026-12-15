@@ -19,8 +19,8 @@ import {
 
 // 상세 페이지와 같은 토큰
 const CAMP_BADGE: Record<IssueCommentDto["camp"], { label: string; color: string; bg: string }> = {
-  blue: { label: "진보", color: "#7aa7ff", bg: "rgba(59,130,246,.14)" },
-  red:  { label: "보수", color: "#ff8a8a", bg: "rgba(239,68,68,.14)" },
+  blue: { label: "진보", color: "var(--camp-blue-text)", bg: "rgba(59,130,246,.14)" },
+  red:  { label: "보수", color: "var(--camp-red-text)", bg: "rgba(239,68,68,.14)" },
   free: { label: "중도", color: "var(--fg-2)", bg: "var(--raised)" },
 };
 
@@ -295,8 +295,8 @@ export function CommentsSection({ issueId }: { issueId: string }) {
 // "본인이 고른 성향"별로 갈리는 지점을 보여 준 뒤 댓글로 잇는다.
 
 const CAMP_ROW: { key: "blue" | "red" | "free"; label: string; color: string }[] = [
-  { key: "blue", label: "진보라고 밝힌 분", color: "#7aa7ff" },
-  { key: "red",  label: "보수라고 밝힌 분", color: "#ff8a8a" },
+  { key: "blue", label: "진보라고 밝힌 분", color: "var(--camp-blue-text)" },
+  { key: "red",  label: "보수라고 밝힌 분", color: "var(--camp-red-text)" },
   { key: "free", label: "중도·무관",        color: "var(--fg-2)" },
 ];
 

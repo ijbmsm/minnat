@@ -150,7 +150,7 @@ export default function AboutPage() {
             ].map((item) => (
               <div key={item.signal} className="flex items-start gap-3 rounded-lg border border-line px-4 py-2.5">
                 <span className={`mt-0.5 rounded px-1.5 py-0.5 text-tiny font-bold ${
-                  item.level === "HIGH" ? "bg-green-500/10 text-green-400/60" : "bg-amber-500/10 text-amber-400/60"
+                  item.level === "HIGH" ? "bg-green-500/10 text-green-400/80" : "bg-amber-500/10 text-amber-400/80"
                 }`}>
                   {item.level.split(" ")[0]}
                 </span>
@@ -174,7 +174,7 @@ export default function AboutPage() {
               "추측·평가·단정 표현",
             ].map((item, i) => (
               <div key={i} className="flex items-center gap-2 text-sm">
-                <span className="text-red-400/40">✕</span>
+                <span className="text-red-400/80">✕</span>
                 <span className="text-fg-2">{item}</span>
               </div>
             ))}

@@ -7,6 +7,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { createClient } from "@/lib/supabase/client";
 import type { DisplayCamp } from "@/types";
 import { loginHref } from "@/lib/login";
+import { ThemeToggle } from "./theme-toggle";
 
 const CAMP_COLOR: Record<DisplayCamp, string> = {
   red:  "#ef4444",
@@ -53,7 +54,7 @@ export function Nav() {
 
   return (
     <>
-      <nav className="fixed top-0 z-50 w-full border-b border-line bg-canvas/80 backdrop-blur-xl">
+      <nav className="fixed top-0 z-50 w-full border-b border-line bg-canvas/90 backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
 
           {/* 로고 + 섹션 버튼 (좌측 그룹) */}
@@ -95,6 +96,7 @@ export function Nav() {
 
           {/* 로그인 / 유저 */}
           <div className="hidden md:flex items-center gap-2">
+            <ThemeToggle className="mr-1" />
             {user === undefined ? (
               <div className="h-7 w-16 rounded-lg bg-raised animate-pulse" />
             ) : user ? (
@@ -120,9 +122,9 @@ export function Nav() {
 
           {/* 모바일 햄버거 */}
           <button onClick={() => setOpen(!open)} className="relative flex h-8 w-8 items-center justify-center md:hidden" aria-label="메뉴">
-            <span className={`absolute h-px w-4 bg-white/60 transition-all duration-300 ${open ? "rotate-45" : "-translate-y-1.5"}`} />
-            <span className={`absolute h-px w-4 bg-white/60 transition-all duration-300 ${open ? "opacity-0" : ""}`} />
-            <span className={`absolute h-px w-4 bg-white/60 transition-all duration-300 ${open ? "-rotate-45" : "translate-y-1.5"}`} />
+            <span className={`absolute h-px w-4 bg-fg-2 transition-all duration-300 ${open ? "rotate-45" : "-translate-y-1.5"}`} />
+            <span className={`absolute h-px w-4 bg-fg-2 transition-all duration-300 ${open ? "opacity-0" : ""}`} />
+            <span className={`absolute h-px w-4 bg-fg-2 transition-all duration-300 ${open ? "-rotate-45" : "translate-y-1.5"}`} />
           </button>
         </div>
       </nav>
@@ -180,6 +182,8 @@ export function Nav() {
 
               {/* 로그인 / 로그아웃 */}
               <div className="mt-auto">
+                <p className="mb-2 px-1 text-meta text-fg-3">화면 테마</p>
+                <ThemeToggle withLabels className="mb-5" />
                 <div className="h-px bg-line mb-4" />
                 {user === undefined ? null : user ? (
                   <div className="flex flex-col gap-2">

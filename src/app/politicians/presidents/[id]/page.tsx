@@ -175,7 +175,7 @@ export default async function PresidentDetailPage({ params }: Props) {
         <header
           className="mb-12 rounded-[1.5rem] p-8 md:p-10"
           style={{
-            background: `radial-gradient(ellipse 80% 50% at 50% 0%, ${colors.primary}10, transparent 70%), rgba(255,255,255,0.02)`,
+            background: `radial-gradient(ellipse 80% 50% at 50% 0%, ${colors.primary}10, transparent 70%), rgb(var(--fg-max-rgb) / 0.02)`,
           }}
         >
           <div className="flex items-start gap-4 md:items-center">
@@ -193,7 +193,7 @@ export default async function PresidentDetailPage({ params }: Props) {
                 <span>{startYear}–{endYear}</span>
                 {endLabel !== "임기 만료" && (
                   <span className={`rounded-full px-2 py-0.5 text-tiny ${
-                    endLabel === "재임 중" ? "bg-green-500/10 text-green-400/50" : "bg-red-500/10 text-red-400/50"
+                    endLabel === "재임 중" ? "bg-green-500/10 text-green-400/80" : "bg-red-500/10 text-red-400/80"
                   }`}>
                     {endLabel}
                   </span>
@@ -206,7 +206,7 @@ export default async function PresidentDetailPage({ params }: Props) {
           <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="rounded-xl bg-card px-3 py-2.5">
               <p className="text-tiny text-fg-2">사법 기록</p>
-              <p className="mt-0.5 text-lg font-bold tabular-nums" style={{ color: scoredEvents.length > 0 ? colors.glow : "rgba(255,255,255,0.3)" }}>
+              <p className="mt-0.5 text-lg font-bold tabular-nums" style={{ color: scoredEvents.length > 0 ? colors.glow : "rgb(var(--fg-max-rgb) / 0.3)" }}>
                 {scoredEvents.length}건
               </p>
             </div>
@@ -248,7 +248,7 @@ export default async function PresidentDetailPage({ params }: Props) {
                     <div className="min-w-0 flex-1">
                       <div className="mb-1 flex flex-wrap items-center gap-2">
                         {event.criminal_stage && (
-                          <span className="rounded-full bg-red-500/10 px-2 py-0.5 text-tiny text-red-400/50">
+                          <span className="rounded-full bg-red-500/10 px-2 py-0.5 text-tiny text-red-400/80">
                             {CRIMINAL_STAGE_LABEL[event.criminal_stage]}
                           </span>
                         )}
@@ -284,7 +284,7 @@ export default async function PresidentDetailPage({ params }: Props) {
                         <span className="text-sm font-medium text-white">{a.name}</span>
                         <span className="rounded-full bg-raised px-2 py-0.5 text-tiny text-fg-2">{a.relation}</span>
                         {a.criminal_stage && isCriminalStage(a.criminal_stage) && (
-                          <span className="rounded-full bg-red-500/10 px-2 py-0.5 text-tiny text-red-400/50">
+                          <span className="rounded-full bg-red-500/10 px-2 py-0.5 text-tiny text-red-400/80">
                             {CRIMINAL_STAGE_LABEL[a.criminal_stage]}
                           </span>
                         )}
@@ -310,7 +310,7 @@ export default async function PresidentDetailPage({ params }: Props) {
                         <span className="text-sm font-medium text-white">{a.name}</span>
                         <span className="rounded-full bg-raised px-2 py-0.5 text-tiny text-fg-2">{a.relation}</span>
                         {a.criminal_stage && isCriminalStage(a.criminal_stage) && (
-                          <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-tiny text-amber-400/50">
+                          <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-tiny text-amber-400/80">
                             {CRIMINAL_STAGE_LABEL[a.criminal_stage]}
                           </span>
                         )}
@@ -410,7 +410,7 @@ export default async function PresidentDetailPage({ params }: Props) {
                     {e.gdp_growth !== null ? (
                       <>
                         <GdpBar value={e.gdp_growth} />
-                        <span className={`font-mono text-caption tabular-nums ${e.gdp_growth < 0 ? "text-red-400/60" : "text-green-400/60"}`}>
+                        <span className={`font-mono text-caption tabular-nums ${e.gdp_growth < 0 ? "text-red-400/80" : "text-green-400/80"}`}>
                           {e.gdp_growth > 0 ? "+" : ""}{e.gdp_growth}%
                         </span>
                       </>
@@ -438,7 +438,7 @@ export default async function PresidentDetailPage({ params }: Props) {
                     <tr key={e.year} className="border-t border-line">
                       <td className="py-2.5 font-mono text-fg-2">{e.year}</td>
                       <td className="py-2.5 text-right font-mono tabular-nums">
-                        <span className={e.gdp_growth !== null && e.gdp_growth < 0 ? "text-red-400/60" : "text-green-400/60"}>
+                        <span className={e.gdp_growth !== null && e.gdp_growth < 0 ? "text-red-400/80" : "text-green-400/80"}>
                           {e.gdp_growth !== null ? `${e.gdp_growth > 0 ? "+" : ""}${e.gdp_growth}%` : "—"}
                         </span>
                       </td>
@@ -550,8 +550,8 @@ export default async function PresidentDetailPage({ params }: Props) {
                     {a.result && (
                       <span className={`rounded-full px-2 py-0.5 text-tiny ${
                         a.result === "낙마" || a.result === "임명철회" || a.result === "자진사퇴"
-                          ? "bg-red-500/10 text-red-400/50"
-                          : "bg-amber-500/10 text-amber-400/50"
+                          ? "bg-red-500/10 text-red-400/80"
+                          : "bg-amber-500/10 text-amber-400/80"
                       }`}>
                         {a.result}
                       </span>

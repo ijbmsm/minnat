@@ -102,7 +102,7 @@ export function partyColor(party: string | undefined): string {
     case "언론":
       return "#8b7cf6";
     case "시민·이용자":
-      return "#e5e5e5";
+      return "var(--fg-2)"; // 테마 따라 바뀌는 밝은 회색
     case "해외 정부":
     case "국제기구":
       return "#e0884b";

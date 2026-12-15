@@ -1,12 +1,12 @@
 // Suspense fallback (loading.tsx 아님 — loading.tsx 는 notFound() 를 200 으로 만든다) for /saju/[type] — shown during server auth check
 
 const INK = {
-  bg:       '#0c0907',
-  card:     'rgba(232,223,200,0.035)',
-  cardLine: 'rgba(232,223,200,0.10)',
-  hair:     'rgba(232,223,200,0.085)',
-  ink45:    'rgba(232,223,200,0.52)',
-  ink28:    'rgba(232,223,200,0.32)',
+  bg:       'var(--sj-bg)',
+  card:     'rgb(var(--sj-ink-rgb) / 0.035)',
+  cardLine: 'rgb(var(--sj-ink-rgb) / 0.10)',
+  hair:     'rgb(var(--sj-ink-rgb) / 0.085)',
+  ink45:    'rgb(var(--sj-ink-rgb) / 0.52)',
+  ink28:    'rgb(var(--sj-ink-rgb) / 0.32)',
 };
 
 function Sk({ w, h, br = 6, style = {} }: { w: number | string; h: number; br?: number; style?: React.CSSProperties }) {

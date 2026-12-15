@@ -156,7 +156,7 @@ function CampCard({ event }: { event: IssueEvent }) {
                 {config?.label}
               </span>
               {event.criminal_stage && (
-                <span className="text-tiny text-red-400/50">
+                <span className="text-tiny text-red-400/80">
                   {CRIMINAL_STAGE_LABEL[event.criminal_stage]}
                 </span>
               )}

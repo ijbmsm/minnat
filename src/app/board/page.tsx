@@ -90,7 +90,7 @@ function BoardContent() {
               onClick={() => setTab(t.value)}
               className={`relative shrink-0 rounded-full px-4 py-2 text-sm font-medium transition-all duration-200 ${
                 active
-                  ? "bg-white/[0.12] text-white shadow-[0_0_12px_rgba(255,255,255,0.04)]"
+                  ? "bg-white/[0.12] text-white shadow-[0_0_12px_rgb(var(--fg-max-rgb)_/_0.04)]"
                   : "text-fg-2 hover:text-white hover:bg-card"
               }`}
             >
@@ -156,7 +156,7 @@ function BoardContent() {
                   <div className="flex shrink-0 items-center gap-4">
                     {post.like_count > 0 && (
                       <div className="flex flex-col items-center">
-                        <span className="text-xs font-semibold tabular-nums text-red-400/60">{post.like_count}</span>
+                        <span className="text-xs font-semibold tabular-nums text-red-400/80">{post.like_count}</span>
                         <span className="text-tiny text-fg-2">추천</span>
                       </div>
                     )}
@@ -201,7 +201,7 @@ export default function BoardPage() {
           </div>
           <Link
             href="/board/write"
-            className="rounded-full bg-raised px-5 py-2.5 text-sm font-medium text-white transition-all hover:bg-white/[0.12] hover:text-white hover:shadow-[0_0_16px_rgba(255,255,255,0.03)]"
+            className="rounded-full bg-raised px-5 py-2.5 text-sm font-medium text-white transition-all hover:bg-white/[0.12] hover:text-white hover:shadow-[0_0_16px_rgb(var(--fg-max-rgb)_/_0.03)]"
           >
             글쓰기
           </Link>

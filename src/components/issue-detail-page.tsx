@@ -39,8 +39,8 @@ interface IssueDetailPageProps {
  * 상세 페이지는 읽는 화면이라 점/텍스트/배경/테두리를 따로 둔다.
  */
 const CAMP_TOKENS: Record<Camp, { dot: string; text: string; bg: string; border: string }> = {
-  blue: { dot: "#3b82f6", text: "#7aa7ff", bg: "rgba(59,130,246,.12)", border: "rgba(59,130,246,.28)" },
-  red:  { dot: "#ef4444", text: "#ff8a8a", bg: "rgba(239,68,68,.12)",  border: "rgba(239,68,68,.28)"  },
+  blue: { dot: "#3b82f6", text: "var(--camp-blue-text)", bg: "rgba(59,130,246,.12)", border: "rgba(59,130,246,.28)" },
+  red:  { dot: "#ef4444", text: "var(--camp-red-text)", bg: "rgba(239,68,68,.12)",  border: "rgba(239,68,68,.28)"  },
 };
 
 // ── 공통 조각 ──
@@ -64,7 +64,7 @@ function Metric({ value, unit, label, color }: { value: string; unit?: string; l
   return (
     <div>
       <div className="flex items-baseline gap-1">
-        <span className="text-headline font-bold tracking-[-0.02em] tabular-nums" style={{ color: color ?? "#ffffff" }}>
+        <span className="text-headline font-bold tracking-[-0.02em] tabular-nums" style={{ color: color ?? "var(--fg-max)" }}>
           {value}
         </span>
         {unit && <span className="text-meta font-medium text-fg-3">{unit}</span>}
@@ -170,7 +170,7 @@ function IssueFlowSection({ issue, flow, nextBranch }: { issue: Issue; flow: Iss
     <span
       aria-hidden
       className="absolute left-[-34px] h-[14px] w-[14px] rounded-full border-[3px] border-canvas"
-      style={{ top, backgroundColor: color, boxShadow: current ? "0 0 0 5px rgba(232,232,232,.12)" : undefined }}
+      style={{ top, backgroundColor: color, boxShadow: current ? "0 0 0 5px rgb(var(--fg-max-rgb) / .12)" : undefined }}
     />
   );
 
@@ -340,7 +340,7 @@ function AiAnalysisBlock({ issue, crossNames }: { issue: Issue; crossNames: stri
           <div id="ai-analysis-body" className="border-t border-line px-5 pt-1 pb-6">
             <div className="my-6 flex items-center gap-3.5">
               <span className="h-[3px] flex-1 overflow-hidden rounded-full bg-raised">
-                <span className="block h-full rounded-full bg-[#4ade80]" style={{ width: `${pct}%` }} />
+                <span className="block h-full rounded-full bg-green-400" style={{ width: `${pct}%` }} />
               </span>
               <span className="text-meta tabular-nums text-fg-2">{pct}%</span>
             </div>
@@ -469,7 +469,7 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
                 </Chip>
               )}
               {criminalStage && (
-                <Chip color="#ff8a8a" bg="rgba(239,68,68,.12)" border="rgba(239,68,68,.28)">
+                <Chip color="var(--camp-red-text)" bg="rgba(239,68,68,.12)" border="rgba(239,68,68,.28)">
                   {CRIMINAL_STAGE_LABEL[criminalStage]}
                 </Chip>
               )}
@@ -525,7 +525,7 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
                     </span>
                     <span className="text-meta font-medium text-fg-3">/100</span>
                     {hasCredits && scoreMode === "net" && (
-                      <span className="text-meta font-medium text-emerald-400/60">
+                      <span className="text-meta font-medium text-emerald-400/80">
                         ↓{Math.round(netScoreData.creditRatio * 100)}%
                       </span>
                     )}

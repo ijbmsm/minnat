@@ -1,9 +1,10 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Noto_Serif_KR, IBM_Plex_Mono } from "next/font/google";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import { OrganizationJsonLd, WebsiteJsonLd } from "@/components/json-ld";
 import { PoliticsSubNav } from "@/components/politics-subnav";
 import { PageViewTracker } from "@/components/page-view-tracker";
+import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -85,6 +86,14 @@ export const metadata: Metadata = {
   },
 };
 
+// 주소창·상태 표시줄 색 — 기기 테마를 따른다 (사용자가 고른 테마와 다를 때는 테마 스크립트가 맞춘다)
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f5f4f0" },
+    { media: "(prefers-color-scheme: dark)", color: "#17171b" },
+  ],
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -93,9 +102,13 @@ export default function RootLayout({
   return (
     <html
       lang="ko"
+      // data-theme 은 그리기 전에 테마 스크립트가 붙인다 — 서버 HTML 과 달라도 경고하지 않게
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} ${notoSerifKR.variable} ${ibmPlexMono.variable} h-full antialiased`}
     >
       <head>
+        {/* 테마: 저장된 선택(라이트·다크) → 없으면 기기 설정. 첫 그림 전에 붙여 깜빡임이 없다 */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         {/* Pretendard 동적 서브셋 — 92개 조각에 unicode-range 가 걸려 있어
             브라우저가 실제로 쓰는 글자 범위만 받아간다 (보통 50~120KB). self-host. */}
         <link rel="stylesheet" href="/fonts/pretendard/pretendard.css" />

@@ -40,7 +40,7 @@ export function InviteShareActions({ path, hookLine, place }: { path: string; ho
         <button onClick={kakao} style={{ ...primary, background: "#FEE500", color: "#191919" }}>카카오톡으로 보내기</button>
       )}
       <div style={{ display: "flex", gap: 8 }}>
-        <button onClick={share} style={kakaoEnabled ? ghost : { ...primary, background: INK.gold, color: "#1a140c" }}>
+        <button onClick={share} style={kakaoEnabled ? ghost : { ...primary, background: INK.gold, color: "var(--sj-on-gold)" }}>
           {kakaoEnabled ? "다른 앱으로" : "카톡·문자로 보내기"}
         </button>
         <button onClick={copy} style={ghost}>{copied ? "복사했어요" : "링크 복사"}</button>

@@ -75,7 +75,7 @@ export default function BoardWritePage() {
             <p className="mb-6 text-xs text-fg-2">카카오 계정으로 간편하게 시작하세요</p>
             <Link
               href="/auth/login?next=/board/write"
-              className="inline-block rounded-full bg-[#FEE500] px-8 py-3 text-sm font-semibold text-fg-4 transition-opacity hover:opacity-90"
+              className="inline-block rounded-full bg-[#FEE500] px-8 py-3 text-sm font-semibold text-[#191919] transition-opacity hover:opacity-90"
             >
               카카오로 로그인
             </Link>
@@ -124,7 +124,7 @@ export default function BoardWritePage() {
                     )}
                     <p
                       className="text-sm font-semibold"
-                      style={{ color: selected ? opt.color : "rgba(255,255,255,0.5)" }}
+                      style={{ color: selected ? opt.color : "rgb(var(--fg-max-rgb) / 0.5)" }}
                     >
                       {opt.label}
                     </p>

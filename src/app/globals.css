@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* dark: · light: 접두사 — 테마별로 꼭 달라야 하는 몇 곳에만 쓴다 (대부분은 토큰이 알아서 바뀐다) */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
+
 @font-face {
   font-family: "Shilla Culture";
   src: url("/fonts/ShillaCulture-Bold.otf") format("opentype");
@@ -8,39 +12,151 @@
 }
 
 /*
- * 디자인 토큰 (2026-12-14) — 색·글자 크기·둥글기를 여기 한 곳에서 정한다.
+ * 디자인 토큰 (2026-12-14, 테마 2026-12-15) — 색·글자 크기·둥글기를 여기 한 곳에서 정한다.
  * 화면 코드에는 bg-[#0e0e10] 같은 값 대신 bg-card · text-fg-3 같은 이름만 쓴다.
+ *
+ * 테마: 라이트·다크 두 벌. <html data-theme="light|dark"> 로 고른다 (layout.tsx 의 스크립트가
+ *       그리기 전에 붙인다 — 저장된 선택이 없으면 기기 설정을 따른다). 어떤 요소에 data-theme 을
+ *       붙이면 그 안쪽만 다른 테마가 된다 (예: 정치 스코어보드의 먹물 배경은 늘 어둡게).
  *
  * 색: 바탕(canvas) < 카드(card) < 올린 면(raised) 세 단. 선은 line / line-strong 두 단.
  *     글자는 fg(제목·강조) > fg-2(본문) > fg-3(날짜·출처 같은 곁글) > fg-4(장식·비활성).
- *     fg-3 까지는 카드 위에서도 WCAG AA(4.5:1)를 넘긴다. fg-4 는 읽어야 하는 글에 쓰지 않는다.
+ *     fg-3 까지는 두 테마 모두 세 면 위에서 WCAG AA(4.5:1)를 넘긴다. fg-4 는 읽어야 하는 글에 쓰지 않는다.
+ * fg-max: 가장 센 글자색(다크=흰색, 라이트=먹색). text-white · bg-white/10 은 이 색을 쓴다 —
+ *         그래서 예전 코드의 "흰 글자·흰 막"이 라이트 테마에서는 자동으로 "먹 글자·먹 막"이 된다.
+ *         색 있는 면 위의 진짜 흰 글자는 text-on-color 를 쓴다.
  * 강조색은 amber 하나. 파랑·빨강은 진영 표시에만 쓴다.
  */
-:root {
-  --canvas: #0b0b0d;
-  --card: #131316;
-  --raised: #1b1b1f;
-  --line: #232328;
-  --line-strong: #34343b;
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
 
-  --fg: #ececef;
-  --fg-2: #c3c3ca;
-  --fg-3: #8e8e97;
-  --fg-4: #5d5d65;
+  /* 다크: 순흑(#0b0b0d) 대신 살짝 띄운 먹회색. 바탕 → 카드 → 올린 면이 한 단씩 밝아진다 */
+  --canvas: #17171b;
+  --card: #1f1f24;
+  --raised: #29292f;
+  --line: #2f2f36;
+  --line-strong: #44444c;
+
+  --fg: #eeeef1;
+  --fg-2: #c8c8cf;
+  --fg-3: #a0a0a9;
+  --fg-4: #6c6c75;
+  --fg-max: #ffffff;
+  --fg-max-rgb: 255 255 255;
+  --on-color: #ffffff;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
 
   --accent: #d3a24a;
   --accent-soft: rgba(211, 162, 74, 0.12);
   --accent-muted: #b08a45;
   --accent-faint: #7a6a4a;
-  --accent-line: #3a2f1a;
+  --accent-line: #3d321d;
   --positive: #a8d5a8;
   --positive-faint: #7a8a7a;
   --positive-line: #2e3a2e;
   --danger: #ff8a8a;
 
+  /* 진영 글자색 — 어두운 면 위에서 읽히는 밝은 파랑·빨강 */
   --camp-blue: #3b82f6;
   --camp-red: #ef4444;
+  --camp-blue-text: #7aa7ff;
+  --camp-red-text: #ff8a8a;
+  --status-ink: #e8e8e8;
 
+  /* 사주 화면 — 먹 바탕에 한지색 글자 */
+  --sj-bg: #15110d;
+  --sj-bg-rgb: 21 17 13;
+  --sj-bg-raise: #1e1914;
+  --sj-ink-rgb: 232 223 200;
+  --sj-gold: #c2a35b;
+  --sj-gold-rgb: 194 163 91;
+  --sj-on-gold: #1a140c;
+  --sj-ink: rgb(232 223 200 / 0.94);
+  --sj-ink70: rgb(232 223 200 / 0.72);
+  --sj-ink45: rgb(232 223 200 / 0.56);
+  --sj-ink28: rgb(232 223 200 / 0.34);
+  --sj-card: rgb(232 223 200 / 0.04);
+  --sj-card-line: rgb(232 223 200 / 0.12);
+  --sj-hair: rgb(232 223 200 / 0.09);
+  --sj-paper-line: rgba(180, 165, 130, 0.18);
+  /* 오행 색 (목·화·토·금·수) */
+  --sj-el-wood: #7e9a6f;
+  --sj-el-fire: #c4685a;
+  --sj-el-earth: #c0974f;
+  --sj-el-metal: #c9c2ad;
+  --sj-el-water: #6f88a6;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* 라이트: 따뜻한 종이색 바탕 위에 흰 카드. 올린 면은 바탕보다 한 단 짙다 */
+  --canvas: #f5f4f0;
+  --card: #ffffff;
+  --raised: #ecebe5;
+  --line: #e3e0d8;
+  --line-strong: #ccc8bd;
+
+  --fg: #18181b;
+  --fg-2: #3b3b42;
+  --fg-3: #62626a;
+  --fg-4: #9b9ba2;
+  --fg-max: #141416;
+  --fg-max-rgb: 20 20 22;
+  --on-color: #ffffff;
+  --shadow: 0 1px 2px rgba(40, 35, 25, 0.06), 0 8px 24px rgba(40, 35, 25, 0.06);
+
+  --accent: #8c5e0c;
+  --accent-soft: rgba(176, 122, 24, 0.12);
+  --accent-muted: #8a6a30;
+  --accent-faint: #a8987a;
+  --accent-line: #e6d8b8;
+  --positive: #2b7339;
+  --positive-faint: #6f8f74;
+  --positive-line: #cfe3d2;
+  --danger: #b8322a;
+
+  --camp-blue: #2563eb;
+  --camp-red: #dc2626;
+  --camp-blue-text: #1d4ed8;
+  --camp-red-text: #c42020;
+  --status-ink: #2a2a2e;
+
+  /* 사주 화면 — 한지 바탕에 먹 글자 */
+  --sj-bg: #f4efe4;
+  --sj-bg-rgb: 244 239 228;
+  --sj-bg-raise: #fbf8f1;
+  --sj-ink-rgb: 38 30 20;
+  --sj-gold: #85621c;
+  --sj-gold-rgb: 150 112 40;
+  --sj-on-gold: #fffaf0;
+  --sj-ink: rgb(38 30 20 / 0.94);
+  --sj-ink70: rgb(38 30 20 / 0.76);
+  --sj-ink45: rgb(38 30 20 / 0.62);
+  --sj-ink28: rgb(38 30 20 / 0.4);
+  --sj-card: rgb(255 255 255 / 0.6);
+  --sj-card-line: rgb(38 30 20 / 0.13);
+  --sj-hair: rgb(38 30 20 / 0.11);
+  --sj-paper-line: rgba(150, 130, 90, 0.28);
+  /* 오행 색 — 한지 위에서 읽히게 한 단 짙게 */
+  --sj-el-wood: #4d7a3c;
+  --sj-el-fire: #b0463a;
+  --sj-el-earth: #8f661c;
+  --sj-el-metal: #6d6656;
+  --sj-el-water: #3c6191;
+
+  /* Tailwind 기본 색 중 "어두운 바탕용 밝은 단계"(400)를 라이트에서는 짙은 단계(700)로 바꿔
+     text-red-400 같은 상태 글자가 흰 바탕에서도 읽히게 한다 */
+  --color-red-400: oklch(50.5% 0.213 27.518);
+  --color-green-400: oklch(52.7% 0.154 150.069);
+  --color-emerald-400: oklch(50.8% 0.118 165.612);
+  --color-amber-400: oklch(55.5% 0.163 48.998);
+  --color-yellow-400: oklch(55.4% 0.135 66.442);
+  --color-blue-400: oklch(48.8% 0.243 264.376);
+}
+
+:root {
   /* 예전 이름 — 남아 있는 코드가 쓴다 */
   --background: var(--canvas);
   --foreground: var(--fg);
@@ -55,6 +171,9 @@
 }
 
 @theme inline {
+  /* 흰색은 "가장 센 글자색" — 테마 따라 흰색/먹색이 된다. 위 주석 참고 */
+  --color-white: var(--fg-max);
+  --color-on-color: var(--on-color);
   --color-background: var(--canvas);
   --color-foreground: var(--fg);
   --color-surface: var(--card);
@@ -106,7 +225,7 @@
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.08) transparent;
+  scrollbar-color: rgb(var(--fg-max-rgb) / 0.14) transparent;
 }
 
 @keyframes saju-shimmer {
@@ -116,9 +235,9 @@
 .saju-skeleton {
   background: linear-gradient(
     90deg,
-    rgba(232,223,200,0.04) 25%,
-    rgba(232,223,200,0.09) 50%,
-    rgba(232,223,200,0.04) 75%
+    rgb(var(--sj-ink-rgb) / 0.04) 25%,
+    rgb(var(--sj-ink-rgb) / 0.09) 50%,
+    rgb(var(--sj-ink-rgb) / 0.04) 75%
   );
   background-size: 600px 100%;
   animation: saju-shimmer 1.6s infinite linear;
@@ -176,6 +295,10 @@ p, li, blockquote {
   border: 1px solid var(--line);
   border-radius: 16px;
 }
+/* 바탕 위에 떠 있는 면의 그림자 — 다크는 짙게, 라이트는 아주 옅게 */
+@utility shadow-surface {
+  box-shadow: var(--shadow);
+}
 @utility surface-inset {
   background: var(--raised);
   border-radius: 12px;
@@ -192,7 +315,7 @@ p, li, blockquote {
 
 ::selection {
   background: rgba(211, 162, 74, 0.35);
-  color: white;
+  color: var(--fg);
 }
 
 /* 연기 드리프트 애니메이션 */

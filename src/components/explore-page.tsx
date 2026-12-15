@@ -40,7 +40,7 @@ function EventRow({ event, view }: { event: IssueEvent; view: ScoreView }) {
           <span>{config?.label}</span>
           {event.actor_name && <span>{event.actor_name}</span>}
           {event.criminal_stage && (
-            <span className="text-red-400/40">{CRIMINAL_STAGE_LABEL[event.criminal_stage]}</span>
+            <span className="text-red-400/80">{CRIMINAL_STAGE_LABEL[event.criminal_stage]}</span>
           )}
           {event.coverage_count > 1 && <span>{event.coverage_count}개 매체</span>}
         </div>
