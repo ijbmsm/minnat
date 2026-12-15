@@ -5,7 +5,7 @@ import { STATUS_LABEL, ago, kstClock, kstDay, listRadarIssues } from "@/lib/rada
 import { listStories } from "@/lib/stories";
 import { dayLabel } from "@/lib/story-flow";
 import { CAMP_COLORS } from "@/lib/constants";
-import { CyclingPillars } from "@/components/saju-visual";
+import { SajuArt } from "@/components/saju-visual";
 
 export const metadata = {
   // 루트 page 에는 layout 의 title.template 이 적용되지 않는다 — 여기서 완성된 제목을 준다
@@ -126,9 +126,9 @@ export default async function LandingPage() {
               <span className="shrink-0 rounded-full bg-accent/15 px-3 py-1 text-caption font-semibold text-accent">무료</span>
             )}
           </div>
-          {/* 네 기둥 — 움직이지 않는 한 장으로 */}
-          <div aria-hidden className="mt-6 md:mb-6">
-            <CyclingPillars still />
+          {/* 일월오봉도 금니화 한 장 — 사주 첫 화면의 그림과 같은 화풍 */}
+          <div className="relative mt-6 aspect-[16/7] overflow-hidden rounded-xl border border-line md:mb-6">
+            <SajuArt kind="today" eager sizes="(max-width: 768px) 92vw, 560px" position="50% 70%" style={{ position: "absolute", inset: 0 }} />
           </div>
           <span className="mt-5 block rounded-xl bg-fg py-3 text-center text-body font-semibold text-canvas md:mt-auto">
             내 사주 보기
