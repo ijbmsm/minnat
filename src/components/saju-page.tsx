@@ -44,6 +44,7 @@ const OH: Record<string, { color: string; soft: string }> = {
 // CSS 변수로 폰트 참조 (layout.tsx에서 next/font/google로 로드)
 const SERIF = 'var(--font-noto-serif-kr), "Apple SD Gothic Neo", serif';
 const MONO  = 'var(--font-ibm-plex-mono), "Courier New", monospace';
+const SANS  = 'var(--font-sans), "Apple SD Gothic Neo", sans-serif';
 
 // ── 천간/지지 데이터 ──
 const CHEONGAN_DATA: Record<string, { han: string; oh: string; yy: string; img: string }> = {
@@ -153,7 +154,7 @@ function useIsMobile(bp = 768) {
 // ── KoLabel ──
 function KoLabel({ children, style }: { children: React.ReactNode; style?: React.CSSProperties }) {
   return (
-    <span style={{ fontFamily: MONO, fontSize: 11, letterSpacing: 3, color: INK.ink45, ...style }}>
+    <span style={{ fontFamily: SANS, fontSize: 12.5, fontWeight: 600, letterSpacing: 0.2, color: INK.ink45, ...style }}>
       {children}
     </span>
   );
@@ -470,11 +471,15 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, onReadingId, 
       .catch(() => {});
   }, [birth]);
   const [slow, setSlow] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
   useEffect(() => {
-    if (!loading) { setSlow(false); return; }
-    const t = setTimeout(() => setSlow(true), 10_000);
-    return () => clearTimeout(t);
+    if (!loading) { setSlow(false); setElapsed(0); return; }
+    const t = setTimeout(() => setSlow(true), 40_000);
+    const iv = setInterval(() => setElapsed(e => e + 0.5), 500);
+    return () => { clearTimeout(t); clearInterval(iv); };
   }, [loading]);
+  // 실제 진행률은 모른다 — 보통 걸리는 시간(~35초)에 맞춰 90%까지 차오르다 멈춘다
+  const progress = Math.min(92, Math.round((1 - Math.exp(-elapsed / 16)) * 100));
 
   const load = useCallback(async (refresh = false) => {
     if (!birth) { setErr('공유된 풀이입니다. 내 사주를 보시려면 아래에서 입력해 주세요.'); return; }
@@ -521,31 +526,26 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, onReadingId, 
     <div>
       {loading && (
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, padding: '48px 0 40px' }}>
-          <motion.div
-            animate={{ rotate: 360 }}
-            transition={{ duration: 1.4, repeat: Infinity, ease: 'linear' }}
-            style={{
-              width: 28, height: 28, borderRadius: '50%',
-              border: `2px solid ${INK.hair}`,
-              borderTopColor: INK.gold,
-            }}
-          />
-          <span style={{ fontSize: 12, color: INK.ink45, fontFamily: MONO, letterSpacing: 1 }}>
-            {SECTION_TITLES[initialType].length}편을 쓰는 중
+          <span style={{ fontSize: 15, color: INK.ink70, fontFamily: SANS, fontWeight: 600 }}>
+            내 사주로 풀이 {SECTION_TITLES[initialType].length}편을 쓰고 있어요
           </span>
+          <div role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}
+            style={{ width: '100%', maxWidth: 320, height: 6, borderRadius: 3, background: INK.hair, overflow: 'hidden' }}>
+            <div style={{ width: `${progress}%`, height: '100%', background: INK.gold, borderRadius: 3, transition: 'width 0.5s linear' }} />
+          </div>
           {/* 뭘 기다리는지 모르는 게 로딩을 길게 만든다 — 나올 목록을 미리 보여준다 */}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, justifyContent: 'center', maxWidth: 420 }}>
             {SECTION_TITLES[initialType].map((t, i) => (
-              <span key={i} style={{ fontFamily: MONO, fontSize: 11, color: INK.ink28,
+              <span key={i} style={{ fontFamily: SANS, fontSize: 12, color: INK.ink45,
                 border: `1px solid ${INK.hair}`, borderRadius: 20, padding: '4px 10px' }}>
                 {t}
               </span>
             ))}
           </div>
-          <span style={{ fontSize: 12, color: INK.ink28, fontFamily: SERIF, textAlign: 'center', lineHeight: 1.6 }}>
+          <span style={{ fontSize: 13, color: INK.ink45, fontFamily: SANS, textAlign: 'center', lineHeight: 1.6 }}>
             {slow
-              ? '조금 더 걸리고 있습니다. 원국이 복잡할수록 오래 걸립니다.'
-              : '보통 20~40초 걸립니다. 창을 닫지 마세요.'}
+              ? '평소보다 오래 걸리고 있어요. 조금만 더 기다려 주세요.'
+              : '보통 30초쯤 걸려요. 화면을 닫지 말아 주세요.'}
           </span>
         </div>
       )}
@@ -580,6 +580,7 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, onReadingId, 
           {initialType === 'today'
             ? <TodayCards sections={reading.sections} todayPillar={reading.todayPillar} streak={reading.credit?.streak} streakReward={reading.credit?.streakReward} />
             : <>
+                <ReadingSummary sections={reading.sections} type={initialType} />
                 {birth?.concern && <ConcernNote concern={birth.concern} />}
                 <ReadingToc sections={reading.sections} />
                 {reading.sections.map((s: ReadingSection, i: number) => (
@@ -637,42 +638,112 @@ function ReadingSectionCard({ section, index }: { section: ReadingSection; index
   const { text, remedy } = splitRemedy(section.body);
   // 빈 줄이 없으면 문장 2~3개씩 묶어 문단을 만든다 — 통으로 온 본문이 벽처럼 보이지 않게
   const paras = splitParagraphs(text);
+  // 본문은 "결론 / 근거 / 해볼 것 하나" 3문단으로 온다. 마지막 문단은 행동이라 따로 눈에 띄게 둔다.
+  const hasAction = !remedy && paras.length >= 3 && /\n\s*\n/.test(text);
+  const bodyParas = hasAction ? paras.slice(0, -1) : paras;
+  const action = hasAction ? paras[paras.length - 1] : null;
   return (
     <section id={`saju-sec-${index}`}
       style={{ scrollMarginTop: m ? 84 : 108, padding: m ? '22px 18px 24px' : '30px 34px 32px', borderRadius: 12,
-        background: 'rgba(250,248,243,0.95)', border: '1px solid var(--sj-paper-line)' }}>
+        background: 'var(--sj-bg-raise)', border: `1px solid ${INK.cardLine}` }}>
       {/* 꼬리표: 번호 · 이 칸이 무엇을 다루는지 */}
       <p style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8,
-        fontFamily: SERIF, fontSize: 13, fontWeight: 600, color: '#8a6d2f' }}>
-        <span style={{ fontFamily: MONO, fontWeight: 400, color: 'rgba(138,109,47,0.75)' }}>
+        fontFamily: SANS, fontSize: 13, fontWeight: 600, color: INK.gold }}>
+        <span style={{ fontWeight: 500, color: INK.ink45 }}>
           {String(index + 1).padStart(2, '0')}
         </span>
         {section.label && <span>{section.label}</span>}
       </p>
-      <h3 style={{ margin: '8px 0 0', fontFamily: SERIF, fontSize: m ? 19.5 : 22, fontWeight: 700,
-        color: '#211a11', lineHeight: 1.45, letterSpacing: -0.3, wordBreak: 'keep-all' }}>
+      <h3 style={{ margin: '8px 0 0', fontFamily: SERIF, fontSize: m ? 20 : 22, fontWeight: 700,
+        color: INK.ink, lineHeight: 1.45, letterSpacing: -0.3, wordBreak: 'keep-all' }}>
         {section.title}
       </h3>
-      <div style={{ height: 1, background: 'rgba(180,165,130,0.3)', margin: m ? '16px 0 18px' : '18px 0 20px' }} />
-      {paras.map((para, k) => (
-        <p key={k} style={{ fontSize: m ? 16 : 16.5, color: '#2b2319', lineHeight: 1.85,
-          wordBreak: 'keep-all', overflowWrap: 'anywhere',
-          margin: k === paras.length - 1 ? 0 : '0 0 1.05em' }}>
+      <div style={{ height: 1, background: INK.hair, margin: m ? '16px 0 18px' : '18px 0 20px' }} />
+      {bodyParas.map((para, k) => (
+        <p key={k} style={{ fontFamily: SANS, fontSize: m ? 16 : 16.5, color: INK.ink, lineHeight: 1.8,
+          letterSpacing: -0.1, wordBreak: 'keep-all', overflowWrap: 'anywhere',
+          margin: k === bodyParas.length - 1 ? 0 : '0 0 1em' }}>
           {para}
         </p>
       ))}
+      {action && (
+        <div style={{ marginTop: 18, padding: m ? '14px 16px' : '16px 18px', borderRadius: 10,
+          background: mix(INK.gold, 0x14), borderLeft: `3px solid ${INK.gold}` }}>
+          <p style={{ margin: '0 0 6px', fontFamily: SANS, fontSize: 12.5, fontWeight: 700, color: INK.gold }}>해볼 것</p>
+          <p style={{ margin: 0, fontFamily: SANS, fontSize: m ? 15.5 : 16, color: INK.ink, lineHeight: 1.7,
+            wordBreak: 'keep-all', overflowWrap: 'anywhere' }}>
+            {action}
+          </p>
+        </div>
+      )}
       {remedy && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 18 }}>
           {remedy.map((r, k) => (
-            <span key={k} style={{ fontFamily: SERIF, fontSize: 14, lineHeight: 1.5,
-              color: '#4f3f1c', background: 'rgb(var(--sj-gold-rgb) / 0.16)',
-              border: '1px solid rgba(180,150,80,0.32)', borderRadius: 20, padding: '6px 13px' }}>
+            <span key={k} style={{ fontFamily: SANS, fontSize: 14, lineHeight: 1.5,
+              color: INK.ink, background: mix(INK.gold, 0x1f),
+              border: `1px solid ${mix(INK.gold, 0x4d)}`, borderRadius: 20, padding: '6px 13px' }}>
               {r}
             </span>
           ))}
         </div>
       )}
     </section>
+  );
+}
+
+// ── 한눈에 — 10편을 다 읽기 전에 결론부터 ──
+const SUMMARY_PICKS: Partial<Record<ReadingType, { label: string; show: string }[]>> = {
+  full:   [{ label: '강점', show: '강점' }, { label: '약점', show: '조심할 점' }, { label: '올해', show: '올해' }],
+  love:   [{ label: '인연', show: '인연' }, { label: '타이밍', show: '타이밍' }, { label: '피할 유형', show: '피할 사람' }],
+  career: [{ label: '직업', show: '맞는 일' }, { label: '재물', show: '돈' }, { label: '타이밍', show: '타이밍' }],
+};
+
+function ReadingSummary({ sections, type }: { sections: ReadingSection[]; type: ReadingType }) {
+  const { m } = useContext(SajuUICtx);
+  if (sections.length < 4) return null;
+  const top = sections[0];
+  let picks = (SUMMARY_PICKS[type] ?? [])
+    .map(p => { const i = sections.findIndex(s => s.label === p.label); return i > 0 ? { i, show: p.show } : null; })
+    .filter((x): x is { i: number; show: string } => x !== null);
+  if (picks.length < 2) picks = [1, 2, 3].map(i => ({ i, show: sections[i]?.label ?? '' }));
+  // 이번 주 해볼 것: 처방의 "오늘 할 것" 칩 → 없으면 총평의 마지막 문단
+  let todo: string | null = null;
+  for (const sec of sections) {
+    const r = splitRemedy(sec.body).remedy?.find(t => /^오늘\s*할\s*것\s*[:：]/.test(t));
+    if (r) { todo = r.replace(/^오늘\s*할\s*것\s*[:：]\s*/, ''); break; }
+  }
+  if (!todo) {
+    const tp = splitParagraphs(splitRemedy(top.body).text);
+    if (tp.length >= 3) todo = tp[tp.length - 1];
+  }
+  const jump = (i: number) => document.getElementById(`saju-sec-${i}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  return (
+    <div style={{ padding: m ? '22px 18px' : '28px 32px', borderRadius: 12,
+      background: 'var(--sj-bg-raise)', border: `1px solid ${mix(INK.gold, 0x55)}` }}>
+      <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.gold }}>한눈에 보기</p>
+      <p style={{ margin: '8px 0 0', fontFamily: SERIF, fontSize: m ? 21 : 24, fontWeight: 700, color: INK.ink,
+        lineHeight: 1.4, letterSpacing: -0.3, wordBreak: 'keep-all' }}>
+        {top.title}
+      </p>
+      <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column' }}>
+        {picks.map(({ i, show }) => (
+          <button key={i} type="button" onClick={() => jump(i)}
+            style={{ display: 'flex', alignItems: 'baseline', gap: 12, textAlign: 'left', cursor: 'pointer',
+              background: 'transparent', border: 'none', borderTop: `1px solid ${INK.hair}`,
+              padding: '12px 0', color: INK.ink, width: '100%' }}>
+            <span style={{ flex: '0 0 64px', fontFamily: SANS, fontSize: 13, fontWeight: 600, color: INK.ink45 }}>{show}</span>
+            <span style={{ flex: 1, fontFamily: SANS, fontSize: 15.5, lineHeight: 1.55, wordBreak: 'keep-all' }}>{sections[i].title}</span>
+            <span aria-hidden style={{ color: INK.ink28, fontSize: 13 }}>›</span>
+          </button>
+        ))}
+      </div>
+      {todo && (
+        <div style={{ marginTop: 6, padding: '14px 16px', borderRadius: 10, background: mix(INK.gold, 0x14) }}>
+          <p style={{ margin: '0 0 4px', fontFamily: SANS, fontSize: 12.5, fontWeight: 700, color: INK.gold }}>이번 주에 해볼 것</p>
+          <p style={{ margin: 0, fontFamily: SANS, fontSize: 15.5, lineHeight: 1.65, color: INK.ink, wordBreak: 'keep-all' }}>{todo}</p>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -686,10 +757,10 @@ function ReadingToc({ sections }: { sections: ReadingSection[] }) {
         <button key={i}
           onClick={() => document.getElementById(`saju-sec-${i}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
           style={{ flex: '0 0 auto', cursor: 'pointer', whiteSpace: 'nowrap',
-            fontFamily: SERIF, fontSize: m ? 14 : 13.5, color: INK.ink70,
+            fontFamily: SANS, fontSize: 14, color: INK.ink70,
             border: `1px solid ${INK.cardLine}`, background: INK.card,
             borderRadius: 20, minHeight: 40, padding: '0 14px' }}>
-          <span style={{ fontFamily: MONO, fontSize: 12, color: INK.ink45, marginRight: 6 }}>{String(i + 1).padStart(2, '0')}</span>
+          <span style={{ fontSize: 12, color: INK.ink45, marginRight: 6 }}>{String(i + 1).padStart(2, '0')}</span>
           {s.label || s.title}
         </button>
       ))}
@@ -987,56 +1058,48 @@ function PreviewGate({ type, onLogin }: { type: ReadingType; onLogin: () => void
   const { m } = useContext(SajuUICtx);
   useEffect(() => { track('saju_preview_view', { type }); }, [type]);
   const titles = SECTION_TITLES[type];
-  // 섹션마다 실제 분량만큼 자리를 잡아 둔다 — "이 정도가 나오는구나, 스크롤이 좀 있구나" 가 보여야 한다.
-  const bodyLines = m ? 7 : 5;
-  const minBody = 14 * 1.85 * bodyLines;
+  // 가려진 카드는 3장만 — 10장을 다 깔면 화면이 끝없이 길어지고 안내 카드가 묻힌다.
+  const bodyLines = 4;
   return (
     <div style={{ position: 'relative' }}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, filter: 'blur(5px)', opacity: 0.5, pointerEvents: 'none', userSelect: 'none' }}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, filter: 'blur(5px)', opacity: 0.45, pointerEvents: 'none', userSelect: 'none' }}
         aria-hidden>
-        {titles.map((t, i) => (
-          <div key={i} style={{ padding: 18, borderRadius: 8, background: 'rgba(250,248,243,0.93)', border: '1px solid var(--sj-paper-line)' }}>
-            <p style={{ fontSize: 11, color: 'rgba(120,100,60,0.7)', letterSpacing: 2, fontFamily: MONO, margin: '0 0 4px' }}>
-              {String(i + 1).padStart(2, '0')}  {t}
+        {titles.slice(0, 3).map((t, i) => (
+          <div key={i} style={{ padding: 18, borderRadius: 10, background: 'var(--sj-bg-raise)', border: `1px solid ${INK.cardLine}` }}>
+            <p style={{ fontSize: 12, color: INK.gold, fontFamily: SANS, fontWeight: 600, margin: '0 0 4px' }}>
+              {String(i + 1).padStart(2, '0')} {t}
             </p>
-            <p style={{ fontSize: 16, fontWeight: 600, fontFamily: SERIF, color: '#241d14', margin: '0 0 12px' }}>
+            <p style={{ fontSize: 16, fontWeight: 600, fontFamily: SERIF, color: INK.ink, margin: '0 0 12px' }}>
               {SECTION_SUBTITLES[type][i] ?? ''}
             </p>
-            <div style={{ minHeight: minBody, display: 'flex', flexDirection: 'column', gap: 9 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
               {Array.from({ length: bodyLines }).map((_, k) => (
                 <span key={k} style={{ display: 'block', height: 11, borderRadius: 3,
-                  background: 'rgba(42,34,24,0.16)', width: k === bodyLines - 1 ? '62%' : '100%' }} />
+                  background: mix(INK.ink, 0x26), width: k === bodyLines - 1 ? '62%' : '100%' }} />
               ))}
             </div>
           </div>
         ))}
       </div>
 
-      {/* 안내 카드는 가려진 영역 "위쪽" 에 얹고, 스크롤하는 동안 sticky 로 따라온다.
-          맨 아래에 두면 한참 내려가야 보인다. */}
-      <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
-        {/* 첫 섹션 제목이 카드 위로 살짝 보이게 하는 여백 */}
-        <div style={{ height: m ? 44 : 58 }} />
-        <div style={{ position: 'sticky', top: m ? 88 : 116, width: '100%', maxWidth: 400, margin: '0 auto', pointerEvents: 'auto' }}>
-          <div style={{ textAlign: 'center', padding: m ? '22px 18px' : '26px 24px',
-            borderRadius: 14, background: 'rgb(var(--sj-bg-rgb) / 0.96)', border: `1px solid ${INK.cardLine}`,
-            boxShadow: '0 24px 70px rgba(0,0,0,0.6)' }}>
-            <p style={{ fontFamily: SERIF, fontSize: 18, fontWeight: 600, color: INK.ink, margin: 0 }}>
-              풀이 {titles.length}편이 준비되어 있습니다
-            </p>
-            <p style={{ fontFamily: SERIF, fontSize: 14, color: INK.ink45, margin: '8px 0 18px', lineHeight: 1.65 }}>
-              위의 사주 원국은 로그인 없이 계속 보실 수 있습니다.
-              풀이는 카카오로 로그인하시면 바로 이어서 보실 수 있습니다. 결과는 마이페이지에 저장됩니다.
-            </p>
-            <button onClick={onLogin}
-              style={{ width: '100%', padding: '13px 0', borderRadius: 10, border: 'none', cursor: 'pointer',
-                background: INK.gold, color: 'var(--sj-on-gold)', fontFamily: SERIF, fontSize: 16, fontWeight: 600, letterSpacing: 1 }}>
-              로그인하고 풀이 보기
-            </button>
-            <p style={{ fontFamily: MONO, fontSize: 11, color: INK.ink28, margin: '10px 0 0', lineHeight: 1.6 }}>
-              카카오 로그인 · 입력하신 정보는 그대로 이어집니다
-            </p>
-          </div>
+      <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: m ? '0 4px' : 0 }}>
+        <div style={{ width: '100%', maxWidth: 420, textAlign: 'center', padding: m ? '22px 18px' : '26px 26px',
+          borderRadius: 14, background: 'var(--sj-bg-raise)', border: `1px solid ${INK.cardLine}`,
+          boxShadow: `0 12px 36px ${mix(INK.ink, 0x22)}` }}>
+          <p style={{ fontFamily: SERIF, fontSize: 19, fontWeight: 700, color: INK.ink, margin: 0, wordBreak: 'keep-all' }}>
+            내 사주 풀이 {titles.length}편이 준비됐어요
+          </p>
+          <p style={{ fontFamily: SANS, fontSize: 14, color: INK.ink70, margin: '8px 0 14px', lineHeight: 1.6, wordBreak: 'keep-all' }}>
+            {titles.join(' · ')}
+          </p>
+          <button onClick={onLogin}
+            style={{ width: '100%', minHeight: 50, borderRadius: 10, border: 'none', cursor: 'pointer',
+              background: INK.gold, color: 'var(--sj-on-gold)', fontFamily: SANS, fontSize: 16, fontWeight: 700 }}>
+            카카오로 로그인하고 풀이 보기
+          </button>
+          <p style={{ fontFamily: SANS, fontSize: 12.5, color: INK.ink45, margin: '10px 0 0', lineHeight: 1.6, wordBreak: 'keep-all' }}>
+            입력한 생년월일은 그대로 이어지고, 풀이는 마이페이지에 저장돼요. 위의 사주 원국은 로그인 없이 볼 수 있어요.
+          </p>
         </div>
       </div>
     </div>
@@ -1332,7 +1395,7 @@ function IlganCard({ result }: { result: SajuUIResult }) {
 
   return (
     <Panel style={{ padding: m ? 22 : 26, display: 'flex', flexDirection: 'column' }}>
-      <KoLabel style={{ color: INK.ink45 }}>나의 핵심 · 日柱</KoLabel>
+      <KoLabel style={{ color: INK.ink45 }}>나를 나타내는 글자 · 일주</KoLabel>
       <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 14, position: 'relative' }}>
         {/* 결과가 처음 열릴 때 한 번만 — 글자가 먹처럼 맺히고 금빛 고리가 퍼진다 */}
         {play && <RevealRing color={ohColor} size={m ? 120 : 140} delay={0.2} style={{ left: m ? 34 : 41 }} />}
@@ -1356,32 +1419,26 @@ function IlganCard({ result }: { result: SajuUIResult }) {
           <div style={{ fontSize: 13, color: INK.ink70 }}>{cg?.img ?? dayMaster.image}</div>
         </div>
       </div>
-      {/* 개인화 핵심 라인 (일주·신강약·격국 종합) */}
-      <p style={{ fontSize: 14, lineHeight: 1.7, margin: '16px 0 6px', color: INK.ink }}>{coreDesc}</p>
-      {/* 일간 강점 (secondary) */}
-      <p style={{ fontSize: 13, lineHeight: 1.6, margin: '0 0 8px', color: INK.ink70 }}>
+      {/* 한 줄 성격 → 강점 → 키워드. 명리 용어는 맨 아래 작게, 궁금한 사람만 읽게 */}
+      {sub && (
+        <p style={{ fontFamily: SERIF, fontSize: m ? 18 : 19, fontWeight: 600, lineHeight: 1.5, margin: '18px 0 6px',
+          color: INK.ink, wordBreak: 'keep-all' }}>{sub}</p>
+      )}
+      <p style={{ fontFamily: SANS, fontSize: 15, lineHeight: 1.65, margin: sub ? '0 0 14px' : '18px 0 14px', color: INK.ink70, wordBreak: 'keep-all' }}>
         {dayMaster.profile.strength}
       </p>
-      {sub && <p style={{ fontSize: 13, lineHeight: 1.6, margin: '0 0 12px', color: INK.ink45, fontStyle: 'italic' }}>"{sub}"</p>}
-      {roots.length > 0 && (
-        <p style={{ fontSize: 12, color: INK.ink28, margin: '0 0 10px', fontFamily: MONO }}>
-          통근: {roots.map(r => r.branch).join(' ')}
-        </p>
-      )}
-      <div style={{ display: 'flex', gap: 7, marginTop: 'auto', flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', gap: 7, flexWrap: 'wrap' }}>
         {keywords.map((k: string) => (
-          <span key={k} style={{ fontSize: 13, color: INK.ink70,
+          <span key={k} style={{ fontFamily: SANS, fontSize: 13.5, color: INK.ink70,
             border: `1px solid ${INK.cardLine}`, borderRadius: 20, padding: '5px 12px', whiteSpace: 'nowrap' }}>{k}</span>
         ))}
-        <span style={{ fontSize: 13, color: INK.ink45,
-          border: `1px solid ${INK.hair}`, borderRadius: 20, padding: '5px 12px', whiteSpace: 'nowrap' }}>
-          {bodyBadge}
-        </span>
-        <span style={{ fontSize: 13, color: INK.ink45,
-          border: `1px solid ${INK.hair}`, borderRadius: 20, padding: '5px 12px', whiteSpace: 'nowrap' }}>
-          {geokBadge}
-        </span>
       </div>
+      <p style={{ fontFamily: SANS, fontSize: 12.5, lineHeight: 1.7, color: INK.ink45, margin: '16px 0 0',
+        paddingTop: 12, borderTop: `1px solid ${INK.hair}`, wordBreak: 'keep-all' }} title={coreDesc}>
+        <span style={{ fontWeight: 600 }}>전문 용어로는 </span>
+        {dm}{dayBranch} 일주 · {bodyBadge} · {geokBadge}
+        {roots.length > 0 && <> · 뿌리 {Array.from(new Set(roots.map(r => r.branch))).join('·')}</>}
+      </p>
     </Panel>
   );
 }
@@ -1523,7 +1580,7 @@ function ManseTab({ result }: { result: SajuUIResult }) {
     { label: '월주', stem: fp.month.stem,  branch: fp.month.branch,  sipGan: sipshinMap.monthStem,  sipJi: sipshinMap.monthBranch, isSelf: false },
     { label: '일주', stem: fp.day.stem,    branch: fp.day.branch,    sipGan: '일간',                 sipJi: sipshinMap.dayBranch,   isSelf: true  },
     ...(fp.hour ? [{ label: '시주', stem: fp.hour.stem, branch: fp.hour.branch, sipGan: sipshinMap.hourStem, sipJi: sipshinMap.hourBranch, isSelf: false }] : []),
-  ];
+  ].reverse(); // 위 원국 카드와 같은 순서(시·일·월·년)로 — 순서가 다르면 같은 글자를 다른 표로 착각한다
   const allBranches = pillarsAll.map(p => p.branch) as Branch[];
   const gongmang = getGongmang(fp.day.gz);
   const sinsal   = sinsalOf(fp);
@@ -1533,7 +1590,7 @@ function ManseTab({ result }: { result: SajuUIResult }) {
   hapChung.branchHaps.forEach(bh => hapParts.push(`${bh.branches.join('')}${bh.type}→${bh.element}`));
   hapChung.branchChungs.forEach(([a, b]) => hapParts.push(`${a}${b}충`));
 
-  const [showExpert, setShowExpert] = useState(false);
+  const [showExpert, setShowExpert] = useState(true);
 
   const gutter = m ? 52 : 86;
   const cs = m ? 30 : 46;
@@ -1587,97 +1644,12 @@ function ManseTab({ result }: { result: SajuUIResult }) {
     };
   }
 
-  // 오행 분포 %
-  const active = [fp.year, fp.month, fp.day, ...(fp.hour ? [fp.hour] : [])];
-  const elemCount: Record<Element, number> = { 목:0, 화:0, 토:0, 금:0, 수:0 };
-  for (const p of active) {
-    elemCount[STEM_DATA[p.stem].element]++;
-    elemCount[BRANCH_DATA[p.branch].element]++;
-  }
-  const totalCount = Object.values(elemCount).reduce((s,v)=>s+v,0);
-  const OH_ORDER: Element[] = ['목','화','토','금','수'];
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: m ? 14 : 20 }}>
 
-      {/* ① 오행 분포 */}
-      <Panel style={{ padding: m ? 18 : 24 }}>
-        <Term termKey="오행" onOpen={openDetail}>
-          <KoLabel style={{ color: INK.ink45 }}>오행 분포 · 五行</KoLabel>
-        </Term>
-        <div style={{ marginTop: 16 }}>
-          <div style={{ display: 'flex', height: 12, borderRadius: 6, overflow: 'hidden', border: `1px solid ${INK.cardLine}` }}>
-            {OH_ORDER.map(oh => {
-              const pct = totalCount > 0 ? (elemCount[oh] / totalCount) * 100 : 0;
-              return <div key={oh} style={{ width: `${pct}%`, background: OH[oh]?.color, opacity: 0.85 }} />;
-            })}
-          </div>
-          <div style={{ display: 'flex', marginTop: 12 }}>
-            {OH_ORDER.map(oh => {
-              const pct = totalCount > 0 ? Math.round((elemCount[oh] / totalCount) * 100) : 0;
-              return (
-                <div key={oh} style={{ flex: 1, minWidth: m ? 38 : 46 }}>
-                  <div style={{ display: 'flex', alignItems: 'baseline', gap: 5 }}>
-                    <span style={{ width: 7, height: 7, borderRadius: '50%', background: OH[oh]?.color, display: 'inline-block' }} />
-                    <span style={{ fontSize: m ? 13 : 14, fontWeight: 600, color: INK.ink }}>{oh}</span>
-                    {!m && <span style={{ fontSize: 11, color: INK.ink45, fontFamily: MONO }}>{pct}%</span>}
-                  </div>
-                  {m && <div style={{ fontSize: 11, color: INK.ink45, fontFamily: MONO, marginLeft: 12 }}>{pct}%</div>}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </Panel>
-
-      {/* ② 만세력 테이블 — 천간·지지만 표시 */}
-      <Panel style={{ overflow: 'hidden' }}>
-        {/* 기둥 라벨 행 */}
-        <div style={{ ...rowGrid, borderBottom: `1px solid ${INK.hair}` }}>
-          <div />
-          {pillarsAll.map(p => (
-            <div key={p.label} style={{ padding: '11px 0', textAlign: 'center',
-              borderLeft: `1px solid ${INK.hair}`,
-              background: p.isSelf ? 'rgb(var(--sj-gold-rgb) / 0.05)' : 'transparent' }}>
-              <KoLabel style={{ fontSize: 11, letterSpacing: 1.5, color: p.isSelf ? INK.gold : INK.ink45 }}>{p.label}</KoLabel>
-              {!m && <div style={{ fontSize: 11, color: INK.ink28, marginTop: 2 }}>
-                {p.label === '년주' ? '뿌리·조상' : p.label === '월주' ? '환경·사회' : p.label === '일주' ? '나 자신' : '활동·미래'}
-              </div>}
-            </div>
-          ))}
-        </div>
-
-        {/* 천간 행 */}
-        <div style={{ ...rowGrid, borderBottom: `1px solid ${INK.hair}` }}>
-          <GutterTerm>천간</GutterTerm>
-          {pillarsAll.map(p => (
-            <Cell key={p.label} isSelf={p.isSelf}>
-              <div style={{ fontSize: m ? 10 : 11, color: INK.ink45 }}>{p.sipGan}</div>
-              <TapChar char={p.stem} el={STEM_DATA[p.stem as Stem].element} size={cs}
-                onTap={() => openDetail(buildGanPayload2(p.label, p.stem as Stem, p.sipGan))} />
-              {!m && <div style={{ fontSize: 11, color: INK.ink28 }}>
-                {STEM_DATA[p.stem as Stem].element} · {CHEONGAN_DATA[p.stem]?.img ?? STEM_DATA[p.stem as Stem].image}
-              </div>}
-            </Cell>
-          ))}
-        </div>
-
-        {/* 지지 행 */}
-        <div style={{ ...rowGrid }}>
-          <GutterTerm>지지</GutterTerm>
-          {pillarsAll.map(p => (
-            <Cell key={p.label} isSelf={p.isSelf}>
-              <TapChar char={p.branch} el={BRANCH_DATA[p.branch as Branch].element} size={cs}
-                onTap={() => openDetail(buildJiPayload2(p.label, p.branch as Branch, p.sipJi))} />
-              <div style={{ fontSize: 11, color: INK.ink28, marginTop: 2 }}>
-                {BRANCH_DATA[p.branch as Branch].element} · {BRANCH_DATA[p.branch as Branch].animal}
-              </div>
-              <div style={{ fontSize: m ? 10 : 11, color: INK.ink45, marginTop: 3 }}>{p.sipJi}</div>
-            </Cell>
-          ))}
-        </div>
-      </Panel>
-
+      {/* 오행 분포는 '오행' 탭에 있어 여기서는 뺀다 */}
+      {/* 여덟 글자 표는 위 원국 카드와 같아 여기서는 뺀다. 이 탭은 강점·주의와 전문 정보를 본다 */}
       {/* ③ 강점/주의 */}
       <div style={{ display: 'grid', gridTemplateColumns: m ? '1fr' : '1fr 1fr', gap: m ? 12 : 16 }}>
         <Panel style={{ padding: 22, borderLeft: `2px solid ${OH['목']?.color}` }}>
@@ -1699,9 +1671,9 @@ function ManseTab({ result }: { result: SajuUIResult }) {
         onClick={() => setShowExpert(v => !v)}
         style={{ background: 'none', border: `1px solid ${INK.cardLine}`, borderRadius: 6,
           padding: m ? '9px 16px' : '10px 20px', cursor: 'pointer', width: '100%',
-          fontFamily: MONO, fontSize: m ? 11 : 12, letterSpacing: 1,
-          color: INK.ink45, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-        {showExpert ? '▲ 전문 정보 접기' : '▼ 격국 · 용신 · 지장간 · 운성 — 전문 정보'}
+          fontFamily: SANS, fontSize: 13.5,
+          color: INK.ink70, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+        {showExpert ? '▲ 전문 정보 접기' : '▼ 격국 · 용신 · 지장간 · 운성 같은 전문 정보 보기'}
       </button>
 
       {/* ⑤ 전문 정보 (접힘) */}
@@ -1733,6 +1705,16 @@ function ManseTab({ result }: { result: SajuUIResult }) {
 
           {/* 운성·지장간·통근·사령신·합충·공망·신살 */}
           <Panel style={{ overflow: 'hidden' }}>
+            {/* 기둥 머리 — 위 원국 카드와 같은 시·일·월·년 순서 */}
+            <div style={{ ...rowGrid, borderBottom: `1px solid ${INK.hair}` }}>
+              <div />
+              {pillarsAll.map(p => (
+                <div key={p.label} style={{ padding: '10px 0', textAlign: 'center', borderLeft: `1px solid ${INK.hair}`,
+                  background: p.isSelf ? 'rgb(var(--sj-gold-rgb) / 0.05)' : 'transparent' }}>
+                  <KoLabel style={{ fontSize: 12, color: p.isSelf ? INK.gold : INK.ink45 }}>{p.label} {p.stem}{p.branch}</KoLabel>
+                </div>
+              ))}
+            </div>
             {/* 운성 행 */}
             <div style={{ ...rowGrid, borderBottom: `1px solid ${INK.hair}` }}>
               <GutterTerm>운성</GutterTerm>
@@ -1805,113 +1787,6 @@ function ManseTab({ result }: { result: SajuUIResult }) {
         </>
       )}
     </div>
-  );
-}
-
-// ── OhaengAccordion (풀이탭 상단 접힘) ──
-function OhaengAccordion({ result }: { result: SajuUIResult }) {
-  const { m } = useContext(SajuUICtx);
-  const [open, setOpen] = useState(false);
-  const { elements } = result;
-  const total = elements.reduce((s, e) => s + e.count, 0);
-  const OH_ORDER: Element[] = ['목','화','토','금','수'];
-  const { yongSin } = result.advanced;
-  const topEl = elements.reduce((a, b) => a.count > b.count ? a : b);
-
-  return (
-    <Panel style={{ overflow: 'hidden' }}>
-      {/* 헤더 — 항상 표시 */}
-      <button
-        onClick={() => setOpen(o => !o)}
-        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12,
-          padding: m ? '14px 18px' : '16px 22px', background: 'none', border: 'none',
-          cursor: 'pointer', textAlign: 'left' }}
-      >
-        <KoLabel style={{ color: INK.ink45, margin: 0 }}>오행</KoLabel>
-        {/* 미니 바 */}
-        <div style={{ flex: 1, height: 6, borderRadius: 3, overflow: 'hidden',
-          border: `1px solid ${INK.cardLine}`, display: 'flex' }}>
-          {OH_ORDER.map(oh => {
-            const e = elements.find(el => el.el === oh);
-            const pct = total > 0 && e ? (e.count / total) * 100 : 0;
-            return <div key={oh} style={{ width: `${pct}%`, background: OH[oh]?.color, opacity: 0.85 }} />;
-          })}
-        </div>
-        {/* 도트 */}
-        <div style={{ display: 'flex', gap: 4 }}>
-          {OH_ORDER.map(oh => {
-            const e = elements.find(el => el.el === oh);
-            const pct = total > 0 && e ? Math.round((e.count / total) * 100) : 0;
-            return (
-              <div key={oh} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
-                <div style={{ width: 6, height: 6, borderRadius: '50%',
-                  background: OH[oh]?.color, opacity: pct > 0 ? 0.85 : 0.18 }} />
-              </div>
-            );
-          })}
-        </div>
-        <span style={{ fontSize: 11, color: INK.ink28, lineHeight: 1, transform: open ? 'rotate(180deg)' : 'none',
-          transition: 'transform 0.2s', display: 'inline-block' }}>▼</span>
-      </button>
-
-      {/* 펼침 영역 */}
-      {open && (
-        <div style={{ borderTop: `1px solid ${INK.hair}` }}>
-          {/* 수치 바 + 요약 */}
-          <div style={{ padding: m ? '16px 18px' : '18px 22px' }}>
-            <div style={{ display: 'flex', marginBottom: 14 }}>
-              {OH_ORDER.map(oh => {
-                const e = elements.find(el => el.el === oh);
-                const pct = total > 0 && e ? Math.round((e.count / total) * 100) : 0;
-                return (
-                  <div key={oh} style={{ flex: 1 }}>
-                    <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
-                      <span style={{ width: 7, height: 7, borderRadius: '50%', background: OH[oh]?.color,
-                        display: 'inline-block', flexShrink: 0 }} />
-                      <span style={{ fontSize: m ? 13 : 14, fontWeight: 600, color: INK.ink }}>{oh}</span>
-                    </div>
-                    <div style={{ fontSize: 11, color: INK.ink45, fontFamily: MONO, marginLeft: 11, marginTop: 2 }}>{pct}%</div>
-                  </div>
-                );
-              })}
-            </div>
-            <p style={{ fontSize: m ? 13 : 14, lineHeight: 1.75, color: INK.ink70, margin: 0 }}>
-              <span style={{ color: OH[topEl.el]?.color, fontWeight: 600 }}>{topEl.el}</span>이{' '}
-              {total > 0 ? Math.round((topEl.count / total) * 100) : 0}%로 두드러져.{' '}
-              {yongSin.yongsin
-                ? <>용신 <span style={{ color: OH[yongSin.yongsin]?.color, fontWeight: 600 }}>{yongSin.yongsin}</span>이{' '}살아야 흐름이 풀리니 이 기운을 의식적으로 키워봐.</>
-                : <>{yongSin.label} — {yongSin.reason}</>
-              }
-            </p>
-          </div>
-          {/* 오행 상세 */}
-          {OH_ORDER.map((oh, i) => {
-            const e = elements.find(el => el.el === oh);
-            const pct = total > 0 && e ? Math.round((e.count / total) * 100) : 0;
-            return (
-              <div key={oh} style={{ display: 'flex', alignItems: 'center', gap: m ? 14 : 18,
-                padding: m ? '13px 18px' : '15px 22px',
-                borderTop: `1px solid ${INK.hair}` }}>
-                <div style={{ width: m ? 36 : 44, textAlign: 'center', flexShrink: 0 }}>
-                  <div style={{ fontSize: m ? 22 : 26, fontWeight: 600, color: OH[oh]?.color, lineHeight: 1 }}>{oh}</div>
-                </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <div style={{ flex: 1, height: 6, borderRadius: 3, background: 'rgb(var(--sj-ink-rgb) / 0.06)', overflow: 'hidden' }}>
-                      <div style={{ width: `${pct}%`, height: '100%', background: OH[oh]?.color, opacity: 0.85, borderRadius: 3 }} />
-                    </div>
-                    <span style={{ width: 36, textAlign: 'right', fontSize: 13, fontFamily: MONO,
-                      color: pct >= 40 ? OH[oh]?.color : INK.ink45 }}>{pct}%</span>
-                  </div>
-                  <div style={{ fontSize: m ? 12 : 13, color: INK.ink70, marginTop: 6 }}>{OH_MEAN[oh]}</div>
-                  {e?.comment && <div style={{ fontSize: 12, color: INK.ink45, marginTop: 4 }}>{e.comment}</div>}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </Panel>
   );
 }
 
@@ -2288,7 +2163,7 @@ type TabId = ResultTab;
 
 const TABS: { id: TabId; ko: string; mark?: string }[] = [
   { id: 'ai',      ko: '풀이',   mark: '✦' },
-  { id: 'manse',   ko: '사주풀이' },
+  { id: 'manse',   ko: '만세력' },
   { id: 'ohaeng',  ko: '오행' },
   { id: 'daeun',   ko: '대운' },
   { id: 'olhae',   ko: '올해' },
@@ -2314,11 +2189,11 @@ function ResultView({ result, defaultType = 'full', cachedSections, onReadingId,
   const m = useIsMobile();
   // 기능 스펙이 탭 구성을 정한다. 만세력 탭이 없는 풀이(오늘·연애·직업)는 AI 탭에서 시작한다.
   const visibleTabs = NATAL_FEATURES[defaultType].ui.tabs;
-  const isLeanType = !visibleTabs.includes('manse');
   // 비로그인은 게이트가 바로 보이도록 AI 탭에서 시작.
   // 저장된 풀이(이력·공유 링크)로 들어오면 기다릴 것이 없으니 바로 풀이를 연다 —
   // 만세력을 먼저 보여주는 건 새 풀이가 생성되는 동안 볼거리를 주려는 것이었다.
-  const [tab, setTab] = useState<TabId>(isLeanType || !loggedIn || cachedSections ? 'ai' : 'manse');
+  // 원국은 탭 위에 늘 보이니, 탭은 처음부터 풀이로 연다. 생성 중에도 진행 막대와 나올 목록이 보인다.
+  const [tab, setTab] = useState<TabId>('ai');
   const [detail, setDetail] = useState<DetailPayload | null>(null);
   const { birth, dayMaster } = result;
 
@@ -2350,20 +2225,36 @@ function ResultView({ result, defaultType = 'full', cachedSections, onReadingId,
                   : '공유받은 사주'}
               </p>
             </div>
-            <div style={{ display: 'flex', gap: 8, flex: '0 0 auto' }}>
+            <div style={{ display: 'flex', gap: 8, flex: '0 0 auto', alignItems: 'center', flexWrap: 'wrap' }}>
+              {/* 공유받은 사람에게 가장 중요한 버튼은 "내 사주 보기" — 금색으로 앞에 둔다 */}
+              {!birth && (
+                <button onClick={onReset}
+                  style={{ flex: m ? '1 1 100%' : '0 0 auto', fontFamily: SANS, fontSize: 15, fontWeight: 700,
+                    color: 'var(--sj-on-gold)', background: INK.gold, border: 'none', minHeight: 48,
+                    padding: '0 20px', borderRadius: 10, cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                  내 사주도 보기
+                </button>
+              )}
               {[
-                { label: '카드 공유', action: onShare },
-                ...(birth && onInvite ? [{ label: '친구 궁합', action: onInvite }] : []),
-                { label: birth ? '다시 입력' : '내 사주 보기', action: onReset },
+                { label: '카드로 공유', action: onShare },
+                ...(birth && onInvite ? [{ label: '친구와 궁합', action: onInvite }] : []),
               ].map(({ label, action }) => (
                 <button key={label} onClick={action}
                   style={{ flex: m ? 1 : '0 0 auto', textAlign: 'center',
-                    fontFamily: SERIF, fontSize: 14, whiteSpace: 'nowrap', color: INK.ink70,
+                    fontFamily: SANS, fontSize: 14.5, fontWeight: 500, whiteSpace: 'nowrap', color: INK.ink,
                     border: `1px solid ${INK.cardLine}`, minHeight: 44, padding: '0 16px',
-                    borderRadius: 8, background: 'transparent', cursor: 'pointer' }}>
+                    borderRadius: 10, background: INK.card, cursor: 'pointer' }}>
                   {label}
                 </button>
               ))}
+              {birth && (
+                <button onClick={onReset}
+                  style={{ flex: '0 0 auto', fontFamily: SANS, fontSize: 13.5, color: INK.ink45,
+                    background: 'transparent', border: 'none', minHeight: 44, padding: '0 6px',
+                    cursor: 'pointer', textDecoration: 'underline', textUnderlineOffset: 3 }}>
+                  다시 입력
+                </button>
+              )}
             </div>
           </div>
 
@@ -2432,7 +2323,6 @@ function ResultView({ result, defaultType = 'full', cachedSections, onReadingId,
             {/* 풀이는 탭 선택과 무관하게 항상 마운트한다 — 만세력을 보는 동안 뒤에서 미리 생성된다.
                 탭을 눌러야 그때 부르면 사용자가 로딩을 처음부터 기다리게 된다. */}
             <div style={{ display: tab === 'ai' ? 'flex' : 'none', flexDirection: 'column', gap: 10 }}>
-              <OhaengAccordion result={result} />
               {(defaultType === 'love' || defaultType === 'career') && <TimingTimeline result={result} type={defaultType} />}
               <Panel style={{ padding: m ? '16px 10px' : 28 }}>
                 {!loggedIn && result.birth
@@ -2442,15 +2332,16 @@ function ResultView({ result, defaultType = 'full', cachedSections, onReadingId,
                 {loggedIn && result.birth && <NextReadings type={defaultType ?? 'full'} />}
               </Panel>
             </div>
-            <AnimatePresence mode="wait">
-              <motion.div key={tab} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+            {/* exit 를 기다리지 않는다 — 탭을 누르면 바로 바뀌어야 한다 */}
+            {tab !== 'ai' && (
+              <motion.div key={tab} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.15 }}>
                 {tab === 'manse'   && <ManseTab result={result} />}
                 {tab === 'ohaeng'  && <OhaengTab result={result} />}
                 {tab === 'daeun'   && <DaeunTab result={result} />}
                 {tab === 'olhae'   && <OlhaeTab result={result} />}
                 {tab === 'gunghap' && <GunghapTab result={result} />}
               </motion.div>
-            </AnimatePresence>
+            )}
           </div>
 
         </div>
@@ -2497,7 +2388,7 @@ const FORM_DEFAULTS = {
   name: '', concern: '',
   year: '', month: '', day: '', hour: '', minute: '',
   unknownHour: false,
-  sex: 'male' as 'male' | 'female',
+  sex: '' as '' | 'male' | 'female', // 기본값 없음 — 잘못 눌린 채 넘어가면 대운 방향이 뒤집힌다
   calType: 'solar' as 'solar' | 'lunar',
   isLeapMonth: false,
   city: '서울',
@@ -2521,6 +2412,7 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
   const [currentReadingId, setCurrentReadingId] = useState<string | null>(initialReadingId ?? null);
   const [engineChanged, setEngineChanged] = useState(false);
   const [expandedInfo, setExpandedInfo] = useState<'zi_hour' | 'hapHwa' | null>(null);
+  const [showAdvanced, setShowAdvanced] = useState(false);
   const [error, setError]   = useState<string | null>(null);
   // readingId로 직접 진입 시 첫 렌더부터 loading=true — 폼 flash 방지
   const [loading, setLoading] = useState(!!initialReadingId);
@@ -2612,7 +2504,7 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
                 day:         String(d.birth_day),
                 hour:        d.birth_hour != null ? String(d.birth_hour) : '',
                 unknownHour: d.birth_hour == null,
-                sex:         d.birth_sex ?? 'male',
+                sex:         d.birth_sex ?? '',
                 name:        d.birth_name ?? '',
                 city:        Math.abs((d.birth_longitude ?? 127.0) - 127.0) > 0.5 ? '__custom__' : '서울',
                 customLon:   String(d.birth_longitude ?? 127.0),
@@ -2670,6 +2562,24 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
     setForm(f => ({ ...f, [k]: v }));
   };
 
+  // 숫자 칸: 숫자만 받고, 다 채우면 다음 칸으로 넘어간다 (폰에서 칸마다 다시 누르지 않게)
+  const NUM_NEXT: Record<string, { max: number; next: string; full: (v: string) => boolean }> = {
+    year:   { max: 4, next: 'sj-month',  full: v => v.length >= 4 },
+    month:  { max: 2, next: 'sj-day',    full: v => v.length >= 2 || Number(v) >= 2 },
+    day:    { max: 2, next: 'sj-hour',   full: v => v.length >= 2 || Number(v) >= 4 },
+    hour:   { max: 2, next: 'sj-minute', full: v => v.length >= 2 || Number(v) >= 3 },
+    minute: { max: 2, next: '',          full: () => false },
+  };
+  const setNum = (k: string, raw: string) => {
+    const rule = NUM_NEXT[k];
+    const v = raw.replace(/[^0-9]/g, '').slice(0, rule?.max ?? 4);
+    set(k, v);
+    if (rule?.next && v && rule.full(v) && v.length > String(form[k as keyof typeof form] ?? '').length) {
+      const el = document.getElementById(rule.next) as HTMLInputElement | null;
+      if (el && !el.disabled) el.focus();
+    }
+  };
+
   function getLongitude(): number {
     if (form.city === '__custom__') {
       const custom = parseFloat(form.customLon);
@@ -2696,6 +2606,10 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
     if (!form.unknownHour && (min < 0 || min > 59)) {
       setError('분은 0~59 사이로 입력해주세요.'); setLoading(false); return;
     }
+    if (form.sex !== 'male' && form.sex !== 'female') {
+      setError('성별을 골라 주세요. 대운이 흐르는 방향이 성별로 갈립니다.'); setLoading(false); return;
+    }
+    const sex: 'male' | 'female' = form.sex;
 
     if (form.calType === 'lunar') {
       try {
@@ -2717,14 +2631,14 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
       body: JSON.stringify({
         birth_year: y, birth_month: m, birth_day: d,
         birth_hour: h, birth_minute: min,
-        birth_sex: form.sex,
+        birth_sex: sex,
         birth_name: form.name.trim() || null,
         birth_longitude: longitudeE,
       }),
     }).catch(() => {});
 
     const birthParams: BirthParams = {
-      year: y, month: m, day: d, hour: h, minute: min, sex: form.sex,
+      year: y, month: m, day: d, hour: h, minute: min, sex,
       longitudeE, dayBoundaryRule: form.dayBoundaryRule, applyHapHwa: form.applyHapHwa,
       name: form.name.trim() || undefined, concern: form.concern.trim() || undefined,
     };
@@ -2732,7 +2646,7 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
 
     try {
       const index = await loadSeolgi();
-      const fp = computeFourPillars(index, fromKST(y, m, d, h, min, longitudeE, form.dayBoundaryRule), form.sex);
+      const fp = computeFourPillars(index, fromKST(y, m, d, h, min, longitudeE, form.dayBoundaryRule), sex);
       setResult(buildUIResult(fp, birthParams));
       // 결과(원국)가 열렸다 = 무료로 끝까지 본 것. 공유·가입 전환의 분모.
       track('saju_result_view', { type: selectedType, logged_in: loggedIn, pillar: `${fp.day.stem}${fp.day.branch}` });
@@ -2764,8 +2678,8 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
   // readingId 복원 중 — 폼 대신 스피너
   if (!result && initialReadingId && loading) {
     return (
-      <div className="flex min-h-dvh items-center justify-center">
-        <p className="text-sm text-white/30 tracking-widest">불러오는 중...</p>
+      <div className="flex min-h-dvh items-center justify-center" style={{ background: INK.bg }}>
+        <p style={{ fontFamily: SANS, fontSize: 14, color: INK.ink45 }}>사주를 불러오는 중이에요…</p>
       </div>
     );
   }
@@ -2895,63 +2809,10 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
               gridTemplateColumns: isMobile ? '1fr' : '1fr 1px 1fr',
               gap: isMobile ? 0 : 44,
             }}>
-              {/* LEFT col */}
+              {/* LEFT col — 꼭 필요한 것 */}
               <div>
-                <p style={{ fontFamily: MONO, fontSize: 11, color: INK.ink28, marginBottom: 4 }}>01 누구</p>
-                <p style={{ fontFamily: SERIF, fontSize: 16, fontWeight: 600, color: INK.ink70, marginBottom: isMobile ? 20 : 24 }}>이름과 성별</p>
-
-                {/* 이름 */}
-                <div>
-                  <label style={labelStyle}>
-                    이름{' '}
-                    <span style={{ fontFamily: MONO, fontSize: 11, letterSpacing: 1, color: INK.ink28 }}>선택</span>
-                  </label>
-                  <input
-                    type="text" placeholder="홍길동" maxLength={20} value={form.name}
-                    onChange={e => set('name', e.target.value)}
-                    style={inputBase}
-                  />
-                </div>
-
-                {/* 성별 */}
-                <div style={{ marginTop: fieldGap }}>
-                  <label style={labelStyle}>성별</label>
-                  <div style={{
-                    display: 'inline-flex', width: '100%', padding: 4, gap: 4,
-                    borderRadius: 9, border: `1px solid ${INK.cardLine}`, background: INK.card,
-                    boxSizing: 'border-box',
-                  }}>
-                    {(['male', 'female'] as const).map(s => (
-                      <button
-                        key={s} type="button" onClick={() => set('sex', s)}
-                        style={{
-                          flex: 1, textAlign: 'center', cursor: 'pointer',
-                          padding: '11px 20px', borderRadius: 6, border: 'none',
-                          fontFamily: SERIF, fontSize: 16, transition: 'all 0.15s',
-                          fontWeight: form.sex === s ? 600 : 400,
-                          color: form.sex === s ? INK.ink : INK.ink45,
-                          background: form.sex === s ? 'rgb(var(--sj-ink-rgb) / 0.11)' : 'transparent',
-                          boxShadow: form.sex === s ? `inset 0 0 0 1px ${INK.cardLine}` : 'none',
-                        }}
-                      >
-                        {s === 'male' ? '남자' : '여자'}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* Vertical divider (desktop) / horizontal divider (mobile) */}
-              {isMobile ? (
-                <div style={{ height: 1, background: INK.hair, margin: `${fieldGap}px 0` }} />
-              ) : (
-                <div style={{ background: INK.hair }} />
-              )}
-
-              {/* RIGHT col */}
-              <div>
-                <p style={{ fontFamily: MONO, fontSize: 11, color: INK.ink28, marginBottom: 4 }}>02 언제·어디서</p>
-                <p style={{ fontFamily: SERIF, fontSize: 16, fontWeight: 600, color: INK.ink70, marginBottom: isMobile ? 20 : 24 }}>생년월일 · 시간 · 장소</p>
+                <p style={{ fontFamily: SANS, fontSize: 12, fontWeight: 600, color: INK.gold, margin: '0 0 4px' }}>꼭 필요한 것</p>
+                <p style={{ fontFamily: SERIF, fontSize: 16, fontWeight: 600, color: INK.ink70, marginBottom: isMobile ? 20 : 24 }}>생년월일 · 시간 · 성별</p>
 
                 {/* 생년월일 */}
                 <div>
@@ -2979,15 +2840,16 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr 1fr', gap: 10 }}>
                     {[
-                      { key: 'year', placeholder: '년도', unit: '년', val: form.year },
-                      { key: 'month', placeholder: '월', unit: '월', val: form.month },
-                      { key: 'day', placeholder: '일', unit: '일', val: form.day },
+                      { key: 'year', placeholder: '1995', unit: '년', val: form.year },
+                      { key: 'month', placeholder: '3', unit: '월', val: form.month },
+                      { key: 'day', placeholder: '14', unit: '일', val: form.day },
                     ].map(({ key, placeholder, unit, val }) => (
                       <div key={key} style={{ position: 'relative' }}>
                         <input
                           type="text" inputMode="numeric" pattern="[0-9]*"
+                          id={`sj-${key}`} aria-label={`태어난 ${unit}`}
                           placeholder={placeholder} value={val}
-                          onChange={e => set(key, e.target.value)}
+                          onChange={e => setNum(key, e.target.value)}
                           style={{ ...inputBase, paddingRight: 36 }}
                         />
                         <span style={{
@@ -3024,8 +2886,9 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
                     <div style={{ position: 'relative' }}>
                       <input
                         type="text" inputMode="numeric" pattern="[0-9]*"
-                        placeholder="0~23" value={form.hour} disabled={form.unknownHour}
-                        onChange={e => set('hour', e.target.value)}
+                        id="sj-hour" aria-label="태어난 시"
+                        placeholder="7" value={form.hour} disabled={form.unknownHour}
+                        onChange={e => setNum('hour', e.target.value)}
                         style={{
                           ...inputBase, width: 110, paddingRight: 36,
                           opacity: form.unknownHour ? 0.35 : 1,
@@ -3043,8 +2906,9 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
                     <div style={{ position: 'relative' }}>
                       <input
                         type="text" inputMode="numeric" pattern="[0-9]*"
-                        placeholder="0~59" value={form.minute} disabled={form.unknownHour}
-                        onChange={e => set('minute', e.target.value)}
+                        id="sj-minute" aria-label="태어난 분"
+                        placeholder="30" value={form.minute} disabled={form.unknownHour}
+                        onChange={e => setNum('minute', e.target.value)}
                         style={{
                           ...inputBase, width: 110, paddingRight: 36,
                           opacity: form.unknownHour ? 0.35 : 1,
@@ -3083,11 +2947,59 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
                       모름
                     </label>
                   </div>
+                  <p style={{ fontFamily: SANS, fontSize: 13, color: INK.ink45, lineHeight: 1.6, margin: '10px 0 0' }}>
+                    {form.unknownHour
+                      ? '시간 없이도 풀이는 나와요. 시간이 들어가는 부분만 덜 구체적입니다.'
+                      : '24시간으로 적어 주세요. 오후 3시면 15시예요. 모르면 \'모름\'에 체크해도 돼요.'}
+                  </p>
                 </div>
 
-                {/* 태어난 곳 */}
+                {/* 성별 */}
                 <div style={{ marginTop: fieldGap }}>
-                  <label style={labelStyle}>태어난 곳</label>
+                  <label style={labelStyle}>성별</label>
+                  <div style={{
+                    display: 'inline-flex', width: '100%', padding: 4, gap: 4,
+                    borderRadius: 9, border: `1px solid ${INK.cardLine}`, background: INK.card,
+                    boxSizing: 'border-box',
+                  }}>
+                    {(['male', 'female'] as const).map(s => (
+                      <button
+                        key={s} type="button" onClick={() => set('sex', s)}
+                        style={{
+                          flex: 1, textAlign: 'center', cursor: 'pointer',
+                          padding: '11px 20px', borderRadius: 6, border: 'none',
+                          fontFamily: SERIF, fontSize: 16, transition: 'all 0.15s',
+                          fontWeight: form.sex === s ? 600 : 400,
+                          color: form.sex === s ? INK.ink : INK.ink45,
+                          background: form.sex === s ? 'rgb(var(--sj-ink-rgb) / 0.11)' : 'transparent',
+                          boxShadow: form.sex === s ? `inset 0 0 0 1px ${INK.cardLine}` : 'none',
+                        }}
+                      >
+                        {s === 'male' ? '남자' : '여자'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Vertical divider (desktop) / horizontal divider (mobile) */}
+              {isMobile ? (
+                <div style={{ height: 1, background: INK.hair, margin: `${fieldGap}px 0` }} />
+              ) : (
+                <div style={{ background: INK.hair }} />
+              )}
+
+              {/* RIGHT col — 있으면 더 정확한 것 */}
+              <div>
+                <p style={{ fontFamily: SANS, fontSize: 12, fontWeight: 600, color: INK.ink45, margin: '0 0 4px' }}>있으면 더 정확해요</p>
+                <p style={{ fontFamily: SERIF, fontSize: 16, fontWeight: 600, color: INK.ink70, marginBottom: isMobile ? 20 : 24 }}>태어난 곳 · 이름</p>
+
+                {/* 태어난 곳 */}
+                <div>
+                  <label style={labelStyle}>
+                    태어난 곳{' '}
+                    <span style={{ fontFamily: SANS, fontSize: 12, color: INK.ink28 }}>시간을 지역 경도에 맞춰 보정해요</span>
+                  </label>
                   <select
                     value={form.city} onChange={e => set('city', e.target.value)}
                     style={{ ...inputBase, appearance: 'none', WebkitAppearance: 'none' }}
@@ -3111,18 +3023,39 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
                     />
                   )}
                 </div>
+                {/* 이름 */}
+                <div style={{ marginTop: fieldGap }}>
+                  <label style={labelStyle}>
+                    이름{' '}
+                    <span style={{ fontFamily: SANS, fontSize: 12, color: INK.ink28 }}>선택 · 결과 카드에 표시</span>
+                  </label>
+                  <input
+                    type="text" placeholder="홍길동" maxLength={20} value={form.name}
+                    onChange={e => set('name', e.target.value)}
+                    style={inputBase}
+                  />
+                </div>
+
               </div>
             </div>
 
-            {/* 고급 설정 */}
+            {/* 고급 설정 — 처음 오는 사람은 몰라도 되니 접어 둔다 */}
             <div style={{
               marginTop: isMobile ? 22 : 28,
               border: `1px solid ${INK.cardLine}`, borderRadius: 12,
-              background: INK.card, padding: '16px 18px',
+              background: INK.card, padding: showAdvanced ? '14px 18px 16px' : '0',
             }}>
-              <p style={{ fontFamily: MONO, fontSize: 11, color: INK.ink45, marginBottom: 16 }}>
-                고급 설정
-              </p>
+              <button type="button" onClick={() => setShowAdvanced(v => !v)} aria-expanded={showAdvanced}
+                style={{
+                  width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                  gap: 12, background: 'transparent', border: 'none', cursor: 'pointer',
+                  padding: showAdvanced ? '0 0 14px' : '14px 18px', color: INK.ink70,
+                  fontFamily: SANS, fontSize: 14, textAlign: 'left',
+                }}>
+                <span>고급 설정 <span style={{ color: INK.ink28, fontSize: 12.5 }}>· 몰라도 돼요</span></span>
+                <span aria-hidden style={{ color: INK.ink45, fontSize: 12, transform: showAdvanced ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }}>▼</span>
+              </button>
+              {showAdvanced && (<>
 
               {/* 야자시/조자시 */}
               <div style={{ opacity: form.unknownHour ? 0.3 : 1, pointerEvents: form.unknownHour ? 'none' : undefined }}>
@@ -3216,6 +3149,7 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
                   </div>
                 )}
               </div>
+              </>)}
             </div>
 
             {/* 고민/질문 */}
@@ -3248,7 +3182,7 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
 
             {/* Error */}
             {error && (
-              <p style={{ fontFamily: SERIF, fontSize: 13, color: '#e07070', marginTop: 16 }}>
+              <p role="alert" style={{ fontFamily: SANS, fontSize: 14, color: '#c0453a', marginTop: 16 }}>
                 {error}
               </p>
             )}
