@@ -140,8 +140,10 @@ h1, h2, h3, h4 {
   letter-spacing: -0.02em;
 }
 
+/* 본문은 브라우저 기본 줄바꿈을 쓴다. text-wrap: pretty 는 짧은 문단 전체를 다시 맞추면서
+   줄 끝에 빈자리를 남기고 낱말을 다음 줄로 내려 보내, 한글 기사 본문이 "제멋대로 끊긴" 것처럼 보였다. */
 p, li, blockquote {
-  text-wrap: pretty;
+  text-wrap: wrap;
 }
 
 /* 페이지 틀 — 읽는 화면(read)과 목록·표 화면(wide) 두 너비만 쓴다 */

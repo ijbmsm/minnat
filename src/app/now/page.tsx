@@ -59,11 +59,11 @@ export default async function Page() {
                     <span className="text-fg-4">·</span>
                     <time dateTime={i.first_seen_at} className="text-fg-3">{dayLabel(kstDay(i.first_seen_at))} {kstClock(i.first_seen_at)} ({ago(i.first_seen_at)})</time>
                   </div>
-                  <h2 className="m-0 mt-3 text-title font-bold leading-[1.35] tracking-[-0.02em] text-white [text-wrap:pretty]">
+                  <h2 className="m-0 mt-3 text-title font-bold leading-[1.35] tracking-[-0.02em] text-white">
                     {i.explain.headline || i.title}
                   </h2>
                   {i.explain.summary && (
-                    <p className="m-0 mt-2.5 text-body leading-[1.75] text-fg-2 [text-wrap:pretty]">{i.explain.summary}</p>
+                    <p className="m-0 mt-2.5 text-body leading-[1.75] text-fg-2">{i.explain.summary}</p>
                   )}
                   <p className="m-0 mt-3.5 text-meta tabular-nums text-fg-3">{signalChips(i.signals).join(" · ")}</p>
                 </Link>
@@ -89,7 +89,7 @@ export default async function Page() {
                       href={`/now/${i.slug}`}
                       className="flex items-baseline justify-between gap-4 rounded-xl px-1 py-2.5 text-body text-fg-2 hover:text-white"
                     >
-                      <span className="[text-wrap:pretty]">{i.explain.headline || i.title}</span>
+                      <span>{i.explain.headline || i.title}</span>
                       <span className="shrink-0 text-meta text-fg-3">{ago(i.first_seen_at)}</span>
                     </Link>
                   </li>

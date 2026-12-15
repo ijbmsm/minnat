@@ -219,7 +219,7 @@ function ModalBody({ target, onClose, onStep }: { target: ModalTarget } & Omit<P
           <span className="tabular-nums">{dayLabel(article.published_at, true)}</span>
         </p>
 
-        <h2 className="m-0 mt-2 text-title font-bold leading-[1.45] tracking-[-0.015em] text-white [text-wrap:pretty]">
+        <h2 className="m-0 mt-2 text-title font-bold leading-[1.45] tracking-[-0.015em] text-white">
           {article.title}
         </h2>
 
@@ -233,7 +233,7 @@ function ModalBody({ target, onClose, onStep }: { target: ModalTarget } & Omit<P
             </p>
             <div className="mt-2 flex flex-col gap-3 border-l-2 border-line pl-3.5">
               {paragraphs.map((p, i) => (
-                <p key={i} className="m-0 text-body leading-[1.85] text-fg [text-wrap:pretty]">
+                <p key={i} className="m-0 text-body leading-[1.85] text-fg">
                   <GlossText text={p} only={firsts[i]} />
                 </p>
               ))}

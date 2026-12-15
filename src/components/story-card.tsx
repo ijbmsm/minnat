@@ -29,7 +29,7 @@ export function StoryCard({ s }: { s: StorylineSummary }) {
       <h2 className="m-0 mt-3 text-title font-bold tracking-[-0.02em] text-white transition-colors group-hover:text-white">
         {s.title}
       </h2>
-      <p className="m-0 mt-2.5 text-body leading-[1.75] text-fg-2 [text-wrap:pretty]">
+      <p className="m-0 mt-2.5 text-body leading-[1.75] text-fg-2">
         {s.blurb}
       </p>
       <p className="m-0 mt-3.5 text-meta text-fg-3">

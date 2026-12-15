@@ -36,7 +36,7 @@ export default async function Page() {
       <main className="min-h-screen bg-canvas px-5 pb-28 text-fg">
         <div className="mx-auto w-full max-w-[680px] pt-28">
           <h1 className="m-0 text-[32px] font-extrabold tracking-[-0.025em] text-white">큰 이슈</h1>
-          <p className="mt-3 text-body leading-[1.8] text-fg-2 [text-wrap:pretty]">
+          <p className="mt-3 text-body leading-[1.8] text-fg-2">
             정치가 아니어도 많은 언론이 며칠에 걸쳐 다룬 일을 모읍니다. 무슨 일이 있었고 어떻게 흘러왔는지
             날짜순으로 정리합니다.
           </p>
@@ -76,7 +76,7 @@ export default async function Page() {
                 </div>
                 <h2 className="m-0 mt-3 text-title font-bold leading-[1.35] tracking-[-0.02em] text-white">{s.title}</h2>
                 {s.blurb && (
-                  <p className="m-0 mt-2.5 text-body leading-[1.75] text-fg-2 [text-wrap:pretty]">{s.blurb}</p>
+                  <p className="m-0 mt-2.5 text-body leading-[1.75] text-fg-2">{s.blurb}</p>
                 )}
                 {s.evidence.articles ? (
                   <p className="m-0 mt-3.5 text-meta tabular-nums text-fg-3">

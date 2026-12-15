@@ -68,7 +68,7 @@ export default async function LandingPage() {
                 {tracking.map((s) => (
                   <li key={s.slug}>
                     <Link href={`/stories/${s.slug}`} className="group block py-1.5">
-                      <span className="block text-body font-semibold leading-[1.4] text-white [text-wrap:pretty] group-hover:underline">
+                      <span className="block text-body font-semibold leading-[1.4] text-white group-hover:underline">
                         {s.title}
                       </span>
                       <span className="mt-0.5 block text-caption text-fg-3">
@@ -134,7 +134,7 @@ export default async function LandingPage() {
                     <time dateTime={i.first_seen_at} className="block text-caption tabular-nums text-fg-3">
                       {when(i.first_seen_at)} · {i.section}
                     </time>
-                    <span className="mt-1 block text-body font-semibold leading-[1.4] text-white [text-wrap:pretty] group-hover:underline">
+                    <span className="mt-1 block text-body font-semibold leading-[1.4] text-white group-hover:underline">
                       {i.explain.headline || i.title}
                     </span>
                     <span className="mt-1 block text-caption text-fg-3">

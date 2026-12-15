@@ -119,7 +119,7 @@ export function StoryQuiz({ days, seed, onJump }: Props) {
 
 function Line({ item, showWho = true }: { item: QuizItem; showWho?: boolean }) {
   return (
-    <span className="block text-small leading-[1.6] text-fg-2 [text-wrap:pretty]">
+    <span className="block text-small leading-[1.6] text-fg-2">
       {showWho && <span className="font-semibold text-white">{item.who} </span>}
       {item.text}
     </span>

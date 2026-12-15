@@ -55,7 +55,7 @@ function SourceCard({ r }: { r: CommunityReaction }) {
           관련 글 {r.post_count}개{r.comment_count > 0 ? ` · 댓글 ${r.comment_count}개` : ""}
         </p>
       </div>
-      {r.summary && <p className="m-0 mt-2 text-small leading-[1.7] text-fg-2 [text-wrap:pretty]">{r.summary}</p>}
+      {r.summary && <p className="m-0 mt-2 text-small leading-[1.7] text-fg-2">{r.summary}</p>}
       {r.show_stance ? (
         <StanceBar gov={r.pro_gov} opp={r.pro_opp} neutral={r.neutral} n={r.judged_count} />
       ) : (
