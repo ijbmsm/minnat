@@ -8,7 +8,7 @@ import { buildSeolgiIndex, type SeolgiRow } from '../seolgi-loader';
 import { computeFourPillars, fromKST, type FourPillars } from '../engine';
 import { analyzeCompat, compareCharts } from '../compat';
 import { analyzeChart } from '../chart';
-import { compatCacheKey, compatSeenPattern, computeCompat, type CompatPerson } from '../compat-server';
+import { compatCacheKey, compatSeenPattern, computeCompat, COMPAT_PROMPT_VERSION, type CompatPerson } from '../compat-server';
 import { getSipshin } from '../sipshin';
 import { COMPAT_RELATIONS } from '../features';
 
@@ -120,7 +120,7 @@ describe('궁합 캐시 키 — 연도 없음, 예전 키도 찾는다', () => {
     const y = computeCompat(p(1992, 8, 21, null, 'male'), p(1990, 5, 3, 10, 'female'), 'lover');
     expect(x.cacheKey).toBe(y.cacheKey);
     expect(x.cacheKey).not.toMatch(/:y\d{4}$/);
-    expect(x.cacheKey.startsWith('saju:compat:1.3:lover:')).toBe(true);
+    expect(x.cacheKey.startsWith(`saju:compat:${COMPAT_PROMPT_VERSION}:lover:`)).toBe(true);
   });
 
   it('찾기 패턴은 지금 키·예전 버전·연도 붙은 키를 잡고, 다른 관계·다른 사람은 안 잡는다', () => {
