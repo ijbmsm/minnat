@@ -147,6 +147,61 @@ export function CyclingPillars({ still = false }: { still?: boolean } = {}) {
 
 export type SajuArtKind = "full" | "today" | "love" | "career" | "compat";
 
+/**
+ * 금니화(남색 비단에 금선) 한 화풍으로 그린 그림. public/saju/art/{kind}-{480,960}.webp.
+ * 원본 프롬프트와 생성 기록은 art-src/ 에 있다. 실행 중에 만들지 않고 정적 파일만 쓴다.
+ */
+const ART: Record<SajuArtKind, { alt: string } | null> = {
+  full: { alt: "북두칠성 아래 소나무와 학" },
+  today: { alt: "다섯 봉우리 사이로 뜨는 해 — 일월오봉도" },
+  love: { alt: "붉은 실로 이어진 원앙 한 쌍" },
+  career: null,
+  compat: null,
+};
+const ART_W = 960;
+const ART_H = 644;
+
+export function SajuArt({
+  kind,
+  sizes = "(max-width: 760px) 50vw, 360px",
+  eager = false,
+  position = "50% 72%",
+  style,
+}: {
+  kind: SajuArtKind;
+  sizes?: string;
+  eager?: boolean;
+  /** object-position — 그림의 주제가 아래쪽에 있어 기본은 아래로 조금 내린다 */
+  position?: string;
+  style?: CSSProperties;
+}) {
+  const a = ART[kind];
+  if (!a) return <SajuTypeArt kind={kind} style={style} />;
+  const base = `/saju/art/${kind}`;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- 미리 줄여 둔 정적 webp. 이미지 최적화 서버를 거칠 필요가 없다
+    <img
+      src={`${base}-960.webp`}
+      srcSet={`${base}-480.webp 480w, ${base}-960.webp 960w`}
+      sizes={sizes}
+      width={ART_W}
+      height={ART_H}
+      alt={a.alt}
+      loading={eager ? "eager" : "lazy"}
+      decoding="async"
+      style={{
+        display: "block",
+        width: "100%",
+        height: "100%",
+        objectFit: "cover",
+        objectPosition: position,
+        background: "#121522",
+        ...style,
+      }}
+    />
+  );
+}
+
 export function SajuTypeArt({ kind, style }: { kind: SajuArtKind; style?: CSSProperties }) {
   const common = { viewBox: "0 0 160 100", role: "img" as const, style: { display: "block", width: "100%", height: "auto", ...style } };
   const wood = EL_VAR["목"], fire = EL_VAR["화"], earth = EL_VAR["토"], metal = EL_VAR["금"], water = EL_VAR["수"];

@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { SajuHistory } from "@/components/saju-history";
 import type { CreditsResponse } from "@/app/api/saju/credits/route";
 import { INK, mix } from "@/lib/saju-ink";
-import { SajuTypeArt, type SajuArtKind } from "@/components/saju-visual";
+import { SajuArt, type SajuArtKind } from "@/components/saju-visual";
 
 // ── Design tokens ──
 const SERIF   = 'var(--font-noto-serif-kr), serif';
@@ -238,11 +238,10 @@ export function SajuCards() {
                     style={{
                       gridColumn: featured ? '1 / -1' : undefined,
                       display: 'flex',
-                      flexDirection: featured ? 'row' : 'column',
-                      alignItems: featured ? 'center' : 'stretch',
-                      gap: featured ? (isSmall ? 12 : 24) : 10,
-                      padding: featured ? (isSmall ? '18px 16px' : '22px 26px') : (isSmall ? '14px 14px 16px' : '18px 18px 20px'),
+                      flexDirection: featured && !isSmall ? 'row-reverse' : 'column',
+                      alignItems: 'stretch',
                       borderRadius: 16,
+                      overflow: 'hidden',
                       background: featured ? 'rgb(var(--sj-gold-rgb) / 0.05)' : INK.card,
                       border: `1px solid ${featured ? mix(INK.gold, 0x48) : INK.cardLine}`,
                       color: 'inherit',
@@ -250,12 +249,30 @@ export function SajuCards() {
                       minWidth: 0,
                     }}
                   >
-                    {!featured && (
-                      <span className="sj-type-art" style={{ display: 'block', width: '100%', maxWidth: isSmall ? 132 : 168 }}>
-                        <SajuTypeArt kind={t.id as SajuArtKind} />
-                      </span>
-                    )}
-                    <div style={{ flex: 1, minWidth: 0 }}>
+                    {/* 그림 — 카드 위(또는 추천 카드의 오른쪽)에 가장자리까지 */}
+                    <span className="sj-type-art" style={{
+                      display: 'block',
+                      position: 'relative',
+                      overflow: 'hidden',
+                      flexShrink: 0,
+                      width: featured && !isSmall ? '46%' : '100%',
+                      aspectRatio: featured ? (isSmall ? '16 / 8' : undefined) : '16 / 10',
+                      minHeight: featured && !isSmall ? 220 : undefined,
+                      borderBottom: featured && !isSmall ? undefined : `1px solid ${INK.cardLine}`,
+                      borderLeft: featured && !isSmall ? `1px solid ${INK.cardLine}` : undefined,
+                    }}>
+                      <SajuArt
+                        kind={t.id as SajuArtKind}
+                        eager={featured}
+                        sizes={featured ? '(max-width: 760px) 100vw, 460px' : '(max-width: 760px) 50vw, 340px'}
+                        position={featured ? '35% 60%' : '50% 75%'}
+                        style={{ position: 'absolute', inset: 0 }}
+                      />
+                    </span>
+                    <div style={{
+                      flex: 1, minWidth: 0, alignSelf: 'center',
+                      padding: featured ? (isSmall ? '16px 16px 18px' : '24px 26px') : (isSmall ? '12px 14px 16px' : '16px 18px 20px'),
+                    }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                         <span style={{
                           fontFamily: SERIF,
@@ -304,11 +321,6 @@ export function SajuCards() {
                         </span>
                       )}
                     </div>
-                    {featured && (
-                      <span className="sj-type-art" style={{ display: 'block', width: isSmall ? 118 : 220, flexShrink: 0 }}>
-                        <SajuTypeArt kind="full" />
-                      </span>
-                    )}
                   </Link>
                 );
               })}
