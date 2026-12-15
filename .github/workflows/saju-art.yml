@@ -27,8 +27,9 @@ jobs:
             [ -f "$out" ] && continue
             if [ "$kind" = "fal" ]; then
               [ -z "${FAL_KEY:-}" ] && { echo "no FAL_KEY, skip $name"; continue; }
-              body=$(jq -n --rawfile p "$rest" '{prompt:$p, aspect_ratio:"3:2", num_images:1, output_format:"png"}')
-              url=$(curl -fsS -X POST "https://fal.run/fal-ai/nano-banana" -H "Authorization: Key $FAL_KEY" -H 'Content-Type: application/json' -d "$body" | jq -r '.images[0].url')
+              ref="data:image/jpeg;base64,$(base64 -w0 art-src/preview/test-B-geumni.jpg)"
+              jq -n --rawfile p "$rest" --arg r "$ref" '{prompt:$p, image_urls:[$r], num_images:1, output_format:"png"}' > /tmp/body.json
+              url=$(curl -fsS -X POST "https://fal.run/fal-ai/nano-banana/edit" -H "Authorization: Key $FAL_KEY" -H 'Content-Type: application/json' --data @/tmp/body.json | jq -r '.images[0].url')
               curl -fsSL -o "$out" "$url"
             else
               curl -fsSL -o "$out" "$kind"

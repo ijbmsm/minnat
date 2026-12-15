@@ -2,3 +2,6 @@
 test-B-geumni https://d8j0ntlcm91z4.cloudfront.net/user_3Lwtt4eIlbd0VJ4JVy5EIFL8dM6/hf_20261215_093627_d9d4615f-68d3-484f-8285-503ba2fbd8eb.png
 test-A-minhwa https://d8j0ntlcm91z4.cloudfront.net/user_3Lwtt4eIlbd0VJ4JVy5EIFL8dM6/hf_20261215_093724_1c41d43a-9046-4f5e-9d59-7159998d3f2a.png
 test-C-woodblock https://d8j0ntlcm91z4.cloudfront.net/user_3Lwtt4eIlbd0VJ4JVy5EIFL8dM6/hf_20261215_093752_dac57c32-bbb0-496b-9d0f-ec481de501c2.png
+full https://d8j0ntlcm91z4.cloudfront.net/user_3Lwtt4eIlbd0VJ4JVy5EIFL8dM6/hf_20261215_094047_e6e60bdc-d6a7-4ae4-b112-3e13ed2ecb6c.png
+career fal art-src/prompts/career.txt
+compat fal art-src/prompts/compat.txt
