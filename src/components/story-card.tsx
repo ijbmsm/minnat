@@ -26,8 +26,14 @@ export function StoryCard({ s, compact = false }: { s: StorylineSummary; compact
         </span>
         <span className="text-fg-4">·</span>
         <span className="tabular-nums text-fg-3">{storyDuration(s).label}</span>
-        <span className="text-fg-4">·</span>
-        <span className="text-fg-3">{s.status_label}</span>
+        {/* status_label 이 "진행 중"/"종결"처럼 앞의 상태와 같은 말이면 두 번 쓰지 않는다 */}
+        {s.status_label &&
+          s.status_label.replace(/\s/g, "") !== (s.status === "ongoing" ? "진행중" : "종결") && (
+            <>
+              <span className="text-fg-4">·</span>
+              <span className="text-fg-3">{s.status_label}</span>
+            </>
+          )}
         <span className="ml-auto"><CampChip camp={s.camp} /></span>
       </div>
 
