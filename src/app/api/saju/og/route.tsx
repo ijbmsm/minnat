@@ -20,6 +20,11 @@ const ELEM_COLOR: Record<string, string> = {
   목: '#4ade80', 화: '#f87171', 토: '#fbbf24', 금: '#d1d5db', 수: '#60a5fa',
 };
 
+/** 어두운 바탕에서 또렷하게 읽히는 오행 색 (공유 카드용) */
+const ELEM_BRIGHT: Record<string, string> = {
+  목: '#6ee7a0', 화: '#ff8a7a', 토: '#ffd166', 금: '#e8e4dc', 수: '#7cc0ff',
+};
+
 const ELEM_LABEL: Record<string, string> = {
   목: '木 · 나무', 화: '火 · 불', 토: '土 · 흙', 금: '金 · 쇠', 수: '水 · 물',
 };
@@ -60,41 +65,34 @@ export async function GET(req: NextRequest) {
     const ilju = parseIlju(`${stem}${branch}`);
     if (!ilju) return new Response('bad pillar', { status: 400 });
     const c = iljuCard(ilju.stem, ilju.branch);
-    const col = ELEM_COLOR[c.element] ?? '#ffffff';
+    const col = ELEM_BRIGHT[c.element] ?? '#ffffff';
+    // 카톡 미리보기에서는 이 이미지가 폰 화면 폭의 2/3 정도(약 1/4 크기)로 줄어든다.
+    // 그래서 글은 세 덩어리만: 일주 이름, 한 줄 성격, 한 줄 권유. 가는 글씨·흐린 글씨는 쓰지 않는다.
     return new ImageResponse(
       (
         <div style={{
           display: 'flex', width: '100%', height: '100%',
-          background: 'linear-gradient(135deg, #0c0907 0%, #15100b 55%, #0c0907 100%)',
+          background: '#120e0a',
           fontFamily: fontData ? 'ShillaKR, sans-serif' : 'sans-serif',
-          padding: '56px 64px', position: 'relative',
+          padding: '56px 64px 52px 56px',
         }}>
-          <div style={{ position: 'absolute', right: '-80px', top: '40px', width: '560px', height: '560px', borderRadius: '50%',
-            background: `radial-gradient(circle at center, ${col}22 0%, transparent 65%)`, display: 'flex' }} />
-          <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', flex: 1 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-              <span style={{ color: 'rgba(232,223,200,0.42)', fontSize: '24px', letterSpacing: '0.15em' }}>술자리 · 일주 카드</span>
-              <span style={{ color: col, fontSize: '22px', border: `1px solid ${col}66`, borderRadius: '100px', padding: '6px 16px' }}>{ELEM_LABEL[c.element]}</span>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', maxWidth: '700px' }}>
-              <span style={{ fontSize: '40px', color: '#c2a35b' }}>나는 {c.pillar} 일주</span>
-              <span style={{ fontSize: '46px', color: 'rgba(232,223,200,0.96)', lineHeight: 1.4, wordBreak: 'keep-all' }}>{c.vibe}</span>
-              <span style={{ fontSize: '26px', color: 'rgba(232,223,200,0.55)', lineHeight: 1.5 }}>{c.seat}</span>
-              <div style={{ display: 'flex', gap: '10px', marginTop: '4px' }}>
-                {c.keywords.map((k) => (
-                  <span key={k} style={{ fontSize: '22px', color: 'rgba(232,223,200,0.75)', border: '1px solid rgba(232,223,200,0.18)', borderRadius: '100px', padding: '6px 16px' }}>#{k}</span>
-                ))}
-              </div>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '22px', borderTop: '1px solid rgba(232,223,200,0.1)' }}>
-              <span style={{ fontSize: '26px', color: '#c2a35b' }}>너는 무슨 일주야? 생일만 넣으면 바로</span>
-              <span style={{ fontSize: '22px', color: 'rgba(232,223,200,0.3)' }}>drinkplace.kr</span>
-            </div>
+          <div style={{
+            display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+            width: '330px', marginRight: '48px', borderRadius: '36px',
+            background: `${col}1f`, border: `4px solid ${col}`,
+          }}>
+            <span style={{ fontSize: '230px', color: col, lineHeight: 1 }}>{c.stem}</span>
+            <span style={{ fontSize: '170px', color: '#f7efdc', lineHeight: 1, marginTop: '6px' }}>{c.branch}</span>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', marginLeft: '28px', gap: '4px' }}>
-            <span style={{ fontSize: '210px', fontWeight: 700, color: col, lineHeight: 1 }}>{c.stem}</span>
-            <span style={{ fontSize: '150px', color: 'rgba(232,223,200,0.5)', lineHeight: 1 }}>{c.branch}</span>
-            <span style={{ fontSize: '24px', color: 'rgba(232,223,200,0.35)', marginTop: '10px' }}>{c.image} · {c.animal}</span>
+          <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', flex: 1 }}>
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              <span style={{ fontSize: '78px', color: '#f2c75c', lineHeight: 1.1 }}>나는 {c.pillar} 일주</span>
+              <span style={{ fontSize: '60px', color: '#fbf5e6', lineHeight: 1.35, marginTop: '30px', wordBreak: 'keep-all' }}>{c.vibe}</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <span style={{ fontSize: '38px', color: '#120e0a', background: '#f2c75c', borderRadius: '100px', padding: '14px 34px' }}>너는 무슨 일주야?</span>
+              <span style={{ fontSize: '30px', color: '#cbbfa5' }}>drinkplace.kr</span>
+            </div>
           </div>
         </div>
       ),

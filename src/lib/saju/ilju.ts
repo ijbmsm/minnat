@@ -79,5 +79,5 @@ export function iljuCard(stem: Stem, branch: Branch): IljuCard {
 
 /** 공유 미리보기 이미지 주소 (1200×630) — 일주 두 글자만 넘긴다. 문구는 서버가 만든다. */
 export function iljuOgPath(stem: Stem, branch: Branch): string {
-  return `/api/saju/og?${new URLSearchParams({ variant: 'me', stem, branch }).toString()}`;
+  return `/api/saju/og?${new URLSearchParams({ variant: 'me', stem, branch, v: '2' }).toString()}`;
 }
