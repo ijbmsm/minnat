@@ -22,7 +22,7 @@ function tokenOk(t: string | null): boolean {
 
 export async function GET(req: NextRequest): Promise<NextResponse> {
   const q = req.nextUrl.searchParams;
-  if (!tokenOk(req.headers.get('x-qa-token'))) return NextResponse.json({ error: 'not found' }, { status: 404 });
+  if (!tokenOk(req.headers.get('x-qa-token') ?? q.get('t'))) return NextResponse.json({ error: 'not found' }, { status: 404 });
   if (!process.env.ANTHROPIC_API_KEY) return NextResponse.json({ error: 'no key' }, { status: 503 });
   const type = (q.get('type') ?? 'love') as ReadingType;
   const sex = q.get('sex') === 'female' ? 'female' : 'male';
