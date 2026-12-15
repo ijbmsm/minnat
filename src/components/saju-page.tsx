@@ -1402,10 +1402,11 @@ function IlganCard({ result }: { result: SajuUIResult }) {
         </InkReveal>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           <div style={{ fontSize: 21, fontWeight: 300, fontFamily: SERIF, color: INK.ink70 }}>
-            {cg?.han ?? dayMaster.hanja}
+            {cg?.han ?? dayMaster.hanja}{jj?.han ?? ''}
           </div>
-          <div style={{ fontSize: 12, color: INK.ink45 }}>
-            {jj?.oh ?? branchEl} · {jj?.animal ?? ''} · {dayBranchSipshin}
+          {/* 큰 글자 두 개(일간·일지)와 짝을 맞춰 일간 오행 · 일지 동물(오행) 순서로 */}
+          <div style={{ fontFamily: SANS, fontSize: 12.5, color: INK.ink45 }}>
+            {cg?.oh ?? ''} · {jj?.animal ?? ''}({jj?.oh ?? branchEl})
           </div>
           <div style={{ fontSize: 13, color: INK.ink70 }}>{cg?.img ?? dayMaster.image}</div>
         </div>
