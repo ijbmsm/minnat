@@ -25,6 +25,10 @@ import { kstDate } from '@/lib/saju/time';
 import { parseSections, runPaidReading } from '@/lib/saju/pipeline';
 import { chargeForReading, refundCredit, maybeRewardReferrer, isSajuFree, type ChargeVia } from '@/lib/saju/credits';
 import { reserveLLMCall, releaseLLMCall, MonthlyCapError } from '@/lib/saju/spend';
+import { generationLock, isGenerating } from '@/lib/saju/generating';
+
+// 휴대폰이 연결을 끊어도 첫 풀이는 끝까지 써서 저장한다 (보통 30~60초)
+export const maxDuration = 120;
 
 // ── 요청 스키마 ──
 
@@ -186,7 +190,11 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       .maybeSingle<{ id: string; ai_sections: ReadingSection[] | null; last_viewed_at: string | null }>();
     const fresh = !!data?.ai_sections?.length
       && (!after || (data.last_viewed_at != null && new Date(data.last_viewed_at).getTime() >= new Date(after).getTime()));
-    if (!fresh) return NextResponse.json({ pending: true }, { status: 202 });
+    // generating: 지금 쓰는 중인지. 화면은 이게 true 인 동안 로딩을 이어서 보여 준다
+    if (!fresh) {
+      const generating = await isGenerating(supabase, authUser.id, cacheKey);
+      return NextResponse.json({ pending: true, generating }, { status: 202 });
+    }
     const response: ReadingResponse = {
       cacheKey, cached: true, sections: data!.ai_sections!, tier, cautions: fs.cautions,
       ...(todayPillar ? { todayPillar } : {}),
@@ -201,6 +209,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
   const result = await runPaidReading<ReadingSection, ReadingCredit>({
     refresh, cacheKey, cacheTtl,
+    ...generationLock(supabase, cacheKey),
     cacheGet, cacheSet, cacheDel,
     loadSeen: () => loadSavedSections(cacheKey),
     onSeen: async (sections) => {
