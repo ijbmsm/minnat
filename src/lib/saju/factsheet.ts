@@ -17,7 +17,8 @@ import { kstYear } from './time';
 export type { PillarFact, SinsalResult } from './chart';
 
 // ── 버전 (캐시 키 일부) ──
-export const FACTSHEET_VERSION = '2.2.0';
+// 2.3.0 (2026-12-15): 풀이 말투를 voice.ts 로 통일 — 쉬운 말 본문 + 접는 근거 + 짧은 해볼 것. 새 풀이를 받도록 올렸다.
+export const FACTSHEET_VERSION = '2.3.0';
 
 
 // ── 타입 ──

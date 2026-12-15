@@ -5,6 +5,7 @@ import { Nav } from "@/components/nav";
 import Skeleton from "./skeleton";
 import { SajuPage } from "@/components/saju-page";
 import { loadPublicReading as loadPublicReadingRaw } from "@/lib/saju/reading-public";
+import { readingLead } from "@/lib/saju/reading-body";
 import { DAY_MASTER_PROFILE } from "@/lib/saju/interpret";
 import type { Metadata } from "next";
 
@@ -102,7 +103,7 @@ export default async function PublicSajuPage({
         {first && (
           <>
             <h3 style={{ fontSize: 14, fontWeight: 500, color: "rgb(var(--sj-ink-rgb) / 0.94)", margin: "16px 0 6px" }}>{first.title}</h3>
-            <p style={{ fontSize: 14, lineHeight: 1.75, margin: 0 }}>{excerpt(first.body)}</p>
+            <p style={{ fontSize: 14, lineHeight: 1.75, margin: 0 }}>{excerpt(readingLead(first.body))}</p>
           </>
         )}
       </section>

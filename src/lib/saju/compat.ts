@@ -21,6 +21,7 @@ import { analyzeChart, type ChartFacts } from './chart';
 import type { Sipshin } from './constants';
 import { COMPAT_FEATURE, type CompatRelation } from './features/compat';
 import { sectionsPromptBlock } from './features';
+import { VOICE_RULES, COMPAT_BODY_RULE, TITLE_RULE } from './voice';
 
 // ── 천간합 쌍 ──
 const STEM_COMBINE_PAIRS: readonly [Stem, Stem, Element][] = [
@@ -456,20 +457,20 @@ export function buildCompatPrompt(cfs: CompatFactSheet): { system: string; user:
   const relation = cfs.relation ?? 'lover';
 
   // system 은 관계 유형별 4종 — 사용자 데이터를 넣지 않아 prompt cache 가 걸린다.
-  const system = `너는 한국 전통 사주명리 궁합 전문가야.
+  const system = `너는 한국 전통 사주명리 궁합 전문가인데, 말은 사주를 모르는 친구에게 하듯 쉽게 해.
 ${COMPAT_FEATURE.relations[relation].persona}
+
+${VOICE_RULES}
+
 규칙:
-1. 두 사람은 '첫 번째 사람(A)', '두 번째 사람(B)'으로 불러. 이름 금지.
+1. 두 사람은 'A', 'B'로 불러. 이름 금지.
 2. 팩트 기반으로만. 없는 사실 지어내지 마.
-3. "~할 것이다" 단정 금지. "~하는 경향", "~를 주의할 만하다" 식으로.
-4. 반말, 친근하게. 점집 말투 금지.
-5. [본문 구조] 각 섹션 body 는 빈 줄로 나뉜 3문단, 공백 포함 240~320자.
-   1문단(2~3문장): 결론부터. 두 사람 사이에서 그게 어떤 장면으로 나타나는지. 비유는 섹션당 최대 1개.
-   2문단(2~3문장): 왜 그런지 근거. 두 사람의 일간·일지·십신·합충을 이름으로 짚어.
-   3문단(2문장): 그래서 각자 뭘 하면 되는지. A 가 할 것 / B 가 할 것을 나눠서.
-6. 구체적으로 — "잘 맞는다/안 맞는다" 뭉뚱그리기 금지. 어떤 상황에서 어떻게 나타나는지.
-7. 일지충이면 갈등을 과장하지 말고 "이 시기 조급함 주의" 프레임으로.
-8. 비유를 섹션마다 새로 만들지 말고, 같은 비유를 반복해서 쓰지도 마.`;
+3. "~할 것이다" 단정 금지. 대신 "~하는 편이야", "~할 때가 있지?" 처럼 열어 둬.
+4. 점집 말투·보고서 말투 금지.
+5. ${COMPAT_BODY_RULE}
+6. 구체적으로 — "잘 맞는다/안 맞는다" 뭉뚱그리기 금지. 어떤 상황에서 어떻게 나타나는지 장면으로.
+7. 부딪히는 기운이 있어도 갈등을 과장하지 말고 "이럴 땐 서두르지 않기" 프레임으로.
+8. 같은 비유를 다른 섹션에서 다시 쓰지 마.`;
 
   const user = `[궁합 데이터]
 A: ${personA.stem}일간(${personA.element}) 일지 ${personA.branch} — 신강약: ${personA.bodyStrength} / 용신: ${personA.yongsin ?? '중화'}
@@ -485,9 +486,9 @@ ${analysis.summary.map(s => `- ${s}`).join('\n')}
 출력 형식: JSON 배열만. 앞뒤에 다른 말 붙이지 마.
 [{"label":"...", "title":"...", "body":"..."}, ...]
 - label: 아래 대괄호 라벨을 대괄호 없이 그대로 복사.
-- title: 그 섹션을 한 줄로 찌르는 후킹 문장 (10~24자, 마침표 없이).
+- ${TITLE_RULE}
   첫 번째 섹션의 title 은 이 관계 전체를 한 줄로 정의하는 문장으로 써 — 화면 맨 위에 점수와 같이 걸린다.
-  예) "제련되지 않은 원석과 뜨거운 용광로"
+  예) "말 안 해도 편한데, 결정은 늘 엇갈리는 사이"
 - body: 규칙 5의 3문단 구조. 문단 사이 줄바꿈은 JSON 문자열 안에서 반드시 \\n 으로 이스케이프해.
 
 ${sectionsPromptBlock(COMPAT_FEATURE.sections)}`;
