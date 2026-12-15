@@ -173,7 +173,8 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
 
   const inputStyle: React.CSSProperties = {
     border: `1px solid ${INK.cardLine}`, background: 'transparent', color: INK.ink, borderRadius: 8,
-    padding: '11px 12px', fontFamily: MONO, fontSize: 16, outline: 'none', WebkitAppearance: 'none', MozAppearance: 'textfield',
+    padding: '11px 12px', fontFamily: MONO, fontSize: 16, outline: 'none',
+    width: '100%', minWidth: 0, boxSizing: 'border-box', WebkitAppearance: 'none', MozAppearance: 'textfield',
   };
 
   if (!invite) {
@@ -193,7 +194,7 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
         <div style={{ textAlign: 'center', padding: '28px 0 20px' }}>
           <p style={{ margin: 0, fontFamily: MONO, fontSize: 11, letterSpacing: 2, color: INK.ink45 }}>{rel} 궁합 초대</p>
           <h1 style={{ margin: '10px 0 0', fontSize: 26, fontWeight: 600, lineHeight: 1.4 }}>
-            {invite.inviter.name ? `${invite.inviter.name}이(가)` : '누군가'} 님과의 궁합을 궁금해합니다
+            {invite.inviter.name ? `${invite.inviter.name} 님이` : '누군가'} 너와의 궁합이 궁금하대
           </h1>
         </div>
 
