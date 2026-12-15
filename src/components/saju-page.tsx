@@ -2448,7 +2448,8 @@ function FormPillarPreview({ year, month, day, hour, minute, unknownHour, calTyp
   const [fp, setFp] = useState<FourPillars | null>(null);
   useEffect(() => {
     let y = parseInt(year), m = parseInt(month), d = parseInt(day);
-    if (!y || !m || !d || y < 1880 || y > 2100 || m < 1 || m > 12 || d < 1 || d > 31 || year.length < 4) { setFp(null); return; }
+    // 2월 30일처럼 없는 날짜는 미리보기도 비워 둔다 (Date 가 3월로 넘겨 엉뚱한 글자가 나온다)
+    if (!y || !m || !d || year.length < 4 || birthDigitsError(partsToDigits({ year, month, day }), calType)) { setFp(null); return; }
     const h = unknownHour || hour === '' ? null : parseInt(hour);
     if (h !== null && (isNaN(h) || h < 0 || h > 23)) { setFp(null); return; }
     const min = h === null ? 0 : (parseInt(minute) || 0);
