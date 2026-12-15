@@ -19,6 +19,8 @@ export const SITE_EVENTS = [
   'saju_share_link',
   'saju_share_image',
   'saju_credit_zero',
+  'saju_voice_upgrade',
+  'saju_reading_resume',
   'saju_invite_create',
   'saju_invite_share',
   'saju_invite_accept',

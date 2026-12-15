@@ -30,6 +30,7 @@ import type { SavedReading } from "@/app/api/saju/readings/[id]/route";
 import { track } from "@/lib/analytics";
 import { splitParagraphs } from "@/lib/paragraphs";
 import { splitReadingBody } from "@/lib/saju/reading-body";
+import { isOldVoice } from "@/lib/saju/voice";
 import { WhyFold, ActionBox } from "./saju-why-fold";
 import { findTerms, segment } from "@/lib/glossary";
 import { sajuTerm, sajuTermMatcher } from "@/lib/saju/plain-terms";
@@ -494,10 +495,12 @@ const ACTION_BTN: React.CSSProperties = {
 };
 
 // ── AI 해석 컴포넌트 ──
-function ReadingTab({ birth, initialType = 'full', cachedSections, onReadingId, onShare }: {
+function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoice = false, onReadingId, onShare }: {
   birth: BirthParams | null;
   initialType?: ReadingType;
   cachedSections?: ReadingSection[] | null;
+  /** 저장된 풀이가 예전 말투(용어 많은 버전)로 쓰였는지 */
+  cachedOldVoice?: boolean;
   onReadingId?: (id: string) => void;
   onShare?: () => void;
 }) {
@@ -533,17 +536,49 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, onReadingId, 
   const load = useCallback(async (refresh = false) => {
     if (!birth) { setErr('공유된 풀이입니다. 내 사주를 보시려면 아래에서 입력해 주세요.'); return; }
     setLoading(true); setErr(null); setLimitNote(null);
+    const payload = {
+      year: birth.year, month: birth.month, day: birth.day,
+      hour: birth.hour, minute: birth.minute, sex: birth.sex, longitudeE: birth.longitudeE,
+      dayBoundaryRule: birth.dayBoundaryRule, applyHapHwa: birth.applyHapHwa,
+      name: birth.name, concern: birth.concern, tier: 'free', type: initialType,
+    };
+    const since = new Date().toISOString();
+    const before = reading?.sections[0]?.body;
+    const show = (data: ReadingResponse) => {
+      setReading(data);
+      track('saju_reading_view', { type: initialType, cached: data.cached });
+      if (data.readingId) onReadingId?.(data.readingId);
+    };
     try {
-      const res = await fetch('/api/saju/reading', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          year: birth.year, month: birth.month, day: birth.day,
-          hour: birth.hour, minute: birth.minute, sex: birth.sex, longitudeE: birth.longitudeE,
-          dayBoundaryRule: birth.dayBoundaryRule, applyHapHwa: birth.applyHapHwa,
-          name: birth.name, concern: birth.concern, tier: 'free', type: initialType, refresh,
-        }),
-      });
+      let res: Response;
+      try {
+        res = await fetch('/api/saju/reading', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...payload, refresh }),
+        });
+      } catch (netErr) {
+        // 휴대폰·앱 안 브라우저는 30초 넘게 기다리는 요청을 끊기도 한다 (화면엔 "Failed to fetch").
+        // 서버는 끝까지 써서 저장하므로, 새로 쓰지 않고 저장된 결과를 몇 초마다 확인해 이어서 보여 준다.
+        for (let i = 0; i < 30; i++) {
+          await new Promise(r => setTimeout(r, 4000));
+          try {
+            const p = await fetch('/api/saju/reading', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ ...payload, peek: true, since }),
+            });
+            if (p.status !== 200) continue;
+            const data = await p.json() as ReadingResponse;
+            // 다시 풀이받기: 아직 예전 글이면 새 글이 저장될 때까지 기다린다
+            if (refresh && before && data.sections[0]?.body === before) continue;
+            track('saju_reading_resume', { type: initialType, tries: i + 1 });
+            show(data);
+            return;
+          } catch { /* 연결이 아직 불안정 — 다음 확인으로 */ }
+        }
+        throw netErr;
+      }
       if (!res.ok) {
         const j = await res.json().catch(() => ({})) as { error?: string; message?: string; earn?: { key: string; text: string }[] };
         if (res.status === 402) {
@@ -557,15 +592,16 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, onReadingId, 
         }
         throw new Error(j.message ?? j.error ?? `HTTP ${res.status}`);
       }
-      const data = await res.json() as ReadingResponse;
-      setReading(data);
-      track('saju_reading_view', { type: initialType, cached: data.cached });
-      if (data.readingId) onReadingId?.(data.readingId);
+      show(await res.json() as ReadingResponse);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : '알 수 없는 오류');
+      // 브라우저 원문 오류("Failed to fetch", "Load failed")는 사람 말로 바꾼다
+      const msg = e instanceof Error ? e.message : '';
+      setErr(e instanceof TypeError || /fetch|network|load failed/i.test(msg)
+        ? '연결이 잠깐 끊겼어요. 다시 시도를 누르면 이어서 받아 올게요.'
+        : (msg || '알 수 없는 오류'));
     } finally { setLoading(false); }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [reading]);
 
   useEffect(() => {
     if (!cachedSections && birth) load();
@@ -620,6 +656,18 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, onReadingId, 
       {reading && !loading && (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
           style={{ display: 'flex', flexDirection: 'column', gap: 12, width: '100%', maxWidth: 760, margin: '0 auto' }}>
+          {cachedOldVoice && birth && reading.sections === cachedSections && (
+            <div style={{ padding: '14px 16px', borderRadius: 10, border: `1px solid ${mix(INK.gold, 0x55)}`,
+              background: mix(INK.gold, 0x12), display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'flex-start' }}>
+              <p style={{ margin: 0, fontFamily: SANS, fontSize: 14.5, lineHeight: 1.65, color: INK.ink, wordBreak: 'keep-all' }}>
+                예전 말투로 쓴 풀이예요. 지금은 용어 없이 더 쉽게 써 드려요.
+              </p>
+              <button onClick={() => { track('saju_voice_upgrade', { type: initialType }); load(); }}
+                style={{ ...ACTION_BTN, color: INK.ink, borderColor: mix(INK.gold, 0x88) }}>
+                새 말투로 다시 받기
+              </button>
+            </div>
+          )}
           {reading.cautions.length > 0 && (
             <p style={{ fontSize: 13, lineHeight: 1.6, fontFamily: SANS, color: INK.ink70, border: `1px solid ${mix(INK.gold, 0x55)}`,
               background: mix(INK.gold, 0x12), borderRadius: 8, padding: '10px 12px', margin: 0, wordBreak: 'keep-all' }}>
@@ -973,12 +1021,20 @@ function TimingTimeline({ result, type }: { result: SajuUIResult; type: ReadingT
   };
 
   // 대운은 10년 구간이다. 시작 연도만 찍으면 "2019 = 지금" 처럼 읽히므로 구간으로 표시한다.
-  const marks = fp.daeun.map(d => ({
-    startYear: d.startYear, endYear: d.startYear + 9, startAge: d.startAge, gz: `${d.pillar.stem}${d.pillar.branch}`,
-    tag: label(getSipshin(dm, d.pillar.stem), getBranchSipshin(dm, d.pillar.branch)),
-    current: currentAge >= d.startAge && currentAge < d.startAge + 10,
-    past: currentAge >= d.startAge + 10,
-  }));
+  // 지난 칸은 하나만, 앞으로는 30년까지만 보인다. 표시(인연·돈…)는 지금부터 20년 안 칸에만 —
+  // AI 풀이(focus.nearDaeun)와 같은 범위다. "60대에 인연" 같은 먼 표시는 연애 고민에 엉뚱하게 읽힌다.
+  const all = fp.daeun.map(d => {
+    const past = currentAge >= d.startAge + 10;
+    const near = !past && d.startYear <= currentYear + 20;
+    return {
+      startYear: d.startYear, endYear: d.startYear + 9, startAge: d.startAge, gz: `${d.pillar.stem}${d.pillar.branch}`,
+      tag: near ? label(getSipshin(dm, d.pillar.stem), getBranchSipshin(dm, d.pillar.branch)) : null,
+      current: currentAge >= d.startAge && currentAge < d.startAge + 10,
+      past,
+    };
+  });
+  const firstLive = all.findIndex(x => !x.past);
+  const marks = all.filter((x, i) => (firstLive < 0 || i >= firstLive - 1) && x.startYear <= currentYear + 30);
   const nowMark = marks.find(x => x.current);
   const years = [0, 1, 2, 3, 4].map(k => {
     const y = currentYear + k; const sp = seyunPillar(y);
@@ -2232,10 +2288,11 @@ const TABS: { id: TabId; ko: string; mark?: string }[] = [
   { id: 'gunghap', ko: '궁합' },
 ];
 
-function ResultView({ result, defaultType = 'full', cachedSections, onReadingId, currentReadingId, onReset, onShare, onInvite, engineChanged = false, loggedIn = true, onLogin }: {
+function ResultView({ result, defaultType = 'full', cachedSections, cachedOldVoice = false, onReadingId, currentReadingId, onReset, onShare, onInvite, engineChanged = false, loggedIn = true, onLogin }: {
   result: SajuUIResult;
   defaultType?: ReadingType;
   cachedSections?: ReadingSection[] | null;
+  cachedOldVoice?: boolean;
   onReadingId?: (id: string) => void;
   currentReadingId?: string | null;
   onReset: () => void;
@@ -2390,7 +2447,7 @@ function ResultView({ result, defaultType = 'full', cachedSections, onReadingId,
                 {!loggedIn && result.birth
                   ? <PreviewGate type={defaultType ?? 'full'} onLogin={() => onLogin?.()} />
                   : <ReadingTab birth={result.birth} initialType={defaultType ?? 'full'}
-                      cachedSections={cachedSections} onReadingId={onReadingId} onShare={onShare} />}
+                      cachedSections={cachedSections} cachedOldVoice={cachedOldVoice} onReadingId={onReadingId} onShare={onShare} />}
                 {loggedIn && result.birth && <NextReadings type={defaultType ?? 'full'} />}
               </Panel>
             </div>
@@ -2533,6 +2590,7 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
   const [selectedType, setSelectedType] = useState<ReadingType>(fixedType ?? 'full');
   const [result, setResult] = useState<SajuUIResult | null>(null);
   const [cachedSections, setCachedSections] = useState<ReadingSection[] | null>(null);
+  const [cachedOldVoice, setCachedOldVoice] = useState(false);
   const [currentReadingId, setCurrentReadingId] = useState<string | null>(initialReadingId ?? null);
   const [engineChanged, setEngineChanged] = useState(false);
   const [expandedInfo, setExpandedInfo] = useState<'zi_hour' | 'hapHwa' | null>(null);
@@ -2563,7 +2621,7 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
       .then(r => r.ok ? r.json() : null)
       .then(async (d: SavedReadingLike | null) => {
         if (!d) { setLoading(false); return; }
-        if (d.ai_sections) setCachedSections(d.ai_sections);
+        if (d.ai_sections) { setCachedSections(d.ai_sections); setCachedOldVoice(isOldVoice(d.engine_version)); }
 
         // 공개 뷰: 출생정보 없이 chart 스냅샷만으로 렌더
         if (publicApi || !d.birth_year) {
@@ -2840,6 +2898,7 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
           result={result}
           defaultType={selectedType}
           cachedSections={cachedSections}
+          cachedOldVoice={cachedOldVoice}
           onReadingId={handleReadingId}
           currentReadingId={currentReadingId}
           onReset={() => {

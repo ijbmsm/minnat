@@ -4,6 +4,15 @@
  */
 import type { SajuFactSheet } from '../factsheet';
 import type { Sipshin } from '../constants';
+import { kstYear } from '../time';
+
+/**
+ * 타이밍 신호에 넣을 대운 — 이미 끝난 칸과 20년 넘게 남은 칸은 뺀다.
+ * 연애 고민에 "60대에 인연" 같은 먼 얘기가 섞이면 엉뚱하게 읽힌다 (2026-12-15 사용자 피드백).
+ */
+export function nearDaeun<T extends { startYear: number }>(daeun: readonly T[], now = kstYear()): T[] {
+  return daeun.filter(d => d.startYear + 10 > now && d.startYear <= now + 20);
+}
 
 // 홍염살: 일간 기준 지지 (이성 매력·관능)
 export const HONGYEOM_MAP: Partial<Record<string, string>> = {
@@ -74,7 +83,7 @@ export function loveFocusSignals(fs: SajuFactSheet, sex: 'male' | 'female'): str
 
   // 대운 배우자성 타이밍 — 인연이 들어오는 운
   const daeunTiming: string[] = [];
-  for (const d of fs.daeun) {
+  for (const d of nearDaeun(fs.daeun)) {
     const matchStem   = spouseStars.includes(d.sipshinStem   as typeof spouseStars[number]);
     const matchBranch = spouseStars.includes(d.sipshinBranch as typeof spouseStars[number]);
     if (matchStem || matchBranch) {
@@ -83,9 +92,9 @@ export function loveFocusSignals(fs: SajuFactSheet, sex: 'male' | 'female'): str
     }
   }
   if (daeunTiming.length) {
-    signals.push(`인연 대운 타이밍: ${daeunTiming.join(' / ')}`);
+    signals.push(`인연 대운 타이밍(지금부터 20년 안): ${daeunTiming.join(' / ')}`);
   } else {
-    signals.push('대운에서 배우자성 직접 진입 없음 — 세운·일운으로 만남 시기 탐색 필요');
+    signals.push('지금부터 20년 안 대운에 배우자성 직접 진입 없음 — 세운으로 만남 시기 탐색 필요');
   }
 
   // 세운 배우자성 활성화
@@ -151,7 +160,7 @@ export function careerFocusSignals(fs: SajuFactSheet): string[] {
   // 대운 직업운 타이밍 — 관성·재성·식상 들어오는 대운
   const careerStars: Sipshin[] = ['정관', '편관', '정재', '편재', '식신', '상관'];
   const daeunTiming: string[] = [];
-  for (const d of fs.daeun) {
+  for (const d of nearDaeun(fs.daeun)) {
     const matchStem   = careerStars.includes(d.sipshinStem);
     const matchBranch = careerStars.includes(d.sipshinBranch);
     if (matchStem || matchBranch) {
@@ -160,7 +169,7 @@ export function careerFocusSignals(fs: SajuFactSheet): string[] {
     }
   }
   if (daeunTiming.length) {
-    signals.push(`직업運 대운 타이밍: ${daeunTiming.join(' / ')}`);
+    signals.push(`직업運 대운 타이밍(지금부터 20년 안): ${daeunTiming.join(' / ')}`);
   }
 
   // 세운 관성/재성 활성화

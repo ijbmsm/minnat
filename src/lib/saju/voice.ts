@@ -12,6 +12,17 @@
  * 이 파일의 문구는 system 프롬프트에 들어간다 → 바꾸면 FACTSHEET_VERSION 과 COMPAT_FEATURE.promptVersion 을 올린다.
  */
 
+/** 이 말투로 처음 쓴 FACTSHEET_VERSION. 이보다 낮은 버전으로 저장된 풀이는 예전 말투다 (화면이 새로 받기를 권한다). */
+export const VOICE_SINCE = '2.3.0';
+
+/** "2.2.0" < "2.3.0" — 저장된 풀이가 예전 말투인지. 버전이 없으면 예전 것으로 본다. */
+export function isOldVoice(engineVersion: string | null | undefined): boolean {
+  if (!engineVersion) return true;
+  const a = engineVersion.split('.').map(Number), b = VOICE_SINCE.split('.').map(Number);
+  for (let i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) < (b[i] || 0); }
+  return false;
+}
+
 /** 명리 용어로 치는 것 — 본문·해볼 것·제목에서는 하나도 쓰면 안 된다. */
 export const JARGON_LIST =
   '일간·일주·일지·월지·시주 같은 자리 이름, 병화·술토·갑목·묘월·병오·을축 같은 간지 글자 이름, 한자, ' +
@@ -34,6 +45,8 @@ export const VOICE_RULES = `[말투 — 가장 중요]
 - 확인할 수 없는 구체적 사실(특정 사건·숫자·직장·가족사·외모)을 단정하지 마. "~할 때가 있지?", "~하는 편이야" 처럼 열어 둬.
 - 위로·칭찬만 늘어놓지 마. 듣기 불편한 지점도 하나는 짚어야 믿음이 간다.
 - 사용자 고민이 있으면, 그 고민에 대답하듯 시작하는 섹션을 만들어.
+- 시기는 지금부터 20년 안쪽만 말해. "60대에 늦은 인연" 처럼 먼 나이대 얘기는 꺼내지 마.
+- 비유·대조를 쓸 땐 앞뒤가 맞는지 다시 읽어 (누가 빠르고 누가 느린지, 누가 지치는지 뒤바뀌지 않게).
 
 [근거 문단 — 화면에선 접혀 있다가 "왜 이렇게 봤는지" 를 누르면 열린다]
 - 1~2문장, 쉬운 말로. 용어를 나열하지 말고 "무슨 기운이 많고 무엇이 없어서 → 그래서 이렇게 봤다" 를 말로 풀어.
