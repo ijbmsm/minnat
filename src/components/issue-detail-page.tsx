@@ -444,7 +444,7 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
       <IssueReadTracker issueId={issue.id} category={issue.category} />
 
       <main className="min-h-screen bg-canvas px-6 pb-[120px] text-fg">
-        <div className="mx-auto w-full max-w-[880px]">
+        <div className="mx-auto w-full max-w-[720px]">
 
           {/* 뒤로 */}
           <div className="pt-28">
@@ -546,16 +546,16 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
 
           {/* 쉽게 보기 — 정치를 몰라도 이 기사가 무슨 말인지 */}
           {easy && (
-            <div className="max-w-[640px] pt-10">
+            <div className="pt-10">
               <EasyBlock easy={easy} />
             </div>
           )}
 
-          {/* 무슨 일이 있었나 */}
+          {/* 기사 요약 — 본문과 아래 카드가 같은 폭(720px)을 쓴다. 글만 좁으면 왼쪽으로 쏠려 보인다 */}
           {leadParagraphs.length > 0 && (
             <section className="pb-2 pt-12">
               <SectionLabel>기사 요약</SectionLabel>
-              <div className="flex max-w-[40rem] flex-col gap-6">
+              <div className="flex flex-col gap-6">
                 <LeadParagraphs paragraphs={leadParagraphs} />
               </div>
             </section>
