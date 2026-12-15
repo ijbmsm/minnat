@@ -29,6 +29,8 @@ import type { SajuHistoryItem } from "@/app/api/saju/history/route";
 import type { SavedReading } from "@/app/api/saju/readings/[id]/route";
 import { track } from "@/lib/analytics";
 import { splitParagraphs } from "@/lib/paragraphs";
+import { splitReadingBody } from "@/lib/saju/reading-body";
+import { WhyFold, ActionBox } from "./saju-why-fold";
 import { findTerms, segment } from "@/lib/glossary";
 import { sajuTerm, sajuTermMatcher } from "@/lib/saju/plain-terms";
 import { Bokchae } from "./bokchae";
@@ -630,7 +632,11 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, onReadingId, 
                 <ReadingSummary sections={reading.sections} type={initialType} />
                 {birth?.concern && <ConcernNote concern={birth.concern} />}
                 <ReadingToc sections={reading.sections} />
-                <PlainTermHint texts={reading.sections.map((x: ReadingSection) => x.body)} />
+                <PlainTermHint texts={reading.sections.map((x: ReadingSection) => {
+                  const r = splitRemedy(x.body);
+                  const parts = splitReadingBody(r.text, { hasRemedy: !!r.remedy });
+                  return [...parts.lead, parts.action ?? ''].join('\n');
+                })} />
                 {reading.sections.map((s: ReadingSection, i: number) => (
                   <ReadingSectionCard key={i} section={s} index={i} />
                 ))}
@@ -685,11 +691,8 @@ function ReadingSectionCard({ section, index }: { section: ReadingSection; index
   const { m } = useContext(SajuUICtx);
   const { text, remedy } = splitRemedy(section.body);
   // 빈 줄이 없으면 문장 2~3개씩 묶어 문단을 만든다 — 통으로 온 본문이 벽처럼 보이지 않게
-  const paras = splitParagraphs(text);
-  // 본문은 "결론 / 근거 / 해볼 것 하나" 3문단으로 온다. 마지막 문단은 행동이라 따로 눈에 띄게 둔다.
-  const hasAction = !remedy && paras.length >= 3 && /\n\s*\n/.test(text);
-  const bodyParas = hasAction ? paras.slice(0, -1) : paras;
-  const action = hasAction ? paras[paras.length - 1] : null;
+  // 본문은 "본문 / 근거 / 해볼 것" 3문단으로 온다 (voice.ts). 근거는 접어 두고, 해볼 것은 따로 눈에 띄게.
+  const { lead: bodyParas, why, action } = splitReadingBody(text, { hasRemedy: !!remedy });
   // 섹션마다 처음 나온 용어만 밑줄 (렌더마다 새로 — 같은 Set 을 다시 쓰면 두 번째 렌더에서 밑줄이 사라진다)
   const used = new Set<string>();
   return (
@@ -716,16 +719,16 @@ function ReadingSectionCard({ section, index }: { section: ReadingSection; index
           <PlainTermText text={para} used={used} />
         </p>
       ))}
-      {action && (
-        <div style={{ marginTop: 18, padding: m ? '14px 16px' : '16px 18px', borderRadius: 10,
-          background: mix(INK.gold, 0x14), borderLeft: `3px solid ${INK.gold}` }}>
-          <p style={{ margin: '0 0 6px', fontFamily: SANS, fontSize: 12.5, fontWeight: 700, color: INK.gold }}>해볼 것</p>
-          <p style={{ margin: 0, fontFamily: SANS, fontSize: m ? 15.5 : 16, color: INK.ink, lineHeight: 1.7,
-            wordBreak: 'keep-all', overflowWrap: 'anywhere' }}>
-            <PlainTermText text={action} used={used} />
-          </p>
-        </div>
+      {why.length > 0 && (
+        <WhyFold>
+          {why.map((w, k) => (
+            <p key={k} style={{ margin: k === why.length - 1 ? 0 : '0 0 0.8em' }}>
+              <PlainTermText text={w} used={used} />
+            </p>
+          ))}
+        </WhyFold>
       )}
+      {action && <ActionBox m={m}><PlainTermText text={action} used={used} /></ActionBox>}
       {remedy && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 18 }}>
           {remedy.map((r, k) => (
@@ -852,7 +855,7 @@ function TodayCards({ sections, todayPillar, streak, streakReward }: {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontFamily: SERIF, fontSize: 14, color: INK.ink70 }}>
-        <span>{todayPillar ? `오늘 일진 ${todayPillar.stem}${todayPillar.branch} · ${todayPillar.sipshinStem}` : '오늘'}</span>
+        <span title={todayPillar ? `오늘 일진 ${todayPillar.stem}${todayPillar.branch}` : undefined}>오늘 하루 흐름</span>
         {streak !== undefined && streak > 0 && (
           <span style={{ color: streakReward ? INK.gold : INK.ink45 }}>
             {streakReward ? '7일 연속 · 크레딧 +1' : `연속 ${streak}일 · 7일이면 +1`}
@@ -963,7 +966,7 @@ function TimingTimeline({ result, type }: { result: SajuUIResult; type: ReadingT
   const label = (ss: string | null, bs: string | null): string | null => {
     const has = (arr: readonly string[]) => (ss !== null && arr.includes(ss)) || (bs !== null && arr.includes(bs));
     if (type === 'love') return has(spouse) ? '인연' : null;
-    if (has(['정재', '편재'])) return '재물';
+    if (has(['정재', '편재'])) return '돈';
     if (has(['정관', '편관'])) return '승진·이직';
     if (has(['식신', '상관'])) return '표현·창업';
     return null;
@@ -986,7 +989,7 @@ function TimingTimeline({ result, type }: { result: SajuUIResult; type: ReadingT
 
   return (
     <Panel style={{ padding: m ? '16px 16px' : '18px 22px' }}>
-      <KoLabel style={{ color: INK.ink45 }}>{type === 'love' ? '인연이 들어오는 시기' : '돈·자리가 움직이는 시기'} · 엔진 계산</KoLabel>
+      <KoLabel style={{ color: INK.ink45 }}>{type === 'love' ? '인연이 들어오는 시기' : '돈·자리가 움직이는 시기'}</KoLabel>
       <div style={{ display: 'flex', gap: 0, marginTop: 14, overflowX: 'auto', scrollbarWidth: 'none', paddingBottom: 4 }}>
         {marks.map((x, i) => (
           <div key={i} style={{ flex: '0 0 auto', width: m ? 74 : 92, textAlign: 'center', opacity: x.past ? 0.4 : 1 }}>
@@ -996,11 +999,11 @@ function TimingTimeline({ result, type }: { result: SajuUIResult; type: ReadingT
                 width: x.tag ? 10 : 6, height: x.tag ? 10 : 6, borderRadius: '50%',
                 background: x.tag ? INK.gold : INK.ink28, boxShadow: x.current ? `0 0 0 3px rgb(var(--sj-gold-rgb) / 0.25)` : 'none' }} />
             </div>
-            <div title={`${x.startAge}~${x.startAge + 9}세`}
+            <div
               style={{ fontFamily: MONO, fontSize: 11, color: x.current ? INK.gold : INK.ink45, marginTop: 6, whiteSpace: 'nowrap' }}>
               {x.startYear}~{String(x.endYear).slice(2)}
             </div>
-            <div style={{ fontFamily: SERIF, fontSize: 13, color: INK.ink70 }}>{x.gz}</div>
+            <div title={`${x.gz} 대운`} style={{ fontFamily: SANS, fontSize: 12.5, color: INK.ink70 }}>{x.startAge}~{x.startAge + 9}세</div>
             <div style={{ display: 'flex', gap: 3, justifyContent: 'center', flexWrap: 'wrap', marginTop: 2, minHeight: 12 }}>
               {x.current && (
                 <span style={{ fontFamily: MONO, fontSize: 11, color: INK.gold, border: `1px solid ${mix(INK.gold, 0x66)}`, borderRadius: 3, padding: '0 3px' }}>지금</span>
@@ -1011,14 +1014,21 @@ function TimingTimeline({ result, type }: { result: SajuUIResult; type: ReadingT
         ))}
       </div>
       {nowMark && (
-        <p style={{ margin: '12px 0 0', fontFamily: MONO, fontSize: 11, color: INK.ink45, lineHeight: 1.7 }}>
-          지금은 {currentYear}년 · <b style={{ color: INK.gold }}>{nowMark.gz}</b> 대운({nowMark.startYear}~{nowMark.endYear}년, {nowMark.startAge}~{nowMark.startAge + 9}세) 안에 있습니다.
-          대운은 10년 단위로 바뀌므로 칸 하나가 10년입니다.
+        <p style={{ margin: '12px 0 0', fontFamily: SANS, fontSize: 13.5, color: INK.ink70, lineHeight: 1.65, wordBreak: 'keep-all' }}>
+          한 칸이 10년이에요. 지금 {currentYear}년은 <b style={{ color: INK.gold, fontWeight: 600 }}>{nowMark.startAge}~{nowMark.startAge + 9}세 칸</b>({nowMark.startYear}~{nowMark.endYear}년)이고,
+          {' '}{nowMark.endYear < currentYear + 10 ? `${nowMark.endYear + 1}년부터 다음 칸으로 넘어가요.` : '이 칸이 한동안 이어져요.'}
         </p>
       )}
       {hitYears.length > 0 && (
-        <p style={{ margin: '6px 0 0', fontFamily: MONO, fontSize: 11, color: INK.ink45, lineHeight: 1.7 }}>
-          가까운 세운: {hitYears.map(y => `${y.y} ${y.gz}(${y.tag})`).join(' · ')}
+        <p style={{ margin: '6px 0 0', fontFamily: SANS, fontSize: 13.5, color: INK.ink70, lineHeight: 1.65, wordBreak: 'keep-all' }}>
+          {(() => {
+            const tags = [...new Set(hitYears.map(y => y.tag))];
+            if (tags.length === 1) {
+              const what = tags[0] === '인연' ? '인연이 들어오기 쉬운 해' : `${tags[0]} 쪽이 움직이기 쉬운 해`;
+              return <>앞으로 5년 중 {what}: <b style={{ color: INK.ink, fontWeight: 600 }}>{hitYears.map(y => `${y.y}년`).join(', ')}</b></>;
+            }
+            return <>앞으로 5년 중 눈여겨볼 해: <b style={{ color: INK.ink, fontWeight: 600 }}>{hitYears.map(y => `${y.y}년(${y.tag})`).join(', ')}</b></>;
+          })()}
         </p>
       )}
     </Panel>

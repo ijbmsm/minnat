@@ -1,0 +1,35 @@
+/**
+ * 풀이 섹션 body → 화면용 세 덩어리 [본문, 근거, 해볼 것].
+ *
+ * 프롬프트(voice.ts)는 body 를 빈 줄로 나뉜 3문단으로 쓰게 한다: 본문 / 근거 / 해볼 것.
+ * 화면은 본문과 해볼 것만 펼쳐 보여주고, 근거는 "왜 이렇게 봤는지" 아래 접어 둔다.
+ * 예전 풀이(2.2.0 이전, 근거 문단이 용어투성이)도 같은 모양이라 그대로 접힌다.
+ *
+ * - 빈 줄로 나뉜 문단이 3개 이상: 첫 문단 = 본문, 마지막 = 해볼 것, 사이 = 근거
+ * - 처방 한 줄(색: … · 오늘 할 것: …)이 붙은 섹션: 해볼 것은 그 한 줄이 맡으므로 첫 문단 = 본문, 나머지 = 근거
+ * - 그 밖(문단 구분이 없거나 2문단): 전부 본문으로 보여준다 (접으면 내용이 사라져 보인다)
+ */
+import { splitParagraphs } from '@/lib/paragraphs';
+
+export interface ReadingBodyParts {
+  lead: string[];
+  why: string[];
+  action: string | null;
+}
+
+export function splitReadingBody(text: string, opts: { hasRemedy?: boolean } = {}): ReadingBodyParts {
+  const explicit = /\n\s*\n/.test(text.trim());
+  const paras = splitParagraphs(text);
+  if (explicit && opts.hasRemedy && paras.length >= 2) {
+    return { lead: [paras[0]], why: paras.slice(1), action: null };
+  }
+  if (explicit && !opts.hasRemedy && paras.length >= 3) {
+    return { lead: [paras[0]], why: paras.slice(1, -1), action: paras[paras.length - 1] };
+  }
+  return { lead: paras, why: [], action: null };
+}
+
+/** 공유·검색용 발췌 — 근거 문단은 빼고 본문만. */
+export function readingLead(text: string): string {
+  return splitReadingBody(text).lead.join(' ');
+}
