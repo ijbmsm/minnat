@@ -202,6 +202,31 @@ export default function AboutPage() {
             ))}
           </div>
         </section>
+
+        {/* 방문 기록 — Microsoft Clarity 약관 4.4 는 수집 사실과 Microsoft 방침 링크를 알리라고 한다 */}
+        <section id="privacy" className="mt-12 scroll-mt-20">
+          <h2 className="mb-4 text-xl font-bold text-white">방문 기록</h2>
+          <div className="space-y-3 text-sm leading-relaxed text-fg-2">
+            <p>
+              사이트를 고치는 데 쓰려고 방문 기록을 모읍니다. 어떤 화면을 몇 번 봤는지 세는 자체 집계에는
+              IP·생년월일·이름을 넣지 않습니다. 이와 함께 Google Analytics 와 Microsoft Clarity 를 씁니다.
+            </p>
+            <p>
+              Clarity 는 클릭·스크롤·화면 이동을 기록해 히트맵과 화면 재생을 만듭니다. 입력칸, 사주 화면 전체,
+              마이페이지, 로그인, 게시판, 정치 투표·토론·댓글은 글자를 가린 채로 기록됩니다.
+              이 데이터는 Microsoft 가 수집·처리하며, 자세한 내용은{" "}
+              <a
+                href="https://privacy.microsoft.com/privacystatement"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline underline-offset-2"
+              >
+                Microsoft 개인정보처리방침
+              </a>
+              에 있습니다.
+            </p>
+          </div>
+        </section>
       </main>
     </>
   );

@@ -4,6 +4,7 @@ import { GoogleAnalytics } from "@next/third-parties/google";
 import { OrganizationJsonLd, WebsiteJsonLd } from "@/components/json-ld";
 import { PoliticsSubNav } from "@/components/politics-subnav";
 import { PageViewTracker } from "@/components/page-view-tracker";
+import { ClarityScript } from "@/components/clarity-script";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
@@ -119,6 +120,7 @@ export default function RootLayout({
         <PoliticsSubNav />
         {children}
         <PageViewTracker />
+        <ClarityScript />
       </body>
       {/* Vercel 에 넣은 값 끝에 공백이 붙어 있어 gtag 주소가 깨졌다 (2026-12-13) — trim 한다 */}
       {GA_ID && <GoogleAnalytics gaId={GA_ID} />}

@@ -49,7 +49,7 @@ export function RadarPoll({ issueId, question, choices }: { issueId: string; que
   const voted = data?.mine != null;
 
   return (
-    <section className="mt-12 rounded-2xl border border-line bg-card px-5 py-5" aria-labelledby="radar-poll">
+    <section className="mt-12 rounded-2xl border border-line bg-card px-5 py-5" aria-labelledby="radar-poll" data-clarity-mask="true">
       <p className="m-0 text-caption font-bold tracking-[0.06em] text-accent">어떻게 생각하세요?</p>
       <h2 id="radar-poll" className="m-0 mt-1.5 text-lead font-semibold leading-[1.5] tracking-[-0.01em] text-white">
         {question}
