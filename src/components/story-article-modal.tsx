@@ -6,7 +6,7 @@ import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import type { FlowBeat, StoryArticle } from "@/types";
 import { EVIDENCE_GRADE } from "@/lib/constants";
-import { splitParagraphs } from "@/lib/paragraphs";
+import { NEWS_SPLIT, splitParagraphs } from "@/lib/paragraphs";
 import { dayLabel, partyColor } from "@/lib/story-flow";
 import { EasyBlock, GlossText, useFirsts } from "./glossary";
 
@@ -171,7 +171,7 @@ function ModalBody({ target, onClose, onStep }: { target: ModalTarget } & Omit<P
     scrollRef.current?.scrollTo({ top: 0 });
   }, [article.id]);
 
-  const paragraphs = splitParagraphs(article.body);
+  const paragraphs = splitParagraphs(article.body, NEWS_SPLIT);
   const firsts = useFirsts(paragraphs);
   const others = siblings.filter((a) => a.source_url);
 
@@ -231,9 +231,9 @@ function ModalBody({ target, onClose, onStep }: { target: ModalTarget } & Omit<P
             <p className="m-0 text-caption font-semibold text-fg-3">
               요약 <span className="font-normal text-fg-4">· 원문을 자동으로 줄인 글</span>
             </p>
-            <div className="mt-2 flex flex-col gap-3 border-l-2 border-line pl-3.5">
+            <div className="mt-2 flex flex-col gap-5 border-l-2 border-line pl-3.5">
               {paragraphs.map((p, i) => (
-                <p key={i} className="m-0 text-body leading-[1.85] text-fg">
+                <p key={i} className="prose-news m-0 text-body leading-[1.85] text-fg">
                   <GlossText text={p} only={firsts[i]} />
                 </p>
               ))}

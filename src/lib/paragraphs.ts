@@ -11,14 +11,32 @@
  */
 
 /** 문단 하나에 넣을 최대 문장 수 */
-const MAX_SENTENCES = 3;
+const DEFAULT_MAX_SENTENCES = 3;
 /** 문단 하나의 목표 길이(자). 이 길이를 넘으면 문장 수가 모자라도 끊는다. */
-const MAX_CHARS = 170;
+const DEFAULT_MAX_CHARS = 170;
 
 /** 마침표·물음표·느낌표 뒤 공백을 문장 경계로 본다 (숫자 사이 마침표는 제외) */
 const SENTENCE_BREAK = /(?<=[.!?。？！])\s+/;
 
-export function splitParagraphs(text: string | null | undefined): string[] {
+export interface SplitOptions {
+  /** 문단 하나에 넣을 최대 문장 수 (기본 3) */
+  maxSentences?: number;
+  /** 문단 하나의 목표 길이(자) (기본 170) */
+  maxChars?: number;
+  /** 마지막 한 문장을 앞 문단에 붙일지 (기본 true) */
+  mergeOrphan?: boolean;
+}
+
+/**
+ * 뉴스 기사 본문용 — 국내 신문사처럼 한두 문장마다 문단을 끊는다.
+ * 2026-12-15 사용자가 보내 준 연합뉴스 기사가 기준: 문단은 1~2문장, 문단 사이는 한 줄.
+ */
+export const NEWS_SPLIT: SplitOptions = { maxSentences: 2, maxChars: 120, mergeOrphan: false };
+
+export function splitParagraphs(text: string | null | undefined, opts: SplitOptions = {}): string[] {
+  const MAX_SENTENCES = opts.maxSentences ?? DEFAULT_MAX_SENTENCES;
+  const MAX_CHARS = opts.maxChars ?? DEFAULT_MAX_CHARS;
+  const mergeOrphan = opts.mergeOrphan ?? true;
   if (!text) return [];
   const trimmed = text.trim();
   if (!trimmed) return [];
@@ -49,7 +67,7 @@ export function splitParagraphs(text: string | null | undefined): string[] {
   }
   if (buf.length) {
     // 마지막 한 문장만 남으면 앞 문단에 붙인다 — 고아 줄 방지
-    if (buf.length === 1 && out.length > 0) out[out.length - 1] += ' ' + buf[0];
+    if (mergeOrphan && buf.length === 1 && out.length > 0) out[out.length - 1] += ' ' + buf[0];
     else out.push(buf.join(' '));
   }
   return out;

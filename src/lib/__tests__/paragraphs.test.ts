@@ -55,3 +55,16 @@ describe('splitParagraphs', () => {
     expect(splitParagraphs(s).join(' ')).toBe(s);
   });
 });
+
+describe("splitParagraphs NEWS_SPLIT", () => {
+  it("기사 본문은 두 문장마다 끊고 마지막 한 문장도 따로 둔다", async () => {
+    const { splitParagraphs, NEWS_SPLIT } = await import("../paragraphs");
+    const text = "가는 갔다. 나는 났다. 다는 닸다. 라는 랐다. 마는 맜다.";
+    expect(splitParagraphs(text, NEWS_SPLIT)).toEqual(["가는 갔다. 나는 났다.", "다는 닸다. 라는 랐다.", "마는 맜다."]);
+  });
+  it("기본값(사주 등)은 그대로 세 문장 묶음", async () => {
+    const { splitParagraphs } = await import("../paragraphs");
+    const text = "가는 갔다. 나는 났다. 다는 닸다. 라는 랐다. 마는 맜다.";
+    expect(splitParagraphs(text)).toEqual(["가는 갔다. 나는 났다. 다는 닸다.", "라는 랐다. 마는 맜다."]);
+  });
+});
