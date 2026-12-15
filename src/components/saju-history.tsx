@@ -47,6 +47,8 @@ interface SajuHistoryProps {
   manage?: boolean;
   /** "최근 본 풀이 · 모두 보기" 머리줄을 직접 그린다 (사주 홈) */
   heading?: boolean;
+  /** 본 풀이가 있을 때만 그린다 — 로딩·비로그인·빈 상태에서는 아무것도 없다 (사주 홈) */
+  onlyWithItems?: boolean;
 }
 
 /** 최근 본 풀이 머리줄 — "모두 보기" 는 마이페이지의 전체 목록으로 간다 */
@@ -71,7 +73,7 @@ function HistoryHeading({ showAll }: { showAll: boolean }) {
 
 const PAGE = 20;
 
-export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = false, heading = false }: SajuHistoryProps) {
+export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = false, heading = false, onlyWithItems = false }: SajuHistoryProps) {
   const [status, setStatus] = useState<Status>('loading');
   const [items, setItems] = useState<SajuHistoryItem[]>([]);
   const [hasMore, setHasMore] = useState(false);
@@ -129,6 +131,8 @@ export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = fal
   // 머리줄을 직접 그릴 때는 바깥 여백을 부모가 정한다
   const outer: React.CSSProperties = heading || isSidebar ? {} : { marginTop: manage ? 0 : 40 };
   const head = (showAll: boolean) => heading ? <HistoryHeading showAll={showAll} /> : null;
+
+  if (onlyWithItems && (status === 'loading' || status === 'unauthed' || status === 'empty')) return null;
 
   // ── 로딩 스켈레톤 ──
   if (status === 'loading') {
