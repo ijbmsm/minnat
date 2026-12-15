@@ -9,7 +9,7 @@
 import type { SajuFactSheet } from './factsheet';
 import { NATAL_FEATURES, sectionsPromptBlock, type ReadingType } from './features';
 import { currentDaeun } from './chart';
-import { kstYear } from './time';
+import { kstYear, kstDate } from './time';
 import { VOICE_RULES, NATAL_BODY_RULE, TITLE_RULE } from './voice';
 
 // 렌즈(기능)별 정의는 features/ 로 옮겼다. 기존 import 경로를 위해 같은 이름으로 다시 내보낸다.
@@ -93,6 +93,14 @@ export function buildPrompt(
       ? '[신약 모순 금지] 이 차트는 신약이다. 식상(식신/상관) 활성·재성 강화 권장 금지 — 신약에게 식상은 일간을 더 약하게 만듦. 인성·비겁으로 보강하는 방향만 권장.'
       : '[중화 모순 금지] 이 차트는 중화다. 특정 오행 편향적 강화 권장 금지. 통관·균형 방향으로만.';
 
+  // 연말(11·12월)에 "올해는 만남이 열리는 해" 라고 하면 몇 주 남은 해를 약속하게 된다 — 무게를 내년으로
+  const lateYearNote = (() => {
+    const { year: y, month: mo, day: d } = kstDate();
+    return mo >= 11
+      ? `\n[오늘] ${y}년 ${mo}월 ${d}일. 올해는 몇 주 안 남았어. ${y}년 얘기는 "남은 몇 주" 정도로 짧게, 시기 무게는 ${y + 1}년에 둬.`
+      : '';
+  })();
+
   const tp = opts.todayPillar;
   const todayLine = type === 'today'
     ? `\n[오늘 일진]\n${tp ? `${tp.stem}${tp.branch} (천간 ${tp.sipshinStem} · 지지 ${tp.sipshinBranch})` : '(정보 없음 — 오늘 날짜 기준 추론)'}`
@@ -151,7 +159,7 @@ ${elementLines}
 ${tenGodLines}
 
 [세운]
-${seyunLines}${currentDaeunInfo}${todayLine}
+${seyunLines}${currentDaeunInfo}${lateYearNote}${todayLine}
 
 [초점 신호 — 이 렌즈(${type})에서 가장 중요한 팩트]
 ${focusSignals.map(s => `- ${s}`).join('\n')}

@@ -17,9 +17,10 @@ import { kstYear } from './time';
 export type { PillarFact, SinsalResult } from './chart';
 
 // ── 버전 (캐시 키 일부) ──
+// 2.3.2 (2026-12-15): 연말(11·12월)엔 올해 대신 내년에 시기 무게.
 // 2.3.1 (2026-12-15): 타이밍은 지금부터 20년 안 대운만(focus.nearDaeun), 비유 앞뒤 확인 규칙.
 // 2.3.0 (2026-12-15): 풀이 말투를 voice.ts 로 통일 — 쉬운 말 본문 + 접는 근거 + 짧은 해볼 것. 새 풀이를 받도록 올렸다.
-export const FACTSHEET_VERSION = '2.3.1';
+export const FACTSHEET_VERSION = '2.3.2';
 
 
 // ── 타입 ──
