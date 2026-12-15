@@ -28,7 +28,7 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const issue = await getIssueById(id);
-  if (!issue) return { title: "이슈를 찾을 수 없습니다" };
+  if (!issue) return { title: "기록을 찾을 수 없습니다" };
   // 같은 소식을 다른 언론사가 쓴 이슈면 먼저 올라온 대표 이슈로 canonical 을 모은다 (lib/duplicates)
   const [root, story] = await Promise.all([canonicalIssueId(issue), getStoryForIssue(id)]);
   return pageMeta({
@@ -36,7 +36,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: issue.summary,
     path: `/issues/${id}`,
     type: "article",
-    kicker: "이슈",
+    kicker: "기록",
     publishedTime: issue.published_at,
     canonicalPath: root !== id ? `/issues/${root}` : undefined,
     // 오래된 한 줄 요약 기사는 구글에서만 뺀다 (lib/index-policy)
@@ -68,7 +68,7 @@ export default async function Page({ params }: Props) {
         description={issue.summary}
         datePublished={issue.published_at}
         url={`https://drinkplace.kr/issues/${id}`}
-        image={ogImageUrl(issue.title, "이슈")}
+        image={ogImageUrl(issue.title, "기록")}
         section="정치"
         about={issue.politician?.name ? [{ name: issue.politician.name }] : undefined}
         citations={issue.source_url ? [{
@@ -81,7 +81,7 @@ export default async function Page({ params }: Props) {
       <BreadcrumbJsonLd
         items={[
           { name: "술자리", url: "https://drinkplace.kr" },
-          { name: "이슈", url: "https://drinkplace.kr/issues" },
+          { name: "기록", url: "https://drinkplace.kr/issues" },
           { name: issue.title, url: `https://drinkplace.kr/issues/${id}` },
         ]}
       />

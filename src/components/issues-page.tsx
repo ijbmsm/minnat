@@ -264,9 +264,9 @@ export function IssuesPage({ events }: IssuesPageProps) {
           <span className="mb-3 inline-block rounded-full bg-raised px-3 py-1 text-tiny font-medium tracking-[0.02em] text-fg-2 uppercase">
             타임라인
           </span>
-          <h1 className="text-3xl font-bold tracking-tight">이슈 타임라인</h1>
+          <h1 className="text-3xl font-bold tracking-tight">정치 기록</h1>
           <p className="mt-2 text-sm text-fg-2">
-            공식 처분 기반 정치 사건을 시간순으로 비교합니다
+            공식 처분과 발언·정책 기록을 시간순으로 모았습니다
           </p>
         </div>
 
@@ -276,7 +276,7 @@ export function IssuesPage({ events }: IssuesPageProps) {
 
         {timelineEvents.length === 0 ? (
           <div className="rounded-2xl border border-line py-20 text-center text-fg-2">
-            해당 조건의 사건이 없습니다
+            해당 조건의 기록이 없습니다
           </div>
         ) : (
           <>

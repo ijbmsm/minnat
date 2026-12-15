@@ -53,7 +53,7 @@ export function MyComments() {
       <div className={EMPTY}>
         <p>아직 쓴 댓글이 없어요.</p>
         <Link href="/issues" className="mt-3 inline-block text-fg-3 underline underline-offset-4 hover:text-fg">
-          오늘의 사건 보러 가기
+          진행 중인 사안 보러 가기
         </Link>
       </div>
     );
@@ -116,8 +116,8 @@ export function MyFollows() {
   if (data.items.length === 0) {
     return (
       <div className={EMPTY}>
-        <p>팔로우한 사건이 없어요.</p>
-        <p className="mt-1 text-xs text-fg-4">기사 화면의 &lsquo;이슈 라인 팔로우&rsquo;를 누르면 여기에 모입니다.</p>
+        <p>팔로우한 기록이 없어요.</p>
+        <p className="mt-1 text-xs text-fg-4">기록 화면의 &lsquo;이 기록 팔로우&rsquo;를 누르면 여기에 모입니다.</p>
       </div>
     );
   }
@@ -144,10 +144,10 @@ export function MyFollows() {
             <div className="min-w-0 flex-1">
               {f.issueId ? (
                 <Link href={`/issues/${f.issueId}`} className="text-body leading-snug text-fg hover:underline line-clamp-2">
-                  {f.summary || "제목 없는 사건"}
+                  {f.summary || "제목 없는 기록"}
                 </Link>
               ) : (
-                <p className="text-body leading-snug text-fg line-clamp-2">{f.summary || "제목 없는 사건"}</p>
+                <p className="text-body leading-snug text-fg line-clamp-2">{f.summary || "제목 없는 기록"}</p>
               )}
               <p className="mt-1 text-xs text-fg-3">
                 {f.lastAt ? `마지막 보도 ${relTime(f.lastAt)}` : null}

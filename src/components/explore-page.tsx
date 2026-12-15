@@ -34,7 +34,7 @@ function EventRow({ event, view }: { event: IssueEvent; view: ScoreView }) {
       <div className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: colors.primary }} />
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm text-white transition-colors group-hover:text-white">
-          {event.summary || "사건 요약 없음"}
+          {event.summary || "요약 없음"}
         </p>
         <div className="mt-0.5 flex items-center gap-2 text-caption text-fg-2">
           <span>{config?.label}</span>
@@ -78,8 +78,8 @@ export function ExplorePage({ issues, events }: ExplorePageProps) {
             <span className="mb-3 inline-block rounded-full bg-raised px-3 py-1 text-tiny font-medium tracking-[0.02em] text-fg-2 uppercase">
               탐색
             </span>
-            <h1 className="text-3xl font-bold tracking-tight">이슈 탐색</h1>
-            <p className="mt-1 text-sm text-fg-2">다양한 시각으로 사건을 탐색합니다</p>
+            <h1 className="text-3xl font-bold tracking-tight">기록 탐색</h1>
+            <p className="mt-1 text-sm text-fg-2">기록을 여러 모양으로 펼쳐 봅니다</p>
           </div>
           <ViewTabs current={view} onChange={setView} />
         </div>
@@ -90,7 +90,7 @@ export function ExplorePage({ issues, events }: ExplorePageProps) {
             { key: "bubble" as const, label: "버블맵" },
             { key: "category" as const, label: "카테고리" },
             { key: "timeline" as const, label: "타임라인" },
-            { key: "all" as const, label: "전체 사건" },
+            { key: "all" as const, label: "전체 기록" },
           ]).map(({ key, label }) => (
             <button
               key={key}
@@ -109,7 +109,7 @@ export function ExplorePage({ issues, events }: ExplorePageProps) {
         {/* 탭 콘텐츠 */}
         {tab === "bubble" && (
           <div>
-            <p className="mb-4 text-xs text-fg-2">점수 크기 비례 — 클수록 파급력이 큰 공식 처분. 버블 클릭 시 이슈 상세로 이동합니다.</p>
+            <p className="mb-4 text-xs text-fg-2">점수 크기 비례 — 클수록 파급력이 큰 공식 처분. 버블 클릭 시 기록 상세로 이동합니다.</p>
             <IssueBubble issues={issues} view={view} />
           </div>
         )}

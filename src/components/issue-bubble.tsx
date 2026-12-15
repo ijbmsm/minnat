@@ -49,7 +49,7 @@ export function IssueBubble({ issues, view }: IssueBubbleProps) {
   if (bubbles.length === 0) {
     return (
       <div className="rounded-xl border border-line py-12 text-center text-fg-2">
-        표시할 이슈가 없습니다.
+        표시할 기록이 없습니다.
       </div>
     );
   }
