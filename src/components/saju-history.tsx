@@ -7,7 +7,6 @@ import type { SajuHistoryItem } from "@/app/api/saju/history/route";
 import { INK } from "@/lib/saju-ink";
 
 // ── Design tokens ──
-const SERIF = 'var(--font-noto-serif-kr), serif';
 const SANS = 'var(--font-sans), "Apple SD Gothic Neo", sans-serif';
 
 // ── Element color map ──
@@ -143,7 +142,7 @@ export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = fal
             padding: '14px 4px', minHeight: 68, boxSizing: 'border-box',
             borderTop: i === 0 ? 'none' : `1px solid ${INK.hair}`,
           }}>
-            <div className="saju-skeleton" style={{ width: 36, height: 36, borderRadius: 8, flexShrink: 0 }} />
+            <div className="saju-skeleton" style={{ width: 8, height: 8, borderRadius: 999, flexShrink: 0 }} />
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 8 }}>
               <div className="saju-skeleton" style={{ width: `${45 + i * 10}%`, height: 14, borderRadius: 4 }} />
               <div className="saju-skeleton" style={{ width: `${60 + i * 8}%`, height: 12, borderRadius: 4 }} />
@@ -208,7 +207,6 @@ export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = fal
       {(manage ? items : items.slice(0, maxItems)).map((item, idx) => {
         const el = item.day_element ? OH[item.day_element] : null;
         const elColor = el?.color ?? INK.ink45;
-        const elSoft = el?.soft ?? 'rgb(var(--sj-ink-rgb) / 0.06)';
         const birthLabel = `${item.birth_year}.${String(item.birth_month).padStart(2, '0')}.${String(item.birth_day).padStart(2, '0')}`;
         const who = item.birth_name || birthLabel;
 
@@ -233,16 +231,12 @@ export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = fal
               textDecoration: 'none',
             }}
           >
-            {/* 일간 — 오행 색으로 칠한 작은 도장 */}
-            <span title={item.day_stem ? `${item.day_stem} 일간` : undefined} style={{
-              display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-              width: 36, height: 36, borderRadius: 8, flexShrink: 0,
-              background: elSoft,
-              color: elColor,
-              fontFamily: SERIF, fontSize: 16, fontWeight: 600,
-            }}>
-              {item.day_stem ?? '?'}
-            </span>
+            {/* 일간 오행 — 이름 앞 작은 점 하나 */}
+            <span
+              aria-hidden
+              title={item.day_stem ? `${item.day_stem} 일간` : undefined}
+              style={{ width: 8, height: 8, borderRadius: 999, flexShrink: 0, background: elColor }}
+            />
 
             <div style={{ flex: 1, minWidth: 0 }}>
               {/* 1줄: 누구 ……… 언제 */}

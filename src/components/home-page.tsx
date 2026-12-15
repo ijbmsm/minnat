@@ -11,6 +11,7 @@ import { CATEGORY_MAP, CAMP_COLORS, CRIMINAL_STAGE_LABEL } from "@/lib/constants
 import type { IssueEvent, CriminalStage, DisplayCamp } from "@/types";
 import { createClient } from "@/lib/supabase/client";
 import { stripLeadingActor } from "@/lib/actor-name";
+import { IssueThumb } from "./issue-thumb";
 
 const EASE = [0.32, 0.72, 0, 1] as const;
 
@@ -74,16 +75,29 @@ function FeedCard({ event, index }: { event: IssueEvent; index: number }) {
           {config && <span>· {config.label}</span>}
           <span className="ml-auto tabular-nums">{formatRelative(getRefDate(event))}</span>
         </p>
-        <p
-          className={
-            featured
-              ? "line-clamp-3 text-[22px] font-bold leading-[1.45] tracking-[-0.01em] text-white group-hover:underline md:text-[26px]"
-              : "line-clamp-2 text-[17px] font-semibold leading-[1.5] text-white group-hover:underline"
-          }
-        >
-          {summary}
-        </p>
-        {facts.length > 0 && <p className="mt-2 text-caption text-fg-3">{facts.join(" · ")}</p>}
+        <div className={featured ? "flex items-start gap-5" : undefined}>
+          <div className="min-w-0 flex-1">
+            <p
+              className={
+                featured
+                  ? "line-clamp-3 text-[22px] font-bold leading-[1.45] tracking-[-0.01em] text-white group-hover:underline md:text-[26px]"
+                  : "line-clamp-2 text-[17px] font-semibold leading-[1.5] text-white group-hover:underline"
+              }
+            >
+              {summary}
+            </p>
+            {facts.length > 0 && <p className="mt-2 text-caption text-fg-3">{facts.join(" · ")}</p>}
+          </div>
+          {/* 맨 위 한 건만 — 사진 대신 날짜와 사건 종류를 큰 글자로 */}
+          {featured && config && (
+            <IssueThumb
+              label={config.label}
+              date={getRefDate(event)}
+              dot={colors.primary}
+              className="h-24 w-24 md:h-32 md:w-32"
+            />
+          )}
+        </div>
       </Link>
     </motion.div>
   );
