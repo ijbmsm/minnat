@@ -87,7 +87,7 @@ export async function GET(req: NextRequest) {
               </div>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '22px', borderTop: '1px solid rgba(232,223,200,0.1)' }}>
-              <span style={{ fontSize: '26px', color: '#c2a35b' }}>너는 무슨 일주야? 생일만 넣으면바로</span>
+              <span style={{ fontSize: '26px', color: '#c2a35b' }}>너는 무슨 일주야? 생일만 넣으면 바로</span>
               <span style={{ fontSize: '22px', color: 'rgba(232,223,200,0.3)' }}>drinkplace.kr</span>
             </div>
           </div>
