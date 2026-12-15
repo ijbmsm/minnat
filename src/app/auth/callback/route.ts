@@ -49,6 +49,11 @@ async function ensureCreditsAndReferral(userId: string, request: Request): Promi
   const isNew = Array.isArray(inserted) && inserted.length > 0;
   if (!isNew) return;
 
+  // 가입 수 — 1st-party 측정 (supabase/043). 실패해도 로그인은 계속
+  try {
+    await svc.from('site_events').insert({ event: 'signup', path: '/auth/callback', props: {} });
+  } catch { /* ignore */ }
+
   const cookieStore = await cookies();
   const refReadingId = cookieStore.get('saju_ref')?.value;
   if (!refReadingId) return;

@@ -14,7 +14,10 @@ import type { ReadingSection, ReadingResponse } from "@/app/api/saju/reading/rou
 import { lunarToSolar } from "@/lib/saju/lunar";
 import { findRoots, JIJANGGAN, type AdvancedAnalysis } from "@/lib/saju/advanced";
 import { analyzeChart, sinsalOf, seyunPillar } from "@/lib/saju/chart";
-import { analyzeCompat, dayBranchRelation, type CompatAnalysis } from "@/lib/saju/compat";
+import { analyzeCompat, dayBranchRelation, RELATION_LABEL, type CompatAnalysis, type CompatRelation } from "@/lib/saju/compat";
+import type { InviteCreateResponse } from "@/app/api/saju/compat/invite/route";
+import { InviteShareActions } from "./saju-invite-share";
+import { InkReveal, RevealRing } from "./saju-reveal";
 import { NATAL_FEATURES, type ResultTab } from "@/lib/saju/features";
 import { kstYear } from "@/lib/saju/time";
 import { SECTION_TITLES, SECTION_SUBTITLES } from "@/lib/saju/sections";
@@ -1045,15 +1048,19 @@ interface ShareParams {
   image: string; name: string; keywords: string; core: string;
 }
 
-function ShareModal({ params, shareLink, onClose }: { params: ShareParams; shareLink?: string; onClose: () => void }) {
+function ShareModal({ params, shareLink: savedLink, onClose }: { params: ShareParams; shareLink?: string; onClose: () => void }) {
   const [downloading, setDownloading] = useState(false);
   const [copied, setCopied] = useState<'link'|'card'|null>(null);
+  // 저장된 풀이가 없어도(비로그인) 보낼 링크는 있어야 한다 — 생년월일 없는 공개 일주 카드로.
+  const shareLink = savedLink ?? `/saju/ilju/${params.stem}${params.branch}`;
+  const withFrom = (from: string) => `${shareLink}${shareLink.includes('?') ? '&' : '?'}from=${from}`;
 
   const ogUrl = `/api/saju/og?${new URLSearchParams(
     Object.fromEntries(Object.entries(params).filter(([, v]) => v))
   ).toString()}`;
 
   async function download() {
+    track('saju_share_image', { pillar: `${params.stem}${params.branch}` });
     setDownloading(true);
     try {
       const blob = await fetch(ogUrl).then(r => r.blob());
@@ -1067,9 +1074,9 @@ function ShareModal({ params, shareLink, onClose }: { params: ShareParams; share
   }
 
   async function copyLink() {
-    if (!shareLink) return;
+    track('saju_share_link', { pillar: `${params.stem}${params.branch}`, saved: !!savedLink });
     try {
-      const url = `${window.location.origin}${shareLink}`;
+      const url = `${window.location.origin}${withFrom('link')}`;
       if (navigator.share) {
         await navigator.share({ title: '내 사주 결과', url });
       } else {
@@ -1108,15 +1115,18 @@ function ShareModal({ params, shareLink, onClose }: { params: ShareParams; share
         </div>
 
         {/* 카카오톡 — NEXT_PUBLIC_KAKAO_JS_KEY 가 있을 때만 (src/lib/kakao.ts) */}
-        {shareLink && kakaoEnabled && (
-          <button onClick={async () => { if (!(await shareToKakao(`${SITE_URL}${shareLink}`))) await copyLink(); }}
+        {kakaoEnabled && (
+          <button onClick={async () => {
+            track('saju_share_kakao', { pillar: `${params.stem}${params.branch}`, saved: !!savedLink });
+            if (!(await shareToKakao(`${SITE_URL}${withFrom('kakao')}`))) await copyLink();
+          }}
             className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#FEE500] px-4 py-3 mb-2 text-sm font-semibold text-[#191919] hover:opacity-90 transition-opacity">
             카카오톡으로 보내기
           </button>
         )}
 
         {/* 링크 공유 — 로그인 없이 볼 수 있는 공개 URL */}
-        {shareLink && (
+        {(
           <button onClick={copyLink}
             className="w-full flex items-center gap-3 rounded-xl border border-white/12 bg-white/[0.05] px-4 py-3 mb-2 text-left hover:bg-white/[0.09] transition-colors">
             <span className="text-lg">🔗</span>
@@ -1142,7 +1152,75 @@ function ShareModal({ params, shareLink, onClose }: { params: ShareParams; share
             {copied === 'card' ? '복사됨!' : 'URL 복사'}
           </button>
         </div>
-        <p className="mt-2 text-[10px] text-white/25 text-center">링크를 받으신 분은 로그인 없이 보실 수 있습니다</p>
+        <p className="mt-2 text-[10px] text-white/25 text-center">{savedLink ? '링크를 받으신 분은 로그인 없이 보실 수 있습니다' : '생년월일은 빼고 일주 카드만 공유돼요'}</p>
+      </motion.div>
+    </motion.div>
+  );
+}
+
+// ── 친구 궁합 링크 — 결과에 이미 내 생년월일이 있으니 관계만 고르면 링크가 나온다 ──
+function FriendInviteSheet({ birth, onClose }: { birth: BirthParams; onClose: () => void }) {
+  const [relation, setRelation] = useState<CompatRelation>('friend');
+  const [inv, setInv] = useState<InviteCreateResponse | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  async function make(rel: CompatRelation) {
+    setRelation(rel); setBusy(true); setErr(null); setInv(null);
+    try {
+      const res = await fetch('/api/saju/compat/invite', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ relation: rel, person: {
+          year: birth.year, month: birth.month, day: birth.day, hour: birth.hour, minute: birth.minute,
+          sex: birth.sex, longitudeE: birth.longitudeE, dayBoundaryRule: birth.dayBoundaryRule, name: birth.name || undefined,
+        } }),
+      });
+      const data = await res.json() as InviteCreateResponse & { error?: string };
+      if (!res.ok) { setErr(data.error ?? '링크를 만들지 못했어요'); return; }
+      track('saju_invite_create', { relation: rel, place: 'result', open: data.open });
+      setInv(data);
+    } catch { setErr('네트워크 오류'); }
+    finally { setBusy(false); }
+  }
+  // 열자마자 '친구'로 바로 만들어 둔다 — 보통은 고를 것 없이 보내기만 하면 된다
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { void make('friend'); }, []);
+
+  return (
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 p-4 backdrop-blur-sm" onClick={onClose}>
+      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }} transition={{ duration: 0.2 }}
+        onClick={e => e.stopPropagation()}
+        style={{ width: '100%', maxWidth: 400, borderRadius: 16, border: `1px solid ${INK.cardLine}`, background: INK.bg, padding: '18px 16px 20px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <p style={{ margin: 0, fontFamily: SERIF, fontSize: 17, fontWeight: 600, color: INK.ink }}>친구랑 궁합 보기</p>
+          <button onClick={onClose} aria-label="닫기" style={{ background: 'none', border: 'none', color: INK.ink45, fontSize: 22, cursor: 'pointer', lineHeight: 1 }}>×</button>
+        </div>
+        <p style={{ margin: '6px 0 12px', fontFamily: SERIF, fontSize: 13, lineHeight: 1.6, color: INK.ink45 }}>
+          링크를 받은 사람이 자기 생년월일만 넣으면 둘의 궁합 점수가 바로 열려요. 내 생년월일은 보이지 않아요.
+        </p>
+        <div style={{ display: 'flex', gap: 6, marginBottom: 14 }}>
+          {(Object.keys(RELATION_LABEL) as CompatRelation[]).map(r => (
+            <button key={r} onClick={() => { if (r !== relation) void make(r); }} disabled={busy}
+              style={{ flex: 1, padding: '8px 0', borderRadius: 8, cursor: 'pointer', fontFamily: SERIF, fontSize: 13,
+                border: `1px solid ${r === relation ? INK.gold : INK.cardLine}`, background: r === relation ? 'rgba(194,163,91,0.12)' : 'transparent',
+                color: r === relation ? INK.gold : INK.ink45 }}>
+              {RELATION_LABEL[r]}
+            </button>
+          ))}
+        </div>
+        {inv ? (
+          <>
+            <p style={{ margin: '0 0 12px', fontFamily: SERIF, fontSize: 15, lineHeight: 1.6, color: INK.ink }}>
+              <span style={{ color: INK.gold }}>{inv.hook.dayPillarHanja}</span> · {inv.hook.line}
+            </p>
+            <InviteShareActions path={inv.path} hookLine={inv.hook.line} place="result" />
+          </>
+        ) : (
+          <p style={{ margin: 0, padding: '14px 0', textAlign: 'center', fontFamily: MONO, fontSize: 12, color: err ? '#c4685a' : INK.ink45 }}>
+            {err ?? '링크 만드는 중…'}
+          </p>
+        )}
       </motion.div>
     </motion.div>
   );
@@ -1208,6 +1286,7 @@ function buildCoreDesc(
 }
 
 // ── IlganCard ──
+const REVEALED = new Set<string>();
 function IlganCard({ result }: { result: SajuUIResult }) {
   const { m } = useContext(SajuUICtx);
   const { dayMaster, pillars: fp, advanced, sipshinMap } = result;
@@ -1217,6 +1296,13 @@ function IlganCard({ result }: { result: SajuUIResult }) {
   const ohSoft  = OH[cg?.oh ?? dayMaster.element]?.soft ?? 'transparent';
   const keywords: string[] = dayMaster.profile.keyword ?? ['집중력', '감성', '섬세'];
   const sub  = dayMaster.profile.vibe ?? '';
+  // 연출은 이 결과를 처음 열 때만 — 탭을 오가며 다시 그려질 때는 그냥 보인다
+  const [play] = useState(() => {
+    const key = `${dm}${result.pillars.day.branch}:${result.birth ? `${result.birth.year}${result.birth.month}${result.birth.day}${result.birth.hour}` : 'shared'}`;
+    if (REVEALED.has(key)) return false;
+    REVEALED.add(key);
+    return true;
+  });
 
   // 일지 데이터
   const dayBranch = fp.day.branch;
@@ -1242,17 +1328,19 @@ function IlganCard({ result }: { result: SajuUIResult }) {
   return (
     <Panel style={{ padding: m ? 22 : 26, display: 'flex', flexDirection: 'column' }}>
       <KoLabel style={{ color: INK.ink45 }}>나의 핵심 · 日柱</KoLabel>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 14 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 14, position: 'relative' }}>
+        {/* 결과가 처음 열릴 때 한 번만 — 글자가 먹처럼 맺히고 금빛 고리가 퍼진다 */}
+        {play && <RevealRing color={ohColor} size={m ? 120 : 140} delay={0.2} style={{ left: m ? 34 : 41 }} />}
         {/* 일간 (大) */}
-        <span style={{ fontSize: m ? 68 : 82, lineHeight: 0.85, fontWeight: 500,
+        <InkReveal play={play} style={{ fontSize: m ? 68 : 82, lineHeight: 0.85, fontWeight: 500,
           color: ohColor, textShadow: `0 0 50px ${ohSoft}`, fontFamily: SERIF }}>
           {dm}
-        </span>
+        </InkReveal>
         {/* 일지 (中) */}
-        <span style={{ fontSize: m ? 42 : 52, lineHeight: 0.85, fontWeight: 300,
+        <InkReveal play={play} delay={0.15} style={{ fontSize: m ? 42 : 52, lineHeight: 0.85, fontWeight: 300,
           color: branchColor, fontFamily: SERIF }}>
           {dayBranch}
-        </span>
+        </InkReveal>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           <div style={{ fontSize: 21, fontWeight: 300, fontFamily: SERIF, color: INK.ink70 }}>
             {cg?.han ?? dayMaster.hanja}
@@ -2202,7 +2290,7 @@ const TABS: { id: TabId; ko: string; mark?: string }[] = [
   { id: 'gunghap', ko: '궁합' },
 ];
 
-function ResultView({ result, defaultType = 'full', cachedSections, onReadingId, currentReadingId, onReset, onShare, engineChanged = false, loggedIn = true, onLogin }: {
+function ResultView({ result, defaultType = 'full', cachedSections, onReadingId, currentReadingId, onReset, onShare, onInvite, engineChanged = false, loggedIn = true, onLogin }: {
   result: SajuUIResult;
   defaultType?: ReadingType;
   cachedSections?: ReadingSection[] | null;
@@ -2210,6 +2298,8 @@ function ResultView({ result, defaultType = 'full', cachedSections, onReadingId,
   currentReadingId?: string | null;
   onReset: () => void;
   onShare: () => void;
+  /** 내 결과일 때만 — 친구 궁합 링크 시트 열기 */
+  onInvite?: () => void;
   /** 저장된 원국 스냅샷이 현재 엔진 계산과 다를 때 true — 배너 표시 */
   engineChanged?: boolean;
   /** false 면 AI 탭에 PreviewGate (비로그인 미리보기) */
@@ -2258,6 +2348,7 @@ function ResultView({ result, defaultType = 'full', cachedSections, onReadingId,
             <div style={{ display: 'flex', gap: 8, flex: '0 0 auto' }}>
               {[
                 { label: '카드 공유', action: onShare },
+                ...(birth && onInvite ? [{ label: '친구 궁합', action: onInvite }] : []),
                 { label: birth ? '다시 입력' : '내 사주 보기', action: onReset },
               ].map(({ label, action }) => (
                 <button key={label} onClick={action}
@@ -2429,6 +2520,7 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
   // readingId로 직접 진입 시 첫 렌더부터 loading=true — 폼 flash 방지
   const [loading, setLoading] = useState(!!initialReadingId);
   const [showShare, setShowShare] = useState(false);
+  const [showInvite, setShowInvite] = useState(false);
   // 폼 레이아웃용 반응형 — 얼리 리턴 이전에 선언해야 훅 규칙 위반 없음
   const formIsMobile = useIsMobile(880);
   const formIsSmall  = useIsMobile(560);
@@ -2637,6 +2729,8 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
       const index = await loadSeolgi();
       const fp = computeFourPillars(index, fromKST(y, m, d, h, min, longitudeE, form.dayBoundaryRule), form.sex);
       setResult(buildUIResult(fp, birthParams));
+      // 결과(원국)가 열렸다 = 무료로 끝까지 본 것. 공유·가입 전환의 분모.
+      track('saju_result_view', { type: selectedType, logged_in: loggedIn, pillar: `${fp.day.stem}${fp.day.branch}` });
       // 히스토리에 결과 상태를 남긴다 — 다른 페이지 갔다 뒤로 오면 결과가 그대로 뜬다.
       if (fixedType) router.push(`/saju/${fixedType}?r=1`, { scroll: false });
     } catch (err) {
@@ -2704,6 +2798,7 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
             if (fixedType) router.replace(`/saju/${fixedType}`, { scroll: false });
           }}
           onShare={() => { track('saju_share_click', { type: selectedType }); setShowShare(true); }}
+          onInvite={() => { track('saju_share_click', { type: selectedType, to: 'invite' }); setShowInvite(true); }}
           engineChanged={engineChanged}
           loggedIn={publicApi ? true : loggedIn}
           onLogin={handleLogin}
@@ -2715,6 +2810,9 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
               shareLink={currentReadingId ? `/saju/view/${currentReadingId}` : undefined}
               onClose={() => setShowShare(false)}
             />
+          )}
+          {showInvite && result.birth && (
+            <FriendInviteSheet birth={result.birth} onClose={() => setShowInvite(false)} />
           )}
         </AnimatePresence>
       </>

@@ -8,7 +8,7 @@ function getRedis() {
   return Redis.fromEnv();
 }
 
-function createLimiter(prefix: string, requests: number, window: string) {
+export function createLimiter(prefix: string, requests: number, window: string) {
   const redis = getRedis();
   if (!redis) return null;
 
