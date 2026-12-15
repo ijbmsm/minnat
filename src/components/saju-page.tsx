@@ -1590,7 +1590,7 @@ function ManseTab({ result }: { result: SajuUIResult }) {
   hapChung.branchHaps.forEach(bh => hapParts.push(`${bh.branches.join('')}${bh.type}→${bh.element}`));
   hapChung.branchChungs.forEach(([a, b]) => hapParts.push(`${a}${b}충`));
 
-  const [showExpert, setShowExpert] = useState(false);
+  const [showExpert, setShowExpert] = useState(true);
 
   const gutter = m ? 52 : 86;
   const cs = m ? 30 : 46;
@@ -1649,54 +1649,7 @@ function ManseTab({ result }: { result: SajuUIResult }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: m ? 14 : 20 }}>
 
       {/* 오행 분포는 '오행' 탭에 있어 여기서는 뺀다 */}
-      {/* ② 만세력 테이블 — 천간·지지만 표시 */}
-      <Panel style={{ overflow: 'hidden' }}>
-        {/* 기둥 라벨 행 */}
-        <div style={{ ...rowGrid, borderBottom: `1px solid ${INK.hair}` }}>
-          <div />
-          {pillarsAll.map(p => (
-            <div key={p.label} style={{ padding: '11px 0', textAlign: 'center',
-              borderLeft: `1px solid ${INK.hair}`,
-              background: p.isSelf ? 'rgb(var(--sj-gold-rgb) / 0.05)' : 'transparent' }}>
-              <KoLabel style={{ fontSize: 11, letterSpacing: 1.5, color: p.isSelf ? INK.gold : INK.ink45 }}>{p.label}</KoLabel>
-              {!m && <div style={{ fontSize: 11, color: INK.ink28, marginTop: 2 }}>
-                {p.label === '년주' ? '뿌리·조상' : p.label === '월주' ? '환경·사회' : p.label === '일주' ? '나 자신' : '활동·미래'}
-              </div>}
-            </div>
-          ))}
-        </div>
-
-        {/* 천간 행 */}
-        <div style={{ ...rowGrid, borderBottom: `1px solid ${INK.hair}` }}>
-          <GutterTerm>천간</GutterTerm>
-          {pillarsAll.map(p => (
-            <Cell key={p.label} isSelf={p.isSelf}>
-              <div style={{ fontSize: m ? 10 : 11, color: INK.ink45 }}>{p.sipGan}</div>
-              <TapChar char={p.stem} el={STEM_DATA[p.stem as Stem].element} size={cs}
-                onTap={() => openDetail(buildGanPayload2(p.label, p.stem as Stem, p.sipGan))} />
-              {!m && <div style={{ fontSize: 11, color: INK.ink28 }}>
-                {STEM_DATA[p.stem as Stem].element} · {CHEONGAN_DATA[p.stem]?.img ?? STEM_DATA[p.stem as Stem].image}
-              </div>}
-            </Cell>
-          ))}
-        </div>
-
-        {/* 지지 행 */}
-        <div style={{ ...rowGrid }}>
-          <GutterTerm>지지</GutterTerm>
-          {pillarsAll.map(p => (
-            <Cell key={p.label} isSelf={p.isSelf}>
-              <TapChar char={p.branch} el={BRANCH_DATA[p.branch as Branch].element} size={cs}
-                onTap={() => openDetail(buildJiPayload2(p.label, p.branch as Branch, p.sipJi))} />
-              <div style={{ fontSize: 11, color: INK.ink28, marginTop: 2 }}>
-                {BRANCH_DATA[p.branch as Branch].element} · {BRANCH_DATA[p.branch as Branch].animal}
-              </div>
-              <div style={{ fontSize: m ? 10 : 11, color: INK.ink45, marginTop: 3 }}>{p.sipJi}</div>
-            </Cell>
-          ))}
-        </div>
-      </Panel>
-
+      {/* 여덟 글자 표는 위 원국 카드와 같아 여기서는 뺀다. 이 탭은 강점·주의와 전문 정보를 본다 */}
       {/* ③ 강점/주의 */}
       <div style={{ display: 'grid', gridTemplateColumns: m ? '1fr' : '1fr 1fr', gap: m ? 12 : 16 }}>
         <Panel style={{ padding: 22, borderLeft: `2px solid ${OH['목']?.color}` }}>
@@ -1718,9 +1671,9 @@ function ManseTab({ result }: { result: SajuUIResult }) {
         onClick={() => setShowExpert(v => !v)}
         style={{ background: 'none', border: `1px solid ${INK.cardLine}`, borderRadius: 6,
           padding: m ? '9px 16px' : '10px 20px', cursor: 'pointer', width: '100%',
-          fontFamily: MONO, fontSize: m ? 11 : 12, letterSpacing: 1,
-          color: INK.ink45, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-        {showExpert ? '▲ 전문 정보 접기' : '▼ 격국 · 용신 · 지장간 · 운성 — 전문 정보'}
+          fontFamily: SANS, fontSize: 13.5,
+          color: INK.ink70, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+        {showExpert ? '▲ 전문 정보 접기' : '▼ 격국 · 용신 · 지장간 · 운성 같은 전문 정보 보기'}
       </button>
 
       {/* ⑤ 전문 정보 (접힘) */}
@@ -1752,6 +1705,16 @@ function ManseTab({ result }: { result: SajuUIResult }) {
 
           {/* 운성·지장간·통근·사령신·합충·공망·신살 */}
           <Panel style={{ overflow: 'hidden' }}>
+            {/* 기둥 머리 — 위 원국 카드와 같은 시·일·월·년 순서 */}
+            <div style={{ ...rowGrid, borderBottom: `1px solid ${INK.hair}` }}>
+              <div />
+              {pillarsAll.map(p => (
+                <div key={p.label} style={{ padding: '10px 0', textAlign: 'center', borderLeft: `1px solid ${INK.hair}`,
+                  background: p.isSelf ? 'rgb(var(--sj-gold-rgb) / 0.05)' : 'transparent' }}>
+                  <KoLabel style={{ fontSize: 12, color: p.isSelf ? INK.gold : INK.ink45 }}>{p.label} {p.stem}{p.branch}</KoLabel>
+                </div>
+              ))}
+            </div>
             {/* 운성 행 */}
             <div style={{ ...rowGrid, borderBottom: `1px solid ${INK.hair}` }}>
               <GutterTerm>운성</GutterTerm>
