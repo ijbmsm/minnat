@@ -270,7 +270,7 @@ export function SajuCards() {
                       />
                     </span>
                     <div style={{
-                      flex: 1, minWidth: 0, alignSelf: 'center',
+                      flex: 1, minWidth: 0, alignSelf: featured && !isSmall ? 'center' : 'stretch',
                       padding: featured ? (isSmall ? '16px 16px 18px' : '24px 26px') : (isSmall ? '12px 14px 16px' : '16px 18px 20px'),
                     }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
