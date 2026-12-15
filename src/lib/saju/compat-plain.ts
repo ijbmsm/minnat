@@ -60,7 +60,7 @@ export function compatPlainRows(an: CompatAnalysis, nameA = 'A', nameB = 'B'): P
     br.type === 'chung'  ? '생활 습관과 리듬이 자주 부딪혀요. 각자 쉬는 시간과 공간을 정해 두면 훨씬 나아요.' :
     brA === brB           ? '생활 방식이 비슷해서 크게 부딪히지 않아요.' :
                             '생활 리듬은 크게 맞지도, 부딪히지도 않아요.';
-  rows.push({ key: 'branch', label: '같이 지낼 때', text: brText, tone: br.type === 'chung' ? 'care' : br.score >= 3 ? 'good' : 'mid', term: `일지 ${an.dayBranches.a}·${an.dayBranches.b} · ${br.label}` });
+  rows.push({ key: 'branch', label: '같이 지낼 때', text: brText, tone: br.type === 'chung' ? 'care' : br.score >= 3 ? 'good' : 'mid', term: `일지 · ${br.label}` });
 
   // 3) 서로에게 — 십신 역학
   const sd = an.sipshinDynamic;
@@ -79,7 +79,7 @@ export function compatPlainRows(an: CompatAnalysis, nameA = 'A', nameB = 'B'): P
         : m >= 0.3 ? '어느 정도 서로 부족한 면을 채워 줘요.'
         : '성향이 비슷한 편이라, 채워 주기보다는 공감해 주는 사이예요.',
     tone: m >= 0.6 ? 'good' : m >= 0.3 ? 'mid' : 'mid',
-    term: `오행 보완 · ${an.elementComplement.label}`,
+    term: an.elementComplement.label,
   });
 
   // 5) 연인일 때만 — 배우자성

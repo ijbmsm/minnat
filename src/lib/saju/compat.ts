@@ -269,9 +269,9 @@ export function dayBranchRelation(a: Branch, b: Branch): BranchRelation {
   // 같은 오행
   const elA = BRANCH_DATA[a].element, elB = BRANCH_DATA[b].element;
   if (elA === elB) {
-    return { type: 'neutral', label: `같은 ${elA} 오행 일지`, score: 1 };
+    return { type: 'neutral', label: `${a}${b} 같은 ${elA} 오행`, score: 1 };
   }
-  return { type: 'neutral', label: `${a}${b} 일지 — 합·충 없음`, score: 0 };
+  return { type: 'neutral', label: `${a}${b} 합·충 없음`, score: 0 };
 }
 
 function elementComplement(
