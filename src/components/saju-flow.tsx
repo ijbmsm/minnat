@@ -111,7 +111,7 @@ function LifeGraph({ points, domain, birthYear, thisYear, m }: {
   points: FlowPoint[]; domain: FlowDomain; birthYear: number; thisYear: number; m: boolean;
 }) {
   const reduce = useReducedMotion();
-  const W = 600, H = m ? 190 : 170, padX = 24, top = 18, bottom = 34;
+  const W = 600, H = m ? 175 : 155, padX = 24, top = 18, bottom = 22;
   const n = points.length;
   if (n < 2) return null;
   const x = (i: number) => padX + (i * (W - padX * 2)) / (n - 1);
@@ -145,7 +145,6 @@ function LifeGraph({ points, domain, birthYear, thisYear, m }: {
           </g>
         );
       })}
-      <text x={padX} y={H - 4} fontSize={m ? 12 : 10.5} fill="var(--sj-ink45)" fontFamily={SANS}>만 나이 (10년 칸이 시작하는 해) · 점선은 보통(50점)</text>
     </svg>
   );
 }
@@ -296,6 +295,7 @@ export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m }: {
         <Panel style={{ padding: pad }}>
           <Title sub="10년마다 바뀌는 큰 흐름(대운)이에요. 점은 그 10년이 시작하는 나이예요.">인생 그래프</Title>
           <LifeGraph points={lifeShown} domain={domain} birthYear={birthYear} thisYear={now.year} m={m} />
+          <p style={{ margin: '4px 0 0', fontFamily: SANS, fontSize: 12.5, color: INK.ink45, lineHeight: 1.5 }}>아래 숫자는 만 나이, 점선은 보통(50점)이에요.</p>
         </Panel>
       )}
 
