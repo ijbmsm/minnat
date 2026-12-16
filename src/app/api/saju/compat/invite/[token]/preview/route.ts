@@ -7,10 +7,24 @@ import { z } from 'zod';
 import { loadInvite } from '@/lib/saju/invite-server';
 import { computeCompat, PersonSchema } from '@/lib/saju/compat-server';
 import type { CompatAnalysis } from '@/lib/saju/compat';
+import { memberFacts } from '@/lib/saju/group';
+import { situationsOf, drinkRoleTitle, type Situation } from '@/lib/saju/situations';
 
 const RequestSchema = z.object({ person: PersonSchema });
 
-export interface InvitePreviewResponse { analysis: CompatAnalysis }
+export interface InviteRole { nickname: string; label: string; line: string }
+export interface InvitePreviewResponse {
+  analysis: CompatAnalysis;
+  /** 술자리·같이 일하면·같이 살면 — 규칙 엔진만 */
+  situations: Situation[];
+  /** 술자리 역할 — a 는 보낸 사람, b 는 받은 사람 */
+  roles: { a: InviteRole; b: InviteRole };
+}
+
+function role(f: ReturnType<typeof memberFacts>): InviteRole {
+  const t = drinkRoleTitle(f);
+  return { nickname: t.nickname, label: t.label, line: t.line };
+}
 
 export async function POST(
   req: NextRequest,
@@ -26,8 +40,9 @@ export async function POST(
   catch { return NextResponse.json({ error: '잘못된 요청 형식' }, { status: 400 }); }
 
   try {
-    const { analysis } = computeCompat(invite.person_a, body.person, invite.relation);
-    const res: InvitePreviewResponse = { analysis };
+    const { analysis, chartA, chartB } = computeCompat(invite.person_a, body.person, invite.relation);
+    const fa = memberFacts(chartA), fb = memberFacts(chartB);
+    const res: InvitePreviewResponse = { analysis, situations: situationsOf(fa, fb), roles: { a: role(fa), b: role(fb) } };
     return NextResponse.json(res);
   } catch (err) {
     return NextResponse.json({ error: `사주 계산 오류: ${err instanceof Error ? err.message : err}` }, { status: 500 });

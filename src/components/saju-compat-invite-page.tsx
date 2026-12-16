@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import type { InvitePublicView } from "@/lib/saju/invite-server";
 import type { InvitePreviewResponse } from "@/app/api/saju/compat/invite/[token]/preview/route";
+import { bestSituation } from "@/lib/saju/situations";
 import type { CompatResponse } from "@/app/api/saju/compat/route";
 import type { CompatAnalysis } from "@/lib/saju/compat";
 import { RELATION_LABEL } from "@/lib/saju/compat";
@@ -84,6 +85,38 @@ function ChemiBlock({ a, relation, nameA }: { a: CompatAnalysis; relation: Invit
   );
 }
 
+type Extras = Pick<InvitePreviewResponse, 'situations' | 'roles'>;
+
+// ── 상황별 궁합 + 술자리 역할 (규칙 엔진만) ──
+function SituationsBlock({ x, nameA }: { x: Extras; nameA: string }) {
+  const best = bestSituation(x.situations).key;
+  const row = { display: 'flex', alignItems: 'baseline', gap: 10, padding: '12px 0' } as const;
+  return (
+    <div style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 14, background: INK.card, padding: '16px 18px 6px' }}>
+      <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.ink70 }}>상황별로 보면</div>
+      {x.situations.map((s, i) => (
+        <div key={s.key} style={{ ...row, borderTop: i ? `1px solid ${INK.cardLine}` : 'none' }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontFamily: SANS, fontSize: 15, fontWeight: 700, color: s.key === best ? 'var(--sj-gold)' : INK.ink }}>{s.label}</div>
+            <div style={{ fontFamily: SANS, fontSize: 14, lineHeight: 1.5, color: INK.ink70, marginTop: 2, wordBreak: 'keep-all' }}>{s.line}</div>
+          </div>
+          <div style={{ fontFamily: SANS, fontSize: 20, fontWeight: 800, color: s.key === best ? 'var(--sj-gold)' : INK.ink, fontVariantNumeric: 'tabular-nums' }}>{s.pct}%</div>
+        </div>
+      ))}
+      <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.ink70, marginTop: 10 }}>술자리에선</div>
+      {([[nameA, x.roles.a], ['나', x.roles.b]] as const).map(([who, r], i) => (
+        <div key={i} style={{ ...row, borderTop: i ? `1px solid ${INK.cardLine}` : 'none' }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontFamily: SANS, fontSize: 15, fontWeight: 700, color: INK.ink }}>{who} <span style={{ fontWeight: 600, color: INK.ink70 }}>· {r.nickname}</span></div>
+            <div style={{ fontFamily: SANS, fontSize: 14, lineHeight: 1.5, color: INK.ink70, marginTop: 2, wordBreak: 'keep-all' }}>{r.line}</div>
+          </div>
+          <div style={{ fontFamily: SANS, fontSize: 14, fontWeight: 700, color: 'var(--sj-gold)', whiteSpace: 'nowrap' }}>{r.label}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 // ── 받은 사람이 바로 자기 링크를 만들어 다른 친구에게 보내게 (생년월일은 이미 넣었으니 버튼 하나) ──
 function PassItOn({ form, relation }: { form: PersonForm; relation: InvitePublicView['relation'] }) {
   const [mine, setMine] = useState<InviteCreateResponse | null>(null);
@@ -139,6 +172,7 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
   const router = useRouter();
   const [form, setForm] = useState<PersonForm>(DEFAULTS);
   const [analysis, setAnalysis] = useState<CompatAnalysis | null>(null);
+  const [extras, setExtras] = useState<Extras | null>(null);
   const [result, setResult] = useState<CompatResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -172,6 +206,7 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
       const data = await res.json() as InvitePreviewResponse & { error?: string };
       if (!res.ok) { setError(data.error ?? '오류'); return; }
       setAnalysis(data.analysis);
+      if (data.situations && data.roles) setExtras({ situations: data.situations, roles: data.roles });
       track('saju_preview_view', { type: 'invite' });
     } catch { setError('네트워크 오류'); }
     finally { setLoading(false); }
@@ -190,6 +225,11 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
       if (!res.ok) { setError(data.message ?? data.error ?? '오류'); return; }
       setResult(data); setAnalysis(data.analysis);
       track('saju_invite_accept', { relation: invite?.relation ?? 'lover' });
+      // 로그인하고 바로 수락하면 미리보기를 안 거친다 — 상황별 궁합만 따로 받아 온다 (LLM 없음)
+      fetch(`/api/saju/compat/invite/${token}/preview`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ person }) })
+        .then((r) => r.ok ? r.json() as Promise<InvitePreviewResponse> : null)
+        .then((d) => { if (d?.situations && d.roles) setExtras({ situations: d.situations, roles: d.roles }); })
+        .catch(() => { /* 없어도 된다 */ });
     } catch { setError('네트워크 오류'); }
     finally { setLoading(false); }
   }, [form, token, invite, needSex]);
@@ -266,6 +306,7 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
         {analysis && (
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 14 }}>
             <ChemiBlock a={analysis} relation={invite.relation} nameA={sender} />
+            {extras && <SituationsBlock x={extras} nameA={sender} />}
             <CompatPair a={analysis.stems} b={analysis.dayBranches} nameA={invite.inviter.name?.trim() || '상대'} nameB="나" />
             <CompatPlainPanel analysis={analysis} nameA={invite.inviter.name?.trim() || '상대'} nameB="나" />
             <PassItOn form={withDefaultSex(form, needSex)} relation={invite.relation} />
