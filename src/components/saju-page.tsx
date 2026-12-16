@@ -41,7 +41,7 @@ import { Bokchae } from "./bokchae";
 import { INK, mix } from "@/lib/saju-ink";
 import { kakaoEnabled, shareToKakao } from "@/lib/kakao";
 import { SITE_URL } from "@/lib/seo";
-import { iljuOgPath, parseIlju } from "@/lib/saju/ilju";
+import { iljuCardPath, parseIlju } from "@/lib/saju/ilju";
 import { buildRichData, sectionExtras, LuckyRow, OhaengStackBar, SinsalCards, type RichData } from "./saju-rich";
 import { yearFlow, SIPSHIN_PLAIN as SIPSHIN_PLAIN_TAB } from "@/lib/saju/plain-flow";
 import type { LuckyCard } from "@/lib/saju/lucky";
@@ -1342,10 +1342,10 @@ function ShareModal({ params, shareLink: savedLink, onClose }: { params: SharePa
   const shareLink = savedLink ?? `/saju/ilju/${params.stem}${params.branch}`;
   const withFrom = (from: string) => `${shareLink}${shareLink.includes('?') ? '&' : '?'}from=${from}`;
 
-  // 미리보기·저장·카톡 미리보기가 모두 같은 "나는 ○○ 일주" 카드(1200×630)를 쓴다.
+  // 미리보기·저장은 세로 "내 일주 카드"(1080×1350). 카톡·링크 미리보기는 같은 디자인의 가로판(iljuOgPath).
   const pillar = parseIlju(`${params.stem}${params.branch}`);
   const ogUrl = pillar
-    ? iljuOgPath(pillar.stem, pillar.branch)
+    ? iljuCardPath(pillar.stem, pillar.branch)
     : `/api/saju/og?${new URLSearchParams(
         Object.fromEntries(Object.entries(params).filter(([, v]) => v))
       ).toString()}`;
@@ -1357,7 +1357,7 @@ function ShareModal({ params, shareLink: savedLink, onClose }: { params: SharePa
       const blob = await fetch(ogUrl).then(r => r.blob());
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = url; a.download = '사주카드.png';
+      a.href = url; a.download = `${params.stem}${params.branch}일주-카드.png`;
       document.body.appendChild(a); a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
@@ -1405,9 +1405,9 @@ function ShareModal({ params, shareLink: savedLink, onClose }: { params: SharePa
 
         {/* 받는 사람이 보게 될 카드 */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={ogUrl} alt="공유될 일주 카드"
-          style={{ display: 'block', width: '100%', borderRadius: 12, border: `1px solid ${INK.cardLine}`, marginBottom: 12,
-            aspectRatio: pillar ? '1200 / 630' : '1 / 1', objectFit: 'cover' }} />
+        <img src={ogUrl} alt="내 일주 카드"
+          style={{ display: 'block', margin: '0 auto 12px', maxWidth: '100%', borderRadius: 12, border: `1px solid ${INK.cardLine}`,
+            height: 'min(440px, 52dvh)', aspectRatio: pillar ? '1080 / 1350' : '1 / 1', objectFit: 'cover' }} />
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {/* 카카오톡 — NEXT_PUBLIC_KAKAO_JS_KEY 가 있을 때만 (src/lib/kakao.ts) */}

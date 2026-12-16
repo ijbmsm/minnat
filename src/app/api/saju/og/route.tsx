@@ -5,13 +5,17 @@
  * Query params:
  *   stem, hanja, element, image, name, keywords (comma-sep), core
  *   variant=invite → 1200×630 가로 초대 카드 (hook, partner 파라미터). 생년월일은 절대 받지 않는다.
- *   variant=me     → 1200×630 "나는 ○○ 일주" 카드. stem·branch 만 받고 문구는 서버가 만든다
- *                    (아무 글이나 이미지에 찍히지 않게).
+ *   variant=me     → "나는 ○○ 일주" 카드. stem·branch 만 받고 문구는 서버가 만든다
+ *                    (아무 글이나 이미지에 찍히지 않게). fmt=og 1200×630 · fmt=story 1080×1350,
+ *                    style=a|b|c 디자인 (me-card.tsx).
  */
 
 import { ImageResponse } from '@vercel/og';
 import { NextRequest } from 'next/server';
-import { iljuCard, parseIlju } from '@/lib/saju/ilju';
+import { iljuCard, parseIlju, ME_DEFAULT_STYLE } from '@/lib/saju/ilju';
+import { animalPath } from '@/lib/saju/animals';
+import type { Branch } from '@/lib/saju/constants';
+import { renderMeCard, meCardText, type MeFmt, type MeStyle } from './me-card';
 
 // Edge runtime for @vercel/og
 export const runtime = 'edge';
@@ -20,10 +24,6 @@ const ELEM_COLOR: Record<string, string> = {
   목: '#4ade80', 화: '#f87171', 토: '#fbbf24', 금: '#d1d5db', 수: '#60a5fa',
 };
 
-/** 어두운 바탕에서 또렷하게 읽히는 오행 색 (공유 카드용) */
-const ELEM_BRIGHT: Record<string, string> = {
-  목: '#6ee7a0', 화: '#ff8a7a', 토: '#ffd166', 금: '#e8e4dc', 수: '#7cc0ff',
-};
 
 const ELEM_LABEL: Record<string, string> = {
   목: '木 · 나무', 화: '火 · 불', 토: '土 · 흙', 금: '金 · 쇠', 수: '水 · 물',
@@ -38,6 +38,34 @@ async function loadFont(req: NextRequest): Promise<ArrayBuffer | null> {
     const type = r.headers.get('content-type') ?? '';
     if (!r.ok || type.includes('text/html')) return null;
     return await r.arrayBuffer();
+  } catch {
+    return null;
+  }
+}
+
+/** 본문 글꼴 — 카드에 쓰는 글자만 잘라 받는다 (Google Fonts text= 서브셋, 수십 KB). 실패하면 null */
+async function loadGoogleFont(family: string, text: string): Promise<ArrayBuffer | null> {
+  try {
+    const css = await fetch(
+      `https://fonts.googleapis.com/css2?family=${encodeURIComponent(family)}:wght@700&text=${encodeURIComponent(text)}`,
+    ).then((r) => (r.ok ? r.text() : ''));
+    const src = css.match(/src: url\((.+?)\) format\('(opentype|truetype)'\)/)?.[1];
+    if (!src) return null;
+    const r = await fetch(src);
+    return r.ok ? await r.arrayBuffer() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** 일지 동물 그림을 data URI 로 (이미지 안에 그대로 넣는다) */
+async function loadAnimal(req: NextRequest, branch: Branch): Promise<string | null> {
+  try {
+    const r = await fetch(new URL(animalPath(branch), req.url));
+    const type = r.headers.get('content-type') ?? '';
+    if (!r.ok || type.includes('text/html')) return null;
+    const svg = await r.text();
+    return `data:image/svg+xml;base64,${btoa(svg)}`;
   } catch {
     return null;
   }
@@ -70,41 +98,24 @@ export async function GET(req: NextRequest) {
     const ilju = parseIlju(`${stem}${branch}`);
     if (!ilju) return new Response('bad pillar', { status: 400 });
     const c = iljuCard(ilju.stem, ilju.branch);
-    const col = ELEM_BRIGHT[c.element] ?? '#ffffff';
-    // 카톡 미리보기에서는 이 이미지가 폰 화면 폭의 2/3 정도(약 1/4 크기)로 줄어든다.
-    // 그래서 글은 세 덩어리만: 일주 이름, 한 줄 성격, 한 줄 권유. 가는 글씨·흐린 글씨는 쓰지 않는다.
+    const style = (['a', 'b', 'c'].includes(s.get('style') ?? '') ? s.get('style') : ME_DEFAULT_STYLE) as MeStyle;
+    const fmt: MeFmt = s.get('fmt') === 'story' ? 'story' : 'og';
+    const [body, animal] = await Promise.all([
+      loadGoogleFont('Noto Sans KR', meCardText(c)),
+      loadAnimal(req, ilju.branch),
+    ]);
+    const fonts = [
+      ...fontConfig,
+      ...(body ? [{ name: 'NotoSansKR', data: body, weight: 700 as const, style: 'normal' as const }] : []),
+    ];
+    const size = fmt === 'story' ? { width: 1080, height: 1350 } : { width: 1200, height: 630 };
     return new ImageResponse(
-      (
-        <div style={{
-          display: 'flex', width: '100%', height: '100%',
-          background: '#120e0a',
-          fontFamily: fontData ? 'ShillaKR, sans-serif' : 'sans-serif',
-          padding: '56px 64px 52px 56px',
-        }}>
-          <div style={{
-            display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-            width: '330px', marginRight: '48px', borderRadius: '36px',
-            background: `${col}1f`, border: `4px solid ${col}`,
-          }}>
-            <span style={{ fontSize: '230px', color: col, lineHeight: 1 }}>{c.stem}</span>
-            <span style={{ fontSize: '170px', color: '#f7efdc', lineHeight: 1, marginTop: '6px' }}>{c.branch}</span>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', flex: 1 }}>
-            <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <span style={{ fontSize: '78px', color: '#f2c75c', lineHeight: 1.1 }}>나는 {c.pillar} 일주</span>
-              <span style={{ fontSize: '60px', color: '#fbf5e6', lineHeight: 1.35, marginTop: '30px', wordBreak: 'keep-all' }}>{c.vibe}</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <span style={{ fontSize: '38px', color: '#120e0a', background: '#f2c75c', borderRadius: '100px', padding: '14px 34px' }}>너는 무슨 일주야?</span>
-              <span style={{ fontSize: '30px', color: '#cbbfa5' }}>drinkplace.kr</span>
-            </div>
-          </div>
-        </div>
-      ),
-      {
-        width: 1200, height: 630, fonts: fontConfig,
-        headers: { 'Cache-Control': 'public, max-age=86400, s-maxage=31536000, immutable' },
-      },
+      renderMeCard({
+        c, style, fmt, animal,
+        display: fontData ? 'ShillaKR, NotoSansKR, sans-serif' : 'NotoSansKR, sans-serif',
+        body: body ? 'NotoSansKR, ShillaKR, sans-serif' : 'ShillaKR, sans-serif',
+      }),
+      { ...size, fonts, headers: { 'Cache-Control': 'public, max-age=86400, s-maxage=31536000, immutable' } },
     );
   }
 

@@ -35,7 +35,7 @@ export async function generateMetadata({ params }: { params: Promise<{ pillar: s
   const c = iljuCard(p.stem, p.branch);
   return pageMeta({
     title: `${c.pillar}일주 (${c.hanja}) 성격과 특징`,
-    description: `나는 ${c.pillar} 일주. ${c.vibe} ${c.seat} 너는 무슨 일주야? 생일만 넣으면 바로 나와요.`,
+    description: `${c.pillar} 일주, ${c.nickname}. ${c.vibe} ${c.seat} 생일만 넣으면 내 일주도 바로 나와요.`,
     keywords: [`${c.pillar}일주`, `${c.pillar} 일주`, `${c.hanja}`, "일주 성격", "일주론", "사주 일주"],
     path: `/saju/ilju/${c.pillar}`,
     image: { url: `https://drinkplace.kr${iljuOgPath(p.stem, p.branch)}`, width: 1200, height: 630 },
