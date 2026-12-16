@@ -30,6 +30,8 @@ export interface NatalFeatureSpec<T extends string = string> {
   /** 섹션 목록보다 앞에 오는 공통 지시 (예: 오늘의 사주의 분량 규칙) */
   preamble?: string[];
   sections: SectionSpec[];
+  /** 본문 문단 규칙. 없으면 voice.ts 의 NATAL_BODY_RULE (3문단). */
+  bodyRule?: string;
   /** 프롬프트에 적는 분량. max_tokens 는 이 값 × 1.45 */
   tokenBudget: { free: number; paid: number };
   /** [초점 신호] — 이 렌즈에서 중요한 팩트. 기본은 팩트시트의 notableSignals. */

@@ -9,6 +9,7 @@
 import type { SajuFactSheet } from './factsheet';
 import { NATAL_FEATURES, sectionsPromptBlock, type ReadingType } from './features';
 import { currentDaeun } from './chart';
+import { nearDaeun } from './features/focus';
 import { kstYear, kstDate } from './time';
 import { VOICE_RULES, NATAL_BODY_RULE, TITLE_RULE } from './voice';
 
@@ -77,6 +78,20 @@ export function buildPrompt(
     return `\n[현재 대운]\n${cur.stem}${cur.branch} (천간 ${cur.sipshinStem}·지지 ${cur.sipshinBranch}) — ${cur.startYear}~${cur.startYear + 9}년 / ${cur.startAge}~${cur.startAge + 9}세`;
   })();
 
+  // 대운 흐름 — "인생 흐름" 섹션이 있는 풀이(종합)만. 지금 10년과 앞으로 20년 안에 시작하는 대운.
+  // 먼 노년 대운까지 넣으면 엉뚱한 나이 얘기가 섞인다 (focus.nearDaeun 과 같은 이유).
+  const daeunFlowInfo = (() => {
+    if (!spec.sections.some(s => s.label === '인생 흐름')) return '';
+    const now = kstYear();
+    const near = nearDaeun(fs.daeun, now);
+    if (near.length === 0) return '';
+    const lines = near.map(d => {
+      const tag = d.startYear <= now && now < d.startYear + 10 ? ' ← 지금' : '';
+      return `  ${d.startAge}~${d.startAge + 9}세 (${d.startYear}~${d.startYear + 9}년): ${d.stem}${d.branch} — 천간 ${d.sipshinStem} · 지지 ${d.sipshinBranch}${tag}`;
+    }).join('\n');
+    return `\n[대운 흐름 — 지금부터 20년 안]\n${lines}`;
+  })();
+
   const nameNote = name
     ? `\n[참고] "${name}"이라는 이름을 가진 사람. 이름은 직접 호칭하지 말고(이름 금지), 사주 해석에만 참고.`
     : '';
@@ -118,7 +133,7 @@ ${VOICE_RULES}
 2. [초점 신호]에 나온 팩트만 근거로 써. 없는 사실 지어내지 마.
 3. "~할 것이다" 단정 금지. 대신 "~하는 편이야", "~할 때가 있지?" 처럼 열어 둬.
 4. 점집 말투·보고서 말투 금지.
-5. ${NATAL_BODY_RULE}
+5. ${spec.bodyRule ?? NATAL_BODY_RULE}
 6. 구체적으로 — "좋다/나쁘다" 뭉뚱그리기 금지. 어떤 상황에서 어떻게 나타나는지 장면으로.
 7. 타이밍이 있는 섹션은 "2028년", "30대 초반" 처럼 연도·나이대를 1개 이상 써 (간지 이름 말고 숫자로).
 8. 신살·격국은 팩트시트에 없으면 근거로 삼지 마.
@@ -159,7 +174,7 @@ ${elementLines}
 ${tenGodLines}
 
 [세운]
-${seyunLines}${currentDaeunInfo}${lateYearNote}${todayLine}
+${seyunLines}${currentDaeunInfo}${daeunFlowInfo}${lateYearNote}${todayLine}
 
 [초점 신호 — 이 렌즈(${type})에서 가장 중요한 팩트]
 ${focusSignals.map(s => `- ${s}`).join('\n')}

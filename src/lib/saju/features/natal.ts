@@ -7,6 +7,7 @@
  * 말투·문단 구조는 섹션마다 따로 쓰지 말고 voice.ts 한 곳에서 고친다 (모든 풀이가 같이 쓴다).
  */
 import type { NatalFeatureSpec } from './types';
+import { RICH_BODY_RULE } from '../voice';
 import { loveFocusSignals, careerFocusSignals } from './focus';
 
 export type ReadingType = 'full' | 'today' | 'love' | 'career';
@@ -14,7 +15,7 @@ export type ReadingType = 'full' | 'today' | 'love' | 'career';
 export const FULL: NatalFeatureSpec<'full'> = {
   type: 'full',
   ui: { title: '종합 풀이', sub: '성격부터 올해 세운까지', tabs: ['ai', 'manse', 'ohaeng', 'daeun', 'olhae', 'gunghap'] },
-  persona: '사주 전반을 깊이 봐주는 친구. 기질·오행 과부족·강점·약점·관계·일과 돈·올해와 내년·개운법까지 한 편으로 끝내줘. 짧게 요약하지 말고, 이 사람이 "내 얘기네" 하고 멈칫할 정도로 구체적으로.',
+  persona: '사주 전반을 깊이 봐주는 친구. 기질·오행 과부족·강점·약점·관계·일과 돈·올해와 내년·인생의 큰 흐름·개운법까지 한 편으로 끝내줘. 짧게 요약하지 말고, 이 사람이 "내 얘기네" 하고 멈칫할 정도로 구체적으로.',
   sections: [
     { label: '총평', subtitle: '이 사주를 한 문장으로',
       instruction: '이 사람을 쉬운 말 한 문장으로 정의하고, 그게 삶에서 어떤 장면으로 반복되는지. 근거(타고난 기운·태어난 계절·넘치거나 빈 기운)는 2문단에서 쉬운 말로.' },
@@ -34,12 +35,16 @@ export const FULL: NatalFeatureSpec<'full'> = {
       instruction: '[세운] 첫 줄(올해) 기준 올해 흐름. title 에 연도를 넣어.' },
     { label: '내년', subtitle: '내년에 미리 알아둘 것',
       instruction: '[세운] 둘째 줄(내년) 기준 미리 알아둘 것. title 에 연도를 넣어.' },
+    { label: '인생 흐름', subtitle: '지금 10년과 다음 10년',
+      instruction: '[대운 흐름]을 보고 지금 지나고 있는 10년이 어떤 시기인지, 다음 10년으로 넘어가며 무엇이 달라지는지. 나이대와 연도를 숫자로 써 (간지 이름 말고). 1문단은 지금 10년, 2문단은 다음 10년. title 에 나이대를 넣어.' },
     { label: '처방', subtitle: '색·숫자·방향·오늘 할 것',
-      instruction: `흐름을 바꾸려면 지금 뭘 손봐야 하는지. 이 섹션만 3문단 대신 "1문단 본문 / 2문단 근거 / 아래 한 줄" 로 써 (줄마다 앞에 빈 줄 하나):
+      instruction: `흐름을 바꾸려면 지금 뭘 손봐야 하는지. 이 섹션만 4문단 대신 "1문단 본문 / 2문단 더 들여다보기 / 3문단 근거 / 아래 한 줄" 로 써 (줄마다 앞에 빈 줄 하나):
 "색: OO · 숫자: N, N · 방향: OO쪽 · 오늘 할 것: (행동 한 가지)"
 색·숫자·방향은 용신 오행 기준으로 골라 — 목: 초록/3,8/동 · 화: 빨강/2,7/남 · 토: 노랑/5,10/중앙 · 금: 흰색/4,9/서 · 수: 검정/1,6/북. 용신이 없으면(중화) 가장 약한 오행 기준.` },
   ],
-  tokenBudget: { free: 4800, paid: 6400 },
+  // 11섹션 × (본문 + 더 들여다보기 + 근거 + 해볼 것). 2026-12-16 "풀이가 너무 적다" — 예전 4800/6400 의 약 1.6배
+  bodyRule: RICH_BODY_RULE,
+  tokenBudget: { free: 8000, paid: 9000 },
   cache: { scope: 'year' },
 };
 

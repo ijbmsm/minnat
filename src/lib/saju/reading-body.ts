@@ -7,6 +7,8 @@
  *
  * - 빈 줄로 나뉜 문단이 3개 이상: 첫 문단 = 본문, 마지막 = 해볼 것, 사이 = 근거
  * - 처방 한 줄(색: … · 오늘 할 것: …)이 붙은 섹션: 해볼 것은 그 한 줄이 맡으므로 첫 문단 = 본문, 나머지 = 근거
+ * - 4문단 이상(2.4.0 종합 풀이: 본문 / 더 들여다보기 / 근거 / 해볼 것): 앞 두 문단을 본문으로 펼친다.
+ *   처방 섹션은 4문단 + 처방 한 줄이라, 처방이 붙은 3문단 이상이면 역시 앞 두 문단이 본문.
  * - 그 밖(문단 구분이 없거나 2문단): 전부 본문으로 보여준다 (접으면 내용이 사라져 보인다)
  */
 import { splitParagraphs } from '@/lib/paragraphs';
@@ -20,6 +22,12 @@ export interface ReadingBodyParts {
 export function splitReadingBody(text: string, opts: { hasRemedy?: boolean } = {}): ReadingBodyParts {
   const explicit = /\n\s*\n/.test(text.trim());
   const paras = splitParagraphs(text);
+  if (explicit && opts.hasRemedy && paras.length >= 3) {
+    return { lead: paras.slice(0, 2), why: paras.slice(2), action: null };
+  }
+  if (explicit && !opts.hasRemedy && paras.length >= 4) {
+    return { lead: paras.slice(0, 2), why: paras.slice(2, -1), action: paras[paras.length - 1] };
+  }
   if (explicit && opts.hasRemedy && paras.length >= 2) {
     return { lead: [paras[0]], why: paras.slice(1), action: null };
   }
