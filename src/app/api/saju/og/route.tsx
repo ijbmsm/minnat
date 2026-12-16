@@ -6,6 +6,7 @@
  *   stem, hanja, element, image, name, keywords (comma-sep), core
  *   variant=invite → 1200×630 가로 초대 카드 (hook, partner 파라미터). 생년월일은 절대 받지 않는다.
  *   variant=vs     → "OO님이랑 너, 케미 ██%" 미리보기 (vs-card.tsx). stem·branch·name 만 받는다.
+ *   variant=group  → 단톡방 궁합 미리보기 (group-card.tsx). t=방 이름, p=일주 목록(쉼표). 결과는 가린다.
  *   variant=me     → "나는 ○○ 일주" 카드. stem·branch 만 받고 문구는 서버가 만든다
  *                    (아무 글이나 이미지에 찍히지 않게). fmt=og 1200×630 · fmt=story 1080×1350,
  *                    style=a|b|c 디자인 (me-card.tsx).
@@ -19,6 +20,7 @@ import type { Branch } from '@/lib/saju/constants';
 import { renderMeCard, meCardText, type MeFmt, type MeStyle } from './me-card';
 import { renderArtCard, artSerifText, artPath, type ArtStyle } from './art-card';
 import { renderVsCard, vsCardText, vsSerifText } from './vs-card';
+import { renderGroupCard, groupCardText } from './group-card';
 import { cleanName } from '@/lib/saju/chemi';
 
 // Edge runtime for @vercel/og
@@ -181,6 +183,31 @@ export async function GET(req: NextRequest) {
         display: fontData ? 'ShillaKR, NotoSerifKR, serif' : 'NotoSerifKR, serif',
         body: body ? 'NotoSansKR, ShillaKR, sans-serif' : 'ShillaKR, sans-serif',
         serif: serif ? 'NotoSerifKR, NotoSansKR, serif' : 'NotoSansKR, sans-serif',
+      }),
+      { width: 1200, height: 630, fonts, headers: { 'Cache-Control': 'public, max-age=86400, s-maxage=31536000, immutable' } },
+    );
+  }
+
+  if (variant === 'group') {
+    const title = cleanName(s.get('t')) || '우리 단톡방';
+    const cards = (s.get('p') ?? '').split(',').slice(0, 8)
+      .map((x) => parseIlju(x)).filter((x): x is NonNullable<typeof x> => !!x)
+      .map((x) => iljuCard(x.stem, x.branch));
+    const branches = [...new Set(cards.map((c) => c.branch))];
+    const [body, ...imgs] = await Promise.all([
+      loadGoogleFont('Noto Sans KR', groupCardText(title, cards)),
+      ...branches.map((b) => loadAnimal(req, b as Branch)),
+    ]);
+    const animals = Object.fromEntries(branches.map((b, i) => [b, imgs[i] as string | null]));
+    const fonts = [
+      ...fontConfig,
+      ...(body ? [{ name: 'NotoSansKR', data: body as ArrayBuffer, weight: 700 as const, style: 'normal' as const }] : []),
+    ];
+    return new ImageResponse(
+      renderGroupCard({
+        title, cards, animals,
+        display: fontData ? 'ShillaKR, NotoSansKR, sans-serif' : 'NotoSansKR, sans-serif',
+        body: body ? 'NotoSansKR, ShillaKR, sans-serif' : 'ShillaKR, sans-serif',
       }),
       { width: 1200, height: 630, fonts, headers: { 'Cache-Control': 'public, max-age=86400, s-maxage=31536000, immutable' } },
     );

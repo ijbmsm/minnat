@@ -45,6 +45,7 @@ import { iljuCardPath, parseIlju } from "@/lib/saju/ilju";
 import { buildRichData, sectionExtras, LuckyRow, OhaengStackBar, SinsalCards, type RichData } from "./saju-rich";
 import { yearFlow, SIPSHIN_PLAIN as SIPSHIN_PLAIN_TAB } from "@/lib/saju/plain-flow";
 import type { LuckyCard } from "@/lib/saju/lucky";
+import { GROUP_ME_KEY } from "@/lib/saju/group";
 
 // ── 디자인 토큰 ──
 
@@ -2532,6 +2533,10 @@ function ResultView({ result, defaultType = 'full', cachedSections, cachedOldVoi
               {[
                 { label: '카드로 공유', action: onShare },
                 ...(birth && onInvite ? [{ label: '친구와 궁합', action: onInvite }] : []),
+                ...(birth && onInvite ? [{ label: '단톡방 궁합', action: () => {
+                  try { sessionStorage.setItem(GROUP_ME_KEY, JSON.stringify({ year: birth.year, month: birth.month, day: birth.day, name: birth.name })); } catch { /* ignore */ }
+                  window.location.href = '/saju/group';
+                } }] : []),
               ].map(({ label, action }) => (
                 <button key={label} onClick={action}
                   style={{ flex: m ? 1 : '0 0 auto', textAlign: 'center',
