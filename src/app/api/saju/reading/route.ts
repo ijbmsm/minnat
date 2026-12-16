@@ -6,7 +6,7 @@
  *   처리: pipeline.runPaidReading (이미 본 풀이 → 크레딧 → 캐시 → LLM → 저장) — 궁합과 공용
  *   출구: ReadingResponse
  *
- * 캐시 키: saju:r:{version}:{tier}:{type}:{year.gz}-{month.gz}-{day.gz}-{hour.gz|'x'} + 범위(:y연도 | :YYYYMMDD) + 고민 해시
+ * 캐시 키: saju:r:{version}:{tier}:{type}:{year.gz}-{month.gz}-{day.gz}-{hour.gz|'x'}:{대운첫칸} + 범위(:y연도 | :YYYYMMDD) + 고민 해시
  */
 
 import { NextRequest, NextResponse } from 'next/server';

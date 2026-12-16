@@ -22,8 +22,10 @@ import { birthDigitsError, partsToDigits, type BirthParts } from "@/lib/saju/bir
 import { CompatPersonInput, CompatPlainPanel, CompatPair, GoldButton, COMPAT_PERSON_DEFAULTS, compatFormError, type CompatPersonForm } from "./saju-compat-ui";
 import { InkReveal, RevealRing } from "./saju-reveal";
 import { PillarTile, EL_VAR } from "./saju-visual";
+import { FlowTab } from "./saju-flow";
+import { flowInputFromChart, flowPeaks } from "@/lib/saju/flow";
 import { NATAL_FEATURES, type ResultTab } from "@/lib/saju/features";
-import { kstYear } from "@/lib/saju/time";
+import { kstYear, kstDate } from "@/lib/saju/time";
 import { SECTION_TITLES, SECTION_SUBTITLES } from "@/lib/saju/sections";
 import type { SajuHistoryItem } from "@/app/api/saju/history/route";
 import type { SavedReading } from "@/app/api/saju/readings/[id]/route";
@@ -1134,11 +1136,13 @@ function TimingTimeline({ result, type }: { result: SajuUIResult; type: ReadingT
   const firstLive = all.findIndex(x => !x.past);
   const marks = all.filter((x, i) => (firstLive < 0 || i >= firstLive - 1) && x.startYear <= currentYear + 30);
   const nowMark = marks.find(x => x.current);
-  const years = [0, 1, 2, 3, 4].map(k => {
-    const y = currentYear + k; const sp = seyunPillar(y);
-    return { y, gz: `${sp.stem}${sp.branch}`, tag: label(getSipshin(dm, sp.stem), getBranchSipshin(dm, sp.branch)) };
-  });
-  const hitYears = years.filter(y => y.tag);
+  // "좋은 해"는 운 흐름 엔진(flowPeaks)에서 — AI 풀이가 받는 [정해진 시기]와 같은 연도다.
+  // 예전엔 세운 십신만 보고 따로 골라서 풀이 본문과 이 줄의 연도가 어긋날 수 있었다.
+  const peaks = flowPeaks(flowInputFromChart(analyzeChart(fp, { applyHapHwa: result.birth?.applyHapHwa ?? false }), sex), currentYear, kstDate().month);
+  const hitYears = type === 'love'
+    ? peaks.best.love.map(y => ({ y, tag: '인연' as string | null }))
+    : [...peaks.best.career.map(y => ({ y, tag: '일' as string | null })), ...peaks.best.money.map(y => ({ y, tag: '돈' as string | null }))]
+        .sort((a, b) => a.y - b.y);
   if (!marks.some(x => x.tag) && hitYears.length === 0) return null;
 
   return (
@@ -1178,12 +1182,10 @@ function TimingTimeline({ result, type }: { result: SajuUIResult; type: ReadingT
       {hitYears.length > 0 && (
         <p style={{ margin: '6px 0 0', fontFamily: SANS, fontSize: 13.5, color: INK.ink70, lineHeight: 1.65, wordBreak: 'keep-all' }}>
           {(() => {
-            const tags = [...new Set(hitYears.map(y => y.tag))];
-            if (tags.length === 1) {
-              const what = tags[0] === '인연' ? '인연이 들어오기 쉬운 해' : `${tags[0]} 쪽이 움직이기 쉬운 해`;
-              return <>앞으로 5년 중 {what}: <b style={{ color: INK.ink, fontWeight: 600 }}>{hitYears.map(y => `${y.y}년`).join(', ')}</b></>;
+            if (type === 'love') {
+              return <>앞으로 10년 중 연애 흐름이 가장 좋은 해: <b style={{ color: INK.ink, fontWeight: 600 }}>{hitYears.map(y => `${y.y}년`).join(', ')}</b> (흐름 탭에서 해마다 볼 수 있어요)</>;
             }
-            return <>앞으로 5년 중 눈여겨볼 해: <b style={{ color: INK.ink, fontWeight: 600 }}>{hitYears.map(y => `${y.y}년(${y.tag})`).join(', ')}</b></>;
+            return <>앞으로 10년 중 눈여겨볼 해: <b style={{ color: INK.ink, fontWeight: 600 }}>{hitYears.map(y => `${y.y}년(${y.tag})`).join(', ')}</b> (흐름 탭에서 해마다 볼 수 있어요)</>;
           })()}
         </p>
       )}
@@ -2396,6 +2398,7 @@ type TabId = ResultTab;
 
 const TABS: { id: TabId; ko: string; mark?: string }[] = [
   { id: 'ai',      ko: '풀이',   mark: '✦' },
+  { id: 'flow',    ko: '흐름',   mark: '↗' },
   { id: 'manse',   ko: '만세력' },
   { id: 'ohaeng',  ko: '오행' },
   { id: 'daeun',   ko: '대운' },
@@ -2573,6 +2576,7 @@ function ResultView({ result, defaultType = 'full', cachedSections, cachedOldVoi
             {/* exit 를 기다리지 않는다 — 탭을 누르면 바로 바뀌어야 한다 */}
             {tab !== 'ai' && (
               <motion.div key={tab} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.15 }}>
+                {tab === 'flow'    && <FlowTab fp={result.pillars} sex={result.birth?.sex ?? null} applyHapHwa={result.birth?.applyHapHwa ?? false} m={m} />}
                 {tab === 'manse'   && <ManseTab result={result} />}
                 {tab === 'ohaeng'  && <OhaengTab result={result} />}
                 {tab === 'daeun'   && <DaeunTab result={result} />}

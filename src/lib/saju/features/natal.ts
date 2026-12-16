@@ -14,7 +14,7 @@ export type ReadingType = 'full' | 'today' | 'love' | 'career';
 
 export const FULL: NatalFeatureSpec<'full'> = {
   type: 'full',
-  ui: { title: '종합 풀이', sub: '성격부터 올해 세운까지', tabs: ['ai', 'manse', 'ohaeng', 'daeun', 'olhae', 'gunghap'] },
+  ui: { title: '종합 풀이', sub: '성격부터 올해 세운까지', tabs: ['ai', 'flow', 'manse', 'ohaeng', 'daeun', 'olhae', 'gunghap'] },
   persona: '사주 전반을 깊이 봐주는 친구. 기질·오행 과부족·강점·약점·관계·일과 돈·올해와 내년·인생의 큰 흐름·개운법까지 한 편으로 끝내줘. 짧게 요약하지 말고, 이 사람이 "내 얘기네" 하고 멈칫할 정도로 구체적으로.',
   sections: [
     { label: '총평', subtitle: '이 사주를 한 문장으로',
@@ -50,7 +50,7 @@ export const FULL: NatalFeatureSpec<'full'> = {
 
 export const TODAY: NatalFeatureSpec<'today'> = {
   type: 'today',
-  ui: { title: '오늘의 사주', sub: '오늘 일진으로 보는 하루', tabs: ['ai'] },
+  ui: { title: '오늘의 사주', sub: '오늘 일진으로 보는 하루', tabs: ['ai', 'flow'] },
   persona: '오늘 하루 에너지 전문가. 일진×원국 작용을 짧고 명확하게.',
   preamble: [
     '주의: [오늘 일진]이 원국·대운·세운 위에 얹혀서 작용함. 일진만 보지 말고 현재 대운·세운 흐름 위에서 오늘이 어떤 날인지 맥락 있게 봐줘.',
@@ -72,7 +72,7 @@ export const TODAY: NatalFeatureSpec<'today'> = {
 
 export const LOVE: NatalFeatureSpec<'love'> = {
   type: 'love',
-  ui: { title: '연애운', sub: '내 인연은 누구? 언제 만날까?', tabs: ['ai', 'gunghap'] },
+  ui: { title: '연애운', sub: '내 인연은 누구? 언제 만날까?', tabs: ['ai', 'flow', 'gunghap'] },
   persona: '연애 전문가 친구. 배우자성·기신·도화·식상 중심으로 읽어줘. 각 섹션은 구체적 인물상·연도·행동법을 포함해야 해 — "좋은 사람 만날 거야" 같은 뭉뚱그린 말은 절대 금지.',
   sections: [
     { label: '민낯', subtitle: '연애에서 반복되는 진짜 원인',
@@ -93,7 +93,7 @@ export const LOVE: NatalFeatureSpec<'love'> = {
 
 export const CAREER: NatalFeatureSpec<'career'> = {
   type: 'career',
-  ui: { title: '직업·재물운', sub: '어울리는 일과 재물 성향', tabs: ['ai'] },
+  ui: { title: '직업·재물운', sub: '어울리는 일과 재물 성향', tabs: ['ai', 'flow'] },
   persona: '직업·재물 전문가 친구. 격국·십신 분포·신강약·대운 타이밍 중심으로 읽어줘. 각 섹션은 구체적 직업명·연도·결정 기준을 포함해야 해. 퇴사·창업 같은 재정적 결정은 "사주가 정해주는 게 아니라 참고 한 축"이라는 건설적 프레임을 유지해 — 단정 금지.',
   sections: [
     { label: '직업', subtitle: '직업군 3개 이상',

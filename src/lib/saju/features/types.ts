@@ -18,7 +18,7 @@ export interface SectionSpec {
 }
 
 /** 결과 화면 탭. 'ai' = AI 풀이, 나머지는 엔진 계산만으로 그리는 탭 (LLM 비용 0). */
-export type ResultTab = 'ai' | 'manse' | 'ohaeng' | 'daeun' | 'olhae' | 'gunghap';
+export type ResultTab = 'ai' | 'flow' | 'manse' | 'ohaeng' | 'daeun' | 'olhae' | 'gunghap';
 
 /** 한 사람의 원국을 읽는 풀이 (종합·오늘·연애·직업). */
 export interface NatalFeatureSpec<T extends string = string> {
