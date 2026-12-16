@@ -15,6 +15,9 @@ import type { CampBoardData, BoardMonth } from "@/lib/camp-board";
  * 숫자는 서버가 그려 첫 화면에 바로 보이고, 그 뒤로 두 먹물이 비율 자리에서 맞부딪치는
  * 실시간 셰이더(camp-field.tsx)가 흐른다. 막대·달별 차트는 "자세히" 안으로 접었다.
  * 테마와 상관없이 늘 어두운 판이다 (data-theme="dark").
+ *
+ * variant="full" 은 가장자리까지 첫 화면 높이 가득 채운다 (사용자 요청 2026-12-16).
+ * 페이지의 max-w 컨테이너 밖에 두고 쓴다. 글씨는 안쪽에서 페이지 폭(max-w-6xl)에 맞춘다.
  */
 
 const BLUE = CAMP_COLORS.blue;
@@ -65,7 +68,7 @@ function headline(view: ScoreView, bluePct: number, redPct: number, n: number): 
   return `${period} 공식 처분 점수는 ${more} 쪽이 ${gap}%p 더 커요.`;
 }
 
-function Side({ side, pct, count, per }: { side: "blue" | "red"; pct: number; count: number; per: number }) {
+function Side({ side, pct, count, per, big }: { side: "blue" | "red"; pct: number; count: number; per: number; big?: boolean }) {
   const c = side === "blue" ? BLUE : RED;
   const p = useRolling(pct);
   const right = side === "red";
@@ -75,7 +78,11 @@ function Side({ side, pct, count, per }: { side: "blue" | "red"; pct: number; co
         <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: c.glow, boxShadow: `0 0 10px ${c.glow}` }} />
         {c.label}
       </p>
-      <p className="m-0 mt-1 text-[68px] font-[200] leading-[0.95] tracking-[-0.06em] text-white tabular-nums [text-shadow:0_2px_30px_rgba(0,0,0,0.35)] sm:text-[96px] md:text-[132px]">
+      <p
+        className={`m-0 mt-1 font-[200] leading-[0.95] tracking-[-0.06em] text-white tabular-nums [text-shadow:0_2px_30px_rgba(0,0,0,0.35)] ${
+          big ? "text-[84px] sm:text-[112px] md:text-[150px] lg:text-[184px]" : "text-[68px] sm:text-[96px] md:text-[132px]"
+        }`}
+      >
         {p}
         <span className="ml-1 align-top text-[20px] font-light tracking-normal text-white/60 md:text-[28px]">%</span>
       </p>
@@ -182,7 +189,19 @@ function ShareRatio({ text }: { text: string }) {
   );
 }
 
-export function CampBoard({ data }: { data: CampBoardData }) {
+export function CampBoard({
+  data,
+  variant = "card",
+  chromeTop = 56,
+}: {
+  data: CampBoardData;
+  variant?: "card" | "full";
+  /** full 일 때 위에 고정된 메뉴 높이(px). 첫 화면 높이에서 이만큼 뺀다 */
+  chromeTop?: number;
+}) {
+  const full = variant === "full";
+  // 글씨 폭 — 카드면 카드 안쪽 여백, 전체 화면이면 페이지 본문 폭에 맞춘다
+  const inner = full ? "mx-auto w-full max-w-6xl px-4 md:px-8" : "";
   const [view, setView] = useState<ScoreView>("recent");
   const { score, rows } = data.views[view];
   const n = score.blueCount + score.redCount;
@@ -193,10 +212,21 @@ export function CampBoard({ data }: { data: CampBoardData }) {
     <section
       data-theme="dark"
       aria-labelledby="camp-board-title"
-      className="relative overflow-hidden rounded-[28px] border border-white/10 bg-[#0a0a0e] text-fg"
+      className={
+        full
+          ? "relative overflow-hidden bg-[#0a0a0e] text-fg"
+          : "relative overflow-hidden rounded-[28px] border border-white/10 bg-[#0a0a0e] text-fg"
+      }
     >
       {/* 맨 위 — 두 먹물이 비율 자리에서 맞부딪치는 화면. 숫자는 그 위에 얇게 얹는다 */}
-      <div className="relative h-[400px] touch-pan-y select-none sm:h-[440px] md:h-[500px]">
+      <div
+        className={
+          full
+            ? "relative min-h-[520px] touch-pan-y select-none"
+            : "relative h-[400px] touch-pan-y select-none sm:h-[440px] md:h-[500px]"
+        }
+        style={full ? { height: `calc(100svh - ${chromeTop}px)` } : undefined}
+      >
         {/* WebGL 이 없거나 셰이더가 뜨기 전에 보이는 바탕 — 같은 자리에서 나뉜 그라데이션 */}
         <div
           aria-hidden
@@ -213,10 +243,20 @@ export function CampBoard({ data }: { data: CampBoardData }) {
         {/* 글씨가 읽히도록 위·아래만 살짝 어둡게 */}
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(6,6,10,0.55)_0%,transparent_28%,transparent_55%,rgba(6,6,10,0.7)_100%)]"
+          className={
+            full
+              ? "pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(6,6,10,0.5)_0%,transparent_22%,transparent_58%,rgba(10,10,14,0.75)_88%,#0a0a0e_100%)]"
+              : "pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(6,6,10,0.55)_0%,transparent_28%,transparent_55%,rgba(6,6,10,0.7)_100%)]"
+          }
         />
 
-        <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-5 md:p-9">
+        <div
+          className={
+            full
+              ? `pointer-events-none absolute inset-0 flex flex-col justify-between py-6 md:py-10 ${inner}`
+              : "pointer-events-none absolute inset-0 flex flex-col justify-between p-5 md:p-9"
+          }
+        >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <p className="m-0 text-[10px] font-semibold uppercase tracking-[0.28em] text-white/55">Official dispositions</p>
@@ -231,8 +271,8 @@ export function CampBoard({ data }: { data: CampBoardData }) {
 
           <div>
             <div className="flex items-end justify-between gap-4">
-              <Side side="blue" pct={score.bluePct} count={score.blueCount} per={score.bluePerCapita} />
-              <Side side="red" pct={score.redPct} count={score.redCount} per={score.redPerCapita} />
+              <Side side="blue" pct={score.bluePct} count={score.blueCount} per={score.bluePerCapita} big={full} />
+              <Side side="red" pct={score.redPct} count={score.redCount} per={score.redPerCapita} big={full} />
             </div>
             <p className="m-0 mt-4 text-center text-[12px] text-white/70 md:text-[13px]" aria-live="polite">
               {headline(view, score.bluePct, score.redPct, n)}
@@ -241,7 +281,7 @@ export function CampBoard({ data }: { data: CampBoardData }) {
         </div>
       </div>
 
-      <div className="px-5 pb-6 pt-5 md:px-9 md:pb-8">
+      <div className={full ? `${inner} pb-8 pt-2 md:pb-10` : "px-5 pb-6 pt-5 md:px-9 md:pb-8"}>
         <p className="m-0 text-caption text-fg-3">
           기소·판결·징계 같은 공식 처분만 셉니다. 두 빛이 만나는 자리가 오른쪽으로 갈수록 {BLUE.label} 쪽 처분 점수가 커요.
           {n > 0 && n < 10 && ` 이 기간 처분은 ${n}건뿐이라 한 건만 늘어도 크게 움직여요.`}
