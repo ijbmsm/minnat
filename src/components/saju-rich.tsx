@@ -9,7 +9,7 @@
  *
  * 색은 사주 화면 토큰(--sj-*)만 쓴다 — 라이트·다크 둘 다 맞게. 행운 색 견본만 실제 색을 칠한다.
  */
-import { useEffect, useRef, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from "react";
 import { INK, mix } from "@/lib/saju-ink";
 import { EL_VAR } from "./saju-visual";
 import { STEM_DATA, BRANCH_DATA, type Element, type Stem, type Branch } from "@/lib/saju/constants";
@@ -276,24 +276,100 @@ export function SinsalCards({ sinsal, m }: { sinsal: SinsalResult[]; m: boolean 
 
 // ── 3. 대운 띠 ──
 
-/** 10년 단위 흐름을 가로로. 지금 칸이 보이게 스크롤을 맞춘다. */
+/**
+ * 10년 단위 흐름을 가로로. 지금 칸이 보이게 스크롤을 맞춘다.
+ * 넘기는 법: 터치 스와이프, 가로 트랙패드, 마우스 휠(띠 위에서 세로 휠 → 가로),
+ * 마우스 드래그, 양옆 화살표 버튼. 끝에 닿으면 휠은 다시 페이지를 내린다.
+ */
 export function DaeunStrip({ data, m }: { data: RichData; m: boolean }) {
   const scroller = useRef<HTMLDivElement>(null);
   const nowRef = useRef<HTMLDivElement>(null);
+  const [edge, setEdge] = useState({ left: false, right: false });
   const age = data.currentYear - data.birthYear;
+  const w = m ? 104 : 118;
+
+  const syncEdge = useCallback(() => {
+    const s = scroller.current;
+    if (!s) return;
+    const left = s.scrollLeft > 2;
+    const right = s.scrollLeft + s.clientWidth < s.scrollWidth - 2;
+    setEdge(e => (e.left === left && e.right === right ? e : { left, right }));
+  }, []);
+
   useEffect(() => {
     const s = scroller.current, n = nowRef.current;
     if (s && n) s.scrollLeft = Math.max(0, n.offsetLeft - s.offsetLeft - 24);
-  }, []);
+    syncEdge();
+    if (!s) return;
+    // 세로 휠을 가로로. React onWheel 은 passive 라 preventDefault 가 안 먹어서 직접 단다.
+    const onWheel = (ev: WheelEvent) => {
+      if (Math.abs(ev.deltaX) >= Math.abs(ev.deltaY)) return; // 가로 트랙패드는 그대로
+      const max = s.scrollWidth - s.clientWidth;
+      if (max <= 0) return;
+      const next = s.scrollLeft + ev.deltaY;
+      if ((ev.deltaY < 0 && s.scrollLeft <= 0) || (ev.deltaY > 0 && s.scrollLeft >= max - 1)) return; // 끝이면 페이지 스크롤
+      ev.preventDefault();
+      s.scrollLeft = Math.min(max, Math.max(0, next));
+    };
+    s.addEventListener("wheel", onWheel, { passive: false });
+    window.addEventListener("resize", syncEdge);
+    return () => { s.removeEventListener("wheel", onWheel); window.removeEventListener("resize", syncEdge); };
+  }, [syncEdge]);
+
+  // 마우스 드래그로 넘기기 (터치는 브라우저 기본 스와이프에 맡긴다)
+  const drag = useRef<{ x: number; left: number; id: number } | null>(null);
+  const onPointerDown = (e: RPointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== "mouse" || e.button !== 0) return;
+    const s = scroller.current;
+    if (!s) return;
+    drag.current = { x: e.clientX, left: s.scrollLeft, id: e.pointerId };
+    s.setPointerCapture(e.pointerId);
+  };
+  const onPointerMove = (e: RPointerEvent<HTMLDivElement>) => {
+    const d = drag.current, s = scroller.current;
+    if (!d || !s || d.id !== e.pointerId) return;
+    s.scrollLeft = d.left - (e.clientX - d.x);
+  };
+  const endDrag = (e: RPointerEvent<HTMLDivElement>) => {
+    const d = drag.current, s = scroller.current;
+    if (!d || d.id !== e.pointerId) return;
+    drag.current = null;
+    if (s?.hasPointerCapture(e.pointerId)) s.releasePointerCapture(e.pointerId);
+  };
+
+  const page = (dir: 1 | -1) => {
+    const s = scroller.current;
+    if (!s) return;
+    const step = Math.max(w + 8, Math.floor(s.clientWidth / (w + 8)) * (w + 8) - (w + 8));
+    s.scrollBy({ left: dir * step, behavior: "smooth" });
+  };
+
   if (data.daeun.length === 0) return null;
-  const w = m ? 104 : 118;
+  const arrow = (dir: 1 | -1, on: boolean) => (
+    <button type="button" onClick={() => page(dir)} disabled={!on}
+      aria-label={dir < 0 ? "이전 대운 보기" : "다음 대운 보기"}
+      style={{ width: 30, height: 30, borderRadius: 15, border: `1px solid ${INK.hair}`, background: INK.card,
+        color: on ? INK.ink70 : INK.ink28, fontFamily: SANS, fontSize: 15, lineHeight: 1, cursor: on ? "pointer" : "default",
+        display: "inline-flex", alignItems: "center", justifyContent: "center", padding: 0 }}>
+      {dir < 0 ? "‹" : "›"}
+    </button>
+  );
   return (
     <div style={{ marginBottom: 18 }}>
-      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
         <Caption>10년마다 바뀌는 큰 흐름 · 대운</Caption>
-        <span style={{ fontFamily: SANS, fontSize: 12, color: INK.ink45 }}>옆으로 넘겨 보세요</span>
+        {(edge.left || edge.right) && (
+          <span style={{ display: "inline-flex", gap: 6 }}>
+            {arrow(-1, edge.left)}
+            {arrow(1, edge.right)}
+          </span>
+        )}
       </div>
-      <div ref={scroller} style={{ display: "flex", gap: 8, marginTop: 10, overflowX: "auto", scrollbarWidth: "none", paddingBottom: 4 }}>
+      <div ref={scroller} onScroll={syncEdge}
+        onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={endDrag} onPointerCancel={endDrag}
+        style={{ display: "flex", gap: 8, marginTop: 10, overflowX: "auto", scrollbarWidth: "none", paddingBottom: 4,
+          WebkitOverflowScrolling: "touch", touchAction: "pan-x pan-y", overscrollBehaviorX: "contain",
+          cursor: edge.left || edge.right ? "grab" : undefined, userSelect: "none" }}>
         {data.daeun.map(d => {
           const cur = age >= d.startAge && age < d.startAge + 10;
           const past = age >= d.startAge + 10;
