@@ -22,10 +22,12 @@ const SAJU_FREE = process.env.SAJU_FREE_MODE !== "0";
 
 export const revalidate = 120;
 
-const BRUSH = { fontFamily: "'Shilla Culture', serif", WebkitTextStroke: "0.5px currentColor" } as const;
-// 두 카드는 PC 에서 나란히 같은 높이로 선다 — 안쪽은 세로 flex 로 두고 아래 요소를 바닥에 붙인다
+// 두 카드는 PC 에서 나란히 같은 높이로 선다 — 안쪽은 세로 flex 로 두고 아래 버튼을 바닥에 붙인다
 const CARD =
-  "relative flex flex-col overflow-hidden rounded-3xl border border-line bg-card shadow-surface transition-colors hover:border-line-strong";
+  "relative flex flex-col overflow-hidden rounded-3xl border border-line bg-card shadow-surface";
+// 두 카드의 버튼은 같은 모양 — 하나만 무거우면 그쪽만 눌러야 할 것처럼 보인다
+const CARD_BUTTON =
+  "mt-auto block rounded-xl border border-line-strong bg-raised py-3 text-center text-body font-semibold text-white transition-colors hover:bg-white/10";
 const GLOW_LEFT = { backgroundImage: "radial-gradient(ellipse at 0% 0%, rgb(var(--fg-max-rgb) / 0.045) 0%, transparent 55%)" };
 const GLOW_RIGHT = { backgroundImage: "radial-gradient(ellipse at 100% 0%, rgb(var(--fg-max-rgb) / 0.045) 0%, transparent 55%)" };
 
@@ -49,7 +51,18 @@ function when(iso: string): string {
   return `${dayLabel(kstDay(iso))} ${kstClock(iso)}`;
 }
 
-/** 첫 화면의 주인공은 정치와 사주. 지금 뜨는 이슈는 그 아래에 언제 일인지와 함께 짧게. */
+/** 사주에서 볼 수 있는 것 — 카드 안에서 무엇이 있는지 먼저 보여 준다 */
+const SAJU_MENU = [
+  { href: "/saju/full", label: "종합 풀이", desc: "타고난 성향부터 앞으로 20년 흐름까지" },
+  { href: "/saju/today", label: "오늘의 운세", desc: "오늘 하루 조심할 것과 해볼 것" },
+  { href: "/saju/love", label: "연애·궁합", desc: "어떤 사람과 잘 맞는지" },
+  { href: "/saju/career", label: "일·재물", desc: "잘 맞는 일과 돈의 흐름" },
+] as const;
+
+/**
+ * 첫 화면은 고르는 곳이다. 정치와 사주 두 칸이 같은 모양으로 서고,
+ * 각 칸은 "무엇이 있는지 → 미리보기 → 들어가는 버튼" 순서다. 크게 쓰인 붓글씨 제목은 위 메뉴의 로고 하나뿐.
+ */
 export default async function LandingPage() {
   const [issues, stories] = await Promise.all([listRadarIssues(12), listStories()]);
   const now = issues.filter((i) => i.status !== "past").slice(0, 3);
@@ -60,90 +73,104 @@ export default async function LandingPage() {
       <Nav />
       {/* 모바일은 한 줄(480px), PC 는 정치·사주를 나란히 (위아래로 길게 늘어서면 한눈에 안 들어온다) */}
       <main className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col px-4 pb-20 pt-24 md:max-w-[1040px] md:px-8 md:pt-28">
-        {/* 로고 */}
-        <header className="mb-8 text-center md:mb-12">
-          <h1 className="text-5xl font-bold tracking-tight text-white" style={BRUSH}>
-            술자리
+        <header className="mb-6 md:mb-8">
+          <h1 className="m-0 text-[24px] font-extrabold leading-[1.35] tracking-[-0.02em] text-white md:text-[28px]">
+            정치는 기록으로, 사주는 계산으로
           </h1>
-          <p className="mt-3 text-sm text-fg-3">술자리에서 꼭 나오는 두 이야기, 정치와 사주</p>
+          <p className="m-0 mt-2 text-body leading-[1.7] text-fg-2">
+            보고 싶은 쪽을 골라 들어가세요. 둘 다 가입 없이 볼 수 있어요.
+          </p>
         </header>
 
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-5">
-        {/* 정치 */}
-        <section className={CARD} style={GLOW_LEFT}>
-          <div className="pointer-events-none absolute inset-x-0 top-0 hidden h-px bg-gradient-to-r from-transparent via-white/25 to-transparent dark:block" />
-          <Link href="/politics" className="flex items-end justify-between gap-4 px-6 pb-5 pt-7">
-            <span>
-              <span className="block text-6xl font-bold leading-none tracking-tight text-white" style={BRUSH}>
-                정치
-              </span>
-              <span className="mt-3 block text-meta text-fg-2">진행 중인 사안과 기소·판결·징계 기록</span>
-            </span>
-            <span className="shrink-0 rounded-full border border-line px-3.5 py-1.5 text-meta text-fg-2">보러 가기 →</span>
-          </Link>
-          {tracking.length > 0 && (
-            <div className="flex-1 border-t border-line px-6 pb-5 pt-4">
-              <p className="mb-1 text-caption text-fg-3">지금 진행 중인 사안</p>
-              <ul className="m-0 flex list-none flex-col divide-y divide-line p-0">
-                {tracking.map((s) => {
-                  const days = daysSince(s.started_at);
-                  return (
-                    <li key={s.slug}>
-                      <Link href={`/stories/${s.slug}`} className="group block py-3">
-                        <span className="block text-body font-semibold leading-[1.45] text-white group-hover:underline">
-                          {s.title}
-                        </span>
-                        <span className="mt-1 flex items-center gap-1.5 text-caption text-fg-3">
-                          <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: campTint(s.camp) }} />
-                          <span className="truncate">
-                            {s.status_label}
-                            {days != null ? ` · ${days}일째` : ""}
-                            {s.article_count > 0 ? ` · 기사 ${s.article_count}건` : ""}
+          {/* 정치 */}
+          <section aria-labelledby="home-politics" className={`${CARD} px-6 pb-6 pt-6`} style={GLOW_LEFT}>
+            <h2 id="home-politics" className="m-0 text-[22px] font-bold tracking-[-0.015em] text-white">정치</h2>
+            <p className="m-0 mt-1.5 text-meta leading-[1.65] text-fg-2">
+              진행 중인 사안을 처음부터 순서대로, 기소·판결·징계 같은 공식 기록과 함께 봐요.
+            </p>
+            {tracking.length > 0 && (
+              <div className="mt-5 flex-1">
+                <p className="m-0 text-caption font-semibold text-fg-3">지금 진행 중인 사안</p>
+                <ul className="m-0 mt-1 flex list-none flex-col divide-y divide-line p-0">
+                  {tracking.map((s) => {
+                    const days = daysSince(s.started_at);
+                    return (
+                      <li key={s.slug}>
+                        <Link href={`/stories/${s.slug}`} className="group block py-3">
+                          <span className="block text-body font-semibold leading-[1.45] text-white group-hover:underline">
+                            {s.title}
                           </span>
-                        </span>
-                      </Link>
-                    </li>
-                  );
-                })}
+                          <span className="mt-1 flex items-center gap-1.5 text-caption text-fg-3">
+                            <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: campTint(s.camp) }} />
+                            <span className="truncate">
+                              {s.status_label}
+                              {days != null ? ` · ${days}일째` : ""}
+                              {s.article_count > 0 ? ` · 기사 ${s.article_count}건` : ""}
+                            </span>
+                          </span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
+            <Link href="/politics" className={`${CARD_BUTTON} mt-5`}>
+              정치 전체 보기
+            </Link>
+          </section>
+
+          {/* 사주 */}
+          <section aria-labelledby="home-saju" className={`${CARD} px-6 pb-6 pt-6`} style={GLOW_RIGHT}>
+            <div className="flex items-start gap-4">
+              <div className="min-w-0 flex-1">
+                <h2 id="home-saju" className="m-0 flex items-center gap-2 text-[22px] font-bold tracking-[-0.015em] text-white">
+                  사주
+                  {SAJU_FREE && (
+                    <span className="rounded-full bg-accent/15 px-2.5 py-0.5 text-caption font-semibold text-accent">무료</span>
+                  )}
+                </h2>
+                <p className="m-0 mt-1.5 text-meta leading-[1.65] text-fg-2">
+                  생년월일과 태어난 시각으로 원국을 계산하고, 그 계산을 근거로 풀어 드려요.
+                </p>
+              </div>
+              {/* 일월오봉도 금니화 — 사주 첫 화면의 그림과 같은 화풍. 장식이라 작게 */}
+              <div className="relative hidden h-[72px] w-[72px] shrink-0 overflow-hidden rounded-xl border border-line sm:block">
+                <SajuArt kind="today" eager sizes="72px" position="50% 70%" style={{ position: "absolute", inset: 0 }} />
+              </div>
+            </div>
+            <div className="mt-5 flex-1">
+              <p className="m-0 text-caption font-semibold text-fg-3">볼 수 있는 풀이</p>
+              <ul className="m-0 mt-1 flex list-none flex-col divide-y divide-line p-0">
+                {SAJU_MENU.map((m) => (
+                  <li key={m.href}>
+                    <Link href={m.href} className="group flex items-baseline justify-between gap-3 py-3">
+                      <span className="min-w-0">
+                        <span className="block text-body font-semibold leading-[1.45] text-white group-hover:underline">{m.label}</span>
+                        <span className="mt-0.5 block text-caption text-fg-3">{m.desc}</span>
+                      </span>
+                      <span aria-hidden className="shrink-0 text-meta text-fg-3 group-hover:text-white">→</span>
+                    </Link>
+                  </li>
+                ))}
               </ul>
             </div>
-          )}
-        </section>
-
-        {/* 사주 */}
-        <Link href="/saju" className={`${CARD} px-6 pb-6 pt-7`} style={GLOW_RIGHT}>
-          <div className="pointer-events-none absolute inset-x-0 top-0 hidden h-px bg-gradient-to-r from-transparent via-white/25 to-transparent dark:block" />
-          <div className="flex items-end justify-between gap-4">
-            <span>
-              <span className="block text-6xl font-bold leading-none tracking-tight text-white" style={BRUSH}>
-                사주
-              </span>
-              <span className="mt-3 block text-meta text-fg-2">
-                생년월일과 태어난 시각으로 보는 원국과 풀이
-              </span>
-            </span>
-            {SAJU_FREE && (
-              <span className="shrink-0 rounded-full bg-accent/15 px-3 py-1 text-caption font-semibold text-accent">무료</span>
-            )}
-          </div>
-          {/* 일월오봉도 금니화 한 장 — 사주 첫 화면의 그림과 같은 화풍 */}
-          <div className="relative mt-6 aspect-[16/7] overflow-hidden rounded-xl border border-line md:mb-6">
-            <SajuArt kind="today" eager sizes="(max-width: 768px) 92vw, 560px" position="50% 70%" style={{ position: "absolute", inset: 0 }} />
-          </div>
-          <span className="mt-5 block rounded-xl bg-fg py-3 text-center text-body font-semibold text-canvas md:mt-auto">
-            내 사주 보기
-          </span>
-        </Link>
+            <Link href="/saju" className={`${CARD_BUTTON} mt-5`}>
+              내 사주 보기
+            </Link>
+          </section>
         </div>
 
         {/* 지금 뜨는 이슈 — 메인 아래, 언제 일인지와 함께 */}
         {now.length > 0 && (
           <section className="mt-10 md:mt-14">
-            <div className="mb-1 flex items-baseline justify-between px-1">
-              <h2 className="m-0 flex items-center gap-2 text-meta font-semibold text-fg-2">
-                지금 뜨는 이슈
-              </h2>
-              <Link href="/now" className="text-meta text-fg-3 hover:text-white">전체 보기</Link>
+            <div className="mb-1 flex items-end justify-between gap-4 px-1">
+              <div>
+                <h2 className="m-0 text-lg font-bold tracking-[-0.01em] text-white">지금 뜨는 이슈</h2>
+                <p className="m-0 mt-0.5 text-caption text-fg-3">정치 밖까지, 오늘 여러 언론이 한꺼번에 다루기 시작한 일</p>
+              </div>
+              <Link href="/now" className="shrink-0 text-meta text-fg-2 hover:text-white">전체 보기 →</Link>
             </div>
             <ol className="m-0 grid list-none grid-cols-1 divide-y divide-line p-0 md:grid-cols-3 md:gap-8 md:divide-y-0">
               {now.map((i) => (

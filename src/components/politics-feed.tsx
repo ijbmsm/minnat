@@ -64,7 +64,8 @@ function FeedCard({ event, index }: { event: IssueEvent; index: number }) {
         {event.actor_name && <span className="font-semibold text-fg-2">{event.actor_name}</span>}
         <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: colors.primary }} />
         <span>{colors.label}</span>
-        {config && <span>· {config.label}</span>}
+        {/* "보도 모음"은 분류가 아니라 보관함이라 카드에선 빼고, 처분·발언처럼 뜻이 있는 분류만 보인다 */}
+        {config && event.category !== "media_coverage" && <span>· {config.label}</span>}
         <span className="ml-auto tabular-nums">{formatRelative(getRefDate(event))}</span>
       </p>
       <div className={featured ? "flex items-start gap-5" : undefined}>
@@ -85,50 +86,12 @@ function FeedCard({ event, index }: { event: IssueEvent; index: number }) {
   );
 }
 
-// ── 진영별 최근 기록 ──
-
-function SideFeed({ camp, events }: { camp: "blue" | "red"; events: IssueEvent[] }) {
-  const colors = CAMP_COLORS[camp];
-
-  return (
-    <div>
-      <p className="mb-1 flex items-center gap-2 border-b border-line pb-2.5 text-sm font-bold text-white">
-        <span aria-hidden className="h-2 w-2 rounded-full" style={{ backgroundColor: colors.primary }} />
-        {colors.label}
-      </p>
-      <ol className="m-0 list-none p-0">
-        {events.map((event, i) => {
-          const config = CATEGORY_MAP[event.category];
-          return (
-            <li key={event.id}>
-              <Link href={`/issues/${event.representative_issue_id}`} className="group flex items-baseline gap-3 py-2.5">
-                <span className="w-4 shrink-0 text-meta font-semibold tabular-nums text-fg-3">{i + 1}</span>
-                <span className="min-w-0 flex-1">
-                  <span className="line-clamp-2 text-meta leading-snug text-fg-2 group-hover:text-white">
-                    {event.actor_name && <span className="font-semibold text-white">{event.actor_name} </span>}
-                    {stripLeadingActor(event.summary ?? "", event.actor_name) || config?.label}
-                  </span>
-                  <span className="mt-0.5 block text-tiny text-fg-3">
-                    {config?.label} · {formatRelative(getRefDate(event))}
-                  </span>
-                </span>
-              </Link>
-            </li>
-          );
-        })}
-      </ol>
-
-      {events.length === 0 && <p className="py-8 text-center text-caption text-fg-2">아직 기록이 없습니다</p>}
-    </div>
-  );
-}
-
 // ── 진영별 처분 비율 (예전 스코어보드) — 맨 아래, 근거 목록을 본 다음에 ──
 
-function CampRatio({ score, view, onViewChange }: { score: ScoreResult; view: ScoreView; onViewChange: (v: ScoreView) => void }) {
+function CampRatio({ score, view, onViewChange, id }: { score: ScoreResult; view: ScoreView; onViewChange: (v: ScoreView) => void; id: string }) {
   return (
-    <section aria-labelledby="ratio-title" className="rounded-2xl border border-line bg-card px-5 py-6 md:px-8">
-      <h2 id="ratio-title" className="m-0 text-lg font-bold tracking-[-0.01em] text-white">진영별 처분 비율</h2>
+    <section aria-labelledby={id} className="rounded-2xl border border-line bg-card px-5 py-6">
+      <h2 id={id} className="m-0 text-lg font-bold tracking-[-0.01em] text-white">진영별 처분 비율</h2>
       <p className="m-0 mt-1.5 text-meta leading-relaxed text-fg-3">
         기소·판결·징계 같은 공식 처분만 셉니다. 비율이 높을수록 그 진영 쪽 처분 점수가 큽니다.
       </p>
@@ -141,7 +104,7 @@ function CampRatio({ score, view, onViewChange }: { score: ScoreResult; view: Sc
           return (
             <div key={c} className={c === "red" ? "text-right" : undefined}>
               <p className="m-0 text-meta text-fg-2">{CAMP_COLORS[c].label}</p>
-              <p className="m-0 mt-1 text-4xl font-bold tabular-nums leading-none md:text-5xl" style={{ color: CAMP_COLORS[c].primary }}>
+              <p className="m-0 mt-1 text-4xl font-bold tabular-nums leading-none" style={{ color: CAMP_COLORS[c].primary }}>
                 {pct}
                 <span className="ml-0.5 text-lg font-normal text-fg-3">%</span>
               </p>
@@ -165,6 +128,35 @@ function CampRatio({ score, view, onViewChange }: { score: ScoreResult; view: Sc
         </Link>
       </div>
     </section>
+  );
+}
+
+// ── 다른 곳으로 — 각 링크에 무엇이 있는지 한 줄씩 ──
+
+const MORE_LINKS = [
+  { href: "/issues", label: "전체 기록", desc: "처분·발언·정책 기록을 날짜순으로 전부" },
+  { href: "/explore", label: "기록 탐색", desc: "분류·인물·타임라인으로 골라 보기" },
+  { href: "/report", label: "빠진 기록 제보", desc: "공식 처분이 안 보이면 알려 주세요" },
+  { href: "/board", label: "게시판", desc: "기록을 두고 나누는 이야기" },
+] as const;
+
+function MoreLinks() {
+  return (
+    <nav aria-label="정치 더 보기" className="rounded-2xl border border-line px-5 py-2">
+      <ul className="m-0 list-none divide-y divide-line p-0">
+        {MORE_LINKS.map((l) => (
+          <li key={l.href}>
+            <Link href={l.href} className="group flex items-baseline justify-between gap-3 py-3">
+              <span className="min-w-0">
+                <span className="block text-meta font-semibold text-fg group-hover:underline">{l.label}</span>
+                <span className="mt-0.5 block text-caption text-fg-3">{l.desc}</span>
+              </span>
+              <span aria-hidden className="shrink-0 text-meta text-fg-3 group-hover:text-white">→</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }
 
@@ -260,8 +252,6 @@ export function PoliticsFeed({ scores, events }: PoliticsFeedProps) {
     (a, b) => new Date(getRefDate(b)).getTime() - new Date(getRefDate(a)).getTime(),
   );
   const mainFeed = sorted.slice(0, 10);
-  const blueSide = sorted.filter((e) => e.camp === "blue").slice(0, 6);
-  const redSide = sorted.filter((e) => e.camp === "red").slice(0, 6);
 
   return (
     <>
@@ -290,24 +280,20 @@ export function PoliticsFeed({ scores, events }: PoliticsFeedProps) {
             )}
           </div>
 
-          {/* 모바일에선 위 목록과 같은 기록이 한 번 더 나와 페이지만 길어진다 — 넓은 화면에서만 옆에 둔다 */}
+          {/* 옆 칸: 목록을 어떻게 읽을지(진영별 비율)와 다른 곳으로 가는 길. 같은 기록을 두 번 보여 주지 않는다 */}
           <aside className="hidden lg:col-span-4 lg:block">
-            <div className="space-y-10 lg:sticky lg:top-28">
-              <SideFeed camp="blue" events={blueSide} />
-              <SideFeed camp="red" events={redSide} />
+            <div className="space-y-4 lg:sticky lg:top-28">
+              <CampRatio id="ratio-side" score={score} view={view} onViewChange={setView} />
+              <MoreLinks />
             </div>
           </aside>
         </div>
       </section>
 
-      <div className="mt-16">
-        <CampRatio score={score} view={view} onViewChange={setView} />
-      </div>
-
-      <div className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-meta">
-        <Link href="/board" className="text-fg-2 transition-colors hover:text-white">게시판 →</Link>
-        <Link href="/report" className="text-fg-2 transition-colors hover:text-white">빠진 기록 제보 →</Link>
-        <Link href="/explore" className="text-fg-2 transition-colors hover:text-white">기록 탐색 →</Link>
+      {/* 좁은 화면: 목록 다음에 같은 두 칸 */}
+      <div className="mt-12 space-y-4 lg:hidden">
+        <CampRatio id="ratio-bottom" score={score} view={view} onViewChange={setView} />
+        <MoreLinks />
       </div>
     </>
   );
