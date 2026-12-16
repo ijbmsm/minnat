@@ -10,7 +10,6 @@ import { CATEGORY_MAP, CAMP_COLORS, CRIMINAL_STAGE_LABEL } from "@/lib/constants
 import type { IssueEvent, CriminalStage, DisplayCamp } from "@/types";
 import { createClient } from "@/lib/supabase/client";
 import { stripLeadingActor } from "@/lib/actor-name";
-import { IssueThumb } from "./issue-thumb";
 
 /**
  * 정치 첫 화면의 아래쪽 — 최근 기록 → 진영별 처분 비율.
@@ -81,14 +80,6 @@ function FeedCard({ event, index }: { event: IssueEvent; index: number }) {
           </p>
           {facts.length > 0 && <p className="mt-2 text-caption text-fg-3">{facts.join(" · ")}</p>}
         </div>
-        {featured && config && (
-          <IssueThumb
-            label={config.label}
-            date={getRefDate(event)}
-            dot={colors.primary}
-            className="h-24 w-24 md:h-28 md:w-28"
-          />
-        )}
       </div>
     </Link>
   );
@@ -299,7 +290,8 @@ export function PoliticsFeed({ scores, events }: PoliticsFeedProps) {
             )}
           </div>
 
-          <aside className="lg:col-span-4">
+          {/* 모바일에선 위 목록과 같은 기록이 한 번 더 나와 페이지만 길어진다 — 넓은 화면에서만 옆에 둔다 */}
+          <aside className="hidden lg:col-span-4 lg:block">
             <div className="space-y-10 lg:sticky lg:top-28">
               <SideFeed camp="blue" events={blueSide} />
               <SideFeed camp="red" events={redSide} />

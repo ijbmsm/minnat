@@ -48,7 +48,7 @@ export function StoryCard({ s, compact = false }: { s: StorylineSummary; compact
         {s.blurb}
       </p>
       <p className={`m-0 text-meta text-fg-3 ${compact ? "mt-auto pt-2.5" : "mt-3.5"}`}>
-        {s.chapter_count}개 국면 · 근거 기사 {s.article_count}건
+        {s.chapter_count > 1 ? `${s.chapter_count}개 국면 · ` : ""}근거 기사 {s.article_count}건
       </p>
     </Link>
   );

@@ -188,7 +188,7 @@ export function StoryDebate({ debate, findArticle, openArticle }: Props) {
       </div>
 
       {/* 투표 */}
-      {votes?.available !== false && (
+      {votes?.available !== false && !(closed && votes?.available && !votes.hidden && votes.total === 0) && (
         <div className="mt-3 rounded-2xl border border-line bg-card px-5 py-5">
           <p className="m-0 mb-1.5 text-caption font-semibold tracking-[0.02em] text-fg-3">독자 투표</p>
           <p className="m-0 text-small font-semibold text-fg">

@@ -127,16 +127,15 @@ function FlowRow({ rel, side }: { rel: Relation<FlowItem>; side?: boolean }) {
       </div>
       <p className="m-0 text-base font-semibold leading-[1.45] tracking-[-0.01em] text-fg">{it.title}</p>
       <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-caption text-fg-3">
-        <span className="text-fg-3">이어진 근거</span>
+        {rel.judged && <span className="text-fg-3">이어진 근거</span>}
         {rel.judged ? (
           // 겹치는 말이 없어 판정으로 이은 연결 — 두 기사에서 그대로 옮긴 구절을 보여준다
           <span className="text-fg-2">
             {rel.judged.relatedQuote ? `“${rel.judged.relatedQuote}”` : "내용으로 이어짐"}
           </span>
-        ) : rel.shared.slice(0, 4).map((w) => (
-          <span key={w} className="rounded-full border border-line bg-card px-2 py-[2px] text-fg-2">{w}</span>
-        ))}
-        {rel.copies.length > 0 && <span className="ml-1">· 같은 내용 보도 {rel.copies.length + 1}건</span>}
+        ) : null}
+        {/* 겹치는 낱말(“정상회” 같은 어간)은 독자에게 깨진 글자로 보였다 — 근거 설명은 목록 아래 한 줄로 충분하다 */}
+        {rel.copies.length > 0 && <span>같은 내용 보도 {rel.copies.length + 1}건</span>}
       </div>
     </Link>
   );
@@ -497,10 +496,6 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
               </a>
             </div>
 
-            <div className="mt-5">
-              <ShareBar url={`${SITE_URL}/issues/${issue.id}`} title={issue.title} />
-            </div>
-
             {/* 지표 */}
             <div className="mt-8 flex flex-wrap gap-8">
               <Metric value={String(coverageCount)} unit="개 매체" label="이 기사를 보도" />
@@ -554,6 +549,11 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
               </div>
             </section>
           )}
+
+          {/* 공유 — 제목 바로 밑에 있으면 모바일에서 요약이 한 화면 아래로 밀렸다. 다 읽은 자리에 둔다 */}
+          <div className="mt-8">
+            <ShareBar url={`${SITE_URL}/issues/${issue.id}`} title={issue.title} />
+          </div>
 
           {/* 사안으로 잇기 — 기사 한 건만 보고는 앞뒤 맥락을 몰라 나가기 쉽다 */}
           {story && (
