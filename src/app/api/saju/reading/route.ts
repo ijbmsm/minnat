@@ -28,7 +28,8 @@ import { reserveLLMCall, releaseLLMCall, MonthlyCapError } from '@/lib/saju/spen
 import { generationLock, isGenerating } from '@/lib/saju/generating';
 
 // 휴대폰이 연결을 끊어도 첫 풀이는 끝까지 써서 저장한다 (보통 30~60초)
-export const maxDuration = 120;
+// 종합 풀이(2.4.0)는 출력이 길어 2분을 넘길 수 있다 — Pro 플랜 상한 300초
+export const maxDuration = 300;
 
 // ── 요청 스키마 ──
 

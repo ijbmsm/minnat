@@ -540,12 +540,13 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
   const [elapsed, setElapsed] = useState(0);
   useEffect(() => {
     if (!loading) { setSlow(false); setElapsed(0); return; }
-    const t = setTimeout(() => setSlow(true), 40_000);
+    // 종합 풀이는 2.4.0 부터 글이 길어 1분 남짓 걸린다
+    const t = setTimeout(() => setSlow(true), initialType === 'full' ? 100_000 : 40_000);
     const iv = setInterval(() => setElapsed(e => e + 0.5), 500);
     return () => { clearTimeout(t); clearInterval(iv); };
-  }, [loading]);
-  // 실제 진행률은 모른다 — 보통 걸리는 시간(~35초)에 맞춰 90%까지 차오르다 멈춘다
-  const progress = Math.min(92, Math.round((1 - Math.exp(-elapsed / 16)) * 100));
+  }, [loading, initialType]);
+  // 실제 진행률은 모른다 — 보통 걸리는 시간(종합 ~70초, 나머지 ~35초)에 맞춰 90%까지 차오르다 멈춘다
+  const progress = Math.min(92, Math.round((1 - Math.exp(-elapsed / (initialType === 'full' ? 32 : 16))) * 100));
 
   // 아까 시작한 풀이를 이어서 기다리는 중인지 (새로고침·재진입 뒤) — 로딩 문구만 다르다
   const [resumed, setResumed] = useState(false);
@@ -704,7 +705,9 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
               ? '평소보다 오래 걸리고 있어요. 조금만 더 기다려 주세요.'
               : resumed
                 ? '다시 누르지 않아도 돼요. 다 쓰면 여기에 바로 나와요.'
-                : '보통 30초쯤 걸려요. 화면을 나갔다 와도 이어서 보여 드려요.'}
+                : initialType === 'full'
+                  ? '자세히 쓰느라 1분 남짓 걸려요. 화면을 나갔다 와도 이어서 보여 드려요.'
+                  : '보통 30초쯤 걸려요. 화면을 나갔다 와도 이어서 보여 드려요.'}
           </span>
         </div>
       )}

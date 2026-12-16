@@ -46,13 +46,14 @@ export async function callSajuLLM(args: {
 }): Promise<SajuLLMResult> {
   const { label, system, user, maxTokens, effort = SAJU_EFFORT } = args;
 
-  const call = (model: string) => getAnthropic().messages.create({
+  // 스트리밍으로 받아 끝난 메시지만 쓴다 — 종합 풀이(2.4.0)는 출력이 길어 한 번에 받는 요청은 끊길 수 있다
+  const call = (model: string) => getAnthropic().messages.stream({
     model,
     max_tokens: maxTokens,
     output_config: { effort },
     system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
     messages: [{ role: 'user', content: user }],
-  });
+  }).finalMessage();
 
   let model = SAJU_MODEL;
   let msg = await call(model);
