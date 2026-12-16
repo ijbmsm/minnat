@@ -463,6 +463,28 @@ export function flowPromptBlock(inp: FlowInput, thisYear: number, monthNow: numb
   ].join('\n');
 }
 
+/**
+ * 올해 섹션용 — 올해 들어온 기운(쉬운 말)과 올해 남은 달. 엔진 계산값.
+ * 2026-12-16: 친구 풀이의 "올해" 섹션이 차트에 묶인 문장 없이 "마무리 잘 해" 같은 말로만 채워졌다.
+ * 연말이라 [정해진 달] 은 내년 것이라 쓸 게 없었다 — 올해 몫의 근거를 따로 준다.
+ */
+export function thisYearPromptBlock(inp: FlowInput, year: number, monthNow: number): string {
+  const yr = yearFlow(inp, year, 1)[0];
+  const stemEl = STEM_DATA[yr.stem].element;
+  const branchEl = BRANCH_DATA[yr.branch].element;
+  const els = stemEl === branchEl
+    ? `${ELEMENT_PLAIN[stemEl]} 기운`
+    : `${ELEMENT_PLAIN[stemEl]} 기운과 ${ELEMENT_PLAIN[branchEl]} 기운`;
+  const why = (p: FlowPoint, d: FlowDomain) => plainReason(p, d) || '큰 움직임 없음';
+  const rest = monthFlow(inp, year).slice(Math.max(0, monthNow - 1));
+  return [
+    `[올해 ${year}년 — "올해" 섹션은 여기서 근거를 하나 이상 골라 문장에 넣어]`,
+    `  올해 들어온 기운: ${els}`,
+    `  올해 전체: ${why(yr, 'total')} / 연애: ${why(yr, 'love')} / 재물: ${why(yr, 'money')} / 일: ${why(yr, 'career')}`,
+    `  올해 남은 달: ${rest.map(p => `${p.month}월(${why(p, 'total')})`).join(', ')}`,
+  ].join('\n');
+}
+
 const DOMAIN_KO: Record<FlowDomain, string> = { total: '전체', love: '연애', money: '재물', career: '일' };
 
 /** 이유 문구에서 괄호 속 명리 용어를 뺀다 — 풀이 본문에 용어가 새지 않게. */

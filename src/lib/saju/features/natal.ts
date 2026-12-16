@@ -32,7 +32,7 @@ export const FULL: NatalFeatureSpec<'full'> = {
     { label: '일과 돈', subtitle: '빛나는 일과 새는 돈',
       instruction: '어떤 일에서 빛나고 어떤 환경에서 소진되는지, 돈은 어떤 방식으로 벌고 어디로 새는지. (구체적 직업명 추천·이직 타이밍은 별도 직업운 풀이가 다루니 여기서 쓰지 마)' },
     { label: '올해', subtitle: '올해 흐름',
-      instruction: '[세운] 첫 줄(올해) 기준 올해 흐름. title 에 연도를 넣어.' },
+      instruction: '[세운] 첫 줄(올해) 기준 올해 흐름. title 에 연도를 넣어. 본문에 [올해] 블록의 "올해 들어온 기운" 이나 "올해 남은 달" 을 하나 이상 넣어.' },
     { label: '내년', subtitle: '내년에 미리 알아둘 것',
       instruction: '[세운] 둘째 줄(내년) 기준 미리 알아둘 것. title 에 연도를 넣어.' },
     { label: '인생 흐름', subtitle: '지금 10년과 다음 10년',

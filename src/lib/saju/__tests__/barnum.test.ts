@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { findUniversalLines, judgeSections, judgeReading, isAnchored, UNIVERSAL_PER_SECTION } from '../barnum';
+import { findUniversalLines, judgeSections, judgeReading, isAnchored, findJargon, UNIVERSAL_PER_SECTION, UNIVERSAL_AVG_LIMIT } from '../barnum';
 import { monthPicks, flowInputFromFacts, FLOW_DOMAINS } from '../flow';
 import { buildPrompt } from '../prompt';
 import { calcSajuServer } from '../server';
@@ -72,6 +72,34 @@ describe('보편 문장 검사 (barnum)', () => {
   });
 });
 
+describe('성격 단정 평서문 (2차 강화)', () => {
+  it('근거 없이 성격을 못박는 평서문도 보편 문장이다 — 2.6.0 친구 풀이에서 빠졌던 모양', () => {
+    for (const s of [
+      '팀에서 다들 지쳐서 손 놓을 때쯤 마지막까지 남아 일을 끝내는 사람이 너야.',
+      '그 선을 누가 넘으면 화를 내기보다 표정이 딱 굳어 버리는 편이야.',
+      '가까운 사람이 밀어붙이면 더 버티는 쪽이야.',
+      '처음 보는 사람한테 너는 무던하고 편한 사람이야.',
+    ]) expect(findUniversalLines(s), s).toEqual([expect.objectContaining({ why: '성격 단정' })]);
+  });
+  it('부정형("~편은 아니야")·차트 근거가 붙은 단정은 안 걸린다', () => {
+    expect(findUniversalLines('인기가 아예 없는 편은 아니야.')).toHaveLength(0);
+    expect(findUniversalLines('불이 없어서 마음에 불이 붙기까지 한참 걸리는 편이야.')).toHaveLength(0);
+    expect(findUniversalLines('불처럼 달아오르는 쪽은 아예 없어서 시동이 느린 편이야.')).toHaveLength(0);
+  });
+});
+
+describe('본문 명리 용어 (findJargon)', () => {
+  it('십신·신살 이름을 잡는다 — 2.6.0 친구 풀이 강점 섹션', () => {
+    expect(findJargon('장성 기운이 있어서 앞에 서고, 정관이 자리 잡아 믿음을 주고, 귀인이 도와줘.')).toEqual(['장성', '정관', '귀인']);
+    expect(findJargon('지금 대운은 내 편 기운이 겹쳐.')).toEqual(['대운']);
+    expect(findJargon('병오년에는 불이 들어와.')).toEqual(['병오']);
+  });
+  it('일상어는 안 잡는다', () => {
+    for (const s of ['처음 일주일쯤 답이 느려.', '정해진 틀이 있어.', '한도를 먼저 정해 봐.', '계획을 세운 다음에 움직여.', '통근길에 5분만 걸어 봐.', '삼일간 쉬어.', '상관없어.'])
+      expect(findJargon(s), s).toEqual([]);
+  });
+});
+
 describe('풀이 한 편 판정', () => {
   it('섹션마다 공감 문장을 두 개씩 꽉 채운 풀이는 걸린다 (피드백 받은 2.5.0 풀이 모양)', () => {
     const sec = (i: number) => ({ label: `s${i}`, title: 't', body: [UNIVERSAL[i % 8], UNIVERSAL[(i + 1) % 8], SPECIFIC[i % 5]].join(' ') });
@@ -79,9 +107,13 @@ describe('풀이 한 편 판정', () => {
     expect(r.sections.every(v => !v.over)).toBe(true);
     expect(r.over).toBe(true);
   });
-  it('섹션당 공감 한 줄 + 나머지 차트 근거면 통과', () => {
-    const r = judgeReading([0, 1, 2].map(i => ({ label: `s${i}`, title: 't', body: [UNIVERSAL[i], SPECIFIC[i], SPECIFIC[i + 1]].join(' ') })));
-    expect(r.over).toBe(false);
+  it('공감 문장이 두 섹션에 한 줄꼴이면 통과, 섹션마다 한 줄이면 걸린다 (한도 0.5)', () => {
+    expect(UNIVERSAL_AVG_LIMIT).toBe(0.5);
+    const mk = (withUniversal: boolean[]) => judgeReading(withUniversal.map((u, i) => ({
+      label: `s${i}`, title: 't', body: [...(u ? [UNIVERSAL[i]] : []), SPECIFIC[i], SPECIFIC[i + 1]].join(' '),
+    })));
+    expect(mk([true, false, true, false]).over).toBe(false);
+    expect(mk([true, true, true]).over).toBe(true);
   });
 });
 
@@ -111,6 +143,22 @@ describe('풀이 프롬프트 — 이 차트만의 근거를 실제로 넘긴다
       expect(a[d].best.map(p => p.month)).toEqual(b[d].best.map(p => p.month));
       expect(a[d].best.map(p => p.month)).not.toContain(a[d].worst.month);
     }
+  });
+
+  it('종합 풀이엔 [올해] 블록(올해 기운·남은 달)과 이 차트의 [쉬운 말] 사전이 들어간다', () => {
+    const { user } = buildPrompt(buildFactSheet(fp, 'free', 'full', {}), { tier: 'free', type: 'full', sex: 'female' });
+    expect(user).toMatch(/\[올해 20\d\d년/);
+    expect(user).toContain('올해 들어온 기운:');
+    expect(user).toMatch(/올해 남은 달: \d{1,2}월/);
+    expect(user).toContain('[쉬운 말');
+    const love = buildPrompt(buildFactSheet(fp, 'free', 'love', {}), { tier: 'free', type: 'love', sex: 'female' }).user;
+    expect(love).not.toContain('[올해 20');
+  });
+
+  it('말투 규칙: 본문·근거 어디에도 용어 금지 — "문단에 하나까지" 허용이 없다', () => {
+    expect(VOICE_RULES).not.toContain('문단에 하나까지');
+    expect(VOICE_RULES).toContain('어디에도 명리 용어를 하나도 쓰지 마');
+    expect(VOICE_RULES).toContain('귀인');
   });
 
   it('정해진 달 이유에 명리 용어 괄호가 새지 않는다', () => {
