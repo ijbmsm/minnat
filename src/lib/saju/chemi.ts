@@ -64,5 +64,5 @@ export function cleanName(name: string | null | undefined): string {
 /** "너와 나" 미리보기 이미지 주소 (1200×630). 디자인이 바뀌면 v 를 올려 카톡 캐시를 끊는다 */
 export function chemiOgPath(stem: string, branch: string, name?: string | null): string {
   const n = cleanName(name);
-  return `/api/saju/og?${new URLSearchParams({ variant: 'vs', stem, branch, ...(n ? { name: n } : {}), v: '1' }).toString()}`;
+  return `/api/saju/og?${new URLSearchParams({ variant: 'vs', stem, branch, ...(n ? { name: n } : {}), v: '2' }).toString()}`;
 }

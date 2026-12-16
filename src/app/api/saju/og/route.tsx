@@ -18,7 +18,7 @@ import { animalPath } from '@/lib/saju/animals';
 import type { Branch } from '@/lib/saju/constants';
 import { renderMeCard, meCardText, type MeFmt, type MeStyle } from './me-card';
 import { renderArtCard, artSerifText, artPath, type ArtStyle } from './art-card';
-import { renderVsCard, vsCardText } from './vs-card';
+import { renderVsCard, vsCardText, vsSerifText } from './vs-card';
 import { cleanName } from '@/lib/saju/chemi';
 
 // Edge runtime for @vercel/og
@@ -165,19 +165,22 @@ export async function GET(req: NextRequest) {
     if (!ilju) return new Response('bad pillar', { status: 400 });
     const c = iljuCard(ilju.stem, ilju.branch);
     const who = cleanName(name);
-    const [body, animal] = await Promise.all([
-      loadGoogleFont('Noto Sans KR', vsCardText(c, who)),
-      loadAnimal(req, ilju.branch),
+    const [body, serif, art] = await Promise.all([
+      loadGoogleFont('Noto Sans KR', vsCardText(who)),
+      loadGoogleFont('Noto Serif KR', vsSerifText(c), 600),
+      loadArt(req, artPath('ink', c.cycleNo, 'og')),
     ]);
     const fonts = [
       ...fontConfig,
       ...(body ? [{ name: 'NotoSansKR', data: body, weight: 700 as const, style: 'normal' as const }] : []),
+      ...(serif ? [{ name: 'NotoSerifKR', data: serif, weight: 600 as const, style: 'normal' as const }] : []),
     ];
     return new ImageResponse(
       renderVsCard({
-        c, name: who, animal,
-        display: fontData ? 'ShillaKR, NotoSansKR, sans-serif' : 'NotoSansKR, sans-serif',
+        c, name: who, art,
+        display: fontData ? 'ShillaKR, NotoSerifKR, serif' : 'NotoSerifKR, serif',
         body: body ? 'NotoSansKR, ShillaKR, sans-serif' : 'ShillaKR, sans-serif',
+        serif: serif ? 'NotoSerifKR, NotoSansKR, serif' : 'NotoSansKR, sans-serif',
       }),
       { width: 1200, height: 630, fonts, headers: { 'Cache-Control': 'public, max-age=86400, s-maxage=31536000, immutable' } },
     );

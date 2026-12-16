@@ -1,78 +1,64 @@
 /**
  * "너와 나" 미리보기 카드 (1200×630) — 카톡·링크로 받은 사람이 처음 보는 그림.
  *
- * 보낸 사람의 일주 동물과 이름만 싣고, 케미 % 는 가린다. 받은 사람이 눌러서 생일을 넣어야 보인다.
- * 생년월일은 받지 않는다. 문구는 이름 말고 전부 서버가 정한다.
+ * 보낸 사람의 먹물 일주 카드(art-card 의 ink 바탕)를 그대로 깔고, 오른쪽에 "OO님이랑 너 / 케미 ??%".
+ * 케미 % 는 가린다. 받은 사람이 눌러서 생일을 넣어야 보인다. 문구는 이름 말고 전부 서버가 정한다.
  */
 import type { IljuCard } from '@/lib/saju/ilju';
 
-const BRIGHT: Record<string, string> = {
-  목: '#6ee7a0', 화: '#ff8a7a', 토: '#ffd166', 금: '#ece7dd', 수: '#7cc0ff',
+/** art-card 와 같은 오행 빛 (먹물 카드 위 글자) */
+const GLOW: Record<string, string> = {
+  목: '#8fe0a6', 화: '#ff9152', 토: '#f2c46b', 금: '#e6ecf5', 수: '#7fb0ff',
 };
-const DEEP: Record<string, string> = {
-  목: '#123d2a', 화: '#4a1712', 토: '#47350c', 금: '#34312c', 수: '#0f2c4a',
-};
-const CREAM = '#fbf5e6';
-const MUTED = '#a89c84';
-const BG = '#120e0a';
+const TEXT = '#f6efe2';
+const MUTED = 'rgba(246,239,226,0.62)';
 
 export interface VsCardInput {
   c: IljuCard;
   /** 보낸 사람 이름 (정리된 것, 없으면 '') */
   name: string;
-  animal: string | null;
+  /** 먹물 바탕 그림 data URI (없으면 단색) */
+  art: string | null;
   display: string;
   body: string;
+  serif: string;
 }
 
 /** 본문 글꼴 서브셋에 넣을 글자 */
-export function vsCardText(c: IljuCard, name: string): string {
-  return [name, c.pillar, c.hanja, c.nickname, '님이랑 너 나랑 케미 일주 · %? drinkplace.kr'].join('');
+export function vsCardText(name: string): string {
+  return `${name}님이랑 너 나랑 ?% drinkplace.kr`;
+}
+/** 명조 서브셋 */
+export function vsSerifText(c: IljuCard): string {
+  return `${c.hanja}${c.pillar}${c.nickname} 일주·`;
 }
 
-export function renderVsCard({ c, name, animal, display, body }: VsCardInput) {
-  const col = BRIGHT[c.element];
+export function renderVsCard({ c, name, art, display, body, serif }: VsCardInput) {
+  const glow = GLOW[c.element];
   const who = name ? `${name}님이랑 너` : '나랑 너';
   return (
-    <div style={{
-      display: 'flex', width: '100%', height: '100%', alignItems: 'center',
-      background: `radial-gradient(ellipse at 20% 50%, ${DEEP[c.element]} 0%, ${BG} 58%)`,
-      fontFamily: body, color: CREAM, padding: '0 72px 0 64px',
-    }}>
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-        <div style={{
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          width: 340, height: 340, borderRadius: 340,
-          background: `radial-gradient(circle at 50% 40%, ${DEEP[c.element]} 0%, ${BG} 78%)`,
-          border: `5px solid ${col}`,
-        }}>
-          {animal
-            // eslint-disable-next-line @next/next/no-img-element
-            ? <img src={animal} width={224} height={224} alt="" />
-            : <span style={{ fontSize: 150, color: col }}>{c.branch}</span>}
-        </div>
-        <span style={{ fontFamily: display, fontSize: c.nickname.length > 4 ? 52 : 62, color: col, marginTop: 22, whiteSpace: 'nowrap' }}>{c.nickname}</span>
-        <span style={{ fontSize: 26, color: MUTED, marginTop: 4 }}>{c.pillar} 일주</span>
-      </div>
-
-      <div style={{ display: 'flex', flexDirection: 'column', flex: 1, marginLeft: 64 }}>
-        <span style={{ fontSize: name.length > 6 ? 46 : 54, fontWeight: 700, lineHeight: 1.2, whiteSpace: 'nowrap' }}>{who}</span>
-        <div style={{ display: 'flex', alignItems: 'flex-end', marginTop: 26 }}>
-          <span style={{ fontFamily: display, fontSize: 120, color: col, lineHeight: 1 }}>케미</span>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', marginTop: 26 }}>
+    <div style={{ display: 'flex', position: 'relative', width: 1200, height: 630, background: '#0a0807', fontFamily: body }}>
+      {art
+        // eslint-disable-next-line @next/next/no-img-element
+        ? <img src={art} width={1200} height={630} alt="" style={{ position: 'absolute', left: 0, top: 0, width: 1200, height: 630 }} />
+        : <div style={{ position: 'absolute', left: 0, top: 0, width: 1200, height: 630, background: '#0a0807' }} />}
+      <div style={{ position: 'absolute', left: 640, right: 56, top: 0, bottom: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+        <span style={{ fontFamily: serif, fontSize: 26, letterSpacing: 6, color: glow, whiteSpace: 'nowrap' }}>{`${c.hanja} · ${c.nickname}`}</span>
+        <span style={{ fontSize: who.length > 8 ? 52 : 62, fontWeight: 700, lineHeight: 1.2, color: TEXT, marginTop: 14, whiteSpace: 'nowrap' }}>{who}</span>
+        <div style={{ display: 'flex', alignItems: 'center', marginTop: 18 }}>
+          <span style={{ fontFamily: display, fontSize: 112, lineHeight: 1, color: TEXT, marginRight: 22, textShadow: `0 0 30px ${glow}55` }}>케미</span>
           {[0, 1].map((i) => (
             <div key={i} style={{
-              display: 'flex', width: 120, height: 150, marginRight: 14, borderRadius: 18,
-              background: 'linear-gradient(135deg, #ffffff26 0%, #ffffff0d 55%, #ffffff1f 100%)',
-              border: '2px solid #ffffff2e', alignItems: 'center', justifyContent: 'center',
+              display: 'flex', width: 82, height: 108, marginRight: 10, borderRadius: 14,
+              background: 'linear-gradient(135deg, #ffffff2e 0%, #ffffff0f 55%, #ffffff24 100%)',
+              border: '2px solid #ffffff38', alignItems: 'center', justifyContent: 'center',
             }}>
-              <span style={{ fontSize: 80, fontWeight: 700, color: '#ffffff40' }}>?</span>
+              <span style={{ fontSize: 58, fontWeight: 700, color: '#ffffff55' }}>?</span>
             </div>
           ))}
-          <span style={{ fontSize: 120, fontWeight: 700, color: CREAM, lineHeight: 1, marginLeft: 6 }}>%</span>
+          <span style={{ fontSize: 78, fontWeight: 700, color: TEXT, lineHeight: 1, marginLeft: 4 }}>%</span>
         </div>
-        <span style={{ fontSize: 24, color: '#6f6657', marginTop: 30 }}>drinkplace.kr</span>
+        <span style={{ fontSize: 20, color: MUTED, marginTop: 34 }}>drinkplace.kr</span>
       </div>
     </div>
   );
