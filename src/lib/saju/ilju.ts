@@ -111,12 +111,13 @@ export function iljuCard(stem: Stem, branch: Branch): IljuCard {
 }
 
 /**
- * 공유 카드 디자인 — a 동물 카드 · b 도장 카드 · c 신분증 카드 (api/saju/og/me-card.tsx).
+ * 공유 카드 디자인 — ink 먹물 카드 (api/saju/og/art-card.tsx, 배경은 scripts/ilju-art/dark.py 로 미리 그림).
+ * 예전 시안: a 동물 · b 도장 · c 신분증 (me-card.tsx), hanji 한지 (art-card.tsx).
  * 바꾸려면 이 한 글자만 고치면 미리보기·저장·카톡 미리보기가 같이 바뀐다.
  */
-export const ME_DEFAULT_STYLE = 'a';
+export const ME_DEFAULT_STYLE = 'ink';
 /** 디자인·문구가 바뀌면 올린다 — 카톡·CDN 이 옛 이미지를 계속 쓰지 않게 */
-const ME_CARD_VERSION = '3';
+const ME_CARD_VERSION = '4';
 
 /** 공유 미리보기 이미지 주소 (1200×630) — 일주 두 글자만 넘긴다. 문구는 서버가 만든다. */
 export function iljuOgPath(stem: Stem, branch: Branch): string {

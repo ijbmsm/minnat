@@ -51,3 +51,4 @@ scripts/harness/fixtures/**/.harness/log/
 # playwright
 /test-results/
 /playwright-report/
+__pycache__/

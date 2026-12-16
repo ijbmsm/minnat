@@ -38,8 +38,11 @@ export function artSerifText(c: IljuCard): string {
   return `${c.hanja}${c.pillar}六十甲子第${hanjaNumber(c.cycleNo)}日柱일주의기운찰떡궁합${ELEM_WORD[c.element]}No.0123456789 ·`;
 }
 
+/** 바탕 그림을 다시 그리면 올린다 (서버·CDN이 옛 그림을 쥐고 있지 않게) */
+const ART_VERSION = '3';
+
 export function artPath(style: ArtStyle, cycleNo: number, fmt: MeFmt): string {
-  return `/saju/art/${style}/${cycleNo}-${fmt}.jpg`;
+  return `/saju/art/${style}/${cycleNo}-${fmt}.jpg?v=${ART_VERSION}`;
 }
 
 export function renderArtCard(p: ArtCardInput) {
