@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /**
  * 진영별 처분 비율 — 두 먹물이 맞부딪치는 실시간 셰이더.
@@ -109,6 +109,7 @@ export function CampField({ split, colors, className }: { split: number; colors:
   const canvas = useRef<HTMLCanvasElement>(null);
   const target = useRef(split);
   const kick = useRef<(() => void) | null>(null);
+  const [dbg, setDbg] = useState<string | null>(null);
   // 움직임 줄이기 모드는 루프가 없으니 비율이 바뀔 때 한 장 다시 그린다
   useEffect(() => {
     target.current = split;
@@ -118,8 +119,13 @@ export function CampField({ split, colors, className }: { split: number; colors:
   useEffect(() => {
     const el = canvas.current;
     if (!el) return;
+    const debug = new URLSearchParams(location.search).has("gldebug");
+    const report = (m: string) => debug && setDbg(m);
     const gl = el.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "low-power" });
-    if (!gl) return;
+    if (!gl) {
+      report(`no webgl2 (webgl1: ${!!document.createElement("canvas").getContext("webgl")})`);
+      return;
+    }
 
     const sh = (type: number, src: string) => {
       const s = gl.createShader(type)!;
@@ -131,7 +137,12 @@ export function CampField({ split, colors, className }: { split: number; colors:
     gl.attachShader(prog, sh(gl.VERTEX_SHADER, VERT));
     gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG));
     gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      const shs = gl.getAttachedShaders(prog) ?? [];
+      report(`link fail: ${gl.getProgramInfoLog(prog)} | ${shs.map((x) => gl.getShaderInfoLog(x)).join(" | ")}`);
+      return;
+    }
+    report("ok");
     gl.useProgram(prog);
 
     const buf = gl.createBuffer();
@@ -246,5 +257,10 @@ export function CampField({ split, colors, className }: { split: number; colors:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return <canvas ref={canvas} aria-hidden className={className} />;
+  return (
+    <>
+      <canvas ref={canvas} aria-hidden className={className} />
+      {dbg && <p className="absolute left-2 top-20 z-10 m-0 max-w-[90%] bg-black p-2 text-[11px] text-white">gl: {dbg}</p>}
+    </>
+  );
 }
