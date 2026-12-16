@@ -2,21 +2,20 @@ import Link from "next/link";
 import { Nav } from "@/components/nav";
 import { PoliticsFeed } from "@/components/politics-feed";
 import { StoryCard } from "@/components/story-card";
-import { getEvents } from "@/lib/data";
+import { CampBoard } from "@/components/camp-board";
+import { getEvents, getScoredEvents } from "@/lib/data";
 import { listStories } from "@/lib/stories";
-import { calculateEventScores, type ScoreView } from "@/lib/score";
-import type { IssueEvent } from "@/types";
-import { pageMeta } from "@/lib/seo";
-
-const VIEWS: ScoreView[] = ["hot", "recent", "midterm", "alltime"];
-const refTime = (e: IssueEvent) => new Date(e.last_reported_at || e.created_at).getTime();
+import { buildCampBoard } from "@/lib/camp-board";
+import { pageMeta, SITE_URL } from "@/lib/seo";
 
 export const metadata = pageMeta({
   title: "정치 사안",
   description:
-    "지금 진행 중인 정치 사안을 처음부터 흐름대로 정리하고, 검찰 기소·법원 판결·윤리위 처분 같은 공식 기록을 모읍니다. 정치인 개인 점수와 랭킹은 만들지 않습니다.",
+    "검찰 기소·법원 판결·윤리위 처분 같은 공식 처분만 세어 진영별 비율로 보여 주고, 진행 중인 정치 사안을 처음부터 흐름대로 정리합니다. 정치인 개인 점수와 랭킹은 만들지 않습니다.",
   path: "/politics",
   kicker: "정치",
+  // 공유 카드에 지금 진영별 처분 비율을 그린다
+  image: { url: `${SITE_URL}/api/og/board`, width: 1200, height: 630 },
 });
 
 export const revalidate = 300;
@@ -25,19 +24,18 @@ export const revalidate = 300;
 const FIRST_STORIES = 3;
 
 /**
- * 정치 첫 화면. 들어오자마자 글자로 된 사안이 보여야 한다 (UX 기준 원칙 1·4).
- * 사안 → 최근 기록 → 진영별 처분 비율 순서. 사안 부분은 서버가 그리고 애니메이션이 없다.
+ * 정치 첫 화면. 맨 위는 술자리 정치의 얼굴인 진영별 처분 비율 (사용자 결정 2026-12-16),
+ * 그다음 진행 중인 사안 → 최근 기록. 숫자와 사안 모두 서버가 그려 첫 화면이 비지 않는다.
  */
 export default async function Page() {
-  const [events, stories] = await Promise.all([getEvents({ limit: 1000 }), listStories()]);
+  const [scored, latest, stories] = await Promise.all([
+    getScoredEvents(),
+    getEvents({ limit: 10 }),
+    listStories(),
+  ]);
 
-  // 점수는 여기서 보기별로 계산하고 숫자만 넘긴다 — 1000건을 브라우저로 보내지 않는다
-  const scores = Object.fromEntries(
-    VIEWS.map((v) => [v, calculateEventScores(events, v)]),
-  ) as Record<ScoreView, ReturnType<typeof calculateEventScores>>;
-
-  // 피드에 그려지는 것만: 최신 10건 (PoliticsFeed 가 같은 규칙으로 다시 고른다)
-  const keep = [...events].sort((a, b) => refTime(b) - refTime(a)).slice(0, 10);
+  // 처분 점수는 여기서 계산하고 숫자만 넘긴다 — 처분 기록 원본은 브라우저로 보내지 않는다
+  const board = buildCampBoard(scored);
 
   // listStories 는 진행중 → 근거 기사 수 순이다. 진행 중인 큰 사안이 먼저 온다
   const top = stories.slice(0, FIRST_STORIES);
@@ -45,10 +43,13 @@ export default async function Page() {
   return (
     <>
       <Nav />
-      <main className="mx-auto max-w-6xl px-4 pb-24 pt-[112px] md:px-8 md:pt-[124px]">
-        <header className="mb-4 flex items-end justify-between gap-4">
+      <main className="mx-auto max-w-6xl px-4 pb-24 pt-[104px] md:px-8 md:pt-[120px]">
+        <h1 className="sr-only">정치 — 진영별 처분 비율과 진행 중인 사안</h1>
+        <CampBoard data={board} />
+
+        <header className="mb-4 mt-12 flex items-end justify-between gap-4">
           <div>
-            <h1 className="m-0 text-[26px] font-extrabold tracking-[-0.025em] text-white md:text-[30px]">진행 중인 사안</h1>
+            <h2 className="m-0 text-[24px] font-extrabold tracking-[-0.025em] text-white md:text-[28px]">진행 중인 사안</h2>
             <p className="m-0 mt-1 text-meta text-fg-3">몇 달씩 이어지는 일을 묶었어요. 누르면 처음부터 지금까지 순서대로 볼 수 있어요.</p>
           </div>
           {stories.length > top.length && (
@@ -70,7 +71,7 @@ export default async function Page() {
           </p>
         )}
 
-        <PoliticsFeed scores={scores} events={keep} />
+        <PoliticsFeed events={latest} />
       </main>
 
       <footer className="border-t border-line py-12 text-center">

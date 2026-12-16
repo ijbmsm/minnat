@@ -11,7 +11,11 @@ export const runtime = "edge";
 async function loadFont(req: NextRequest): Promise<ArrayBuffer | null> {
   try {
     const res = await fetch(new URL("/fonts/ShillaCulture-Bold.otf", req.url));
-    return res.ok ? await res.arrayBuffer() : null;
+    if (!res.ok) return null;
+    const buf = await res.arrayBuffer();
+    // 미리보기 배포처럼 로그인 화면(HTML)이 돌아오면 글꼴이 아니다 — 그대로 넘기면 그림 전체가 깨진다
+    const sig = new TextDecoder().decode(new Uint8Array(buf, 0, Math.min(4, buf.byteLength)));
+    return sig === "OTTO" || sig === "\u0000\u0001\u0000\u0000" || sig === "true" ? buf : null;
   } catch {
     return null;
   }
@@ -50,7 +54,7 @@ export async function GET(req: NextRequest) {
     {
       width: 1200,
       height: 630,
-      fonts: fontData ? [{ name: "ShillaKR", data: fontData, weight: 700 as const, style: "normal" as const }] : [],
+      fonts: fontData ? [{ name: "ShillaKR", data: fontData, weight: 700 as const, style: "normal" as const }] : undefined,
       // 폰트를 못 읽으면 빈 이미지가 나온다 — immutable 로 오래 묶지 않는다
       headers: { "Cache-Control": "public, max-age=3600, s-maxage=86400" },
     },

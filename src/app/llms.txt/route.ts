@@ -45,7 +45,7 @@ export async function GET(): Promise<Response> {
 
 ## 정치
 
-- [정치 사안](${SITE_URL}/politics): 진행 중인 사안, 최근 기록, 진영별 처분 비율
+- [정치 사안](${SITE_URL}/politics): 맨 위 진영별 처분 비율(공식 처분만, 기간별), 진행 중인 사안, 최근 기록
 - [전체 사안](${SITE_URL}/stories): 하나의 사안이 처음 제기된 때부터 지금까지 국면별 정리
 - [정치 기록](${SITE_URL}/issues): 공식 처분과 발언·정책 기록 타임라인 (RSS: ${SITE_URL}/rss.xml)
 - [정치인](${SITE_URL}/politicians): 현직·전직 정치인별 기록

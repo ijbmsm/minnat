@@ -3,23 +3,18 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { ViewTabs } from "./view-tabs";
-import type { ScoreView } from "@/lib/score";
-import type { ScoreResult } from "@/types";
 import { CATEGORY_MAP, CAMP_COLORS, CRIMINAL_STAGE_LABEL } from "@/lib/constants";
 import type { IssueEvent, CriminalStage, DisplayCamp } from "@/types";
 import { createClient } from "@/lib/supabase/client";
 import { stripLeadingActor } from "@/lib/actor-name";
 
 /**
- * 정치 첫 화면의 아래쪽 — 최근 기록 → 진영별 처분 비율.
- * 위쪽(진행 중인 사안)은 서버가 바로 그린다. 여기서도 등장 애니메이션을 쓰지 않는다:
- * 예전 스코어보드는 글자가 2.5~5.5초 뒤에 떠서 첫 화면이 비어 보였다 (UX 기준 원칙 1).
+ * 정치 첫 화면의 아래쪽 — 최근 기록 + 다른 곳으로 가는 길.
+ * 맨 위 진영별 처분 비율(CampBoard)과 진행 중인 사안은 페이지가 서버에서 바로 그린다.
+ * 여기서도 등장 애니메이션을 쓰지 않는다 (UX 기준 원칙 1).
  */
 interface PoliticsFeedProps {
-  /** 보기(view)별 점수 — 서버가 1000건으로 미리 계산해 숫자만 넘긴다 */
-  scores: Record<ScoreView, ScoreResult>;
-  /** 피드에 실제로 그려지는 것만 — 최신 10건 + 진영별 최신 6건의 합집합 */
+  /** 피드에 실제로 그려지는 것만 — 최신 10건 */
   events: IssueEvent[];
 }
 
@@ -83,51 +78,6 @@ function FeedCard({ event, index }: { event: IssueEvent; index: number }) {
         </div>
       </div>
     </Link>
-  );
-}
-
-// ── 진영별 처분 비율 (예전 스코어보드) — 맨 아래, 근거 목록을 본 다음에 ──
-
-function CampRatio({ score, view, onViewChange, id }: { score: ScoreResult; view: ScoreView; onViewChange: (v: ScoreView) => void; id: string }) {
-  return (
-    <section aria-labelledby={id} className="rounded-2xl border border-line bg-card px-5 py-6">
-      <h2 id={id} className="m-0 text-lg font-bold tracking-[-0.01em] text-white">진영별 처분 비율</h2>
-      <p className="m-0 mt-1.5 text-meta leading-relaxed text-fg-3">
-        기소·판결·징계 같은 공식 처분만 셉니다. 비율이 높을수록 그 진영 쪽 처분 점수가 큽니다.
-      </p>
-
-      <div className="mt-5 flex items-end justify-between gap-4">
-        {(["blue", "red"] as const).map((c) => {
-          const pct = c === "blue" ? score.bluePct : score.redPct;
-          const count = c === "blue" ? score.blueCount : score.redCount;
-          const per = c === "blue" ? score.bluePerCapita : score.redPerCapita;
-          return (
-            <div key={c} className={c === "red" ? "text-right" : undefined}>
-              <p className="m-0 text-meta text-fg-2">{CAMP_COLORS[c].label}</p>
-              <p className="m-0 mt-1 text-4xl font-bold tabular-nums leading-none" style={{ color: CAMP_COLORS[c].primary }}>
-                {pct}
-                <span className="ml-0.5 text-lg font-normal text-fg-3">%</span>
-              </p>
-              <p className="m-0 mt-2 text-caption tabular-nums text-fg-3">
-                처분 {count}건 · 건당 {per.toFixed(1)}점
-              </p>
-            </div>
-          );
-        })}
-      </div>
-
-      <div aria-hidden className="mt-4 flex h-1.5 gap-0.5 overflow-hidden rounded-full">
-        <span className="h-full" style={{ flexGrow: score.bluePct, backgroundColor: CAMP_COLORS.blue.primary }} />
-        <span className="h-full" style={{ flexGrow: score.redPct, backgroundColor: CAMP_COLORS.red.primary }} />
-      </div>
-
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-        <ViewTabs current={view} onChange={onViewChange} />
-        <Link href="/about" className="text-meta text-fg-2 transition-colors hover:text-white">
-          점수는 어떻게 매기나요? →
-        </Link>
-      </div>
-    </section>
   );
 }
 
@@ -227,10 +177,8 @@ function CampSetupModal({ userId, onDone }: { userId: string; onDone: () => void
 
 // ── 메인 ──
 
-export function PoliticsFeed({ scores, events }: PoliticsFeedProps) {
-  const [view, setView] = useState<ScoreView>("recent");
+export function PoliticsFeed({ events }: PoliticsFeedProps) {
   const [campModal, setCampModal] = useState<{ userId: string } | null>(null);
-  const score = scores[view];
 
   useEffect(() => {
     const supabase = createClient();
@@ -280,19 +228,17 @@ export function PoliticsFeed({ scores, events }: PoliticsFeedProps) {
             )}
           </div>
 
-          {/* 옆 칸: 목록을 어떻게 읽을지(진영별 비율)와 다른 곳으로 가는 길. 같은 기록을 두 번 보여 주지 않는다 */}
+          {/* 옆 칸: 다른 곳으로 가는 길. 진영별 비율은 맨 위에 있으니 다시 두지 않는다 */}
           <aside className="hidden lg:col-span-4 lg:block">
-            <div className="space-y-4 lg:sticky lg:top-28">
-              <CampRatio id="ratio-side" score={score} view={view} onViewChange={setView} />
+            <div className="lg:sticky lg:top-28">
               <MoreLinks />
             </div>
           </aside>
         </div>
       </section>
 
-      {/* 좁은 화면: 목록 다음에 같은 두 칸 */}
-      <div className="mt-12 space-y-4 lg:hidden">
-        <CampRatio id="ratio-bottom" score={score} view={view} onViewChange={setView} />
+      {/* 좁은 화면: 목록 다음에 */}
+      <div className="mt-12 lg:hidden">
         <MoreLinks />
       </div>
     </>
