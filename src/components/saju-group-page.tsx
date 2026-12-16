@@ -237,9 +237,12 @@ export function SajuGroupPage({ group }: { group: GroupView | null; isNew?: bool
     if (!confirm(mineSeat ? "이 방에서 내 자리를 뺄까요?" : `${who} 자리를 뺄까요?`)) return;
     const res = await fetch(`/api/saju/group/${token}`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify(seat) });
     if (res.ok) {
+      const done = await res.json().catch(() => ({})) as { closed?: boolean };
       if (mineSeat) saveMine(token, null);
       else updateMine(token, (cur) => ({ ...cur, added: (cur.added ?? []).filter(a => a.memberId !== seat.memberId) }));
-      setMine(readMine()); router.refresh();
+      setMine(readMine());
+      // 마지막 사람이 나가면 방이 지워진다 — 새 방 만들기로
+      if (done.closed) router.replace("/saju/group"); else router.refresh();
     }
   }
 
