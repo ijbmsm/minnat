@@ -10,7 +10,8 @@ import { buildCampBoard } from "@/lib/camp-board";
 import { CAMP_COLORS } from "@/lib/constants";
 
 export const runtime = "nodejs";
-export const revalidate = 3600;
+// 빌드 때 미리 그리면 글꼴을 못 받아 빌드가 깨진다. 요청 때 그리고 CDN 에 1시간 둔다.
+export const dynamic = "force-dynamic";
 
 async function loadFont(req: NextRequest): Promise<ArrayBuffer | null> {
   try {
@@ -87,7 +88,7 @@ export async function GET(req: NextRequest) {
     {
       width: 1200,
       height: 630,
-      fonts: fontData ? [{ name: "ShillaKR", data: fontData, weight: 700 as const, style: "normal" as const }] : [],
+      fonts: fontData ? [{ name: "ShillaKR", data: fontData, weight: 700 as const, style: "normal" as const }] : undefined,
       headers: { "Cache-Control": "public, max-age=1800, s-maxage=3600" },
     },
   );
