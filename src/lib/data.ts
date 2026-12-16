@@ -1,5 +1,6 @@
 import { createPublicClient } from "@/lib/supabase/public";
 import { queryWithRetry } from "@/lib/db-retry";
+import { SCORED_CATEGORIES } from "@/lib/constants";
 import { relateIssues, mergeJudged, queryTerms, REL_DEFAULTS, type Relation, type JudgedRow } from "@/lib/relations";
 import type { Issue, IssueEvent, MemberIssue, Politician, ScoreSnapshot, PresidentProfile, PresidentFull, CreditEvent, SimilarCase, Camp } from "@/types";
 
@@ -141,6 +142,34 @@ export async function getEvents(options?: {
   // 실패하면 빈 목록 대신 던진다 — ISR 이 빈 화면을 캐시하지 않고 직전 화면을 유지하게
   const data = await queryWithRetry("getEvents", () => query);
   return (data ?? []) as IssueEvent[];
+}
+
+/**
+ * 점수가 붙는 분류(공식 처분)만 전부. 진영별 처분 비율은 이걸로 센다.
+ *
+ * getEvents({ limit: 1000 }) 로 세면 보도 모음·법안 같은 점수 없는 기록 2천여 건에 밀려
+ * 최근 두 달 치만 남는다 — 1년·5년·역대 탭이 사실상 같은 숫자를 보였다 (2026-12-16).
+ */
+export async function getScoredEvents(): Promise<IssueEvent[]> {
+  const supabase = createPublicClient();
+  const scored = SCORED_CATEGORIES.map((c) => c.key);
+  const PAGE = 1000;
+  const out: IssueEvent[] = [];
+  for (let from = 0; from < 20_000; from += PAGE) {
+    const data = await queryWithRetry("getScoredEvents", () =>
+      supabase
+        .from("issue_clusters")
+        .select(EVENT_SELECT_COLUMNS)
+        .in("category", scored)
+        .order("last_reported_at", { ascending: false })
+        .order("id", { ascending: true })
+        .range(from, from + PAGE - 1),
+    );
+    const rows = (data ?? []) as IssueEvent[];
+    out.push(...rows);
+    if (rows.length < PAGE) break;
+  }
+  return out;
 }
 
 export async function getEventById(id: string): Promise<IssueEvent | null> {

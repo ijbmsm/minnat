@@ -100,8 +100,8 @@ export default function AboutPage() {
           </div>
         </section>
 
-        {/* 점수 공식 */}
-        <section className="mb-12">
+        {/* 점수 공식 — 정치 첫 화면 "점수는 어떻게 매기나요?" 가 여기로 온다 */}
+        <section id="formula" className="mb-12 scroll-mt-24">
           <h2 className="mb-4 text-xl font-bold text-white">점수 공식</h2>
           <div className="rounded-xl border border-line bg-card p-5">
             <div className="space-y-2 font-mono text-sm text-fg-2">
