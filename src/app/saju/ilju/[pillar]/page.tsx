@@ -4,7 +4,8 @@ import { Nav } from "@/components/nav";
 import { IljuCta } from "@/components/ilju-cta";
 import { InkReveal, RevealRing, RiseIn } from "@/components/saju-reveal";
 import { ALL_ILJU, iljuCard, iljuOgPath, parseIlju } from "@/lib/saju/ilju";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, jsonLd, SITE_URL } from "@/lib/seo";
+import { BreadcrumbJsonLd } from "@/components/json-ld";
 import { INK, mix } from "@/lib/saju-ink";
 
 /**
@@ -49,8 +50,35 @@ export default async function IljuPage({ params }: { params: Promise<{ pillar: s
   const col = OH[c.element] ?? INK.gold;
   const sameStem = ALL_ILJU.filter((x) => x[0] === c.stem && x !== c.pillar);
 
+  const url = `${SITE_URL}/saju/ilju/${encodeURIComponent(c.pillar)}`;
+  // 일주 설명 글 — 검색·AI 답변이 "갑자일주 성격"을 물을 때 인용할 수 있게 본문과 같은 내용만 싣는다.
+  const article = {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: `${c.pillar}일주 (${c.hanja}) 성격과 특징`,
+    description: `${c.vibe} ${c.seat}`,
+    url,
+    mainEntityOfPage: { "@type": "WebPage", "@id": url },
+    inLanguage: "ko-KR",
+    isAccessibleForFree: true,
+    image: [`${SITE_URL}${iljuOgPath(p.stem, p.branch)}`],
+    articleSection: "사주",
+    keywords: [`${c.pillar}일주`, c.hanja, ...c.keywords].join(", "),
+    author: { "@type": "Organization", "@id": `${SITE_URL}/#organization`, name: "술자리", url: SITE_URL },
+    publisher: { "@type": "Organization", "@id": `${SITE_URL}/#organization`, name: "술자리", url: SITE_URL, logo: { "@type": "ImageObject", url: `${SITE_URL}/icon-512.png` } },
+    about: { "@type": "DefinedTerm", name: `${c.pillar}일주`, alternateName: c.hanja, inDefinedTermSet: "60갑자 일주" },
+  };
+
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(article) }} />
+      <BreadcrumbJsonLd
+        items={[
+          { name: "술자리", url: SITE_URL },
+          { name: "사주", url: `${SITE_URL}/saju` },
+          { name: `${c.pillar}일주`, url },
+        ]}
+      />
       <Nav />
       <main style={{ minHeight: "100dvh", background: INK.bg, color: INK.ink, fontFamily: SERIF, padding: "76px 16px 56px" }}>
         <div style={{ maxWidth: 520, margin: "0 auto" }}>
