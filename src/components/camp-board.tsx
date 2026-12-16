@@ -196,6 +196,34 @@ function Months({ months }: { months: BoardMonth[] }) {
   );
 }
 
+/** 지금 보고 있는 비율을 공유. 링크 미리보기는 /api/og/board 가 지금 비율로 그린다 */
+function ShareRatio({ text }: { text: string }) {
+  const [done, setDone] = useState(false);
+  async function go() {
+    const url = "https://drinkplace.kr/politics";
+    try {
+      if (typeof navigator.share === "function") {
+        await navigator.share({ title: "진영별 처분 비율 — 술자리", text, url });
+        return;
+      }
+      await navigator.clipboard.writeText(`${text} ${url}`);
+      setDone(true);
+      setTimeout(() => setDone(false), 1800);
+    } catch {
+      /* 취소·권한 없음 */
+    }
+  }
+  return (
+    <button
+      type="button"
+      onClick={go}
+      className="inline-flex h-8 shrink-0 items-center rounded-full border border-white/15 px-3 text-caption font-semibold text-fg-2 transition-colors hover:border-white/30 hover:text-white"
+    >
+      {done ? "링크 복사됨" : "공유"}
+    </button>
+  );
+}
+
 export function CampBoard({ data }: { data: CampBoardData }) {
   const [view, setView] = useState<ScoreView>("recent");
   const { score, rows } = data.views[view];
@@ -267,8 +295,11 @@ export function CampBoard({ data }: { data: CampBoardData }) {
               );
             })}
           </div>
-          <div className="flex items-center gap-4 text-caption">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-caption">
             <span className="text-fg-4">기소·판결·징계 등 공식 처분 {data.total}건 기준</span>
+            <ShareRatio
+              text={`${SCORE_VIEW_LABELS[view]} 공식 처분 점수 ${BLUE.label} ${score.bluePct}% · ${RED.label} ${score.redPct}%`}
+            />
             <Link href="/about#formula" className="shrink-0 text-fg-2 transition-colors hover:text-white">
               점수는 어떻게 매기나요? →
             </Link>

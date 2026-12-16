@@ -6,7 +6,7 @@ import { CampBoard } from "@/components/camp-board";
 import { getEvents, getScoredEvents } from "@/lib/data";
 import { listStories } from "@/lib/stories";
 import { buildCampBoard } from "@/lib/camp-board";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_URL } from "@/lib/seo";
 
 export const metadata = pageMeta({
   title: "정치 사안",
@@ -14,6 +14,8 @@ export const metadata = pageMeta({
     "검찰 기소·법원 판결·윤리위 처분 같은 공식 처분만 세어 진영별 비율로 보여 주고, 진행 중인 정치 사안을 처음부터 흐름대로 정리합니다. 정치인 개인 점수와 랭킹은 만들지 않습니다.",
   path: "/politics",
   kicker: "정치",
+  // 공유 카드에 지금 진영별 처분 비율을 그린다
+  image: { url: `${SITE_URL}/api/og/board`, width: 1200, height: 630 },
 });
 
 export const revalidate = 300;
