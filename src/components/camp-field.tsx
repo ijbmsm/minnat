@@ -152,7 +152,10 @@ export function CampField({ split, colors, className }: { split: number; colors:
     // 픽셀 수를 아낀다 — 셰이더가 무겁다. 큰 화면은 0.75배로 그리고 늘린다
     const resize = () => {
       const r = el.getBoundingClientRect();
-      const scale = Math.min(window.devicePixelRatio || 1, 1.5) * (r.width > 900 ? 0.75 : 1);
+      let scale = Math.min(window.devicePixelRatio || 1, 1.5) * (r.width > 900 ? 0.75 : 1);
+      // 화면 가득 채울 때도 그리는 점 수는 약 140만 개로 묶는다 (먹물은 부드러워 늘려도 티가 안 난다)
+      const px = r.width * r.height * scale * scale;
+      if (px > 1_400_000) scale *= Math.sqrt(1_400_000 / px);
       el.width = Math.max(1, Math.round(r.width * scale));
       el.height = Math.max(1, Math.round(r.height * scale));
       gl.viewport(0, 0, el.width, el.height);

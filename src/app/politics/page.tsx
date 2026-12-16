@@ -43,11 +43,13 @@ export default async function Page() {
   return (
     <>
       <Nav />
-      <main className="mx-auto max-w-6xl px-4 pb-24 pt-[104px] md:px-8 md:pt-[120px]">
+      {/* 맨 위 판은 가장자리까지, 첫 화면 높이 가득 (사용자 요청 2026-12-16) */}
+      <div className="pt-14">
         <h1 className="sr-only">정치 — 진영별 처분 비율과 진행 중인 사안</h1>
-        <CampBoard data={board} />
-
-        <header className="mb-4 mt-12 flex items-end justify-between gap-4">
+        <CampBoard data={board} variant="full" />
+      </div>
+      <main className="mx-auto max-w-6xl px-4 pb-24 pt-10 md:px-8 md:pt-14">
+        <header className="mb-4 flex items-end justify-between gap-4">
           <div>
             <h2 className="m-0 text-[24px] font-extrabold tracking-[-0.025em] text-white md:text-[28px]">진행 중인 사안</h2>
             <p className="m-0 mt-1 text-meta text-fg-3">몇 달씩 이어지는 일을 묶었어요. 누르면 처음부터 지금까지 순서대로 볼 수 있어요.</p>

@@ -66,12 +66,14 @@ export default async function LandingPage() {
   return (
     <>
       <Nav />
-      <main className="mx-auto max-w-6xl px-4 pb-16 pt-[80px] md:px-8 md:pt-[96px]">
+      {/* 맨 위 판은 가장자리까지, 첫 화면 높이 가득 (사용자 요청 2026-12-16) */}
+      <div className="pt-14">
         <h1 className="sr-only">술자리 — 진영별 처분 비율과 최근 정치 사안</h1>
-        <CampBoard data={board} />
-
+        <CampBoard data={board} variant="full" />
+      </div>
+      <main className="mx-auto max-w-6xl px-4 pb-16 pt-8 md:px-8 md:pt-12">
         {recent.length > 0 && (
-          <section aria-labelledby="home-stories" className="mt-10 md:mt-12">
+          <section aria-labelledby="home-stories">
             <div className="flex items-baseline justify-between gap-4 px-1">
               <h2 id="home-stories" className="m-0 text-lg font-bold tracking-[-0.01em] text-white">최근 사안</h2>
               <Link href="/stories" className="shrink-0 text-meta text-fg-2 hover:text-white">
