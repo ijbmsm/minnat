@@ -40,6 +40,7 @@ import { sajuTerm, sajuTermMatcher } from "@/lib/saju/plain-terms";
 import { Bokchae } from "./bokchae";
 import { INK, mix } from "@/lib/saju-ink";
 import { roastLines } from "@/lib/saju/roast";
+import { StockCard } from "./saju-stock-card";
 import { CaptureMark } from "./saju-capture-mark";
 import { kakaoEnabled, shareToKakao } from "@/lib/kakao";
 import { SITE_URL } from "@/lib/seo";
@@ -2623,6 +2624,7 @@ function ResultView({ result, defaultType = 'full', cachedSections, cachedOldVoi
           <div style={{ display: 'flex', flexDirection: 'column', gap: m ? 10 : 14, marginTop: m ? 18 : 28 }}>
             <IlganCard result={result} title={loggedIn || !result.birth ? heroTitle : null} />
             <RoastCard result={result} />
+            <StockCard fp={result.pillars} sex={result.birth?.sex ?? null} applyHapHwa={result.birth?.applyHapHwa ?? false} m={m} />
             <WonGukCard result={result} compact />
           </div>
 
