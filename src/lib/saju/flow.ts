@@ -459,7 +459,46 @@ export function flowPromptBlock(inp: FlowInput, thisYear: number, monthNow: numb
     `  재물이 가장 좋은 해: ${yrs(best.money)} / 조심할 해: ${worst.money}년`,
     `  일이 가장 좋은 해: ${yrs(best.career)} / 조심할 해: ${worst.career}년`,
     `  전체가 가장 좋은 해: ${yrs(best.total)}`,
+    ...monthPickLines(inp, flowPeaks(inp, thisYear, monthNow).from),
   ].join('\n');
+}
+
+const DOMAIN_KO: Record<FlowDomain, string> = { total: '전체', love: '연애', money: '재물', career: '일' };
+
+/** 이유 문구에서 괄호 속 명리 용어를 뺀다 — 풀이 본문에 용어가 새지 않게. */
+function plainReason(p: FlowPoint, d: FlowDomain): string {
+  const r = p.reasons[d][0]?.text ?? '';
+  return r.replace(/\s*\([^)]*\)/g, '').trim();
+}
+
+/**
+ * 한 해 안에서 영역별 "좋은 달 2개·조심할 달 1개" — 엔진 계산값.
+ * 2026-12-16 사용자 피드백("당연한 말이 너무 많다"): 연도만으로는 문장이 뭉뚱그려져서,
+ * 풀이가 달 단위로 "언제 무슨 일" 을 말할 수 있게 정해진 달을 준다. 같은 사주면 같은 달.
+ */
+export function monthPicks(inp: FlowInput, year: number): Record<FlowDomain, { best: FlowPoint[]; worst: FlowPoint }> {
+  const months = monthFlow(inp, year);
+  const out = {} as Record<FlowDomain, { best: FlowPoint[]; worst: FlowPoint }>;
+  for (const d of FLOW_DOMAINS) {
+    const best = [...months].sort((a, b) => b.scores[d] - a.scores[d] || (a.month ?? 0) - (b.month ?? 0)).slice(0, 2)
+      .sort((a, b) => (a.month ?? 0) - (b.month ?? 0));
+    const worst = [...months].sort((a, b) => a.scores[d] - b.scores[d] || (a.month ?? 0) - (b.month ?? 0))[0];
+    out[d] = { best, worst };
+  }
+  return out;
+}
+
+function monthPickLines(inp: FlowInput, year: number): string[] {
+  const picks = monthPicks(inp, year);
+  const fmt = (p: FlowPoint, d: FlowDomain) => {
+    const why = plainReason(p, d);
+    return why ? `${p.month}월(${why})` : `${p.month}월`;
+  };
+  return [
+    `[정해진 달 — ${year}년 안에서 달을 말할 땐 이 달만 써. 괄호는 그 달에 실제로 생기는 일]`,
+    ...FLOW_DOMAINS.map(d =>
+      `  ${DOMAIN_KO[d]}: 좋은 달 ${picks[d].best.map(p => fmt(p, d)).join(', ')} / 조심할 달 ${fmt(picks[d].worst, d)}`),
+  ];
 }
 
 /**

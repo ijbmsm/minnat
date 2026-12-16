@@ -9,12 +9,14 @@
  *   (c) 금지 generic 표현 → fail
  *   (d) 타이밍 섹션에 연도·나이 없음 → warn
  *   (e) 같은 타입 샘플 간 문자 2-gram 코사인 유사도 > 0.55 → 몰개성 warn (임베딩 API 없이)
+ *   (f) 누구에게나 맞는 문장 (barnum.ts) — 섹션당 3개 이상 또는 풀이 전체 평균 1개 초과 → fail, 차트에 묶인 문장이 하나도 없는 섹션 → warn
  */
 import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { calcSajuServer } from '../src/lib/saju/server';
 import { buildFactSheet } from '../src/lib/saju/factsheet';
 import { HONGYEOM_MAP, type ReadingType } from '../src/lib/saju/prompt';
+import { judgeReading, UNIVERSAL_PER_SECTION, UNIVERSAL_AVG_LIMIT } from '../src/lib/saju/barnum';
 
 interface Sample {
   file: string;
@@ -88,6 +90,15 @@ function check(sample: Sample): Finding[] {
   for (const s of sample.sections) {
     const isTiming = s.label ? TIMING_LABELS.has(s.label) : TIMING_TITLE.test(s.title);
     if (isTiming && !/20\d\d년|\d{2}세|\d{2}대/.test(s.body)) out.push({ file: sample.file, level: 'warn', rule: 'd.연도없음', detail: `"${s.label ?? s.title}" 에 연도·나이 없음` });
+  }
+
+  // (f) 누구에게나 맞는 문장 — 바탕 이미지 단어("큰 산" 등)도 이 차트의 근거로 친다
+  const imageWords = fs.dayMaster.image.split('·').map(w => w.trim());
+  const reading = judgeReading(sample.sections, imageWords);
+  if (reading.over) out.push({ file: sample.file, level: 'fail', rule: 'f.보편문장', detail: `섹션당 평균 ${reading.average.toFixed(1)}개 (한도 ${UNIVERSAL_AVG_LIMIT})` });
+  for (const v of reading.sections) {
+    if (v.over) out.push({ file: sample.file, level: 'fail', rule: 'f.보편문장', detail: `"${v.label}" ${v.universal.length}개 (허용 ${UNIVERSAL_PER_SECTION}) — ${v.universal.map(u => u.why).join(', ')}` });
+    else if (!v.anchored) out.push({ file: sample.file, level: 'warn', rule: 'f.차트근거없음', detail: `"${v.label}" 에 이 차트만의 문장이 없음` });
   }
   return out;
 }
