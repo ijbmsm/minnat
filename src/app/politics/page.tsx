@@ -44,9 +44,10 @@ export default async function Page() {
     <>
       <Nav />
       {/* 맨 위 판은 가장자리까지, 첫 화면 높이 가득 (사용자 요청 2026-12-16) */}
-      <div className="pt-14">
+      {/* 위 메뉴(56px) + 정치 하위 메뉴(40px) 아래에서 시작 */}
+      <div className="pt-24">
         <h1 className="sr-only">정치 — 진영별 처분 비율과 진행 중인 사안</h1>
-        <CampBoard data={board} variant="full" />
+        <CampBoard data={board} variant="full" chromeTop={96} />
       </div>
       <main className="mx-auto max-w-6xl px-4 pb-24 pt-10 md:px-8 md:pt-14">
         <header className="mb-4 flex items-end justify-between gap-4">

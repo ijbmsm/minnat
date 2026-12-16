@@ -189,7 +189,16 @@ function ShareRatio({ text }: { text: string }) {
   );
 }
 
-export function CampBoard({ data, variant = "card" }: { data: CampBoardData; variant?: "card" | "full" }) {
+export function CampBoard({
+  data,
+  variant = "card",
+  chromeTop = 56,
+}: {
+  data: CampBoardData;
+  variant?: "card" | "full";
+  /** full 일 때 위에 고정된 메뉴 높이(px). 첫 화면 높이에서 이만큼 뺀다 */
+  chromeTop?: number;
+}) {
   const full = variant === "full";
   // 글씨 폭 — 카드면 카드 안쪽 여백, 전체 화면이면 페이지 본문 폭에 맞춘다
   const inner = full ? "mx-auto w-full max-w-6xl px-4 md:px-8" : "";
@@ -213,9 +222,10 @@ export function CampBoard({ data, variant = "card" }: { data: CampBoardData; var
       <div
         className={
           full
-            ? "relative h-[calc(100svh-56px)] min-h-[520px] touch-pan-y select-none"
+            ? "relative min-h-[520px] touch-pan-y select-none"
             : "relative h-[400px] touch-pan-y select-none sm:h-[440px] md:h-[500px]"
         }
+        style={full ? { height: `calc(100svh - ${chromeTop}px)` } : undefined}
       >
         {/* WebGL 이 없거나 셰이더가 뜨기 전에 보이는 바탕 — 같은 자리에서 나뉜 그라데이션 */}
         <div
