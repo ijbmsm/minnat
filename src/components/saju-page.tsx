@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, createContext, useContext, useMemo } from "react";
+import { useState, useEffect, useCallback, createContext, useContext, useMemo, Fragment } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
@@ -17,21 +17,34 @@ import { analyzeChart, sinsalOf, seyunPillar } from "@/lib/saju/chart";
 import { analyzeCompat, dayBranchRelation, RELATION_LABEL, type CompatAnalysis, type CompatRelation } from "@/lib/saju/compat";
 import type { InviteCreateResponse } from "@/app/api/saju/compat/invite/route";
 import { InviteShareActions } from "./saju-invite-share";
+import { BirthDateInput } from "./saju-birth-input";
+import { birthDigitsError, partsToDigits, type BirthParts } from "@/lib/saju/birth-date";
 import { CompatPersonInput, CompatPlainPanel, CompatPair, GoldButton, COMPAT_PERSON_DEFAULTS, compatFormError, type CompatPersonForm } from "./saju-compat-ui";
 import { InkReveal, RevealRing } from "./saju-reveal";
 import { PillarTile, EL_VAR, AnimalBadge, AnimalIcon } from "./saju-visual";
+import { FlowTab } from "./saju-flow";
+import { rememberMyChart, DogamEntry } from "./saju-dogam";
+import { flowInputFromChart, flowPeaks } from "@/lib/saju/flow";
 import { NATAL_FEATURES, type ResultTab } from "@/lib/saju/features";
-import { kstYear } from "@/lib/saju/time";
+import { kstYear, kstDate } from "@/lib/saju/time";
 import { SECTION_TITLES, SECTION_SUBTITLES } from "@/lib/saju/sections";
 import type { SajuHistoryItem } from "@/app/api/saju/history/route";
 import type { SavedReading } from "@/app/api/saju/readings/[id]/route";
 import { track } from "@/lib/analytics";
 import { splitParagraphs } from "@/lib/paragraphs";
+import { splitReadingBody } from "@/lib/saju/reading-body";
+import { isOldVoice } from "@/lib/saju/voice";
+import { WhyFold, ActionBox } from "./saju-why-fold";
+import { findTerms, segment } from "@/lib/glossary";
+import { sajuTerm, sajuTermMatcher } from "@/lib/saju/plain-terms";
 import { Bokchae } from "./bokchae";
 import { INK, mix } from "@/lib/saju-ink";
 import { kakaoEnabled, shareToKakao } from "@/lib/kakao";
 import { SITE_URL } from "@/lib/seo";
 import { iljuOgPath, parseIlju } from "@/lib/saju/ilju";
+import { buildRichData, sectionExtras, LuckyRow, OhaengStackBar, SinsalCards, type RichData } from "./saju-rich";
+import { yearFlow, SIPSHIN_PLAIN as SIPSHIN_PLAIN_TAB } from "@/lib/saju/plain-flow";
+import type { LuckyCard } from "@/lib/saju/lucky";
 
 // ── 디자인 토큰 ──
 
@@ -221,6 +234,47 @@ function Term({ termKey, children, onOpen }: {
   );
 }
 
+// ── 풀이 글 속 어려운 말 — 밑줄 치고, 누르면 쉬운 뜻 (UX 기준 원칙 3) ──
+function plainTermPayload(term: string): DetailPayload {
+  // 전문가용 풀이(GLOSS)는 일부러 붙이지 않는다 — 여기선 쉬운 말 한두 문장만
+  const t = sajuTerm(term);
+  return { head: term, han: t?.han ?? null, oh: null, chips: [], blocks: [{ label: '쉽게 말하면', text: t?.short ?? '' }] };
+}
+
+/** text 안의 명리 용어를 누를 수 있는 밑줄로. used 는 한 섹션에서 처음 나온 곳만 밑줄 치려고 넘긴다. */
+function PlainTermText({ text, used }: { text: string; used: Set<string> }) {
+  const { openDetail } = useContext(SajuUICtx);
+  const segs = segment(text, sajuTermMatcher(), used);
+  return (
+    <>
+      {segs.map((sg, i) => sg.term
+        ? (
+          <button key={i} type="button" aria-haspopup="dialog" aria-label={`${sg.text} 뜻 보기`}
+            onClick={e => { e.stopPropagation(); openDetail(plainTermPayload(sg.term!)); }}
+            style={{
+              display: 'inline', font: 'inherit', color: 'inherit', background: 'none', border: 'none',
+              padding: 0, margin: 0, cursor: 'pointer', lineHeight: 'inherit', letterSpacing: 'inherit',
+              textDecorationLine: 'underline', textDecorationStyle: 'dotted', textDecorationThickness: 1.5,
+              textUnderlineOffset: 4, textDecorationColor: 'color-mix(in srgb, currentColor 60%, transparent)',
+            }}>
+            {sg.text}
+          </button>
+        )
+        : <Fragment key={i}>{sg.text}</Fragment>)}
+    </>
+  );
+}
+
+function PlainTermHint({ texts }: { texts: string[] }) {
+  const m = sajuTermMatcher();
+  if (!texts.some(t => findTerms(t, m).length > 0)) return null;
+  return (
+    <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, lineHeight: 1.5, color: INK.ink45 }}>
+      점선 밑줄이 있는 말은 눌러 보면 쉬운 뜻이 나와요.
+    </p>
+  );
+}
+
 // ── DetailSheet ──
 function DetailSheet({ data, onClose }: { data: DetailPayload | null; onClose: () => void }) {
   const { m } = useContext(SajuUICtx);
@@ -269,12 +323,12 @@ function DetailSheet({ data, onClose }: { data: DetailPayload | null; onClose: (
       <div onClick={e => e.stopPropagation()} style={panelStyle}>
         {m && <div style={{ width: 40, height: 4, borderRadius: 2, background: INK.ink28, margin: '0 auto 18px' }} />}
         <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: m ? 0 : -10 }}>
-          <button onClick={onClose}
+          <button onClick={onClose} aria-label="닫기"
             style={{ border: 'none', background: 'transparent', color: INK.ink45,
-              fontSize: 21, lineHeight: 1, cursor: 'pointer', padding: 4 }}>×</button>
+              fontSize: 21, lineHeight: 1, cursor: 'pointer', padding: 4, minWidth: 44, minHeight: 44 }}>×</button>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
-          <span style={{ fontSize: 72, lineHeight: 0.9, fontWeight: 500, color: accent,
+        <div style={{ display: 'flex', alignItems: 'center', gap: 18, flexWrap: 'wrap' }}>
+          <span style={{ fontSize: data.head.length > 2 ? (m ? 44 : 52) : 72, lineHeight: data.head.length > 2 ? 1.1 : 0.9, wordBreak: 'keep-all', fontWeight: 500, color: accent,
             textShadow: data.oh ? `0 0 44px ${glow}` : 'none', fontFamily: SERIF }}>{data.head}</span>
           {data.han && <span style={{ fontSize: 30, fontWeight: 300, fontFamily: SERIF, color: INK.ink70 }}>{data.han}</span>}
         </div>
@@ -447,16 +501,29 @@ const ACTION_BTN: React.CSSProperties = {
 };
 
 // ── AI 해석 컴포넌트 ──
-function ReadingTab({ birth, initialType = 'full', cachedSections, onReadingId, onShare }: {
+function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoice = false, onReadingId, onShare, result = null, onSections, titleInHero = false }: {
   birth: BirthParams | null;
   initialType?: ReadingType;
   cachedSections?: ReadingSection[] | null;
+  /** 저장된 풀이가 예전 말투(용어 많은 버전)로 쓰였는지 */
+  cachedOldVoice?: boolean;
   onReadingId?: (id: string) => void;
   onShare?: () => void;
+  /** 원국 — 풀이 카드 옆에 근거 그림(오행 막대·올해 간지·신살·대운·행운 카드)을 붙이는 데 쓴다 */
+  result?: SajuUIResult | null;
+  /** 풀이가 바뀔 때마다 — 맨 위 대표 카드가 총평 제목을 보여 준다 */
+  onSections?: (sections: ReadingSection[]) => void;
+  /** 총평 제목을 위 대표 카드가 이미 보여 주는지 — 한눈에 보기에서 같은 제목을 또 크게 쓰지 않는다 */
+  titleInHero?: boolean;
 }) {
+  const rich = useMemo<RichData | null>(
+    () => result ? buildRichData(result.pillars, result.advanced, result.elements) : null,
+    [result],
+  );
   const [reading, setReading] = useState<ReadingResponse | null>(
     cachedSections ? { cacheKey: '', cached: true, sections: cachedSections, tier: 'free', cautions: [] } : null
   );
+  useEffect(() => { if (reading) onSections?.(reading.sections); }, [reading]); // eslint-disable-line react-hooks/exhaustive-deps
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [creditZero, setCreditZero] = useState<{ earn: { key: string; text: string }[] } | null>(null);
@@ -476,27 +543,91 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, onReadingId, 
   const [elapsed, setElapsed] = useState(0);
   useEffect(() => {
     if (!loading) { setSlow(false); setElapsed(0); return; }
-    const t = setTimeout(() => setSlow(true), 40_000);
+    // 종합 풀이는 2.4.0 부터 글이 길어 1분 남짓 걸린다
+    const t = setTimeout(() => setSlow(true), initialType === 'full' ? 100_000 : 40_000);
     const iv = setInterval(() => setElapsed(e => e + 0.5), 500);
     return () => { clearTimeout(t); clearInterval(iv); };
-  }, [loading]);
-  // 실제 진행률은 모른다 — 보통 걸리는 시간(~35초)에 맞춰 90%까지 차오르다 멈춘다
-  const progress = Math.min(92, Math.round((1 - Math.exp(-elapsed / 16)) * 100));
+  }, [loading, initialType]);
+  // 실제 진행률은 모른다 — 보통 걸리는 시간(종합 ~70초, 나머지 ~35초)에 맞춰 90%까지 차오르다 멈춘다
+  const progress = Math.min(92, Math.round((1 - Math.exp(-elapsed / (initialType === 'full' ? 32 : 16))) * 100));
+
+  // 아까 시작한 풀이를 이어서 기다리는 중인지 (새로고침·재진입 뒤) — 로딩 문구만 다르다
+  const [resumed, setResumed] = useState(false);
+
+  const payloadOf = (b: BirthParams) => ({
+    year: b.year, month: b.month, day: b.day,
+    hour: b.hour, minute: b.minute, sex: b.sex, longitudeE: b.longitudeE,
+    dayBoundaryRule: b.dayBoundaryRule, applyHapHwa: b.applyHapHwa,
+    name: b.name, concern: b.concern, tier: 'free', type: initialType,
+  });
+
+  const show = (data: ReadingResponse) => {
+    setReading(data);
+    track('saju_reading_view', { type: initialType, cached: data.cached });
+    if (data.readingId) onReadingId?.(data.readingId);
+  };
+
+  /**
+   * 서버가 저장할 때까지 몇 초마다 확인한다. 새로 쓰지도, 크레딧을 쓰지도 않는다.
+   * before: 다시 풀이받기처럼 예전 글이 이미 있으면 그 첫 문단 — 바뀔 때까지 기다린다.
+   * 서버가 "쓰는 중 아님" 을 두 번 연속 말하면(실패로 끝남) 그만 기다린다.
+   */
+  const waitSaved = async (payload: object, since: string, before?: string): Promise<{ data: ReadingResponse; tries: number } | null> => {
+    let idle = 0;
+    for (let i = 0; i < 40; i++) {
+      await new Promise(r => setTimeout(r, 4000));
+      try {
+        const p = await fetch('/api/saju/reading', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...payload, peek: true, since }),
+        });
+        if (p.status === 200) {
+          const data = await p.json() as ReadingResponse;
+          if (before && data.sections[0]?.body === before) continue;
+          return { data, tries: i + 1 };
+        }
+        if (p.status === 202) {
+          const j = await p.json().catch(() => ({})) as { generating?: boolean };
+          if (j.generating === false) { if (++idle >= 2) return null; } else idle = 0;
+        }
+      } catch { /* 연결이 아직 불안정 — 다음 확인으로 */ }
+    }
+    return null;
+  };
 
   const load = useCallback(async (refresh = false) => {
     if (!birth) { setErr('공유된 풀이입니다. 내 사주를 보시려면 아래에서 입력해 주세요.'); return; }
-    setLoading(true); setErr(null); setLimitNote(null);
+    setLoading(true); setErr(null); setLimitNote(null); setResumed(false);
+    const payload = payloadOf(birth);
+    const since = new Date().toISOString();
+    const before = reading?.sections[0]?.body;
     try {
-      const res = await fetch('/api/saju/reading', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          year: birth.year, month: birth.month, day: birth.day,
-          hour: birth.hour, minute: birth.minute, sex: birth.sex, longitudeE: birth.longitudeE,
-          dayBoundaryRule: birth.dayBoundaryRule, applyHapHwa: birth.applyHapHwa,
-          name: birth.name, concern: birth.concern, tier: 'free', type: initialType, refresh,
-        }),
-      });
+      let res: Response;
+      try {
+        res = await fetch('/api/saju/reading', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...payload, refresh }),
+        });
+      } catch (netErr) {
+        // 휴대폰·앱 안 브라우저는 30초 넘게 기다리는 요청을 끊기도 한다 (화면엔 "Failed to fetch").
+        // 서버는 끝까지 써서 저장하므로, 새로 쓰지 않고 저장된 결과를 기다려 이어서 보여 준다.
+        const got = await waitSaved(payload, since, refresh ? before : undefined);
+        if (!got) throw netErr;
+        track('saju_reading_resume', { type: initialType, tries: got.tries });
+        show(got.data);
+        return;
+      }
+      if (res.status === 409) {
+        // 같은 풀이를 이미 쓰고 있다 (새로고침·재진입 뒤 다시 누름) — 두 번 쓰지 않고 그 결과를 기다린다
+        setResumed(true);
+        const got = await waitSaved(payload, since, before);
+        if (!got) throw new Error('풀이가 아직 끝나지 않았어요. 잠시 뒤 다시 시도를 눌러 주세요.');
+        track('saju_reading_resume', { type: initialType, tries: got.tries, via: 'busy' });
+        show(got.data);
+        return;
+      }
       if (!res.ok) {
         const j = await res.json().catch(() => ({})) as { error?: string; message?: string; earn?: { key: string; text: string }[] };
         if (res.status === 402) {
@@ -510,18 +641,44 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, onReadingId, 
         }
         throw new Error(j.message ?? j.error ?? `HTTP ${res.status}`);
       }
-      const data = await res.json() as ReadingResponse;
-      setReading(data);
-      track('saju_reading_view', { type: initialType, cached: data.cached });
-      if (data.readingId) onReadingId?.(data.readingId);
+      show(await res.json() as ReadingResponse);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : '알 수 없는 오류');
-    } finally { setLoading(false); }
+      // 브라우저 원문 오류("Failed to fetch", "Load failed")는 사람 말로 바꾼다
+      const msg = e instanceof Error ? e.message : '';
+      setErr(e instanceof TypeError || /fetch|network|load failed/i.test(msg)
+        ? '연결이 잠깐 끊겼어요. 다시 시도를 누르면 이어서 받아 올게요.'
+        : (msg || '알 수 없는 오류'));
+    } finally { setLoading(false); setResumed(false); }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [reading]);
 
   useEffect(() => {
-    if (!cachedSections && birth) load();
+    if (!birth) return;
+    if (!cachedSections) { load(); return; }
+    // 저장된 풀이로 들어왔는데 "다시 풀이받기" 를 쓰는 중일 수 있다 (쓰다가 새로고침).
+    // 쓰는 중이면 로딩을 이어서 보여 주고 새 글이 저장되면 바꿔 넣는다.
+    let cancelled = false;
+    (async () => {
+      const payload = payloadOf(birth);
+      const since = new Date().toISOString();
+      try {
+        const p = await fetch('/api/saju/reading', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...payload, peek: true, since }),
+        });
+        if (p.status !== 202) return;
+        const j = await p.json().catch(() => ({})) as { generating?: boolean };
+        if (!j.generating || cancelled) return;
+        setLoading(true); setResumed(true);
+        const got = await waitSaved(payload, since, cachedSections[0]?.body);
+        if (got && !cancelled) {
+          track('saju_reading_resume', { type: initialType, tries: got.tries, via: 'reenter' });
+          show(got.data);
+        }
+      } catch { /* 저장된 풀이를 그대로 보여 준다 */ }
+      finally { if (!cancelled) { setLoading(false); setResumed(false); } }
+    })();
+    return () => { cancelled = true; };
   }, []); // eslint-disable-line
 
   return (
@@ -529,7 +686,9 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, onReadingId, 
       {loading && (
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, padding: '48px 0 40px' }}>
           <span style={{ fontSize: 15, color: INK.ink70, fontFamily: SANS, fontWeight: 600 }}>
-            내 사주로 풀이 {SECTION_TITLES[initialType].length}편을 쓰고 있어요
+            {resumed
+              ? '아까 시작한 풀이를 마저 쓰고 있어요'
+              : `내 사주로 풀이 ${SECTION_TITLES[initialType].length}편을 쓰고 있어요`}
           </span>
           <div role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}
             style={{ width: '100%', maxWidth: 320, height: 6, borderRadius: 3, background: INK.hair, overflow: 'hidden' }}>
@@ -547,7 +706,11 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, onReadingId, 
           <span style={{ fontSize: 13, color: INK.ink45, fontFamily: SANS, textAlign: 'center', lineHeight: 1.6 }}>
             {slow
               ? '평소보다 오래 걸리고 있어요. 조금만 더 기다려 주세요.'
-              : '보통 30초쯤 걸려요. 화면을 닫지 말아 주세요.'}
+              : resumed
+                ? '다시 누르지 않아도 돼요. 다 쓰면 여기에 바로 나와요.'
+                : initialType === 'full'
+                  ? '자세히 쓰느라 1분 남짓 걸려요. 화면을 나갔다 와도 이어서 보여 드려요.'
+                  : '보통 30초쯤 걸려요. 화면을 나갔다 와도 이어서 보여 드려요.'}
           </span>
         </div>
       )}
@@ -573,6 +736,18 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, onReadingId, 
       {reading && !loading && (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
           style={{ display: 'flex', flexDirection: 'column', gap: 12, width: '100%', maxWidth: 760, margin: '0 auto' }}>
+          {cachedOldVoice && birth && reading.sections === cachedSections && (
+            <div style={{ padding: '14px 16px', borderRadius: 10, border: `1px solid ${mix(INK.gold, 0x55)}`,
+              background: mix(INK.gold, 0x12), display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'flex-start' }}>
+              <p style={{ margin: 0, fontFamily: SANS, fontSize: 14.5, lineHeight: 1.65, color: INK.ink, wordBreak: 'keep-all' }}>
+                예전 말투로 쓴 풀이예요. 지금은 용어 없이 더 쉽게 써 드려요.
+              </p>
+              <button onClick={() => { track('saju_voice_upgrade', { type: initialType }); load(); }}
+                style={{ ...ACTION_BTN, color: INK.ink, borderColor: mix(INK.gold, 0x88) }}>
+                새 말투로 다시 받기
+              </button>
+            </div>
+          )}
           {reading.cautions.length > 0 && (
             <p style={{ fontSize: 13, lineHeight: 1.6, fontFamily: SANS, color: INK.ink70, border: `1px solid ${mix(INK.gold, 0x55)}`,
               background: mix(INK.gold, 0x12), borderRadius: 8, padding: '10px 12px', margin: 0, wordBreak: 'keep-all' }}>
@@ -582,11 +757,18 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, onReadingId, 
           {initialType === 'today'
             ? <TodayCards sections={reading.sections} todayPillar={reading.todayPillar} streak={reading.credit?.streak} streakReward={reading.credit?.streakReward} />
             : <>
-                <ReadingSummary sections={reading.sections} type={initialType} />
+                <ReadingSummary sections={reading.sections} type={initialType} lucky={rich?.lucky ?? null} titleInHero={titleInHero} />
+                {/* 종합 풀이도 10년 흐름 표시를 본다 — 연애·직업은 탭 위에 따로 있다 */}
+                {initialType === 'full' && result && <TimingTimeline result={result} type="full" />}
                 {birth?.concern && <ConcernNote concern={birth.concern} />}
                 <ReadingToc sections={reading.sections} />
+                <PlainTermHint texts={reading.sections.map((x: ReadingSection) => {
+                  const r = splitRemedy(x.body);
+                  const parts = splitReadingBody(r.text, { hasRemedy: !!r.remedy });
+                  return [...parts.lead, parts.action ?? ''].join('\n');
+                })} />
                 {reading.sections.map((s: ReadingSection, i: number) => (
-                  <ReadingSectionCard key={i} section={s} index={i} />
+                  <ReadingSectionCard key={i} section={s} index={i} rich={rich} />
                 ))}
               </>}
           {birth && <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, marginTop: 12 }}>
@@ -635,15 +817,21 @@ function splitRemedy(body: string): { text: string; remedy: string[] | null } {
   return { text, remedy: remedy.length ? remedy : null };
 }
 
-function ReadingSectionCard({ section, index }: { section: ReadingSection; index: number }) {
+function ReadingSectionCard({ section, index, rich = null }: { section: ReadingSection; index: number; rich?: RichData | null }) {
   const { m } = useContext(SajuUICtx);
-  const { text, remedy } = splitRemedy(section.body);
+  const { text, remedy: rawRemedy } = splitRemedy(section.body);
+  // 라벨에 맞는 근거 그림 (오행 막대·올해 간지·관계 신살·대운 띠·행운 카드). 모르는 라벨이면 없다.
+  const extras = sectionExtras(section.label, rich, m);
+  // 행운 카드가 색·숫자·방향을 그리면 글로 온 같은 칩은 뺀다 — "오늘 할 것" 만 남긴다
+  const remedyChips = extras.lucky && rawRemedy
+    ? rawRemedy.filter(t => !/^(색|숫자|방향)\s*[:：]/.test(t))
+    : rawRemedy;
+  const remedy = remedyChips && remedyChips.length ? remedyChips : null;
   // 빈 줄이 없으면 문장 2~3개씩 묶어 문단을 만든다 — 통으로 온 본문이 벽처럼 보이지 않게
-  const paras = splitParagraphs(text);
-  // 본문은 "결론 / 근거 / 해볼 것 하나" 3문단으로 온다. 마지막 문단은 행동이라 따로 눈에 띄게 둔다.
-  const hasAction = !remedy && paras.length >= 3 && /\n\s*\n/.test(text);
-  const bodyParas = hasAction ? paras.slice(0, -1) : paras;
-  const action = hasAction ? paras[paras.length - 1] : null;
+  // 본문은 "본문 / 근거 / 해볼 것" 3문단으로 온다 (voice.ts). 근거는 접어 두고, 해볼 것은 따로 눈에 띄게.
+  const { lead: bodyParas, why, action } = splitReadingBody(text, { hasRemedy: !!rawRemedy });
+  // 섹션마다 처음 나온 용어만 밑줄 (렌더마다 새로 — 같은 Set 을 다시 쓰면 두 번째 렌더에서 밑줄이 사라진다)
+  const used = new Set<string>();
   return (
     <section id={`saju-sec-${index}`}
       style={{ scrollMarginTop: m ? 84 : 108, padding: m ? '22px 18px 24px' : '30px 34px 32px', borderRadius: 12,
@@ -661,23 +849,25 @@ function ReadingSectionCard({ section, index }: { section: ReadingSection; index
         {section.title}
       </h3>
       <div style={{ height: 1, background: INK.hair, margin: m ? '16px 0 18px' : '18px 0 20px' }} />
+      {extras.top}
       {bodyParas.map((para, k) => (
         <p key={k} style={{ fontFamily: SANS, fontSize: m ? 16 : 16.5, color: INK.ink, lineHeight: 1.8,
           letterSpacing: -0.1, wordBreak: 'keep-all', overflowWrap: 'anywhere',
           margin: k === bodyParas.length - 1 ? 0 : '0 0 1em' }}>
-          {para}
+          <PlainTermText text={para} used={used} />
         </p>
       ))}
-      {action && (
-        <div style={{ marginTop: 18, padding: m ? '14px 16px' : '16px 18px', borderRadius: 10,
-          background: mix(INK.gold, 0x14), borderLeft: `3px solid ${INK.gold}` }}>
-          <p style={{ margin: '0 0 6px', fontFamily: SANS, fontSize: 12.5, fontWeight: 700, color: INK.gold }}>해볼 것</p>
-          <p style={{ margin: 0, fontFamily: SANS, fontSize: m ? 15.5 : 16, color: INK.ink, lineHeight: 1.7,
-            wordBreak: 'keep-all', overflowWrap: 'anywhere' }}>
-            {action}
-          </p>
-        </div>
+      {why.length > 0 && (
+        <WhyFold>
+          {why.map((w, k) => (
+            <p key={k} style={{ margin: k === why.length - 1 ? 0 : '0 0 0.8em' }}>
+              <PlainTermText text={w} used={used} />
+            </p>
+          ))}
+        </WhyFold>
       )}
+      {action && <ActionBox m={m}><PlainTermText text={action} used={used} /></ActionBox>}
+      {extras.bottom}
       {remedy && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 18 }}>
           {remedy.map((r, k) => (
@@ -700,10 +890,17 @@ const SUMMARY_PICKS: Partial<Record<ReadingType, { label: string; show: string }
   career: [{ label: '직업', show: '맞는 일' }, { label: '재물', show: '돈' }, { label: '타이밍', show: '타이밍' }],
 };
 
-function ReadingSummary({ sections, type }: { sections: ReadingSection[]; type: ReadingType }) {
+function ReadingSummary({ sections, type, lucky = null, titleInHero = false }: {
+  sections: ReadingSection[]; type: ReadingType;
+  /** 용신 기준 색·숫자·방향 — 있으면 맨 아래 한 줄 */
+  lucky?: LuckyCard | null;
+  /** 총평 제목을 위 대표 카드가 이미 보여 주면 여기선 크게 되풀이하지 않는다 */
+  titleInHero?: boolean;
+}) {
   const { m } = useContext(SajuUICtx);
   if (sections.length < 4) return null;
   const top = sections[0];
+  const showTitle = !(titleInHero && top.label === '총평');
   let picks = (SUMMARY_PICKS[type] ?? [])
     .map(p => { const i = sections.findIndex(s => s.label === p.label); return i > 0 ? { i, show: p.show } : null; })
     .filter((x): x is { i: number; show: string } => x !== null);
@@ -723,11 +920,13 @@ function ReadingSummary({ sections, type }: { sections: ReadingSection[]; type: 
     <div style={{ padding: m ? '22px 18px' : '28px 32px', borderRadius: 12,
       background: 'var(--sj-bg-raise)', border: `1px solid ${mix(INK.gold, 0x55)}` }}>
       <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.gold }}>한눈에 보기</p>
-      <p style={{ margin: '8px 0 0', fontFamily: SERIF, fontSize: m ? 21 : 24, fontWeight: 700, color: INK.ink,
-        lineHeight: 1.4, letterSpacing: -0.3, wordBreak: 'keep-all' }}>
-        {top.title}
-      </p>
-      <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column' }}>
+      {showTitle && (
+        <p style={{ margin: '8px 0 0', fontFamily: SERIF, fontSize: m ? 21 : 24, fontWeight: 700, color: INK.ink,
+          lineHeight: 1.4, letterSpacing: -0.3, wordBreak: 'keep-all' }}>
+          {top.title}
+        </p>
+      )}
+      <div style={{ marginTop: showTitle ? 16 : 10, display: 'flex', flexDirection: 'column' }}>
         {picks.map(({ i, show }) => (
           <button key={i} type="button" onClick={() => jump(i)}
             style={{ display: 'flex', alignItems: 'baseline', gap: 12, textAlign: 'left', cursor: 'pointer',
@@ -745,6 +944,7 @@ function ReadingSummary({ sections, type }: { sections: ReadingSection[]; type: 
           <p style={{ margin: 0, fontFamily: SANS, fontSize: 15.5, lineHeight: 1.65, color: INK.ink, wordBreak: 'keep-all' }}>{todo}</p>
         </div>
       )}
+      {lucky && <LuckyRow lucky={lucky} />}
     </div>
   );
 }
@@ -804,7 +1004,7 @@ function TodayCards({ sections, todayPillar, streak, streakReward }: {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontFamily: SERIF, fontSize: 14, color: INK.ink70 }}>
-        <span>{todayPillar ? `오늘 일진 ${todayPillar.stem}${todayPillar.branch} · ${todayPillar.sipshinStem}` : '오늘'}</span>
+        <span title={todayPillar ? `오늘 일진 ${todayPillar.stem}${todayPillar.branch}` : undefined}>오늘 하루 흐름</span>
         {streak !== undefined && streak > 0 && (
           <span style={{ color: streakReward ? INK.gold : INK.ink45 }}>
             {streakReward ? '7일 연속 · 크레딧 +1' : `연속 ${streak}일 · 7일이면 +1`}
@@ -832,16 +1032,20 @@ function TodayCards({ sections, todayPillar, streak, streakReward }: {
               )}
             </div>
             <div style={{ background: ACCENT[i], padding: '14px 16px', borderRadius: 8 }}>
-              {splitParagraphs(i === 0 ? firstBody : sec.body).map((para, k, all) => (
-                <p key={k} style={{ fontSize: m ? 16 : 15.5, color: '#2b2319', lineHeight: 1.8, wordBreak: 'keep-all',
-                  overflowWrap: 'anywhere', margin: k === all.length - 1 ? 0 : '0 0 0.9em' }}>
-                  {para}
-                </p>
-              ))}
+              {(() => {
+                const used = new Set<string>();
+                return splitParagraphs(i === 0 ? firstBody : sec.body).map((para, k, all) => (
+                  <p key={k} style={{ fontSize: m ? 16 : 15.5, color: '#2b2319', lineHeight: 1.8, wordBreak: 'keep-all',
+                    overflowWrap: 'anywhere', margin: k === all.length - 1 ? 0 : '0 0 0.9em' }}>
+                    <PlainTermText text={para} used={used} />
+                  </p>
+                ));
+              })()}
             </div>
           </div>
         ))}
       </div>
+      <PlainTermHint texts={sections.slice(0, 3).map(x => x.body)} />
       <TodayCompatLine todayPillar={todayPillar} />
     </div>
   );
@@ -904,37 +1108,49 @@ function TimingTimeline({ result, type }: { result: SajuUIResult; type: ReadingT
   const dm = fp.day.stem;
   const sex = result.birth?.sex ?? 'male';
   const currentYear = kstYear(); // AI 풀이(세운)와 같은 KST 연도
-  const birthYear = fp.trace.sajuYear;
-  const currentAge = currentYear - birthYear;
+  // 나이 = 그해 만 나이(연도 - 달력 출생 연도). 대운 구간·현재 대운은 엔진의 startYear 로만 정한다 (서버와 같은 기준).
+  const birthYear = fp.trace.birthYear ?? result.birth?.year ?? fp.trace.sajuYear;
 
   const spouse: readonly string[] = sex === 'female' ? ['정관', '편관'] : ['정재', '편재'];
   const label = (ss: string | null, bs: string | null): string | null => {
     const has = (arr: readonly string[]) => (ss !== null && arr.includes(ss)) || (bs !== null && arr.includes(bs));
     if (type === 'love') return has(spouse) ? '인연' : null;
-    if (has(['정재', '편재'])) return '재물';
+    if (has(['정재', '편재'])) return '돈';
     if (has(['정관', '편관'])) return '승진·이직';
     if (has(['식신', '상관'])) return '표현·창업';
     return null;
   };
 
   // 대운은 10년 구간이다. 시작 연도만 찍으면 "2019 = 지금" 처럼 읽히므로 구간으로 표시한다.
-  const marks = fp.daeun.map(d => ({
-    startYear: d.startYear, endYear: d.startYear + 9, startAge: d.startAge, gz: `${d.pillar.stem}${d.pillar.branch}`,
-    tag: label(getSipshin(dm, d.pillar.stem), getBranchSipshin(dm, d.pillar.branch)),
-    current: currentAge >= d.startAge && currentAge < d.startAge + 10,
-    past: currentAge >= d.startAge + 10,
-  }));
-  const nowMark = marks.find(x => x.current);
-  const years = [0, 1, 2, 3, 4].map(k => {
-    const y = currentYear + k; const sp = seyunPillar(y);
-    return { y, gz: `${sp.stem}${sp.branch}`, tag: label(getSipshin(dm, sp.stem), getBranchSipshin(dm, sp.branch)) };
+  // 지난 칸은 하나만, 앞으로는 30년까지만 보인다. 표시(인연·돈…)는 지금부터 20년 안 칸에만 —
+  // AI 풀이(focus.nearDaeun)와 같은 범위다. "60대에 인연" 같은 먼 표시는 연애 고민에 엉뚱하게 읽힌다.
+  const all = fp.daeun.map(d => {
+    const past = currentYear >= d.startYear + 10;
+    const near = !past && d.startYear <= currentYear + 20;
+    return {
+      startYear: d.startYear, endYear: d.startYear + 9, startAge: d.startYear - birthYear, gz: `${d.pillar.stem}${d.pillar.branch}`,
+      tag: near ? label(getSipshin(dm, d.pillar.stem), getBranchSipshin(dm, d.pillar.branch)) : null,
+      current: currentYear >= d.startYear && currentYear < d.startYear + 10,
+      past,
+    };
   });
-  const hitYears = years.filter(y => y.tag);
+  const firstLive = all.findIndex(x => !x.past);
+  const marks = all.filter((x, i) => (firstLive < 0 || i >= firstLive - 1) && x.startYear <= currentYear + 30);
+  const nowMark = marks.find(x => x.current);
+  // "좋은 해"는 운 흐름 엔진(flowPeaks)에서 — AI 풀이가 받는 [정해진 시기]와 같은 연도다.
+  // 예전엔 세운 십신만 보고 따로 골라서 풀이 본문과 이 줄의 연도가 어긋날 수 있었다.
+  const peaks = flowPeaks(flowInputFromChart(analyzeChart(fp, { applyHapHwa: result.birth?.applyHapHwa ?? false }), sex), currentYear, kstDate().month);
+  const hitYears = type === 'love'
+    ? peaks.best.love.map(y => ({ y, tag: '인연' as string | null }))
+    : [...peaks.best.career.map(y => ({ y, tag: '일' as string | null })), ...peaks.best.money.map(y => ({ y, tag: '돈' as string | null }))]
+        .sort((a, b) => a.y - b.y);
   if (!marks.some(x => x.tag) && hitYears.length === 0) return null;
 
   return (
     <Panel style={{ padding: m ? '16px 16px' : '18px 22px' }}>
-      <KoLabel style={{ color: INK.ink45 }}>{type === 'love' ? '인연이 들어오는 시기' : '돈·자리가 움직이는 시기'} · 엔진 계산</KoLabel>
+      <KoLabel style={{ color: INK.ink45 }}>
+        {type === 'love' ? '인연이 들어오는 시기' : type === 'full' ? '돈·자리·표현이 움직이는 시기' : '돈·자리가 움직이는 시기'}
+      </KoLabel>
       <div style={{ display: 'flex', gap: 0, marginTop: 14, overflowX: 'auto', scrollbarWidth: 'none', paddingBottom: 4 }}>
         {marks.map((x, i) => (
           <div key={i} style={{ flex: '0 0 auto', width: m ? 74 : 92, textAlign: 'center', opacity: x.past ? 0.4 : 1 }}>
@@ -944,11 +1160,11 @@ function TimingTimeline({ result, type }: { result: SajuUIResult; type: ReadingT
                 width: x.tag ? 10 : 6, height: x.tag ? 10 : 6, borderRadius: '50%',
                 background: x.tag ? INK.gold : INK.ink28, boxShadow: x.current ? `0 0 0 3px rgb(var(--sj-gold-rgb) / 0.25)` : 'none' }} />
             </div>
-            <div title={`${x.startAge}~${x.startAge + 9}세`}
+            <div
               style={{ fontFamily: MONO, fontSize: 11, color: x.current ? INK.gold : INK.ink45, marginTop: 6, whiteSpace: 'nowrap' }}>
               {x.startYear}~{String(x.endYear).slice(2)}
             </div>
-            <div style={{ fontFamily: SERIF, fontSize: 13, color: INK.ink70 }}>{x.gz}</div>
+            <div title={`${x.gz} 대운`} style={{ fontFamily: SANS, fontSize: 12.5, color: INK.ink70 }}>{x.startAge}~{x.startAge + 9}세</div>
             <div style={{ display: 'flex', gap: 3, justifyContent: 'center', flexWrap: 'wrap', marginTop: 2, minHeight: 12 }}>
               {x.current && (
                 <span style={{ fontFamily: MONO, fontSize: 11, color: INK.gold, border: `1px solid ${mix(INK.gold, 0x66)}`, borderRadius: 3, padding: '0 3px' }}>지금</span>
@@ -959,14 +1175,19 @@ function TimingTimeline({ result, type }: { result: SajuUIResult; type: ReadingT
         ))}
       </div>
       {nowMark && (
-        <p style={{ margin: '12px 0 0', fontFamily: MONO, fontSize: 11, color: INK.ink45, lineHeight: 1.7 }}>
-          지금은 {currentYear}년 · <b style={{ color: INK.gold }}>{nowMark.gz}</b> 대운({nowMark.startYear}~{nowMark.endYear}년, {nowMark.startAge}~{nowMark.startAge + 9}세) 안에 있습니다.
-          대운은 10년 단위로 바뀌므로 칸 하나가 10년입니다.
+        <p style={{ margin: '12px 0 0', fontFamily: SANS, fontSize: 13.5, color: INK.ink70, lineHeight: 1.65, wordBreak: 'keep-all' }}>
+          한 칸이 10년이에요. 지금 {currentYear}년은 <b style={{ color: INK.gold, fontWeight: 600 }}>{nowMark.startAge}~{nowMark.startAge + 9}세 칸</b>({nowMark.startYear}~{nowMark.endYear}년)이고,
+          {' '}{nowMark.endYear < currentYear + 10 ? `${nowMark.endYear + 1}년부터 다음 칸으로 넘어가요.` : '이 칸이 한동안 이어져요.'}
         </p>
       )}
       {hitYears.length > 0 && (
-        <p style={{ margin: '6px 0 0', fontFamily: MONO, fontSize: 11, color: INK.ink45, lineHeight: 1.7 }}>
-          가까운 세운: {hitYears.map(y => `${y.y} ${y.gz}(${y.tag})`).join(' · ')}
+        <p style={{ margin: '6px 0 0', fontFamily: SANS, fontSize: 13.5, color: INK.ink70, lineHeight: 1.65, wordBreak: 'keep-all' }}>
+          {(() => {
+            if (type === 'love') {
+              return <>앞으로 10년 중 연애 흐름이 가장 좋은 해: <b style={{ color: INK.ink, fontWeight: 600 }}>{hitYears.map(y => `${y.y}년`).join(', ')}</b> (흐름 탭에서 해마다 볼 수 있어요)</>;
+            }
+            return <>앞으로 10년 중 눈여겨볼 해: <b style={{ color: INK.ink, fontWeight: 600 }}>{hitYears.map(y => `${y.y}년(${y.tag})`).join(', ')}</b> (흐름 탭에서 해마다 볼 수 있어요)</>;
+          })()}
         </p>
       )}
     </Panel>
@@ -1347,14 +1568,19 @@ function buildCoreDesc(
 
 // ── IlganCard ──
 const REVEALED = new Set<string>();
-function IlganCard({ result }: { result: SajuUIResult }) {
+/**
+ * 결과 맨 위 대표 카드 — 일주(나를 나타내는 글자) · 키워드 3개 · 총평 제목.
+ * 2026-12-16: 위에 일간 카드·원국 카드·탭 6개가 같은 무게로 쌓여 눈 둘 곳이 없었다.
+ * 이 카드 하나를 주인공으로 두고, 원국 표는 아래에 작게 둔다.
+ */
+function IlganCard({ result, title = null }: { result: SajuUIResult; title?: string | null }) {
   const { m } = useContext(SajuUICtx);
   const { dayMaster, pillars: fp, advanced, sipshinMap } = result;
   const dm = dayMaster.stem;
   const cg = CHEONGAN_DATA[dm];
   const ohColor = OH[cg?.oh ?? dayMaster.element]?.color ?? INK.ink;
   const ohSoft  = OH[cg?.oh ?? dayMaster.element]?.soft ?? 'transparent';
-  const keywords: string[] = dayMaster.profile.keyword ?? ['집중력', '감성', '섬세'];
+  const keywords: string[] = (dayMaster.profile.keyword ?? ['집중력', '감성', '섬세']).slice(0, 3);
   const sub  = dayMaster.profile.vibe ?? '';
   // 연출은 이 결과를 처음 열 때만 — 탭을 오가며 다시 그려질 때는 그냥 보인다
   const [play] = useState(() => {
@@ -1386,63 +1612,85 @@ function IlganCard({ result }: { result: SajuUIResult }) {
   const geokBadge = geokGuk.name + (geokGuk.confidence === 'heuristic' ? '(추정)' : '');
 
   return (
-    <Panel style={{ padding: m ? 22 : 26, display: 'flex', flexDirection: 'column' }}>
-      <KoLabel style={{ color: INK.ink45 }}>나를 나타내는 글자 · 일주</KoLabel>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 14, position: 'relative' }}>
-        {/* 결과가 처음 열릴 때 한 번만 — 글자가 먹처럼 맺히고 금빛 고리가 퍼진다 */}
-        {play && <RevealRing color={ohColor} size={m ? 120 : 140} delay={0.2} style={{ left: m ? 34 : 41 }} />}
-        {/* 일간 (大) */}
-        <InkReveal play={play} style={{ fontSize: m ? 68 : 82, lineHeight: 0.85, fontWeight: 500,
-          color: ohColor, textShadow: `0 0 50px ${ohSoft}`, fontFamily: SERIF }}>
-          {dm}
-        </InkReveal>
-        {/* 일지 (中) */}
-        <InkReveal play={play} delay={0.15} style={{ fontSize: m ? 42 : 52, lineHeight: 0.85, fontWeight: 300,
-          color: branchColor, fontFamily: SERIF }}>
-          {dayBranch}
-        </InkReveal>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <div style={{ fontSize: 21, fontWeight: 300, fontFamily: SERIF, color: INK.ink70 }}>
-            {cg?.han ?? dayMaster.hanja}{jj?.han ?? ''}
+    <div style={{ padding: m ? '22px 20px 20px' : '30px 34px 28px', borderRadius: 14,
+      background: 'var(--sj-bg-raise)', border: `1px solid ${mix(INK.gold, 0x40)}`,
+      display: 'grid', gridTemplateColumns: m ? '1fr' : 'minmax(0, 1fr) minmax(0, 1.15fr)', gap: m ? 0 : 36 }}>
+      {/* 왼쪽: 나는 누구인가 — 일주 글자 · 한 줄 성격 · 키워드 */}
+      <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+        <KoLabel style={{ color: INK.ink45 }}>나를 나타내는 글자 · 일주</KoLabel>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 14, position: 'relative' }}>
+          {/* 결과가 처음 열릴 때 한 번만 — 글자가 먹처럼 맺히고 금빛 고리가 퍼진다 */}
+          {play && <RevealRing color={ohColor} size={m ? 120 : 140} delay={0.2} style={{ left: m ? 34 : 41 }} />}
+          {/* 일간 (大) */}
+          <InkReveal play={play} style={{ fontSize: m ? 68 : 82, lineHeight: 0.85, fontWeight: 500,
+            color: ohColor, textShadow: `0 0 50px ${ohSoft}`, fontFamily: SERIF }}>
+            {dm}
+          </InkReveal>
+          {/* 일지 (中) */}
+          <InkReveal play={play} delay={0.15} style={{ fontSize: m ? 42 : 52, lineHeight: 0.85, fontWeight: 300,
+            color: branchColor, fontFamily: SERIF }}>
+            {dayBranch}
+          </InkReveal>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <div style={{ fontSize: 21, fontWeight: 300, fontFamily: SERIF, color: INK.ink70 }}>
+              {cg?.han ?? dayMaster.hanja}{jj?.han ?? ''}
+            </div>
+            {/* 큰 글자 두 개(일간·일지)와 짝을 맞춰 일간 오행 · 일지 동물(오행) 순서로 */}
+            <div style={{ fontFamily: SANS, fontSize: 12.5, color: INK.ink45 }}>
+              {cg?.oh ?? ''} · {jj?.animal ?? ''}({jj?.oh ?? branchEl})
+            </div>
+            <div style={{ fontSize: 13, color: INK.ink70 }}>{cg?.img ?? dayMaster.image}</div>
           </div>
-          {/* 큰 글자 두 개(일간·일지)와 짝을 맞춰 일간 오행 · 일지 동물(오행) 순서로 */}
-          <div style={{ fontFamily: SANS, fontSize: 12.5, color: INK.ink45 }}>
-            {cg?.oh ?? ''} · {jj?.animal ?? ''}({jj?.oh ?? branchEl})
-          </div>
-          <div style={{ fontSize: 13, color: INK.ink70 }}>{cg?.img ?? dayMaster.image}</div>
+        </div>
+        {sub && (
+          <p style={{ fontFamily: SERIF, fontSize: m ? 18 : 19, fontWeight: 600, lineHeight: 1.5, margin: '18px 0 12px',
+            color: INK.ink, wordBreak: 'keep-all' }}>{sub}</p>
+        )}
+        <div style={{ display: 'flex', gap: 7, flexWrap: 'wrap', marginTop: sub ? 0 : 16 }}>
+          {keywords.map((k: string) => (
+            <span key={k} style={{ fontFamily: SANS, fontSize: 13.5, fontWeight: 600, color: INK.ink,
+              border: `1px solid ${mix(INK.gold, 0x55)}`, background: mix(INK.gold, 0x12),
+              borderRadius: 20, padding: '5px 12px', whiteSpace: 'nowrap' }}>#{k}</span>
+          ))}
         </div>
         {/* 일지 동물 — 글자를 몰라도 "나는 토끼" 처럼 바로 기억에 남게 */}
         <AnimalBadge branch={dayBranch} size={m ? 58 : 72} style={{ marginLeft: 'auto', animationDelay: '0.35s' }} />
       </div>
-      {/* 한 줄 성격 → 강점 → 키워드. 명리 용어는 맨 아래 작게, 궁금한 사람만 읽게 */}
-      {sub && (
-        <p style={{ fontFamily: SERIF, fontSize: m ? 18 : 19, fontWeight: 600, lineHeight: 1.5, margin: '18px 0 6px',
-          color: INK.ink, wordBreak: 'keep-all' }}>{sub}</p>
-      )}
-      <p style={{ fontFamily: SANS, fontSize: 15, lineHeight: 1.65, margin: sub ? '0 0 14px' : '18px 0 14px', color: INK.ink70, wordBreak: 'keep-all' }}>
-        {dayMaster.profile.strength}
-      </p>
-      <div style={{ display: 'flex', gap: 7, flexWrap: 'wrap' }}>
-        {keywords.map((k: string) => (
-          <span key={k} style={{ fontFamily: SANS, fontSize: 13.5, color: INK.ink70,
-            border: `1px solid ${INK.cardLine}`, borderRadius: 20, padding: '5px 12px', whiteSpace: 'nowrap' }}>{k}</span>
-        ))}
+
+      {/* 오른쪽: 총평 한 줄 → 강점 → 전문 용어(작게) */}
+      <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', minWidth: 0,
+        marginTop: m ? 20 : 0, paddingTop: m ? 18 : 0, borderTop: m ? `1px solid ${INK.hair}` : 'none',
+        paddingLeft: m ? 0 : 32, borderLeft: m ? 'none' : `1px solid ${INK.hair}` }}>
+        {title && (
+          <>
+            <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.gold }}>총평</p>
+            <p style={{ margin: '6px 0 14px', fontFamily: SERIF, fontSize: m ? 21 : 25, fontWeight: 700, color: INK.ink,
+              lineHeight: 1.4, letterSpacing: -0.3, wordBreak: 'keep-all' }}>
+              {title}
+            </p>
+          </>
+        )}
+        <p style={{ fontFamily: SANS, fontSize: title ? 14 : 15, lineHeight: 1.65, margin: 0,
+          color: title ? INK.ink45 : INK.ink70, wordBreak: 'keep-all' }}>
+          {dayMaster.profile.strength}
+        </p>
+        <p style={{ fontFamily: SANS, fontSize: 12.5, lineHeight: 1.7, color: INK.ink45, margin: '14px 0 0',
+          paddingTop: 10, borderTop: `1px solid ${INK.hair}`, wordBreak: 'keep-all' }} title={coreDesc}>
+          <span style={{ fontWeight: 600 }}>전문 용어로는 </span>
+          {dm}{dayBranch} 일주 · {bodyBadge} · {geokBadge}
+          {roots.length > 0 && <> · 뿌리 {Array.from(new Set(roots.map(r => r.branch))).join('·')}</>}
+        </p>
       </div>
-      <p style={{ fontFamily: SANS, fontSize: 12.5, lineHeight: 1.7, color: INK.ink45, margin: '16px 0 0',
-        paddingTop: 12, borderTop: `1px solid ${INK.hair}`, wordBreak: 'keep-all' }} title={coreDesc}>
-        <span style={{ fontWeight: 600 }}>전문 용어로는 </span>
-        {dm}{dayBranch} 일주 · {bodyBadge} · {geokBadge}
-        {roots.length > 0 && <> · 뿌리 {Array.from(new Set(roots.map(r => r.branch))).join('·')}</>}
-      </p>
-    </Panel>
+    </div>
   );
 }
 
 // ── WonGukCard ──
-function WonGukCard({ result }: { result: SajuUIResult }) {
+function WonGukCard({ result, compact = false }: { result: SajuUIResult; compact?: boolean }) {
   const { m, openDetail } = useContext(SajuUICtx);
   const { pillars: fp, sipshinMap } = result;
-  const cs = m ? 30 : 42;
+  // compact: 대표 카드 아래 보조 자리 — 글자를 줄이고 바탕을 비워 시선을 덜 끈다
+  const cs = compact ? (m ? 24 : 30) : (m ? 30 : 42);
 
   // 시·일·월·년 순 (디자인 명세)
   const pillarsDisplay = [
@@ -1501,8 +1749,10 @@ function WonGukCard({ result }: { result: SajuUIResult }) {
   };
 
   return (
-    <Panel style={{ padding: m ? 16 : 22 }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14, gap: 8, flexWrap: 'wrap' }}>
+    <Panel style={compact
+      ? { padding: m ? 14 : 18, background: 'transparent', border: `1px solid ${INK.hair}` }
+      : { padding: m ? 16 : 22 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: compact ? 10 : 14, gap: 8, flexWrap: 'wrap' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <KoLabel style={{ color: INK.ink45 }}>사주 여덟 글자 · 命式</KoLabel>
           <button
@@ -1522,7 +1772,7 @@ function WonGukCard({ result }: { result: SajuUIResult }) {
             return (
               <div key={label} style={{ borderRadius: 6, border: `1px solid ${INK.hair}`,
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                minHeight: 120, textAlign: 'center' }}>
+                minHeight: compact ? 96 : 120, textAlign: 'center' }}>
                 <span style={{ fontSize: 11, color: INK.ink28 }}>시간<br/>미상</span>
               </div>
             );
@@ -1663,6 +1913,13 @@ function ManseTab({ result }: { result: SajuUIResult }) {
         </Panel>
       </div>
 
+      {/* 신살 — 예전엔 전문 정보 맨 아래 작은 글씨 한 줄이었다. 카드로 꺼내 한 줄씩 쉬운 말로 */}
+      {sinsal.length > 0 && (
+        <Panel style={{ padding: m ? 16 : 22 }}>
+          <SinsalCards sinsal={sinsal} m={m} />
+        </Panel>
+      )}
+
       {/* ④ 근거 더보기 토글 */}
       <button
         onClick={() => setShowExpert(v => !v)}
@@ -1773,12 +2030,6 @@ function ManseTab({ result }: { result: SajuUIResult }) {
               </span>
               {hapParts.map((part, i) => <span key={i}>· {part}</span>)}
               <span>· 공망 {gongmang.join(' · ')}</span>
-              {sinsal.length > 0 && (
-                <>
-                  <span>· 신살</span>
-                  {sinsal.map(s => <span key={`${s.name}${s.branches.join('')}`} title={s.desc}>{s.name}({s.branches.join('')})</span>)}
-                </>
-              )}
             </div>
           </Panel>
         </>
@@ -1811,29 +2062,7 @@ function OhaengTab({ result }: { result: SajuUIResult }) {
       <Panel style={{ padding: m ? 20 : 28 }}>
         <KoLabel style={{ color: INK.ink45 }}>오행의 균형 · 五行</KoLabel>
         <div style={{ marginTop: 20 }}>
-          <div style={{ display: 'flex', height: 12, borderRadius: 6, overflow: 'hidden', border: `1px solid ${INK.cardLine}` }}>
-            {OH_ORDER.map(oh => {
-              const e = elements.find(el => el.el === oh);
-              const pct = total > 0 && e ? (e.count / total) * 100 : 0;
-              return <div key={oh} style={{ width: `${pct}%`, background: OH[oh]?.color, opacity: 0.85 }} />;
-            })}
-          </div>
-          <div style={{ display: 'flex', marginTop: 12 }}>
-            {OH_ORDER.map(oh => {
-              const e = elements.find(el => el.el === oh);
-              const pct = total > 0 && e ? Math.round((e.count / total) * 100) : 0;
-              return (
-                <div key={oh} style={{ flex: 1 }}>
-                  <div style={{ display: 'flex', alignItems: 'baseline', gap: 5 }}>
-                    <span style={{ width: 7, height: 7, borderRadius: '50%', background: OH[oh]?.color, display: 'inline-block' }} />
-                    <span style={{ fontSize: m ? 13 : 14, fontWeight: 600, color: INK.ink }}>{oh}</span>
-                    {!m && <span style={{ fontSize: 11, color: INK.ink45, fontFamily: MONO }}>{pct}%</span>}
-                  </div>
-                  {m && <div style={{ fontSize: 11, color: INK.ink45, fontFamily: MONO, marginLeft: 12 }}>{pct}%</div>}
-                </div>
-              );
-            })}
-          </div>
+          <OhaengStackBar elements={elements} m={m} />
         </div>
         <p style={{ marginTop: 22, fontSize: m ? 14 : 15, lineHeight: 1.75, color: INK.ink70 }}>
           <span style={{ color: OH[topEl.el]?.color, fontWeight: 600 }}>{topEl.el}</span>이{' '}
@@ -1883,11 +2112,11 @@ function DaeunTab({ result }: { result: SajuUIResult }) {
   const { pillars: fp } = result;
   const dm = fp.day.stem;
   const currentYear = kstYear(); // AI 풀이(세운)와 같은 KST 연도
-  const birthYear = fp.trace.sajuYear;
-  const currentAge = currentYear - birthYear;
+  const birthYear = fp.trace.birthYear ?? result.birth?.year ?? fp.trace.sajuYear;
+  const ageAt = (y: number) => y - birthYear; // 그해 만 나이
 
   const daeunList = fp.daeun;
-  const currentIdx = daeunList.findIndex(d => currentAge >= d.startAge && currentAge < d.startAge + 10);
+  const currentIdx = daeunList.findIndex(d => currentYear >= d.startYear && currentYear < d.startYear + 10);
   const currentDaeun = currentIdx >= 0 ? daeunList[currentIdx] : null;
 
   return (
@@ -1900,7 +2129,7 @@ function DaeunTab({ result }: { result: SajuUIResult }) {
           </Term>
           {daeunList.length > 0 && (
             <span style={{ fontFamily: MONO, fontSize: 11, color: INK.ink28 }}>
-              대운수 {daeunList[0].startAge}세 시작
+              대운수 {daeunList[0].startAge} · {daeunList[0].startYear}년부터
             </span>
           )}
         </div>
@@ -1909,8 +2138,8 @@ function DaeunTab({ result }: { result: SajuUIResult }) {
           const be = BRANCH_DATA[currentDaeun.pillar.branch];
           const ss = getSipshin(dm, currentDaeun.pillar.stem);
           const bs = getBranchSipshin(dm, currentDaeun.pillar.branch);
-          const ageInDaeun = currentAge - currentDaeun.startAge;
-          const progress = Math.round((ageInDaeun / 10) * 100);
+          const ageInDaeun = currentYear - currentDaeun.startYear;
+          const progress = Math.round(((ageInDaeun + 0.5) / 10) * 100);
           return (
             <div style={{ marginTop: 16, padding: m ? '14px 16px' : '16px 18px',
               borderRadius: 10, border: `1px solid ${mix(INK.gold, 0x44)}`,
@@ -1919,7 +2148,7 @@ function DaeunTab({ result }: { result: SajuUIResult }) {
                 <span style={{ fontSize: 11, fontFamily: MONO, color: INK.gold, letterSpacing: 2,
                   border: `1px solid ${mix(INK.gold, 0x55)}`, borderRadius: 3, padding: '2px 6px' }}>지금</span>
                 <span style={{ fontSize: 12, color: INK.ink45, fontFamily: MONO }}>
-                  {currentDaeun.startAge}~{currentDaeun.startAge + 9}세 · {birthYear + currentDaeun.startAge}~{birthYear + currentDaeun.startAge + 9}년
+                  {currentDaeun.startYear}~{currentDaeun.startYear + 9}년 · 만 {ageAt(currentDaeun.startYear)}~{ageAt(currentDaeun.startYear) + 9}세
                 </span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: m ? 14 : 18 }}>
@@ -1945,7 +2174,7 @@ function DaeunTab({ result }: { result: SajuUIResult }) {
                     <span style={{ fontSize: 11, fontFamily: MONO, color: INK.gold, opacity: 0.7 }}>{progress}%</span>
                   </div>
                   <p style={{ fontSize: 11, color: INK.ink28, marginTop: 4, fontFamily: MONO }}>
-                    {birthYear + currentAge}년 기준 · {ageInDaeun}년 경과
+                    {currentYear}년 기준 · {ageInDaeun + 1}년째
                   </p>
                 </div>
               </div>
@@ -1962,14 +2191,15 @@ function DaeunTab({ result }: { result: SajuUIResult }) {
           const ss = getSipshin(dm, d.pillar.stem);
           const bs = getBranchSipshin(dm, d.pillar.branch);
           const isCurrent = i === currentIdx;
-          const isPast = currentAge >= d.startAge + 10;
-          const startYear = birthYear + d.startAge;
+          const isPast = currentYear >= d.startYear + 10;
+          const startYear = d.startYear;
+          const a0 = ageAt(startYear);
 
           return (
             <div key={d.startAge}
               onClick={() => openDetail({
                 head: `${d.pillar.stem}${d.pillar.branch}`, han: null, oh: se.element,
-                chips: [`${d.startAge}~${d.startAge + 9}세`, `${startYear}~${startYear + 9}년`, isCurrent ? '현재 대운' : isPast ? '지난 대운' : '다가올 대운'],
+                chips: [`${startYear}~${startYear + 9}년`, `만 ${a0}~${a0 + 9}세`, isCurrent ? '현재 대운' : isPast ? '지난 대운' : '다가올 대운'],
                 blocks: [
                   { label: `천간 ${d.pillar.stem} (${ss})`, text: CHEONGAN_DATA[d.pillar.stem]?.img ?? se.image },
                   { label: `지지 ${d.pillar.branch} (${bs})`, text: `${be.element} · ${be.animal}` },
@@ -2000,7 +2230,7 @@ function DaeunTab({ result }: { result: SajuUIResult }) {
                   {startYear}~{startYear + 9}
                 </div>
                 <div style={{ fontSize: 11, color: INK.ink28, fontFamily: MONO, marginTop: 1 }}>
-                  {d.startAge}~{d.startAge + 9}세
+                  만 {a0}~{a0 + 9}세
                 </div>
               </div>
 
@@ -2049,6 +2279,9 @@ function OlhaeTab({ result }: { result: SajuUIResult }) {
   const curSipJi   = getBranchSipshin(dm, curBranch);
   const nextSipGan = getSipshin(dm, nextStem);
   const nextSipJi  = getBranchSipshin(dm, nextBranch);
+  // 그해 천간이 나에게 무엇인지(십신)로 한 줄 — 모든 사람에게 같은 문장을 보여 주던 자리
+  const curFlow  = yearFlow(dm, currentYear);
+  const nextFlow = yearFlow(dm, currentYear + 1);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: m ? 12 : 16 }}>
@@ -2067,11 +2300,13 @@ function OlhaeTab({ result }: { result: SajuUIResult }) {
         </div>
         <div style={{ width: m ? '100%' : 1, height: m ? 1 : 'auto', alignSelf: 'stretch', background: INK.hair }} />
         <div>
-          <div style={{ fontSize: m ? 16 : 18, fontWeight: 600, marginBottom: 10, color: INK.ink }}>올해 흐름</div>
-          <p style={{ fontSize: m ? 14.5 : 15.5, lineHeight: 1.8, color: INK.ink70, margin: 0 }}>
-            올해는 <b style={{ color: OH[curStemEl]?.color }}>{curStem}{curBranch}</b>년.{' '}
-            천간 {curSipGan}, 지지 {curSipJi} 기운이 들어와.{' '}
-            이 두 에너지가 내 사주와 어떻게 만나는지가 올해의 핵심입니다.
+          <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 600, marginBottom: 6, color: INK.ink45 }}>올해 흐름</div>
+          <div style={{ fontFamily: SERIF, fontSize: m ? 19 : 21, fontWeight: 700, marginBottom: 10, color: INK.ink, lineHeight: 1.4, wordBreak: 'keep-all' }}>
+            {curFlow.phrase}
+          </div>
+          <p style={{ fontFamily: SANS, fontSize: m ? 14.5 : 15.5, lineHeight: 1.8, color: INK.ink70, margin: 0, wordBreak: 'keep-all' }}>
+            올해는 <b style={{ color: OH[curStemEl]?.color }}>{curStem}{curBranch}</b>년이에요.{' '}
+            나를 기준으로 보면 &lsquo;{SIPSHIN_PLAIN_TAB[curSipGan] ?? curSipGan}&rsquo; 기운이 들어와요.
           </p>
         </div>
       </Panel>
@@ -2079,7 +2314,8 @@ function OlhaeTab({ result }: { result: SajuUIResult }) {
         justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
         <div>
           <KoLabel style={{ fontSize: 11 }}>다음 해 미리보기</KoLabel>
-          <div style={{ fontSize: 13, color: INK.ink45, marginTop: 6 }}>{nextSipGan} · {nextSipJi}</div>
+          <div style={{ fontFamily: SANS, fontSize: 15, fontWeight: 600, color: INK.ink, marginTop: 6, wordBreak: 'keep-all' }}>{nextFlow.phrase}</div>
+          <div style={{ fontSize: 13, color: INK.ink45, marginTop: 4 }}>{nextSipGan} · {nextSipJi}</div>
         </div>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
           <span style={{ fontSize: 13, fontFamily: MONO, color: INK.ink45 }}>{currentYear + 1}</span>
@@ -2167,6 +2403,7 @@ type TabId = ResultTab;
 
 const TABS: { id: TabId; ko: string; mark?: string }[] = [
   { id: 'ai',      ko: '풀이',   mark: '✦' },
+  { id: 'flow',    ko: '흐름',   mark: '↗' },
   { id: 'manse',   ko: '만세력' },
   { id: 'ohaeng',  ko: '오행' },
   { id: 'daeun',   ko: '대운' },
@@ -2174,10 +2411,11 @@ const TABS: { id: TabId; ko: string; mark?: string }[] = [
   { id: 'gunghap', ko: '궁합' },
 ];
 
-function ResultView({ result, defaultType = 'full', cachedSections, onReadingId, currentReadingId, onReset, onShare, onInvite, engineChanged = false, loggedIn = true, onLogin }: {
+function ResultView({ result, defaultType = 'full', cachedSections, cachedOldVoice = false, onReadingId, currentReadingId, onReset, onShare, onInvite, engineChanged = false, loggedIn = true, onLogin }: {
   result: SajuUIResult;
   defaultType?: ReadingType;
   cachedSections?: ReadingSection[] | null;
+  cachedOldVoice?: boolean;
   onReadingId?: (id: string) => void;
   currentReadingId?: string | null;
   onReset: () => void;
@@ -2199,7 +2437,17 @@ function ResultView({ result, defaultType = 'full', cachedSections, onReadingId,
   // 원국은 탭 위에 늘 보이니, 탭은 처음부터 풀이로 연다. 생성 중에도 진행 막대와 나올 목록이 보인다.
   const [tab, setTab] = useState<TabId>('ai');
   const [detail, setDetail] = useState<DetailPayload | null>(null);
+  // 운 도감(/saju/dogam)이 기준으로 삼을 사주 — 출생정보가 있는 결과(공개 공유 화면 제외)만 이 기기에 남긴다
+  useEffect(() => {
+    const b = result.birth;
+    if (!b) return;
+    rememberMyChart({ fp: result.pillars, sex: b.sex, applyHapHwa: b.applyHapHwa, label: `${b.year}년 ${b.month}월 ${b.day}일생` });
+  }, [result]);
   const { birth, dayMaster } = result;
+  // 대표 카드에 띄울 총평 제목 — 저장된 풀이면 바로, 새 풀이면 다 쓴 뒤에 채워진다
+  const totalTitle = (secs: ReadingSection[] | null | undefined) => secs?.find(x => x.label === '총평')?.title ?? null;
+  const [heroTitle, setHeroTitle] = useState<string | null>(() => totalTitle(cachedSections));
+  const onSections = useCallback((secs: ReadingSection[]) => setHeroTitle(totalTitle(secs)), []);
 
   const ctx = useMemo(() => ({ m, openDetail: setDetail }), [m]);
 
@@ -2290,15 +2538,14 @@ function ResultView({ result, defaultType = 'full', cachedSections, onReadingId,
             </div>
           )}
 
-          {/* 원국 — 일간카드 + 8자카드 */}
-          <div style={{ display: 'grid', gridTemplateColumns: m ? '1fr' : '380px 1fr',
-            gap: m ? 14 : 24, alignItems: 'stretch', marginTop: m ? 18 : 28 }}>
-            <IlganCard result={result} />
-            <WonGukCard result={result} />
+          {/* 대표 카드(일주·키워드·총평) 하나를 주인공으로, 여덟 글자 표는 그 아래 작게 */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: m ? 10 : 14, marginTop: m ? 18 : 28 }}>
+            <IlganCard result={result} title={loggedIn || !result.birth ? heroTitle : null} />
+            <WonGukCard result={result} compact />
           </div>
 
-          {/* 탭 바 */}
-          <div style={{ display: 'flex', gap: 4, marginTop: m ? 22 : 32, padding: 5,
+          {/* 탭 바 — 대표 카드보다 가볍게 */}
+          <div style={{ display: 'flex', gap: 4, marginTop: m ? 18 : 26, padding: 4,
             borderRadius: 10, border: `1px solid ${INK.cardLine}`,
             background: 'rgb(var(--sj-ink-rgb) / 0.02)',
             overflowX: m ? 'auto' : 'visible', scrollbarWidth: 'none' }}>
@@ -2307,9 +2554,9 @@ function ResultView({ result, defaultType = 'full', cachedSections, onReadingId,
               return (
                 <button key={t.id} onClick={() => setTab(t.id)}
                   style={{ flex: m ? '0 0 auto' : 1, cursor: 'pointer',
-                    border: 'none', borderRadius: 7, minHeight: 44,
-                    padding: m ? '0 16px' : '0 8px', whiteSpace: 'nowrap',
-                    fontFamily: SERIF, fontSize: 16,
+                    border: 'none', borderRadius: 7, minHeight: 42,
+                    padding: m ? '0 14px' : '0 8px', whiteSpace: 'nowrap',
+                    fontFamily: SANS, fontSize: 14.5,
                     fontWeight: on ? 600 : 400, letterSpacing: 0.5,
                     transition: 'background-color .18s, color .18s',
                     backgroundColor: on ? 'rgb(var(--sj-ink-rgb) / 0.10)' : 'rgba(0,0,0,0)',
@@ -2328,17 +2575,20 @@ function ResultView({ result, defaultType = 'full', cachedSections, onReadingId,
                 탭을 눌러야 그때 부르면 사용자가 로딩을 처음부터 기다리게 된다. */}
             <div style={{ display: tab === 'ai' ? 'flex' : 'none', flexDirection: 'column', gap: 10 }}>
               {(defaultType === 'love' || defaultType === 'career') && <TimingTimeline result={result} type={defaultType} />}
+              {defaultType === 'today' && result.birth && <DogamEntry />}
               <Panel style={{ padding: m ? '16px 10px' : 28 }}>
                 {!loggedIn && result.birth
                   ? <PreviewGate type={defaultType ?? 'full'} onLogin={() => onLogin?.()} />
                   : <ReadingTab birth={result.birth} initialType={defaultType ?? 'full'}
-                      cachedSections={cachedSections} onReadingId={onReadingId} onShare={onShare} />}
+                      cachedSections={cachedSections} cachedOldVoice={cachedOldVoice} onReadingId={onReadingId} onShare={onShare}
+                      result={result} onSections={onSections} titleInHero />}
                 {loggedIn && result.birth && <NextReadings type={defaultType ?? 'full'} />}
               </Panel>
             </div>
             {/* exit 를 기다리지 않는다 — 탭을 누르면 바로 바뀌어야 한다 */}
             {tab !== 'ai' && (
               <motion.div key={tab} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.15 }}>
+                {tab === 'flow'    && <FlowTab fp={result.pillars} sex={result.birth?.sex ?? null} applyHapHwa={result.birth?.applyHapHwa ?? false} m={m} />}
                 {tab === 'manse'   && <ManseTab result={result} />}
                 {tab === 'ohaeng'  && <OhaengTab result={result} />}
                 {tab === 'daeun'   && <DaeunTab result={result} />}
@@ -2394,7 +2644,8 @@ function FormPillarPreview({ year, month, day, hour, minute, unknownHour, calTyp
   const [fp, setFp] = useState<FourPillars | null>(null);
   useEffect(() => {
     let y = parseInt(year), m = parseInt(month), d = parseInt(day);
-    if (!y || !m || !d || y < 1880 || y > 2100 || m < 1 || m > 12 || d < 1 || d > 31 || year.length < 4) { setFp(null); return; }
+    // 2월 30일처럼 없는 날짜는 미리보기도 비워 둔다 (Date 가 3월로 넘겨 엉뚱한 글자가 나온다)
+    if (!y || !m || !d || year.length < 4 || birthDigitsError(partsToDigits({ year, month, day }), calType)) { setFp(null); return; }
     const h = unknownHour || hour === '' ? null : parseInt(hour);
     if (h !== null && (isNaN(h) || h < 0 || h > 23)) { setFp(null); return; }
     const min = h === null ? 0 : (parseInt(minute) || 0);
@@ -2478,10 +2729,13 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
   // 값은 sessionStorage 에 두고 URL 에는 표식만 남겨 뒤로가기·새로고침에서 복원한다.
   const resultParam = searchParams.get('r');
   const [formStarted, setFormStarted] = useState(false);
+  const [dateErrorShown, setDateErrorShown] = useState(false);
+  const [cityOpen, setCityOpen] = useState(false);
   const [form, setForm] = useState(FORM_DEFAULTS);
   const [selectedType, setSelectedType] = useState<ReadingType>(fixedType ?? 'full');
   const [result, setResult] = useState<SajuUIResult | null>(null);
   const [cachedSections, setCachedSections] = useState<ReadingSection[] | null>(null);
+  const [cachedOldVoice, setCachedOldVoice] = useState(false);
   const [currentReadingId, setCurrentReadingId] = useState<string | null>(initialReadingId ?? null);
   const [engineChanged, setEngineChanged] = useState(false);
   const [expandedInfo, setExpandedInfo] = useState<'zi_hour' | 'hapHwa' | null>(null);
@@ -2512,7 +2766,7 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
       .then(r => r.ok ? r.json() : null)
       .then(async (d: SavedReadingLike | null) => {
         if (!d) { setLoading(false); return; }
-        if (d.ai_sections) setCachedSections(d.ai_sections);
+        if (d.ai_sections) { setCachedSections(d.ai_sections); setCachedOldVoice(isOldVoice(d.engine_version)); }
 
         // 공개 뷰: 출생정보 없이 chart 스냅샷만으로 렌더
         if (publicApi || !d.birth_year) {
@@ -2630,16 +2884,20 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
       .finally(() => setLoading(false));
   }, [resultParam]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const set = (k: string, v: string | boolean) => {
+  const markStarted = () => {
     if (!formStarted) { setFormStarted(true); track('saju_form_start', { type: selectedType }); }
+  };
+  const set = (k: string, v: string | boolean) => {
+    markStarted();
     setForm(f => ({ ...f, [k]: v }));
+  };
+  const setBirth = (p: BirthParts) => {
+    markStarted();
+    setForm(f => ({ ...f, ...p }));
   };
 
   // 숫자 칸: 숫자만 받고, 다 채우면 다음 칸으로 넘어간다 (폰에서 칸마다 다시 누르지 않게)
   const NUM_NEXT: Record<string, { max: number; next: string; full: (v: string) => boolean }> = {
-    year:   { max: 4, next: 'sj-month',  full: v => v.length >= 4 },
-    month:  { max: 2, next: 'sj-day',    full: v => v.length >= 2 || Number(v) >= 2 },
-    day:    { max: 2, next: 'sj-hour',   full: v => v.length >= 2 || Number(v) >= 4 },
     hour:   { max: 2, next: 'sj-minute', full: v => v.length >= 2 || Number(v) >= 3 },
     minute: { max: 2, next: '',          full: () => false },
   };
@@ -2670,8 +2928,12 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
     const h = form.unknownHour ? null : parseInt(form.hour);
     const min = form.unknownHour ? 0 : (parseInt(form.minute) || 0);
 
-    if (!y || !m || !d || y < 1880 || y > 2100 || m < 1 || m > 12 || d < 1 || d > 31) {
-      setError('날짜를 올바르게 입력해주세요. (1880~2100)'); setLoading(false); return;
+    const dateErr = birthDigitsError(partsToDigits(form), form.calType);
+    if (dateErr || !y || !m || !d) {
+      setDateErrorShown(true);
+      setError(dateErr ?? '생년월일 8자리를 입력해 주세요. 예) 19950314'); setLoading(false);
+      document.getElementById('sj-birth')?.focus();
+      return;
     }
     if (!form.unknownHour && (isNaN(h!) || h! < 0 || h! > 23)) {
       setError('시간은 0~23 사이로 입력하거나 "모름"을 체크하세요.'); setLoading(false); return;
@@ -2781,6 +3043,7 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
           result={result}
           defaultType={selectedType}
           cachedSections={cachedSections}
+          cachedOldVoice={cachedOldVoice}
           onReadingId={handleReadingId}
           currentReadingId={currentReadingId}
           onReset={() => {
@@ -2890,7 +3153,7 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
                 {/* 생년월일 */}
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 11 }}>
-                    <label style={{ ...labelStyle, marginBottom: 0 }}>생년월일</label>
+                    <label htmlFor="sj-birth" style={{ ...labelStyle, marginBottom: 0 }}>생년월일</label>
                     {/* Cal toggle */}
                     <div style={{
                       display: 'inline-flex', padding: '3px', gap: 3,
@@ -2911,31 +3174,15 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
                       ))}
                     </div>
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr 1fr', gap: 10 }}>
-                    {[
-                      { key: 'year', placeholder: '1995', unit: '년', val: form.year },
-                      { key: 'month', placeholder: '3', unit: '월', val: form.month },
-                      { key: 'day', placeholder: '14', unit: '일', val: form.day },
-                    ].map(({ key, placeholder, unit, val }) => (
-                      <div key={key} style={{ position: 'relative' }}>
-                        <input
-                          type="text" inputMode="numeric" pattern="[0-9]*"
-                          id={`sj-${key}`} aria-label={`태어난 ${unit}`}
-                          placeholder={placeholder} value={val}
-                          onChange={e => setNum(key, e.target.value)}
-                          style={{ ...inputBase, paddingRight: 36 }}
-                        />
-                        <span style={{
-                          position: 'absolute', right: 14, top: '50%',
-                          transform: 'translateY(-50%)',
-                          fontFamily: MONO, fontSize: 12, color: INK.ink28,
-                          pointerEvents: 'none',
-                        }}>
-                          {unit}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
+                  <BirthDateInput
+                    id="sj-birth"
+                    year={form.year} month={form.month} day={form.day}
+                    calType={form.calType} isLeapMonth={form.isLeapMonth}
+                    onChange={setBirth}
+                    nextId={form.unknownHour ? undefined : 'sj-hour'}
+                    inputStyle={inputBase}
+                    forceShowError={dateErrorShown}
+                  />
                   {form.calType === 'lunar' && (
                     <label style={{
                       marginTop: 10, display: 'flex', alignItems: 'center', gap: 8,
@@ -2970,7 +3217,7 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
                       <span style={{
                         position: 'absolute', right: 14, top: '50%',
                         transform: 'translateY(-50%)',
-                        fontFamily: MONO, fontSize: 12, color: INK.ink28,
+                        fontFamily: MONO, fontSize: 12, color: INK.ink45,
                         pointerEvents: 'none',
                       }}>시</span>
                     </div>
@@ -2990,7 +3237,7 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
                       <span style={{
                         position: 'absolute', right: 14, top: '50%',
                         transform: 'translateY(-50%)',
-                        fontFamily: MONO, fontSize: 12, color: INK.ink28,
+                        fontFamily: MONO, fontSize: 12, color: INK.ink45,
                         pointerEvents: 'none',
                       }}>분</span>
                     </div>
@@ -3067,26 +3314,47 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
                 <p style={{ fontFamily: SANS, fontSize: 12, fontWeight: 600, color: INK.ink45, margin: '0 0 4px' }}>있으면 더 정확해요</p>
                 <p style={{ fontFamily: SERIF, fontSize: 16, fontWeight: 600, color: INK.ink70, marginBottom: isMobile ? 20 : 24 }}>태어난 곳 · 이름</p>
 
-                {/* 태어난 곳 */}
+                {/* 태어난 곳 — 대부분 서울 근처라 접어 두고, 바꿀 때만 고른다 */}
                 <div>
-                  <label style={labelStyle}>
+                  <label htmlFor="sj-city" style={labelStyle}>
                     태어난 곳{' '}
-                    <span style={{ fontFamily: SANS, fontSize: 12, color: INK.ink28 }}>시간을 지역 경도에 맞춰 보정해요</span>
+                    <span style={{ fontFamily: SANS, fontSize: 12, color: INK.ink45 }}>시간을 지역 경도에 맞춰 보정해요</span>
                   </label>
-                  <select
-                    value={form.city} onChange={e => set('city', e.target.value)}
-                    style={{ ...inputBase, appearance: 'none', WebkitAppearance: 'none' }}
-                  >
-                    <option value="" style={{ background: 'var(--sj-bg-raise)' }}>도시 선택</option>
-                    {DOMESTIC_CITIES.map(c => (
-                      <option key={c.label} value={c.label} style={{ background: 'var(--sj-bg-raise)' }}>{c.label}</option>
-                    ))}
-                    <option value="__overseas__" disabled style={{ background: 'var(--sj-bg-raise)' }}>── 해외 ──</option>
-                    {OVERSEAS_CITIES.map(c => (
-                      <option key={c.label} value={c.label} style={{ background: 'var(--sj-bg-raise)' }}>{c.label}</option>
-                    ))}
-                    <option value="__custom__" style={{ background: 'var(--sj-bg-raise)' }}>직접 입력 (경도)</option>
-                  </select>
+                  {!cityOpen && form.city === '서울' ? (
+                    <div style={{
+                      ...inputBase, display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                      gap: 12, padding: '6px 6px 6px 16px', minHeight: 50,
+                    }}>
+                      <span>서울</span>
+                      <button
+                        type="button" onClick={() => setCityOpen(true)}
+                        aria-label="태어난 곳 바꾸기"
+                        style={{
+                          minHeight: 38, minWidth: 64, padding: '0 14px', borderRadius: 7, cursor: 'pointer',
+                          border: `1px solid ${INK.cardLine}`, background: 'transparent',
+                          color: INK.ink70, fontFamily: SANS, fontSize: 14,
+                        }}
+                      >
+                        바꾸기
+                      </button>
+                    </div>
+                  ) : (
+                    <select
+                      id="sj-city" autoFocus={cityOpen}
+                      value={form.city} onChange={e => set('city', e.target.value)}
+                      style={{ ...inputBase, appearance: 'none', WebkitAppearance: 'none' }}
+                    >
+                      <option value="" style={{ background: 'var(--sj-bg-raise)' }}>도시 선택</option>
+                      {DOMESTIC_CITIES.map(c => (
+                        <option key={c.label} value={c.label} style={{ background: 'var(--sj-bg-raise)' }}>{c.label}</option>
+                      ))}
+                      <option value="__overseas__" disabled style={{ background: 'var(--sj-bg-raise)' }}>── 해외 ──</option>
+                      {OVERSEAS_CITIES.map(c => (
+                        <option key={c.label} value={c.label} style={{ background: 'var(--sj-bg-raise)' }}>{c.label}</option>
+                      ))}
+                      <option value="__custom__" style={{ background: 'var(--sj-bg-raise)' }}>직접 입력 (경도)</option>
+                    </select>
+                  )}
                   {form.city === '__custom__' && (
                     <input
                       type="number" placeholder="경도 (예: 127.0 = 서울, -118.2 = LA)"
@@ -3100,7 +3368,7 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
                 <div style={{ marginTop: fieldGap }}>
                   <label style={labelStyle}>
                     이름{' '}
-                    <span style={{ fontFamily: SANS, fontSize: 12, color: INK.ink28 }}>선택 · 결과 카드에 표시</span>
+                    <span style={{ fontFamily: SANS, fontSize: 12, color: INK.ink45 }}>선택 · 결과 카드에 표시</span>
                   </label>
                   <input
                     type="text" placeholder="홍길동" maxLength={20} value={form.name}

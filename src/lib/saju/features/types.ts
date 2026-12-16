@@ -18,7 +18,7 @@ export interface SectionSpec {
 }
 
 /** 결과 화면 탭. 'ai' = AI 풀이, 나머지는 엔진 계산만으로 그리는 탭 (LLM 비용 0). */
-export type ResultTab = 'ai' | 'manse' | 'ohaeng' | 'daeun' | 'olhae' | 'gunghap';
+export type ResultTab = 'ai' | 'flow' | 'manse' | 'ohaeng' | 'daeun' | 'olhae' | 'gunghap';
 
 /** 한 사람의 원국을 읽는 풀이 (종합·오늘·연애·직업). */
 export interface NatalFeatureSpec<T extends string = string> {
@@ -30,6 +30,8 @@ export interface NatalFeatureSpec<T extends string = string> {
   /** 섹션 목록보다 앞에 오는 공통 지시 (예: 오늘의 사주의 분량 규칙) */
   preamble?: string[];
   sections: SectionSpec[];
+  /** 본문 문단 규칙. 없으면 voice.ts 의 NATAL_BODY_RULE (3문단). */
+  bodyRule?: string;
   /** 프롬프트에 적는 분량. max_tokens 는 이 값 × 1.45 */
   tokenBudget: { free: number; paid: number };
   /** [초점 신호] — 이 렌즈에서 중요한 팩트. 기본은 팩트시트의 notableSignals. */

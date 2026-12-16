@@ -3,9 +3,10 @@
 // 궁합 화면 세 곳(궁합 페이지 · 초대 받은 페이지 · 종합 결과의 궁합 탭)이 같이 쓰는 입력칸·분석·잠금 카드.
 // 예전엔 곳마다 따로 만들어 글꼴·기본값·문구가 제각각이었다.
 
-import { useRef } from "react";
 import { INK, mix } from "@/lib/saju-ink";
 import { compatPlainRows, type PlainTone } from "@/lib/saju/compat-plain";
+import { birthDigitsError, partsToDigits } from "@/lib/saju/birth-date";
+import { BirthDateInput } from "./saju-birth-input";
 import type { CompatAnalysis } from "@/lib/saju/compat";
 
 export const SANS = 'var(--font-sans), "Apple SD Gothic Neo", sans-serif';
@@ -23,8 +24,9 @@ export const COMPAT_PERSON_DEFAULTS: CompatPersonForm = {
 export function compatFormError(f: CompatPersonForm, who = ''): string | null {
   const p = who ? `${who} ` : '';
   const y = parseInt(f.year, 10), m = parseInt(f.month, 10), d = parseInt(f.day, 10);
-  if (!y || !m || !d) return `${p}생년월일을 넣어 주세요.`;
-  if (y < 1900 || y > 2100 || m < 1 || m > 12 || d < 1 || d > 31) return `${p}생년월일을 다시 확인해 주세요.`;
+  if (!y || !m || !d) return `${p}생년월일 8자리를 넣어 주세요.`;
+  const dateErr = birthDigitsError(partsToDigits(f), 'solar', { minYear: 1900 });
+  if (dateErr) return `${p}${dateErr}`;
   if (!f.unknownHour && f.hour.trim() !== '') {
     const h = parseInt(f.hour, 10);
     if (isNaN(h) || h < 0 || h > 23) return `${p}태어난 시는 0~23 사이로 넣어 주세요.`;
@@ -33,30 +35,15 @@ export function compatFormError(f: CompatPersonForm, who = ''): string | null {
   return null;
 }
 
-const MAXLEN: Record<'year' | 'month' | 'day' | 'hour', number> = { year: 4, month: 2, day: 2, hour: 2 };
+const MAXLEN: Record<'hour', number> = { hour: 2 };
 
 /** 한 사람 입력칸. 숫자는 다 차면 다음 칸으로 넘어간다. */
 export function CompatPersonInput({ label, form, onChange, idPrefix, showName = true }: {
   label?: string; form: CompatPersonForm; onChange: (f: CompatPersonForm) => void; idPrefix: string; showName?: boolean;
 }) {
-  const refs = useRef<Record<string, HTMLInputElement | null>>({});
-  const order: ('year' | 'month' | 'day' | 'hour')[] = ['year', 'month', 'day', 'hour'];
-
-  function setNum(k: 'year' | 'month' | 'day' | 'hour', raw: string) {
-    const v = raw.replace(/\D/g, '').slice(0, MAXLEN[k]);
-    const next = { ...form, [k]: v } as CompatPersonForm;
-    if (k === 'hour') next.unknownHour = false;
-    onChange(next);
-    // 월·일·시는 첫 자리가 2 이상이면(월은 2~9, 일은 4~9, 시는 3~9) 한 자리로 끝난다
-    const done = v.length === MAXLEN[k]
-      || (k === 'month' && v.length === 1 && +v >= 2)
-      || (k === 'day' && v.length === 1 && +v >= 4)
-      || (k === 'hour' && v.length === 1 && +v >= 3);
-    if (done) {
-      const i = order.indexOf(k);
-      const nk = order[i + 1];
-      if (nk && !(nk === 'hour' && form.unknownHour)) refs.current[nk]?.focus();
-    }
+  function setHour(raw: string) {
+    const v = raw.replace(/\D/g, '').slice(0, MAXLEN.hour);
+    onChange({ ...form, hour: v, unknownHour: false });
   }
 
   const box: React.CSSProperties = {
@@ -70,33 +57,39 @@ export function CompatPersonInput({ label, form, onChange, idPrefix, showName = 
   const unit: React.CSSProperties = { position: 'absolute', right: 11, fontFamily: SANS, fontSize: 13, color: INK.ink45, pointerEvents: 'none' };
   const fieldLabel: React.CSSProperties = { fontFamily: SANS, fontSize: 13, fontWeight: 600, color: INK.ink70, margin: '0 0 7px' };
 
-  const num = (k: 'year' | 'month' | 'day' | 'hour', ph: string, u: string, aria: string, disabled = false) => (
-    <div style={{ ...box, opacity: disabled ? 0.4 : 1 }}>
-      <input
-        id={`${idPrefix}-${k}`} ref={el => { refs.current[k] = el; }}
-        type="text" inputMode="numeric" autoComplete="off" placeholder={ph} aria-label={aria}
-        value={form[k]} disabled={disabled}
-        onChange={e => setNum(k, e.target.value)}
-        style={inp}
-      />
-      <span style={unit}>{u}</span>
-    </div>
-  );
+  const dateInput: React.CSSProperties = {
+    width: '100%', boxSizing: 'border-box', border: `1px solid ${INK.cardLine}`, borderRadius: 10,
+    background: INK.bg, outline: 'none', color: INK.ink, fontFamily: SANS, fontSize: 16, padding: '12px 12px',
+  };
 
   return (
     <div style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 14, padding: '18px 18px 20px', background: INK.card }}>
       {label && <p style={{ margin: '0 0 14px', fontFamily: SANS, fontSize: 15, fontWeight: 700, color: INK.ink }}>{label}</p>}
 
-      <p style={fieldLabel}>생년월일 (양력)</p>
-      <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr 1fr', gap: 8 }}>
-        {num('year', '1995', '년', '태어난 년')}
-        {num('month', '3', '월', '태어난 월')}
-        {num('day', '14', '일', '태어난 일')}
-      </div>
+      <label htmlFor={`${idPrefix}-birth`} style={{ ...fieldLabel, display: 'block' }}>생년월일 (양력)</label>
+      <BirthDateInput
+        id={`${idPrefix}-birth`}
+        year={form.year} month={form.month} day={form.day}
+        onChange={p => onChange({ ...form, ...p })}
+        nextId={form.unknownHour ? undefined : `${idPrefix}-hour`}
+        minYear={1900}
+        inputStyle={dateInput}
+      />
 
       <p style={{ ...fieldLabel, marginTop: 14 }}>태어난 시</p>
       <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-        <div style={{ width: 110, flexShrink: 0 }}>{num('hour', '7', '시', '태어난 시', form.unknownHour)}</div>
+        <div style={{ width: 110, flexShrink: 0 }}>
+          <div style={{ ...box, opacity: form.unknownHour ? 0.4 : 1 }}>
+            <input
+              id={`${idPrefix}-hour`}
+              type="text" inputMode="numeric" autoComplete="off" placeholder="7" aria-label="태어난 시"
+              value={form.hour} disabled={form.unknownHour}
+              onChange={e => setHour(e.target.value)}
+              style={inp}
+            />
+            <span style={unit}>시</span>
+          </div>
+        </div>
         <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', color: INK.ink70, fontFamily: SANS, fontSize: 14, minHeight: 44 }}>
           <input type="checkbox" checked={form.unknownHour}
             onChange={e => onChange({ ...form, unknownHour: e.target.checked, hour: '' })}

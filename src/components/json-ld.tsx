@@ -4,9 +4,12 @@ export function OrganizationJsonLd() {
   const data = {
     "@context": "https://schema.org",
     "@type": "Organization",
+    "@id": `${SITE_URL}/#organization`,
     name: "술자리",
+    // "술자리"는 일반 명사라 검색·AI 답변이 브랜드로 묶지 못한다. 도메인 이름을 함께 알려 준다.
+    alternateName: ["drinkplace", "drinkplace.kr"],
     url: "https://drinkplace.kr",
-    description: "팩트 기반 대한민국 정치 스코어보드. 공신력 있는 출처만으로 진영별 점수를 투명하게 공개합니다.",
+    description: "대한민국 정치 사안을 검찰 기소·법원 판결·윤리위 징계 같은 공식 처분과 원문 출처 중심으로 기록하고, 전통 명리학 계산 기반의 무료 사주 풀이를 제공하는 사이트.",
     foundingDate: "2026",
     logo: { "@type": "ImageObject", url: `${SITE_URL}/icon-512.png`, width: 512, height: 512 },
   };
@@ -23,10 +26,13 @@ export function WebsiteJsonLd() {
   const data = {
     "@context": "https://schema.org",
     "@type": "WebSite",
+    "@id": `${SITE_URL}/#website`,
     name: "술자리",
+    alternateName: ["drinkplace", "drinkplace.kr"],
     url: "https://drinkplace.kr",
-    description: "팩트로 보는 대한민국 정치 스코어보드",
+    description: "공식 처분 기록으로 보는 대한민국 정치 사안, 그리고 무료 사주 풀이",
     inLanguage: "ko-KR",
+    publisher: { "@id": `${SITE_URL}/#organization` },
   };
 
   return (
@@ -164,20 +170,37 @@ export function PersonJsonLd({
   jobTitle,
   affiliation,
   url,
+  description,
 }: {
   name: string;
   jobTitle?: string;
   affiliation?: string;
   url: string;
+  description?: string;
 }) {
-  const data: Record<string, unknown> = {
-    "@context": "https://schema.org",
+  const person: Record<string, unknown> = {
     "@type": "Person",
+    "@id": `${url}#person`,
     name,
     url,
   };
-  if (jobTitle) data.jobTitle = jobTitle;
-  if (affiliation) data.affiliation = { "@type": "Organization", name: affiliation };
+  if (jobTitle) person.jobTitle = jobTitle;
+  if (affiliation) {
+    person.affiliation = { "@type": "Organization", name: affiliation };
+    person.memberOf = { "@type": "Organization", name: affiliation };
+  }
+  // 구글이 인물 페이지로 읽는 형식(ProfilePage). 사람 자체는 mainEntity 로 건다.
+  const data: Record<string, unknown> = {
+    "@context": "https://schema.org",
+    "@type": "ProfilePage",
+    "@id": url,
+    url,
+    name: `${name} 기록`,
+    inLanguage: "ko-KR",
+    isPartOf: { "@id": `${SITE_URL}/#website` },
+    mainEntity: person,
+  };
+  if (description) data.description = description;
 
   return (
     <script

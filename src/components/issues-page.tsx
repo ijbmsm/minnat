@@ -79,12 +79,14 @@ function buildTimelineRows(events: IssueEvent[]): TimelineRow[] {
   return rows;
 }
 
+/** 한국 날짜 기준 일 번호 — 브라우저·서버 시간대와 상관없이 "오늘/어제" 가 같게 나온다 */
+const KST_MS = 9 * 60 * 60 * 1000;
+function kstDay(ms: number): number {
+  return Math.floor((ms + KST_MS) / 86400000);
+}
+
 function groupRowsByDate(rows: TimelineRow[]): DateSection[] {
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const yesterday = new Date(today.getTime() - 86400000);
-  const weekAgo = new Date(today.getTime() - 7 * 86400000);
-  const monthAgo = new Date(today.getTime() - 30 * 86400000);
+  const today = kstDay(Date.now());
 
   const sections: Record<string, TimelineRow[]> = {};
   const order: string[] = [];
@@ -98,18 +100,23 @@ function groupRowsByDate(rows: TimelineRow[]): DateSection[] {
   }
 
   for (const row of rows) {
-    const date = new Date(row.time);
-    if (date >= today) addRow("오늘", row);
-    else if (date >= yesterday) addRow("어제", row);
-    else if (date >= weekAgo) addRow("이번 주", row);
-    else if (date >= monthAgo) addRow("이번 달", row);
+    const day = kstDay(row.time);
+    if (day >= today) addRow("오늘", row);
+    else if (day === today - 1) addRow("어제", row);
+    else if (day > today - 7) addRow("이번 주", row);
+    else if (day > today - 30) addRow("이번 달", row);
     else {
-      const monthLabel = date.toLocaleDateString("ko-KR", { year: "numeric", month: "long" });
+      const monthLabel = new Date(row.time).toLocaleDateString("ko-KR", { year: "numeric", month: "long", timeZone: "Asia/Seoul" });
       addRow(monthLabel, row);
     }
   }
 
   return order.map((label) => ({ label, rows: sections[label] }));
+}
+
+/** 한 줄에 파랑·빨강 카드가 둘까지 있다 — "N건" 은 줄이 아니라 카드 수로 센다 */
+function countEvents(rows: TimelineRow[]): number {
+  return rows.reduce((n, r) => n + (r.blue ? 1 : 0) + (r.red ? 1 : 0), 0);
 }
 
 // ── 상대 시간 ──
@@ -246,7 +253,7 @@ export function IssuesPage({ events }: IssuesPageProps) {
       if (left <= 0) continue;
       const rows = sec.rows.slice(0, left);
       left -= rows.length;
-      out.push({ ...sec, rows, total: sec.rows.length });
+      out.push({ ...sec, rows, total: countEvents(sec.rows) });
     }
     return { visibleSections: out, totalRows: total };
   }, [dateSections, limit]);
@@ -264,9 +271,9 @@ export function IssuesPage({ events }: IssuesPageProps) {
           <span className="mb-3 inline-block rounded-full bg-raised px-3 py-1 text-tiny font-medium tracking-[0.02em] text-fg-2 uppercase">
             타임라인
           </span>
-          <h1 className="text-3xl font-bold tracking-tight">이슈 타임라인</h1>
+          <h1 className="text-3xl font-bold tracking-tight">정치 기록</h1>
           <p className="mt-2 text-sm text-fg-2">
-            공식 처분 기반 정치 사건을 시간순으로 비교합니다
+            공식 처분과 발언·정책 기록을 시간순으로 모았습니다
           </p>
         </div>
 
@@ -276,7 +283,7 @@ export function IssuesPage({ events }: IssuesPageProps) {
 
         {timelineEvents.length === 0 ? (
           <div className="rounded-2xl border border-line py-20 text-center text-fg-2">
-            해당 조건의 사건이 없습니다
+            해당 조건의 기록이 없습니다
           </div>
         ) : (
           <>
@@ -317,7 +324,7 @@ export function IssuesPage({ events }: IssuesPageProps) {
                       <h2 className="text-sm font-semibold text-fg-2">{section.label}</h2>
                       <div className="h-px flex-1 bg-line" />
                       <span className="text-caption tabular-nums text-fg-2">
-                        {section.total ?? section.rows.length}건
+                        {section.total ?? countEvents(section.rows)}건
                       </span>
                     </div>
 

@@ -1,0 +1,355 @@
+"use client";
+
+/**
+ * 결과 화면 "흐름" 탭 — 운 흐름 엔진(lib/saju/flow.ts) 점수를 그래프·달력으로 보여 준다.
+ *
+ *   ① 올해 점수 + 영역 고르기(총운·연애·재물·일)
+ *   ② 앞으로 10년 막대 — AI 풀이가 말하는 "좋은 해"와 같은 별표
+ *   ③ 인생 그래프 — 10년 칸(대운)마다 점수
+ *   ④ 열두 달 — 올해/내년
+ *   ⑤ 이달 운세 달력 — 날마다 색, 좋은 날 별표
+ *
+ * 숫자는 전부 계산값이라 같은 사주면 언제 봐도 같다.
+ */
+import { useEffect, useMemo, useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
+import type { FourPillars } from "@/lib/saju/engine";
+import { analyzeChart } from "@/lib/saju/chart";
+import {
+  flowInputFromChart, yearFlow, monthFlow, dayFlow, lifeFlow, flowPeaks, sexFromDaeun,
+  FLOW_DOMAINS, FLOW_DOMAIN_LABEL, type FlowDomain, type FlowPoint, type FlowTone,
+} from "@/lib/saju/flow";
+import { kstDate } from "@/lib/saju/time";
+import { INK, mix } from "@/lib/saju-ink";
+import { DogamEntry, markFlowSeen } from "./saju-dogam";
+
+const SERIF = 'var(--font-noto-serif-kr), "Apple SD Gothic Neo", serif';
+const MONO  = 'var(--font-ibm-plex-mono), "Courier New", monospace';
+const SANS  = 'var(--font-sans), "Apple SD Gothic Neo", sans-serif';
+
+const TONE_COLOR: Record<FlowTone, string> = {
+  대길: 'var(--sj-gold)',
+  길:   'var(--sj-el-wood)',
+  평:   'var(--sj-ink28)',
+  주의: 'var(--sj-el-fire)',
+};
+const SUBJ: Record<FlowDomain, string> = { total: '총운이', love: '연애가', money: '재물이', career: '일이' };
+const TONE_WORD: Record<FlowTone, string> = { 대길: '아주 좋음', 길: '좋음', 평: '보통', 주의: '조심' };
+
+function Panel({ children, style }: { children: React.ReactNode; style?: React.CSSProperties }) {
+  return (
+    <section style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 8, background: INK.card, ...style }}>
+      {children}
+    </section>
+  );
+}
+
+function Title({ children, sub }: { children: React.ReactNode; sub?: string }) {
+  return (
+    <div style={{ marginBottom: 14 }}>
+      <h3 style={{ margin: 0, fontFamily: SERIF, fontSize: 17, fontWeight: 700, color: INK.ink }}>{children}</h3>
+      {sub && <p style={{ margin: '4px 0 0', fontFamily: SANS, fontSize: 13, color: INK.ink45, lineHeight: 1.5 }}>{sub}</p>}
+    </div>
+  );
+}
+
+function ToneBadge({ tone }: { tone: FlowTone }) {
+  return (
+    <span style={{ fontFamily: SANS, fontSize: 12, fontWeight: 600, color: TONE_COLOR[tone],
+      border: `1px solid ${mix(TONE_COLOR[tone], 0.5)}`, borderRadius: 999, padding: '2px 8px', whiteSpace: 'nowrap' }}>
+      {TONE_WORD[tone]}
+    </span>
+  );
+}
+
+function Reasons({ p, domain }: { p: FlowPoint; domain: FlowDomain }) {
+  const rs = p.reasons[domain];
+  if (!rs.length) return <p style={{ margin: 0, fontFamily: SANS, fontSize: 14, color: INK.ink70 }}>크게 흔드는 기운 없이 무난한 흐름이에요.</p>;
+  return (
+    <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 6 }}>
+      {rs.map((r, i) => (
+        <li key={i} style={{ display: 'flex', gap: 8, alignItems: 'baseline', fontFamily: SANS, fontSize: 14.5, color: INK.ink70, lineHeight: 1.55, wordBreak: 'keep-all' }}>
+          <span aria-hidden style={{ color: r.delta >= 0 ? 'var(--sj-el-wood)' : 'var(--sj-el-fire)', fontFamily: MONO, fontSize: 12 }}>
+            {r.delta >= 0 ? '▲' : '▼'}
+          </span>
+          <span>{r.text}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** 막대 하나 — 높이는 점수, 색은 등급 */
+function Bar({ p, domain, on, star, label, sub, height, onClick, delay }: {
+  p: FlowPoint; domain: FlowDomain; on: boolean; star?: boolean; label: string; sub?: string;
+  height: number; onClick: () => void; delay: number;
+}) {
+  const reduce = useReducedMotion();
+  const v = p.scores[domain];
+  const color = TONE_COLOR[p.tone[domain]];
+  return (
+    <button type="button" onClick={onClick} aria-pressed={on}
+      aria-label={`${label} ${FLOW_DOMAIN_LABEL[domain]} ${v}점 ${TONE_WORD[p.tone[domain]]}`}
+      style={{ flex: '1 1 0', minWidth: 0, border: 'none', background: on ? mix(INK.gold, 0.08) : 'transparent',
+        borderRadius: 6, padding: '6px 0 4px', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+      <span style={{ fontFamily: MONO, fontSize: 11, color: on ? INK.ink : INK.ink45, height: 14 }}>{star ? `★${v}` : v}</span>
+      <div style={{ height, width: '100%', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
+        <motion.div
+          initial={reduce ? false : { height: 0 }}
+          animate={{ height: `${Math.max(6, v)}%` }}
+          transition={{ duration: 0.5, delay, ease: 'easeOut' }}
+          style={{ width: '62%', maxWidth: 26, borderRadius: '4px 4px 2px 2px', background: color,
+            opacity: on ? 1 : 0.78, boxShadow: star ? `0 0 12px ${mix(INK.gold, 0.55)}` : 'none' }} />
+      </div>
+      <span style={{ fontFamily: MONO, fontSize: 11, color: on ? INK.gold : INK.ink70, whiteSpace: 'nowrap' }}>{label}</span>
+      {sub && <span style={{ fontFamily: SANS, fontSize: 10.5, color: INK.ink45, whiteSpace: 'nowrap' }}>{sub}</span>}
+    </button>
+  );
+}
+
+function LifeGraph({ points, domain, birthYear, thisYear, m }: {
+  points: FlowPoint[]; domain: FlowDomain; birthYear: number; thisYear: number; m: boolean;
+}) {
+  const reduce = useReducedMotion();
+  const W = 600, H = m ? 175 : 155, padX = 24, top = 18, bottom = 22;
+  const n = points.length;
+  if (n < 2) return null;
+  const x = (i: number) => padX + (i * (W - padX * 2)) / (n - 1);
+  const y = (v: number) => top + ((100 - v) / 100) * (H - top - bottom);
+  const path = points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.scores[domain]).toFixed(1)}`).join(' ');
+  const area = `${path} L${x(n - 1)},${H - bottom} L${x(0)},${H - bottom} Z`;
+  const cur = points.findIndex(p => thisYear >= p.year && thisYear < p.year + 10);
+  const best = points.reduce((b, p, i) => (p.scores[domain] > points[b].scores[domain] ? i : b), 0);
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img"
+      aria-label={`10년 단위 ${FLOW_DOMAIN_LABEL[domain]} 흐름. 가장 높은 칸은 만 ${points[best].year - birthYear}세부터`}>
+      <line x1={padX} x2={W - padX} y1={y(50)} y2={y(50)} stroke="var(--sj-hair)" strokeDasharray="3 4" />
+      <motion.path d={area} fill={mix(INK.gold, 0.12)}
+        initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6 }} />
+      <motion.path d={path} fill="none" stroke="var(--sj-gold)" strokeWidth={2.2} strokeLinejoin="round"
+        initial={reduce ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.1, ease: 'easeInOut' }} />
+      {points.map((p, i) => {
+        const age = p.year - birthYear;
+        const isCur = i === cur;
+        return (
+          <g key={p.key}>
+            <circle cx={x(i)} cy={y(p.scores[domain])} r={isCur ? 6 : i === best ? 5 : 3.5}
+              fill={isCur ? 'var(--sj-gold)' : TONE_COLOR[p.tone[domain]]}
+              stroke={isCur ? 'var(--sj-card)' : 'none'} strokeWidth={2} />
+            <text x={x(i)} y={H - bottom + 16} textAnchor="middle" fontSize={m ? 13 : 11}
+              fill={isCur ? 'var(--sj-gold)' : i === best ? TONE_COLOR[p.tone[domain]] : 'var(--sj-ink45)'} fontFamily={MONO}>{age}</text>
+            {isCur && (
+              <text x={x(i)} y={y(p.scores[domain]) - 11} textAnchor="middle" fontSize={m ? 14 : 12} fontWeight={600}
+                fill="var(--sj-gold)" fontFamily={SANS}>지금</text>
+            )}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
+
+function MonthCalendar({ days, domain, today, sel, onSel, m }: {
+  days: FlowPoint[]; domain: FlowDomain; today: number | null; sel: number; onSel: (d: number) => void; m: boolean;
+}) {
+  const first = days[0];
+  const lead = new Date(Date.UTC(first.year, (first.month ?? 1) - 1, 1)).getUTCDay();
+  const top3 = new Set([...days].sort((a, b) => b.scores[domain] - a.scores[domain] || (a.day ?? 0) - (b.day ?? 0)).slice(0, 3).map(d => d.day));
+  return (
+    <div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: m ? 3 : 5 }}>
+        {WEEK.map((w, i) => (
+          <div key={w} style={{ textAlign: 'center', fontFamily: SANS, fontSize: 12, color: i === 0 ? 'var(--sj-el-fire)' : INK.ink45, paddingBottom: 2 }}>{w}</div>
+        ))}
+        {Array.from({ length: lead }, (_, i) => <div key={`e${i}`} />)}
+        {days.map(p => {
+          const v = p.scores[domain];
+          const tone = p.tone[domain];
+          const isToday = p.day === today;
+          const on = p.day === sel;
+          const star = top3.has(p.day);
+          return (
+            <button key={p.key} type="button" onClick={() => onSel(p.day!)} aria-pressed={on}
+              aria-label={`${p.month}월 ${p.day}일 ${v}점 ${TONE_WORD[tone]}${star ? ', 이달 좋은 날' : ''}${isToday ? ', 오늘' : ''}`}
+              style={{ aspectRatio: '1 / 1', minHeight: 40, border: on ? `2px solid ${INK.gold}` : isToday ? `1px solid ${INK.ink70}` : `1px solid transparent`,
+                borderRadius: 8, cursor: 'pointer', padding: 0, position: 'relative',
+                background: mix(TONE_COLOR[tone], tone === '평' ? 0.12 : tone === '주의' ? 0.2 : tone === '길' ? 0.26 : 0.38),
+                display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 1 }}>
+              <span style={{ fontFamily: MONO, fontSize: m ? 13 : 13.5, color: INK.ink, fontWeight: isToday ? 700 : 500 }}>{p.day}</span>
+              <span style={{ fontFamily: SERIF, fontSize: 10.5, color: INK.ink45, lineHeight: 1 }}>{p.stem}{p.branch}</span>
+              {star && <span aria-hidden style={{ position: 'absolute', top: 2, right: 4, fontSize: 10, color: INK.gold }}>★</span>}
+            </button>
+          );
+        })}
+      </div>
+      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 10, fontFamily: SANS, fontSize: 12, color: INK.ink45 }}>
+        {(['대길', '길', '평', '주의'] as FlowTone[]).map(t => (
+          <span key={t} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+            <span style={{ width: 10, height: 10, borderRadius: 3, background: mix(TONE_COLOR[t], 0.6) }} />{TONE_WORD[t]}
+          </span>
+        ))}
+        <span>★ 이달 좋은 날</span>
+      </div>
+    </div>
+  );
+}
+
+export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m }: {
+  fp: FourPillars;
+  sex: 'male' | 'female' | null;
+  applyHapHwa?: boolean;
+  m: boolean;
+}) {
+  const now = kstDate();
+  const sex = sexIn ?? sexFromDaeun(fp) ?? 'male';
+  const inp = useMemo(() => flowInputFromChart(analyzeChart(fp, { applyHapHwa }), sex), [fp, sex, applyHapHwa]);
+  const birthYear = fp.trace.birthYear ?? fp.trace.sajuYear;
+
+  const [domain, setDomain] = useState<FlowDomain>('total');
+  useEffect(() => { markFlowSeen(); }, []);
+  const years = useMemo(() => yearFlow(inp, now.year, 10), [inp, now.year]);
+  const peaks = useMemo(() => flowPeaks(inp, now.year, now.month), [inp, now.year, now.month]);
+  const life = useMemo(() => lifeFlow(inp), [inp]);
+  // 11·12월이면 열두 달은 내년부터 보여 준다 (올해는 몇 주 안 남았다)
+  const [monthYear, setMonthYear] = useState(now.month >= 11 ? now.year + 1 : now.year);
+  const months = useMemo(() => monthFlow(inp, monthYear), [inp, monthYear]);
+  const days = useMemo(() => dayFlow(inp, now.year, now.month), [inp, now.year, now.month]);
+
+  const [selYear, setSelYear] = useState(now.year);
+  const [selMonth, setSelMonth] = useState(monthYear === now.year ? now.month : 1);
+  const [selDay, setSelDay] = useState(now.day);
+
+  const thisYear = years[0];
+  const selY = years.find(p => p.year === selYear) ?? thisYear;
+  const selM = months[selMonth - 1] ?? months[0];
+  const selD = days[selDay - 1] ?? days[0];
+  const lifeStart = Math.max(0, life.findIndex(p => now.year < p.year + 10) - 1);
+  const lifeShown = life.slice(lifeStart, lifeStart + 8);
+  const bestSet = new Set(peaks.best[domain]);
+  const v = thisYear.scores[domain];
+
+  const pad = m ? '18px 16px' : '22px 26px';
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: m ? 12 : 16 }}>
+      {sexIn && <DogamEntry compact />}
+
+      {/* ① 올해 + 영역 고르기 */}
+      <Panel style={{ padding: pad }}>
+        <div role="group" aria-label="어떤 운을 볼까요" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 18 }}>
+          {FLOW_DOMAINS.map(d => {
+            const on = d === domain;
+            return (
+              <button key={d} type="button" onClick={() => setDomain(d)} aria-pressed={on}
+                style={{ minHeight: 38, padding: '0 16px', borderRadius: 999, cursor: 'pointer', fontFamily: SANS, fontSize: 14.5,
+                  fontWeight: on ? 700 : 500, border: `1px solid ${on ? INK.gold : INK.cardLine}`,
+                  background: on ? mix(INK.gold, 0.14) : 'transparent', color: on ? INK.ink : INK.ink70 }}>
+                {FLOW_DOMAIN_LABEL[d]}
+              </button>
+            );
+          })}
+        </div>
+        <div style={{ display: 'flex', gap: m ? 16 : 26, alignItems: m ? 'flex-start' : 'center', flexDirection: m ? 'column' : 'row' }}>
+          <div style={{ flex: '0 0 auto' }}>
+            <div style={{ fontFamily: SANS, fontSize: 13, color: INK.ink45 }}>{now.year}년 {FLOW_DOMAIN_LABEL[domain]}</div>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginTop: 2 }}>
+              <span style={{ fontFamily: SERIF, fontSize: 52, fontWeight: 700, color: TONE_COLOR[thisYear.tone[domain]], lineHeight: 1 }}>{v}</span>
+              <span style={{ fontFamily: SANS, fontSize: 14, color: INK.ink45 }}>/ 100</span>
+              <ToneBadge tone={thisYear.tone[domain]} />
+            </div>
+          </div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <Reasons p={thisYear} domain={domain} />
+            <p style={{ margin: '10px 0 0', fontFamily: SANS, fontSize: 14, color: INK.ink70, lineHeight: 1.6, wordBreak: 'keep-all' }}>
+              {SUBJ[domain]} 가장 좋은 해는 <b style={{ color: INK.gold }}>{peaks.best[domain].map(y => `${y}년`).join(', ')}</b>
+              {peaks.worst[domain] ? <>, 조심할 해는 <b style={{ color: INK.ink }}>{peaks.worst[domain]}년</b></> : null}이에요.
+            </p>
+          </div>
+        </div>
+      </Panel>
+
+      {/* ② 앞으로 10년 */}
+      <Panel style={{ padding: pad }}>
+        <Title sub="막대를 누르면 그해 이유가 보여요. ★는 가장 좋은 두 해예요.">앞으로 10년</Title>
+        <div style={{ display: 'flex', gap: m ? 1 : 4 }}>
+          {years.map((p, i) => (
+            <Bar key={p.key} p={p} domain={domain} on={p.year === selY.year} star={bestSet.has(p.year)}
+              label={m ? `'${String(p.year).slice(2)}` : String(p.year)} height={m ? 110 : 130}
+              onClick={() => setSelYear(p.year)} delay={i * 0.04} />
+          ))}
+        </div>
+        <div style={{ marginTop: 14, paddingTop: 14, borderTop: `1px solid ${INK.hair}` }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+            <b style={{ fontFamily: SERIF, fontSize: 16, color: INK.ink }}>{selY.year}년</b>
+            <span style={{ fontFamily: SERIF, fontSize: 14, color: INK.ink45 }}>{selY.stem}{selY.branch}년</span>
+            <span style={{ fontFamily: MONO, fontSize: 14, color: INK.ink }}>{selY.scores[domain]}점</span>
+            <ToneBadge tone={selY.tone[domain]} />
+          </div>
+          <Reasons p={selY} domain={domain} />
+        </div>
+      </Panel>
+
+      {/* ③ 인생 그래프 */}
+      {lifeShown.length >= 2 && (
+        <Panel style={{ padding: pad }}>
+          <Title sub="10년마다 바뀌는 큰 흐름(대운)이에요. 점은 그 10년이 시작하는 나이예요.">인생 그래프</Title>
+          <LifeGraph points={lifeShown} domain={domain} birthYear={birthYear} thisYear={now.year} m={m} />
+          <p style={{ margin: '4px 0 0', fontFamily: SANS, fontSize: 12.5, color: INK.ink45, lineHeight: 1.5 }}>아래 숫자는 만 나이, 점선은 보통(50점)이에요.</p>
+        </Panel>
+      )}
+
+      {/* ④ 열두 달 */}
+      <Panel style={{ padding: pad }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
+          <Title sub="달마다 바뀌는 기운이에요. 그해 흐름이 바탕에 깔려 있어요.">{monthYear}년 열두 달</Title>
+          <div style={{ display: 'flex', gap: 4, flex: '0 0 auto' }}>
+            {[now.year, now.year + 1].map(y => (
+              <button key={y} type="button" aria-pressed={monthYear === y}
+                onClick={() => { setMonthYear(y); setSelMonth(y === now.year ? now.month : 1); }}
+                style={{ minHeight: 34, padding: '0 12px', borderRadius: 6, cursor: 'pointer', fontFamily: SANS, fontSize: 13,
+                  border: `1px solid ${monthYear === y ? INK.gold : INK.cardLine}`, background: monthYear === y ? mix(INK.gold, 0.12) : 'transparent',
+                  color: monthYear === y ? INK.ink : INK.ink70 }}>
+                {y === now.year ? '올해' : '내년'}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div style={{ display: 'flex', gap: m ? 0 : 3 }}>
+          {months.map((p, i) => (
+            <Bar key={p.key} p={p} domain={domain} on={p.month === selM.month} label={`${p.month}`}
+              height={m ? 90 : 110} onClick={() => setSelMonth(p.month!)} delay={i * 0.03} />
+          ))}
+        </div>
+        <div style={{ marginTop: 12, paddingTop: 12, borderTop: `1px solid ${INK.hair}` }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+            <b style={{ fontFamily: SERIF, fontSize: 16, color: INK.ink }}>{selM.year}년 {selM.month}월</b>
+            <span style={{ fontFamily: MONO, fontSize: 14, color: INK.ink }}>{selM.scores[domain]}점</span>
+            <ToneBadge tone={selM.tone[domain]} />
+          </div>
+          <Reasons p={selM} domain={domain} />
+        </div>
+      </Panel>
+
+      {/* ⑤ 이달 운세 달력 */}
+      <Panel style={{ padding: pad }}>
+        <Title sub="날마다 그날 기운(일진)과 내 사주가 맞는 정도예요. 날짜를 누르면 이유가 보여요.">{now.year}년 {now.month}월 운세 달력</Title>
+        <MonthCalendar days={days} domain={domain} today={now.day} sel={selD.day!} onSel={setSelDay} m={m} />
+        <div style={{ marginTop: 12, paddingTop: 12, borderTop: `1px solid ${INK.hair}` }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+            <b style={{ fontFamily: SERIF, fontSize: 16, color: INK.ink }}>{selD.month}월 {selD.day}일{selD.day === now.day ? ' (오늘)' : ''}</b>
+            <span style={{ fontFamily: SERIF, fontSize: 14, color: INK.ink45 }}>{selD.stem}{selD.branch}일</span>
+            <span style={{ fontFamily: MONO, fontSize: 14, color: INK.ink }}>{selD.scores[domain]}점</span>
+            <ToneBadge tone={selD.tone[domain]} />
+          </div>
+          <Reasons p={selD} domain={domain} />
+        </div>
+      </Panel>
+
+      <p style={{ margin: '2px 4px 0', fontFamily: SANS, fontSize: 12.5, color: INK.ink45, lineHeight: 1.6, wordBreak: 'keep-all' }}>
+        점수는 타고난 사주와 그해·그달·그날 기운이 얼마나 맞는지 계산한 참고값이에요. 같은 사주면 언제 봐도 같은 숫자가 나와요.
+        풀이에서 말하는 좋은 해도 이 계산에서 나와요.
+      </p>
+    </div>
+  );
+}

@@ -32,7 +32,7 @@ export function CategoryBarChart({ events, view }: CategoryBarChartProps) {
   if (categories.length === 0) {
     return (
       <div className="rounded-xl border border-line py-12 text-center text-fg-2">
-        비교할 공식 처분 사건이 없습니다.
+        비교할 공식 처분 기록이 없습니다.
       </div>
     );
   }

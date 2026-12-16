@@ -18,7 +18,7 @@ const CAMP_COLOR: Record<DisplayCamp, string> = {
 const isSajuPath     = (p: string) => p.startsWith("/saju");
 const isBigPath      = (p: string) => p.startsWith("/big");
 const isNowPath      = (p: string) => p.startsWith("/now");
-const isPoliticsPath = (p: string) => p.startsWith("/politics") || p.startsWith("/issues") || p.startsWith("/explore") || p.startsWith("/politicians") || p.startsWith("/report");
+const isPoliticsPath = (p: string) => p.startsWith("/politics") || p.startsWith("/stories") || p.startsWith("/issues") || p.startsWith("/explore") || p.startsWith("/politicians") || p.startsWith("/report");
 
 export function Nav() {
   const pathname = usePathname();
@@ -64,32 +64,34 @@ export function Nav() {
               술자리
             </Link>
 
-            {/* 데스크탑: 정치 / 사주 */}
+            {/* 데스크탑: 주 메뉴(정치·사주) | 뉴스(지금 뜨는·큰 이슈) */}
             <div className="hidden md:flex items-center gap-0.5 ml-1">
               <div className="h-3.5 w-px bg-white/15 mr-2" />
-              <Link href="/now"
-                className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-                  onNow ? "bg-white/10 text-white" : "text-fg-3 hover:text-white"
-                }`}>
-                지금 뜨는
-              </Link>
-              <Link href="/politics"
+              <Link href="/politics" title="진행 중인 사안과 기소·판결·징계 기록"
                 className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
                   onPolitics ? "bg-white/10 text-white" : "text-fg-3 hover:text-white"
                 }`}>
                 정치
               </Link>
-              <Link href="/big"
-                className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-                  onBig ? "bg-white/10 text-white" : "text-fg-3 hover:text-white"
-                }`}>
-                큰 이슈
-              </Link>
-              <Link href="/saju"
+              <Link href="/saju" title="생년월일시로 계산한 원국과 풀이"
                 className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
                   onSaju ? "bg-white/10 text-white" : "text-fg-3 hover:text-white"
                 }`}>
                 사주
+              </Link>
+              {/* 뉴스 두 갈래는 주 메뉴 뒤에 — 오늘 막 늘어나는 이야기 / 며칠째 많이 다뤄진 일 */}
+              <div className="mx-2 h-3.5 w-px bg-white/15" />
+              <Link href="/now" title="오늘 여러 언론이 한꺼번에 다루기 시작한 일"
+                className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+                  onNow ? "bg-white/10 text-white" : "text-fg-3 hover:text-white"
+                }`}>
+                지금 뜨는
+              </Link>
+              <Link href="/big" title="정치 밖에서 며칠째 많이 보도된 일"
+                className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+                  onBig ? "bg-white/10 text-white" : "text-fg-3 hover:text-white"
+                }`}>
+                큰 이슈
               </Link>
             </div>
           </div>
@@ -136,17 +138,6 @@ export function Nav() {
             className="fixed inset-0 z-40 bg-canvas/96 backdrop-blur-2xl pt-14 md:hidden">
             <div className="flex flex-col px-6 pt-8 pb-8 gap-2 h-full">
 
-              {/* 지금 뜨는 이슈 — 여러 곳에서 동시에 늘어나는 이야기 */}
-              <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.025 }}>
-                <Link href="/now" onClick={() => setOpen(false)}
-                  className={`flex items-center justify-between rounded-2xl px-5 py-4 text-lg font-medium transition-colors ${
-                    onNow ? "bg-white/10 text-white" : "text-fg-2 hover:text-white"
-                  }`}>
-                  <span>지금 뜨는 이슈</span>
-                  <span className="text-sm text-fg-3">무슨 일 · 왜 화제</span>
-                </Link>
-              </motion.div>
-
               {/* 정치 섹션 */}
               <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}>
                 <Link href="/politics" onClick={() => setOpen(false)}
@@ -154,18 +145,7 @@ export function Nav() {
                     onPolitics ? "bg-white/10 text-white" : "text-fg-2 hover:text-white"
                   }`}>
                   <span>정치</span>
-                  <span className="text-sm text-fg-3">스코어보드 · 이슈 · 정치인</span>
-                </Link>
-              </motion.div>
-
-              {/* 큰 이슈 — 정치가 아닌, 많이 보도된 일 */}
-              <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.075 }}>
-                <Link href="/big" onClick={() => setOpen(false)}
-                  className={`flex items-center justify-between rounded-2xl px-5 py-4 text-lg font-medium transition-colors ${
-                    onBig ? "bg-white/10 text-white" : "text-fg-2 hover:text-white"
-                  }`}>
-                  <span>큰 이슈</span>
-                  <span className="text-sm text-fg-3">경제 · 사회 · IT · 국제</span>
+                  <span className="text-sm text-fg-3">사안 · 기록 · 정치인</span>
                 </Link>
               </motion.div>
 
@@ -177,6 +157,28 @@ export function Nav() {
                   }`}>
                   <span>사주</span>
                   <span className="text-sm text-fg-3">종합 · 연애운 · 직업운</span>
+                </Link>
+              </motion.div>
+
+              {/* 지금 뜨는 이슈 — 여러 곳에서 동시에 늘어나는 이야기 */}
+              <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.025 }}>
+                <Link href="/now" onClick={() => setOpen(false)}
+                  className={`flex items-center justify-between rounded-2xl px-5 py-4 text-lg font-medium transition-colors ${
+                    onNow ? "bg-white/10 text-white" : "text-fg-2 hover:text-white"
+                  }`}>
+                  <span>지금 뜨는 이슈</span>
+                  <span className="text-sm text-fg-3">오늘 막 늘어나는 이야기</span>
+                </Link>
+              </motion.div>
+
+              {/* 큰 이슈 — 정치가 아닌, 많이 보도된 일 */}
+              <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.075 }}>
+                <Link href="/big" onClick={() => setOpen(false)}
+                  className={`flex items-center justify-between rounded-2xl px-5 py-4 text-lg font-medium transition-colors ${
+                    onBig ? "bg-white/10 text-white" : "text-fg-2 hover:text-white"
+                  }`}>
+                  <span>큰 이슈</span>
+                  <span className="text-sm text-fg-3">며칠째 많이 다뤄진 일</span>
                 </Link>
               </motion.div>
 

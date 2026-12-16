@@ -11,7 +11,7 @@ import { buildSeolgiIndex, type SeolgiIndex, type SeolgiRow } from "@/lib/saju/s
 import { computeFourPillars, fromKST, type FourPillars } from "@/lib/saju/engine";
 import { COMPAT_SECTION_TITLES, COMPAT_SECTION_SUBTITLES } from "@/lib/saju/sections";
 import { track } from "@/lib/analytics";
-import { splitParagraphs } from "@/lib/paragraphs";
+import { PlainReadingBody } from "./saju-why-fold";
 import { Bokchae } from "./bokchae";
 import { INK } from "@/lib/saju-ink";
 import { InviteShareActions } from "./saju-invite-share";
@@ -85,7 +85,6 @@ function CompatScoreBar({ score, level, headline }: { score: number; level: stri
 // 접기 기능은 두되 기본은 펼침. 머리(꼬리표 → 제목)와 본문(문단)을 분리해 훑어 읽을 수 있게 한다.
 function SectionCard({ section, index }: { section: CompatSection; index?: number }) {
   const [open, setOpen] = useState(true);
-  const paras = splitParagraphs(section.body);
   return (
     <section
       style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 12, overflow: 'hidden', background: INK.bgRaise }}
@@ -122,12 +121,7 @@ function SectionCard({ section, index }: { section: CompatSection; index?: numbe
           >
             <div style={{ height: 1, background: INK.hair, margin: '0 18px' }} />
             <div style={{ padding: '16px 18px 20px' }}>
-              {paras.map((para, k) => (
-                <p key={k} style={{ margin: k === paras.length - 1 ? 0 : '0 0 1em', fontFamily: SANS, fontSize: 16,
-                  lineHeight: 1.8, color: INK.ink, wordBreak: 'keep-all', overflowWrap: 'anywhere' }}>
-                  {para}
-                </p>
-              ))}
+              <PlainReadingBody body={section.body} />
             </div>
           </motion.div>
         )}
@@ -215,6 +209,8 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
   const [creditZero, setCreditZero] = useState(false);
   const [invite, setInvite] = useState<InviteCreateResponse | null>(null);
   const [saved, setSaved] = useState<SavedReading | null>(null);
+  // 같은 궁합을 이미 쓰고 있어 그 결과를 기다리는 중
+  const [busyNote, setBusyNote] = useState(false);
 
   // 저장된 궁합 리딩 복원 (이력 진입) — 분석은 두 chart 로 로컬 재계산
   useEffect(() => {
@@ -310,10 +306,7 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
     // 2) AI 섹션은 로그인 시에만
     if (!loggedIn) { setLoading(false); return; }
     try {
-      const res = await fetch('/api/saju/compat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      const reqBody = JSON.stringify({
           personA: {
             year: yA, month: mA, day: dA,
             hour: formA.unknownHour ? null : toNum(formA.hour),
@@ -328,9 +321,21 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
           },
           relation,
           tier: 'free',
-        }),
+        });
+      const post = () => fetch('/api/saju/compat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: reqBody,
       });
-
+      let res = await post();
+      // 409: 같은 궁합을 이미 쓰는 중 (새로고침·재진입 뒤 다시 누름). 두 번 쓰지 않고,
+      // 다 써서 저장되면 같은 요청이 "이미 본 풀이" 로 바로 돌아온다 — 몇 초마다 다시 묻는다.
+      for (let i = 0; res.status === 409 && i < 40; i++) {
+        setBusyNote(true);
+        await new Promise(r => setTimeout(r, 4000));
+        try { res = await post(); } catch { /* 다음 확인으로 */ }
+      }
+      setBusyNote(false);
       const data = await res.json() as CompatResponse & { error?: string; message?: string };
       if (!res.ok) {
         if (res.status === 402) { track('saju_credit_zero', { type: 'compat' }); setCreditZero(true); return; }
@@ -457,7 +462,7 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
               {result
                 ? result.sections.map((s, i) => <SectionCard key={i} section={s} index={i} />)
                 : loggedIn
-                  ? <p role={error ? 'alert' : undefined} style={{ textAlign: 'center', fontFamily: SANS, fontSize: 15, lineHeight: 1.6, color: error ? '#c0453a' : INK.ink70, padding: '20px 0', margin: 0 }}>{loading ? '두 사람 풀이를 쓰고 있어요. 보통 30초쯤 걸려요.' : (error ?? '')}</p>
+                  ? <p role={error ? 'alert' : undefined} style={{ textAlign: 'center', fontFamily: SANS, fontSize: 15, lineHeight: 1.6, color: error ? '#c0453a' : INK.ink70, padding: '20px 0', margin: 0 }}>{loading ? (busyNote ? '아까 시작한 궁합을 마저 쓰고 있어요. 다시 누르지 않아도 돼요.' : '두 사람 풀이를 쓰고 있어요. 보통 30초쯤 걸려요.') : (error ?? '')}</p>
                   : <CompatLockedGate titles={COMPAT_SECTION_TITLES} subtitles={COMPAT_SECTION_SUBTITLES}
                       heading={`두 사람 궁합 풀이 ${COMPAT_SECTION_TITLES.length}편이 준비됐어요`}
                       button="카카오로 로그인하고 풀이 보기" onClick={handleLogin}

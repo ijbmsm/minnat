@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
-import { STEMS, BRANCHES, STEM_DATA, BRANCH_DATA, type Stem, type Branch, type Element } from "@/lib/saju/constants";
+import type { CSSProperties } from "react";
+import { STEM_DATA, BRANCH_DATA, type Stem, type Branch, type Element } from "@/lib/saju/constants";
 import { INK, mix } from "@/lib/saju-ink";
 
 /**
- * 사주 화면의 그림 조각들. 글보다 먼저 눈에 들어오게 하려고 만든다.
- * 외부 그림·유료 생성 없이 오행 색(--sj-el-*)과 SVG 만 쓴다 — 라이트·다크 둘 다 테마 변수를 따른다.
+ * 사주 화면의 그림 조각들. 기둥 타일은 오행 색(--sj-el-*)을 따르고,
+ * 풀이 종류 그림은 금니화 한 화풍의 정적 webp 를 쓴다.
  */
 
 const SERIF = "var(--font-noto-serif-kr), serif";
@@ -172,145 +172,60 @@ export function PillarTile({
   );
 }
 
-// ── 첫 화면 사주 카드: 네 기둥이 천천히 바뀌며 "여기 내 글자가 들어간다" 를 보여 준다 ──
-
-const LABELS = ["시주", "일주", "월주", "년주"] as const;
-// 서버와 첫 화면이 같게 — 처음엔 정해진 글자, 그다음부터만 바뀐다
-const START: [Stem, Branch][] = [["경", "오"], ["갑", "자"], ["병", "인"], ["임", "진"]];
-
-export function CyclingPillars() {
-  const [pairs, setPairs] = useState(START);
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let i = 0;
-    const id = window.setInterval(() => {
-      i += 1;
-      const slot = i % 4;
-      setPairs((prev) => {
-        const next = prev.slice() as [Stem, Branch][];
-        const [st, br] = prev[slot];
-        next[slot] = [
-          STEMS[(STEMS.indexOf(st) + 3 + slot) % 10],
-          BRANCHES[(BRANCHES.indexOf(br) + 5 + slot) % 12],
-        ];
-        return next;
-      });
-    }, 1400);
-    return () => window.clearInterval(id);
-  }, []);
-  return (
-    <span aria-hidden style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0,1fr))", gap: 6 }}>
-      {pairs.map(([st, br], i) => (
-        <PillarTile key={`${i}-${st}${br}`} label={LABELS[i]} stem={st} branch={br} highlight={i === 1} size="sm" />
-      ))}
-    </span>
-  );
-}
-
 // ── 풀이 종류별 그림 ──
 
 export type SajuArtKind = "full" | "today" | "love" | "career" | "compat";
 
-export function SajuTypeArt({ kind, style }: { kind: SajuArtKind; style?: CSSProperties }) {
-  const common = { viewBox: "0 0 160 100", role: "img" as const, style: { display: "block", width: "100%", height: "auto", ...style } };
-  const wood = EL_VAR["목"], fire = EL_VAR["화"], earth = EL_VAR["토"], metal = EL_VAR["금"], water = EL_VAR["수"];
-  const soft = (c: string, p = 18) => `color-mix(in srgb, ${c} ${p}%, transparent)`;
-  const gold = "var(--sj-gold)";
+/**
+ * 금니화(남색 비단에 금선) 한 화풍으로 그린 그림. public/saju/art/{kind}-{480,960}.webp.
+ * 직업·궁합 그림의 프롬프트는 art-src/prompts/ 에 있다. 실행 중에 만들지 않고 정적 파일만 쓴다.
+ */
+const ART: Record<SajuArtKind, { alt: string }> = {
+  full: { alt: "북두칠성 아래 소나무와 학" },
+  today: { alt: "다섯 봉우리 사이로 뜨는 해 — 일월오봉도" },
+  love: { alt: "붉은 실로 이어진 원앙 한 쌍" },
+  career: { alt: "폭포를 거슬러 뛰어오르는 잉어" },
+  compat: { alt: "가지가 하나로 이어진 두 나무와 새 한 쌍 — 연리지" },
+};
+const ART_W = 960;
+const ART_H = 644;
 
-  if (kind === "full") {
-    // 네 기둥 여덟 칸 — 일주에 금색 테
-    const cols: [string, string, string, string][] = [
-      ["庚", "午", metal, fire],
-      ["甲", "子", wood, water],
-      ["丙", "寅", fire, wood],
-      ["壬", "辰", water, earth],
-    ];
-    return (
-      <svg {...common} aria-label="네 기둥 여덟 글자">
-        {cols.map(([a, b, ca, cb], i) => {
-          const x = 14 + i * 35;
-          return (
-            <g key={i}>
-              {i === 1 && <rect x={x - 4} y={6} width={36} height={88} rx={9} fill="none" stroke={gold} strokeOpacity={0.6} />}
-              <rect x={x} y={10} width={28} height={38} rx={6} fill={soft(ca)} stroke={soft(ca, 45)} />
-              <text x={x + 14} y={36} textAnchor="middle" fontSize={18} fontFamily={SERIF} fill={ca}>{a}</text>
-              <rect x={x} y={52} width={28} height={38} rx={6} fill={soft(cb)} stroke={soft(cb, 45)} />
-              <text x={x + 14} y={78} textAnchor="middle" fontSize={18} fontFamily={SERIF} fill={cb}>{b}</text>
-            </g>
-          );
-        })}
-      </svg>
-    );
-  }
-  if (kind === "today") {
-    return (
-      <svg {...common} aria-label="떠오르는 해">
-        <defs>
-          <clipPath id="sj-today-sky">
-            <rect x={0} y={0} width={160} height={72} />
-          </clipPath>
-        </defs>
-        <g clipPath="url(#sj-today-sky)">
-          <circle cx={80} cy={72} r={46} fill={soft(fire, 8)} />
-          <circle cx={80} cy={72} r={26} fill={soft(fire, 30)} stroke={fire} strokeOpacity={0.7} />
-          {[-60, -30, 0, 30, 60].map((d) => {
-            const r = (d - 90) * (Math.PI / 180);
-            return (
-              <line key={d} x1={80 + Math.cos(r) * 33} y1={72 + Math.sin(r) * 33} x2={80 + Math.cos(r) * 41} y2={72 + Math.sin(r) * 41}
-                stroke={fire} strokeWidth={2.2} strokeLinecap="round" strokeOpacity={0.75} />
-            );
-          })}
-        </g>
-        <line x1={18} y1={72} x2={142} y2={72} stroke={earth} strokeWidth={2} strokeLinecap="round" />
-        <line x1={38} y1={82} x2={122} y2={82} stroke={earth} strokeOpacity={0.5} strokeWidth={2} strokeLinecap="round" />
-        <line x1={58} y1={91} x2={102} y2={91} stroke={earth} strokeOpacity={0.3} strokeWidth={2} strokeLinecap="round" />
-        <path d="M132 18 a10 10 0 1 0 8 15 a8 8 0 1 1 -8 -15 z" fill={soft(water, 45)} stroke={water} strokeOpacity={0.8} />
-      </svg>
-    );
-  }
-  if (kind === "love") {
-    return (
-      <svg {...common} aria-label="두 사람을 잇는 붉은 실">
-        <circle cx={38} cy={50} r={20} fill={soft(wood)} stroke={wood} strokeOpacity={0.6} />
-        <circle cx={122} cy={50} r={20} fill={soft(water)} stroke={water} strokeOpacity={0.6} />
-        <path d="M56 56 C 72 82, 74 20, 80 46 C 86 72, 92 22, 104 44" fill="none" stroke={fire} strokeWidth={2.4} strokeLinecap="round" />
-        <path d="M80 38 c -3 -5 -10 -4 -10 2 c 0 5 7 9 10 12 c 3 -3 10 -7 10 -12 c 0 -6 -7 -7 -10 -2 z" fill={fire} fillOpacity={0.85} />
-        <text x={38} y={56} textAnchor="middle" fontSize={16} fontFamily={SERIF} fill={wood}>我</text>
-        <text x={122} y={56} textAnchor="middle" fontSize={16} fontFamily={SERIF} fill={water}>緣</text>
-      </svg>
-    );
-  }
-  if (kind === "career") {
-    const stack = (x: number, n: number) =>
-      Array.from({ length: n }).map((_, k) => (
-        <g key={`${x}-${k}`}>
-          <ellipse cx={x} cy={84 - k * 9} rx={15} ry={5} fill={soft(earth, 40)} stroke={earth} strokeOpacity={0.8} />
-        </g>
-      ));
-    return (
-      <svg {...common} aria-label="쌓이는 동전">
-        {stack(40, 3)}
-        {stack(80, 5)}
-        {stack(120, 7)}
-        <path d="M26 58 L 66 40 L 92 46 L 134 14" fill="none" stroke={wood} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M124 13 L 135 13 L 135 24" fill="none" stroke={wood} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
-        <circle cx={22} cy={22} r={8} fill="none" stroke={metal} strokeOpacity={0.7} />
-        <rect x={19} y={19} width={6} height={6} fill="none" stroke={metal} strokeOpacity={0.7} />
-      </svg>
-    );
-  }
-  // compat
+export function SajuArt({
+  kind,
+  sizes = "(max-width: 760px) 50vw, 360px",
+  eager = false,
+  position = "50% 72%",
+  style,
+}: {
+  kind: SajuArtKind;
+  sizes?: string;
+  eager?: boolean;
+  /** object-position — 그림의 주제가 아래쪽에 있어 기본은 아래로 조금 내린다 */
+  position?: string;
+  style?: CSSProperties;
+}) {
+  const a = ART[kind];
+  const base = `/saju/art/${kind}`;
   return (
-    <svg {...common} aria-label="겹치는 두 원">
-      <defs>
-        <clipPath id="sj-compat-clip">
-          <circle cx={64} cy={50} r={32} />
-        </clipPath>
-      </defs>
-      <circle cx={64} cy={50} r={32} fill={soft(fire, 16)} stroke={fire} strokeOpacity={0.6} />
-      <circle cx={96} cy={50} r={32} fill={soft(water, 16)} stroke={water} strokeOpacity={0.6} />
-      <circle cx={96} cy={50} r={32} clipPath="url(#sj-compat-clip)" fill={soft(gold, 40)} />
-      <text x={80} y={56} textAnchor="middle" fontSize={17} fontFamily={SERIF} fill={gold}>合</text>
-    </svg>
+    // eslint-disable-next-line @next/next/no-img-element -- 미리 줄여 둔 정적 webp. 이미지 최적화 서버를 거칠 필요가 없다
+    <img
+      src={`${base}-960.webp`}
+      srcSet={`${base}-480.webp 480w, ${base}-960.webp 960w`}
+      sizes={sizes}
+      width={ART_W}
+      height={ART_H}
+      alt={a.alt}
+      loading={eager ? "eager" : "lazy"}
+      decoding="async"
+      style={{
+        display: "block",
+        width: "100%",
+        height: "100%",
+        objectFit: "cover",
+        objectPosition: position,
+        background: "#121522",
+        ...style,
+      }}
+    />
   );
 }

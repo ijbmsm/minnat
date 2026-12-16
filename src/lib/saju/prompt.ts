@@ -9,7 +9,12 @@
 import type { SajuFactSheet } from './factsheet';
 import { NATAL_FEATURES, sectionsPromptBlock, type ReadingType } from './features';
 import { currentDaeun } from './chart';
-import { kstYear } from './time';
+import { flowInputFromFacts, flowPromptBlock, thisYearPromptBlock } from './flow';
+import { SINSAL_PLAIN, SIPSHIN_PLAIN, uniqueSinsal } from './plain-flow';
+import type { Sipshin } from './constants';
+import { nearDaeun } from './features/focus';
+import { kstYear, kstDate } from './time';
+import { VOICE_RULES, NATAL_BODY_RULE, TITLE_RULE } from './voice';
 
 // 렌즈(기능)별 정의는 features/ 로 옮겼다. 기존 import 경로를 위해 같은 이름으로 다시 내보낸다.
 export { loveFocusSignals, careerFocusSignals, HONGYEOM_MAP } from './features';
@@ -64,6 +69,29 @@ export function buildPrompt(
 
   const tokenBudget = spec.tokenBudget[tier];
 
+  // 앞으로 10년 운 흐름 — 엔진 계산값. 시기는 여기서만 고른다 (다시 풀어도 같은 연도)
+  const flowIn = flowInputFromFacts(fs, sex);
+  const flowBlock = flowPromptBlock(flowIn, kstYear(), kstDate().month);
+  // "올해" 섹션이 있는 풀이만 — 올해 들어온 기운과 남은 달 (연말엔 [정해진 달] 이 내년 것이라 따로 준다)
+  const thisYearBlock = spec.sections.some(s => s.label === '올해')
+    ? `\n\n${thisYearPromptBlock(flowIn, kstYear(), kstDate().month)}`
+    : '';
+
+  // 쉬운 말 사전 — 이 차트에 있는 신살·십신을 본문에 쓸 뜻으로. 용어 자체는 글에 나오면 안 된다 (voice.ts).
+  const plainBlock = (() => {
+    const lines: string[] = [];
+    for (const sn of uniqueSinsal(fs.sinsal)) {
+      const plain = SINSAL_PLAIN[sn.name];
+      if (plain) lines.push(`  ${sn.name} → ${plain}`);
+    }
+    for (const [tg, cnt] of Object.entries(tenGodCounts)) {
+      if ((cnt ?? 0) > 0 && tg in SIPSHIN_PLAIN) lines.push(`  ${tg} → ${SIPSHIN_PLAIN[tg as Sipshin]}`);
+    }
+    return lines.length
+      ? `\n\n[쉬운 말 — 왼쪽 용어는 글에 쓰지 말고, 필요하면 오른쪽 뜻으로만 말해]\n${lines.join('\n')}`
+      : '';
+  })();
+
   // ── 사용자별(동적) 메모 — 전부 user 메시지로. system 은 캐시되므로 여기 넣지 않는다.
   const cautionNote = cautions.length > 0
     ? `\n[주의사항 — 이 항목은 단정 해석 금지]\n${cautions.map(c => `- ${c}`).join('\n')}`
@@ -76,12 +104,26 @@ export function buildPrompt(
     return `\n[현재 대운]\n${cur.stem}${cur.branch} (천간 ${cur.sipshinStem}·지지 ${cur.sipshinBranch}) — ${cur.startYear}~${cur.startYear + 9}년 / ${cur.startAge}~${cur.startAge + 9}세`;
   })();
 
+  // 대운 흐름 — "인생 흐름" 섹션이 있는 풀이(종합)만. 지금 10년과 앞으로 20년 안에 시작하는 대운.
+  // 먼 노년 대운까지 넣으면 엉뚱한 나이 얘기가 섞인다 (focus.nearDaeun 과 같은 이유).
+  const daeunFlowInfo = (() => {
+    if (!spec.sections.some(s => s.label === '인생 흐름')) return '';
+    const now = kstYear();
+    const near = nearDaeun(fs.daeun, now);
+    if (near.length === 0) return '';
+    const lines = near.map(d => {
+      const tag = d.startYear <= now && now < d.startYear + 10 ? ' ← 지금' : '';
+      return `  ${d.startAge}~${d.startAge + 9}세 (${d.startYear}~${d.startYear + 9}년): ${d.stem}${d.branch} — 천간 ${d.sipshinStem} · 지지 ${d.sipshinBranch}${tag}`;
+    }).join('\n');
+    return `\n[대운 흐름 — 지금부터 20년 안]\n${lines}`;
+  })();
+
   const nameNote = name
     ? `\n[참고] "${name}"이라는 이름을 가진 사람. 이름은 직접 호칭하지 말고(이름 금지), 사주 해석에만 참고.`
     : '';
 
   const concernRef = concern
-    ? `\n\n[사용자 고민/질문]\n"${concern}"\n→ 이 고민을 풀이 전반에 녹여. 첫 번째 섹션 포함 최소 2개 섹션에서 직접 이 고민의 사주적 원인과 방향을 짚어줘.`
+    ? `\n\n[사용자 고민/질문]\n"${concern}"\n→ 이 고민을 풀이 전반에 녹여. 첫 번째 섹션 포함 최소 2개 섹션은 이 고민에 직접 대답하듯 시작해 (고민의 말을 받아서). 사주 근거는 2문단에서만, 쉬운 말로.`
     : '';
 
   // 신강약 기반 모순 방지 규칙 — 차트마다 다르므로 user 쪽
@@ -92,6 +134,14 @@ export function buildPrompt(
       ? '[신약 모순 금지] 이 차트는 신약이다. 식상(식신/상관) 활성·재성 강화 권장 금지 — 신약에게 식상은 일간을 더 약하게 만듦. 인성·비겁으로 보강하는 방향만 권장.'
       : '[중화 모순 금지] 이 차트는 중화다. 특정 오행 편향적 강화 권장 금지. 통관·균형 방향으로만.';
 
+  // 연말(11·12월)에 "올해는 만남이 열리는 해" 라고 하면 몇 주 남은 해를 약속하게 된다 — 무게를 내년으로
+  const lateYearNote = (() => {
+    const { year: y, month: mo, day: d } = kstDate();
+    return mo >= 11
+      ? `\n[오늘] ${y}년 ${mo}월 ${d}일. 올해는 몇 주 안 남았어. ${y}년 얘기는 "남은 몇 주" 정도로 짧게, 시기 무게는 ${y + 1}년에 둬.`
+      : '';
+  })();
+
   const tp = opts.todayPillar;
   const todayLine = type === 'today'
     ? `\n[오늘 일진]\n${tp ? `${tp.stem}${tp.branch} (천간 ${tp.sipshinStem} · 지지 ${tp.sipshinBranch})` : '(정보 없음 — 오늘 날짜 기준 추론)'}`
@@ -100,36 +150,33 @@ export function buildPrompt(
   // ── 불변부(system) — 기능 스펙의 페르소나 + 공통 규칙 + 섹션 정의. 사용자 데이터 삽입 금지 (prompt cache).
   const sections = sectionsPromptBlock(spec.sections, spec.preamble);
 
-  const system = `너는 한국 전통 사주명리 전문가야. ${spec.persona}
+  const system = `너는 한국 전통 사주명리 전문가인데, 말은 사주를 모르는 친구에게 하듯 쉽게 해. ${spec.persona}
+
+${VOICE_RULES}
+
 규칙:
 1. 상대방은 반드시 '너'로만 불러. 이름·3인칭('그', '이 사람') 절대 금지.
 2. [초점 신호]에 나온 팩트만 근거로 써. 없는 사실 지어내지 마.
-3. "~할 것이다" 단정 금지. "~하는 경향", "~를 경계할 만하다" 식으로.
-4. 반말, 친근하게. 점집 말투 금지.
-5. [본문 구조] 각 섹션 body 는 빈 줄로 나뉜 3문단, 공백 포함 240~320자.
-   1문단(2~3문장): 결론부터. 그게 일상에서 어떤 장면으로 나타나는지. 비유는 섹션당 최대 1개.
-   2문단(2~3문장): 왜 그런지 원국 근거. 실제 글자를 이름으로 짚어 — 일간, 지지, 십신, 합충, 신살, 대운/세운.
-   3문단(1~2문장): 그래서 뭘 하면 되는지. 오늘·이번 주에 실제로 할 수 있는 행동 1가지로 닫아.
-   분량을 넘기지 마. 길게 쓰는 것보다 매 문장이 이 차트에서만 나올 수 있는 말인지가 중요하다.
-6. 구체적으로 써 — "좋다/나쁘다" 뭉뚱그리기 금지. 어떤 상황에서 어떻게 나타나는지.
-7. 연도·나이대를 반드시 쓸 것 — 대운/세운 타이밍이 있는 섹션은 "20XX년", "XX세 이후" 식으로 1개 이상 명시.
-8. 신살·격국은 팩트시트에 없으면 언급 금지.
+3. "~할 것이다" 단정 금지. 대신 "~하는 편이야" 처럼 열어 둬. 단, 열어 두라는 건 말끝 얘기다 — 내용까지 아무에게나 맞는 말로 흐리라는 뜻이 아니다.
+4. 점집 말투·보고서 말투 금지.
+5. ${spec.bodyRule ?? NATAL_BODY_RULE}
+6. 구체적으로 — "좋다/나쁘다" 뭉뚱그리기 금지. 어떤 상황에서 어떻게 나타나는지 장면으로.
+7. 타이밍이 있는 섹션은 "2028년", "30대 초반" 처럼 연도·나이대를 1개 이상 써 (간지 이름 말고 숫자로).
+   "좋은 해"·"조심할 해"는 사용자 메시지의 [정해진 시기]에 적힌 연도만, 달은 [정해진 달]에 적힌 달만 써. 다른 해·달을 지어내지 마. 점수 숫자는 본문에 쓰지 마.
+   내년·연애·돈·일 섹션은 [정해진 달]에서 달 하나 이상을 골라 "그 달에 무슨 일이 생기기 쉬운지" 장면으로 써.
+   올해 섹션은 [올해] 블록의 "올해 들어온 기운"(쉬운 말 그대로)과 "올해 남은 달" 중 하나 이상을 문장에 꼭 넣어. 근거 없는 "마무리 잘 해" 류로만 채우지 마.
+8. 신살·격국은 팩트시트에 없으면 근거로 삼지 마.
 9. 사용자 메시지의 [모순 금지 규칙]을 반드시 지켜. 신강약에 반하는 오행 보완 권장은 오답이다.
 10. [궁위 교차 금지] 연주=조상·초년(~20대), 월주=부모·직업환경·청년(20~40대), 일주=배우자·자아·중년(40~60대), 시주=자식·노년(60대~). 궁을 섞어서 해석하거나 뛰어넘어 적용 금지.
-11. [generic 표현 금지] "좋은 기회가 온다", "힘든 시기가 지나간다", "운이 좋다/나쁘다", "분명 잘 될 거야", "걱정 마" 같은 근거 없는 위로·단정 금지. 반드시 대운/세운 팩트 근거 명시.
-12. [오행 용어 남발 금지] 팩트시트에 없는 합충·신살 추론 금지. 있는 것만 해석.
+11. [generic 표현 금지] "좋은 기회가 온다", "힘든 시기가 지나간다", "운이 좋다/나쁘다", "분명 잘 될 거야", "걱정 마" 같은 근거 없는 위로·단정 금지.
+12. 팩트시트에 없는 합충·신살 추론 금지.
 13. [주의사항]에 적힌 항목은 단정 해석 금지.
-
-14. [비유 남용 금지] 한 섹션에 비유는 하나까지. 같은 비유를 다른 섹션에서 다시 쓰지 마.
-15. [쉬운 말] 읽는 사람은 사주를 모른다. 1문단·3문단과 title 에는 명리 용어(십신 이름·신강/신약·격국·용신·합/충·신살·사령·당령·통근·지장간 등)를 쓰지 마.
-   용어는 2문단에서만, 한 문단에 2개까지. 처음 나올 때 괄호로 쉬운 뜻을 붙여 — 예) 편재(직접 굴리는 돈), 신약(내 기운이 약한 편).
-   퍼센트·분수 같은 수치는 섹션당 1개까지. "~구조야", "~신호야" 로 끝나는 문장을 되풀이하지 말고 말하듯이 써.
+14. 같은 비유를 다른 섹션에서 다시 쓰지 마. 섹션마다 첫 문장 모양도 바꿔 — "너는 ~사람이야" 로 매번 시작하지 마.
 
 출력 형식: JSON 배열만. 앞뒤에 다른 말 붙이지 마.
 [{"label":"...", "title":"...", "body":"..."}, ...]
 - label: 아래 섹션 구성의 대괄호 라벨을 대괄호 없이 그대로 복사. 순서·개수도 그대로.
-- title: 그 섹션을 한 줄로 찌르는 후킹 문장 (10~24자, 마침표 없이). 라벨을 그대로 반복하지 말고,
-  이 사람 원국에서만 나올 수 있는 표현으로 써. 예) "브레이크 없이 달리는 8톤 트럭"
+- ${TITLE_RULE} 예) "좋아하면 직진, 식으면 순식간"
 - body: 규칙 5의 3문단 구조. 문단 사이 줄바꿈은 JSON 문자열 안에서 반드시 \\n 으로 이스케이프해 —
   날 줄바꿈을 그대로 넣으면 응답이 깨진다.
 
@@ -156,7 +203,9 @@ ${elementLines}
 ${tenGodLines}
 
 [세운]
-${seyunLines}${currentDaeunInfo}${todayLine}
+${seyunLines}${currentDaeunInfo}${daeunFlowInfo}${lateYearNote}${todayLine}
+
+${flowBlock}${thisYearBlock}${plainBlock}
 
 [초점 신호 — 이 렌즈(${type})에서 가장 중요한 팩트]
 ${focusSignals.map(s => `- ${s}`).join('\n')}

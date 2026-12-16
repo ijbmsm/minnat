@@ -24,7 +24,7 @@ export interface CompatFeatureSpec {
 export const COMPAT_FEATURE: CompatFeatureSpec = {
   type: 'compat',
   ui: { title: '궁합', sub: '두 사람의 일간·일지·오행으로 보는 관계' },
-  promptVersion: '1.3',
+  promptVersion: '1.6', // 1.6 (2026-12-16): 공감 문장 섹션당 한두 개, 나머지는 이 차트에 묶기 (voice.ts). 1.5 (2026-12-15): 시기는 20년 안쪽·비유 앞뒤 확인 규칙 추가. 1.4: voice.ts 공통 말투로
   maxTokens: 4400,
   relations: {
     lover:    { label: '연인', persona: '두 사람의 사주 데이터를 보고 연애·결혼 궁합을 분석해줘.' },
@@ -34,16 +34,16 @@ export const COMPAT_FEATURE: CompatFeatureSpec = {
   },
   sections: [
     { label: '케미', subtitle: '첫인상과 기본 에너지 호환',
-      instruction: '일간·일지 관계로 보는 첫인상·끌림·기본 에너지 호환.' },
+      instruction: '처음 만났을 때 서로 어떻게 느끼는지, 같이 있을 때 편한지 (일간·일지 관계 기준).' },
     { label: '속도', subtitle: '일과 감정의 리듬 차이',
       instruction: '두 사람의 리듬 차이 — 결정 속도, 감정 표현 속도, 일 처리 방식이 어디서 엇갈리는지.' },
     { label: '갈등', subtitle: '부딪히는 상황과 푸는 법',
       instruction: '마찰이 생기기 쉬운 구체적 상황과 그때 각자 할 수 있는 것.' },
     { label: '영향', subtitle: '서로를 어떻게 바꾸는지',
-      instruction: 'A가 B를 어떻게 변화시키는지, B가 A에게 어떤 존재인지 (십신 역학 기반).' },
+      instruction: 'A가 B를 어떻게 바꾸는지, B가 A에게 어떤 사람인지 (십신 관계 기준, 1문단은 쉬운 말로).' },
     { label: '시너지', subtitle: '함께하면 잘 되는 영역',
-      instruction: '오행 보완으로 성과가 나는 영역. 이 조합이 실제로 뭘 잘 만들어내는지.' },
+      instruction: '둘이 서로 모자란 걸 채워 줘서 잘 되는 일. 이 조합이 실제로 뭘 잘 해내는지.' },
     { label: '오래가려면', subtitle: '장기적으로 지켜야 할 규칙',
-      instruction: '이 관계가 길어질 때 닳는 지점과, 그걸 막기 위해 미리 정해둘 규칙 1가지.' },
+      instruction: '이 관계가 길어질 때 지치는 지점과, 그걸 막기 위해 미리 정해 둘 약속 1가지.' },
   ],
 };

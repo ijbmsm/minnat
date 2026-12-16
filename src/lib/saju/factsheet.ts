@@ -17,7 +17,15 @@ import { kstYear } from './time';
 export type { PillarFact, SinsalResult } from './chart';
 
 // ── 버전 (캐시 키 일부) ──
-export const FACTSHEET_VERSION = '2.2.0';
+// 2.7.0 (2026-12-16): 본문 어디에도 명리 용어 금지(근거 문단 포함) + 이 차트 신살·십신의 [쉬운 말] 사전,
+//                     올해 섹션에 [올해] 블록(올해 들어온 기운·남은 달), 성격 단정 평서문도 보편 문장으로 센다.
+// 2.6.0 (2026-12-16): "당연한 말이 너무 많다" — 공감 문장은 섹션당 한두 개, 나머지는 연도·달·기운 과부족·상황으로 이 차트에 묶는다.
+//                     운 흐름 연도표·정해진 달을 실제로 프롬프트에 넣는다 (2.5.0 은 계산만 하고 빠뜨렸다).
+// 2.4.0 (2026-12-16): 종합 풀이를 깊게 — 섹션마다 "더 들여다보기" 문단, 대운 흐름을 넘긴 "인생 흐름" 섹션.
+// 2.3.2 (2026-12-15): 연말(11·12월)엔 올해 대신 내년에 시기 무게.
+// 2.3.1 (2026-12-15): 타이밍은 지금부터 20년 안 대운만(focus.nearDaeun), 비유 앞뒤 확인 규칙.
+// 2.3.0 (2026-12-15): 풀이 말투를 voice.ts 로 통일 — 쉬운 말 본문 + 접는 근거 + 짧은 해볼 것. 새 풀이를 받도록 올렸다.
+export const FACTSHEET_VERSION = '2.7.0';
 
 
 // ── 타입 ──
@@ -90,7 +98,11 @@ export function makeCacheKey(
   type: string,
 ): string {
   const h = fp.hour ? String(fp.hour.gz) : 'x';
-  return `saju:r:${FACTSHEET_VERSION}:${tier}:${type}:${fp.year.gz}-${fp.month.gz}-${fp.day.gz}-${h}`;
+  // 대운 첫 칸(간지·시작 연도)도 넣는다 — 8자가 같아도 성별(순행/역행)·절입까지 남은 날이 다르면
+  // 대운과 운 흐름 점수가 달라서, 예전엔 남녀가 같은 연애 풀이를 공유할 수 있었다.
+  const d0 = fp.daeun[0];
+  const du = d0 ? `${d0.pillar.gz}y${d0.startYear}` : 'x';
+  return `saju:r:${FACTSHEET_VERSION}:${tier}:${type}:${fp.year.gz}-${fp.month.gz}-${fp.day.gz}-${h}:${du}`;
 }
 
 // ── 메인 함수 ──

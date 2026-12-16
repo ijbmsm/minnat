@@ -36,7 +36,7 @@ export interface StoryPageVariant {
 
 const STORY_VARIANT: StoryPageVariant = {
   backHref: "/stories",
-  backLabel: "사건 추적",
+  backLabel: "전체 사안",
   sidesLabel: "누가 어떻게 맞서나",
   closedLabel: "종결",
   offTopicLabel: (n) => `같은 인물이 나오지만 다른 일을 다룬 기사 ${n}건`,

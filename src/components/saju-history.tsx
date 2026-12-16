@@ -5,9 +5,9 @@ import Link from "next/link";
 import { currentPath, loginHref } from "@/lib/login";
 import type { SajuHistoryItem } from "@/app/api/saju/history/route";
 import { INK } from "@/lib/saju-ink";
+import { dedupeHistory } from "@/lib/saju-history-dedupe";
 
 // ── Design tokens ──
-const SERIF = 'var(--font-noto-serif-kr), serif';
 const SANS = 'var(--font-sans), "Apple SD Gothic Neo", sans-serif';
 
 // ── Element color map ──
@@ -48,6 +48,10 @@ interface SajuHistoryProps {
   manage?: boolean;
   /** "최근 본 풀이 · 모두 보기" 머리줄을 직접 그린다 (사주 홈) */
   heading?: boolean;
+  /** 본 풀이가 있을 때만 그린다 — 로딩·비로그인·빈 상태에서는 아무것도 없다 (사주 홈) */
+  onlyWithItems?: boolean;
+  /** 넓은 화면에서 가로로 나란히 (사주 홈) — 세로 목록이 카드 폭의 절반만 차지하던 것 */
+  strip?: boolean;
 }
 
 /** 최근 본 풀이 머리줄 — "모두 보기" 는 마이페이지의 전체 목록으로 간다 */
@@ -72,7 +76,21 @@ function HistoryHeading({ showAll }: { showAll: boolean }) {
 
 const PAGE = 20;
 
-export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = false, heading = false }: SajuHistoryProps) {
+/** 760px 미만이면 세로 목록 */
+function useNarrow() {
+  const [n, setN] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width:759px)');
+    const h = () => setN(mq.matches);
+    h();
+    mq.addEventListener('change', h);
+    return () => mq.removeEventListener('change', h);
+  }, []);
+  return n;
+}
+
+export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = false, heading = false, onlyWithItems = false, strip = false }: SajuHistoryProps) {
+  const isNarrow = useNarrow();
   const [status, setStatus] = useState<Status>('loading');
   const [items, setItems] = useState<SajuHistoryItem[]>([]);
   const [hasMore, setHasMore] = useState(false);
@@ -80,7 +98,7 @@ export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = fal
   const [deleting, setDeleting] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch(`/api/saju/history?limit=${manage ? PAGE : Math.min(maxItems, 100)}`)
+    fetch(`/api/saju/history?limit=${manage ? PAGE : Math.min(maxItems * 4, 100)}`)
       .then(r => {
         if (r.status === 401) { setStatus('unauthed'); return null; }
         return r.ok ? r.json() : null;
@@ -131,6 +149,8 @@ export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = fal
   const outer: React.CSSProperties = heading || isSidebar ? {} : { marginTop: manage ? 0 : 40 };
   const head = (showAll: boolean) => heading ? <HistoryHeading showAll={showAll} /> : null;
 
+  if (onlyWithItems && (status === 'loading' || status === 'unauthed' || status === 'empty')) return null;
+
   // ── 로딩 스켈레톤 ──
   if (status === 'loading') {
     const skRows = isSidebar ? 4 : 3;
@@ -143,7 +163,7 @@ export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = fal
             padding: '14px 4px', minHeight: 68, boxSizing: 'border-box',
             borderTop: i === 0 ? 'none' : `1px solid ${INK.hair}`,
           }}>
-            <div className="saju-skeleton" style={{ width: 36, height: 36, borderRadius: 8, flexShrink: 0 }} />
+            <div className="saju-skeleton" style={{ width: 8, height: 8, borderRadius: 999, flexShrink: 0 }} />
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 8 }}>
               <div className="saju-skeleton" style={{ width: `${45 + i * 10}%`, height: 14, borderRadius: 4 }} />
               <div className="saju-skeleton" style={{ width: `${60 + i * 8}%`, height: 12, borderRadius: 4 }} />
@@ -203,19 +223,19 @@ export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = fal
   // ── 이력 목록 ──
   // 한 줄에 "누구 · 언제", 둘째 줄에 "무슨 풀이 · 무슨 질문". 이름과 질문이 먼저 읽히고
   // 풀이 종류는 작은 꼬리표, 날짜는 오른쪽 끝에 붙는다.
+  const grid = strip && !isNarrow;
   const rows = (
-    <div>
-      {(manage ? items : items.slice(0, maxItems)).map((item, idx) => {
+    <div style={grid ? { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', columnGap: 24 } : undefined}>
+      {(manage ? items : dedupeHistory(items).slice(0, maxItems)).map((item, idx) => {
         const el = item.day_element ? OH[item.day_element] : null;
         const elColor = el?.color ?? INK.ink45;
-        const elSoft = el?.soft ?? 'rgb(var(--sj-ink-rgb) / 0.06)';
         const birthLabel = `${item.birth_year}.${String(item.birth_month).padStart(2, '0')}.${String(item.birth_day).padStart(2, '0')}`;
         const who = item.birth_name || birthLabel;
 
         return (
           <div key={item.id} style={{
             display: 'flex', alignItems: 'center',
-            borderTop: idx === 0 ? 'none' : `1px solid ${INK.hair}`,
+            borderTop: idx === 0 || grid ? 'none' : `1px solid ${INK.hair}`,
             opacity: deleting === item.id ? 0.4 : 1,
           }}>
           <Link
@@ -233,16 +253,12 @@ export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = fal
               textDecoration: 'none',
             }}
           >
-            {/* 일간 — 오행 색으로 칠한 작은 도장 */}
-            <span title={item.day_stem ? `${item.day_stem} 일간` : undefined} style={{
-              display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-              width: 36, height: 36, borderRadius: 8, flexShrink: 0,
-              background: elSoft,
-              color: elColor,
-              fontFamily: SERIF, fontSize: 16, fontWeight: 600,
-            }}>
-              {item.day_stem ?? '?'}
-            </span>
+            {/* 일간 오행 — 이름 앞 작은 점 하나 */}
+            <span
+              aria-hidden
+              title={item.day_stem ? `${item.day_stem} 일간` : undefined}
+              style={{ width: 8, height: 8, borderRadius: 999, flexShrink: 0, background: elColor }}
+            />
 
             <div style={{ flex: 1, minWidth: 0 }}>
               {/* 1줄: 누구 ……… 언제 */}

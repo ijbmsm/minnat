@@ -7,7 +7,7 @@ import { pageMeta } from "@/lib/seo";
 export const metadata = pageMeta({
   title: "탐색",
   description:
-    "이슈 버블 맵, 타임라인, 전체 사건 탐색",
+    "정치 기록을 버블 맵·카테고리·타임라인으로 탐색",
   path: "/explore",
   kicker: "탐색",
 });

@@ -54,7 +54,7 @@ export default function ReportPage() {
           className="mb-6 inline-flex items-center gap-2 text-sm text-fg-2 transition-colors hover:text-white"
         >
           <span>&larr;</span>
-          <span>스코어보드</span>
+          <span>정치</span>
         </Link>
 
         <div className="mb-10">

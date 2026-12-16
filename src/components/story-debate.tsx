@@ -121,7 +121,7 @@ export function StoryDebate({ debate, findArticle, openArticle }: Props) {
   const showResult = Boolean(votes?.available && (mine || closed) && !votes.hidden && votes.total > 0);
 
   return (
-    <section id="debate" className="mt-12 scroll-mt-20">
+    <section id="debate" className="mt-12 scroll-mt-20" data-clarity-mask="true">
       <h2 className="section-title">쟁점 토론</h2>
       <p className="m-0 mt-1 text-meta text-fg-3">
         양쪽의 가장 강한 논거를 같은 수만큼 놓았습니다. 근거 기사를 눌러 원문을 확인하세요.
@@ -188,7 +188,7 @@ export function StoryDebate({ debate, findArticle, openArticle }: Props) {
       </div>
 
       {/* 투표 */}
-      {votes?.available !== false && (
+      {votes?.available !== false && !(closed && votes?.available && !votes.hidden && votes.total === 0) && (
         <div className="mt-3 rounded-2xl border border-line bg-card px-5 py-5">
           <p className="m-0 mb-1.5 text-caption font-semibold tracking-[0.02em] text-fg-3">독자 투표</p>
           <p className="m-0 text-small font-semibold text-fg">

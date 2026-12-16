@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { SajuHistory } from "@/components/saju-history";
 import type { CreditsResponse } from "@/app/api/saju/credits/route";
 import { INK, mix } from "@/lib/saju-ink";
-import { SajuTypeArt, type SajuArtKind } from "@/components/saju-visual";
+import { SajuArt, type SajuArtKind } from "@/components/saju-visual";
 
 // ── Design tokens ──
 const SERIF   = 'var(--font-noto-serif-kr), serif';
@@ -25,6 +25,17 @@ function useBp(bp: number) {
   }, [bp]);
   return m;
 }
+
+// 그림 위 글자·틀 — 그림이 늘 남색 비단이라 테마와 상관없이 같은 색을 쓴다
+const CREAM = '#f3ead6';
+const CREAM_DIM = 'rgba(243, 234, 214, 0.8)';
+const GOLD = '#d8b46a';
+const FRAME = 'rgba(216, 180, 106, 0.42)';
+const FRAME_INNER = 'rgba(216, 180, 106, 0.22)';
+// 모바일 정사각에 가까운 카드에서 주제가 잘리지 않게 고른 초점
+const FOCUS_SMALL: Record<string, string> = {
+  today: '50% 70%', love: '52% 72%', career: '40% 60%', compat: '50% 75%',
+};
 
 // ── SAJU_TYPES ──
 const SAJU_TYPES = [
@@ -79,7 +90,6 @@ function CreditBadge({ loggedIn, credits, align = 'right' }: {
     return (
       <p style={note}>
         모든 풀이 무료
-        {credits.admin && <span style={{ color: INK.ink45 }}> · 관리자 계정</span>}
       </p>
     );
   }
@@ -134,20 +144,12 @@ function CreditBadge({ loggedIn, credits, align = 'right' }: {
   );
 }
 
-// ── SectionHead ──
-function SectionHead({ children }: { children: React.ReactNode }) {
-  return (
-    <h2 style={{
-      display: 'flex', alignItems: 'center', minHeight: 44, boxSizing: 'border-box',
-      fontFamily: SERIF, fontSize: 16, fontWeight: 600, color: INK.ink70,
-      margin: 0, padding: '0 4px 4px', borderBottom: `1px solid ${INK.hair}`,
-    }}>
-      {children}
-    </h2>
-  );
-}
-
-export function SajuCards() {
+/**
+ * 사주 첫 화면 — 하나의 폭(1080) 안에서 위에서 아래로:
+ * 제목·안내 → 종합 사주(첫 클릭) → 나머지 풀이 넷 → 최근 본 풀이(있을 때만, 짧게) → 자주 묻는 질문(접힘).
+ * children 은 서버가 그리는 아래쪽 안내(자주 묻는 질문)다 — 같은 폭 안에 둔다.
+ */
+export function SajuCards({ children }: { children?: React.ReactNode }) {
   const isMobile = useBp(940);
   const isSmall = useBp(760);
   const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
@@ -165,7 +167,6 @@ export function SajuCards() {
   }, []);
 
   // 비로그인도 바로 폼으로 (P1-1). 로그인은 AI 풀이 단계에서. 카드는 <Link> 다.
-  const readTypes = credits?.readTypes ?? [];
 
   return (
     <div style={{
@@ -209,131 +210,130 @@ export function SajuCards() {
           <CreditBadge loggedIn={isLoggedIn} credits={credits} align="left" />
         </div>
 
-        {/* MAIN GRID */}
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: isMobile ? '1fr' : 'minmax(0,1fr) 340px',
-          gap: isMobile ? 44 : 56,
-          alignItems: 'start',
-        }}>
-
-          {/* LEFT — 풀이 종류 */}
-          <section aria-label="풀이 종류">
-            <SectionHead>어떤 풀이를 볼까요</SectionHead>
-            <div style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-              gap: isSmall ? 10 : 14,
-              marginTop: isSmall ? 14 : 18,
-            }}>
-              {SAJU_TYPES.map(t => {
-                const read = readTypes.includes(t.id as CreditsResponse['readTypes'][number]);
-                const featured = !!t.featured;
-                return (
-                  // <a href> 라야 검색엔진이 기능별 페이지(/saju/full …)로 따라간다. onClick div 는 링크로 안 읽힌다
-                  <Link
-                    key={t.id}
-                    href={t.href}
-                    className="sj-type-card"
-                    style={{
-                      gridColumn: featured ? '1 / -1' : undefined,
-                      display: 'flex',
-                      flexDirection: featured ? 'row' : 'column',
-                      alignItems: featured ? 'center' : 'stretch',
-                      gap: featured ? (isSmall ? 12 : 24) : 10,
-                      padding: featured ? (isSmall ? '18px 16px' : '22px 26px') : (isSmall ? '14px 14px 16px' : '18px 18px 20px'),
-                      borderRadius: 16,
-                      background: featured ? 'rgb(var(--sj-gold-rgb) / 0.05)' : INK.card,
-                      border: `1px solid ${featured ? mix(INK.gold, 0x48) : INK.cardLine}`,
-                      color: 'inherit',
-                      textDecoration: 'none',
-                      minWidth: 0,
-                    }}
-                  >
-                    {!featured && (
-                      <span className="sj-type-art" style={{ display: 'block', width: '100%', maxWidth: isSmall ? 132 : 168 }}>
-                        <SajuTypeArt kind={t.id as SajuArtKind} />
-                      </span>
-                    )}
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                        <span style={{
-                          fontFamily: SERIF,
-                          fontSize: featured ? (isSmall ? 21 : 26) : (isSmall ? 17 : 19),
-                          fontWeight: 600,
-                          lineHeight: 1.3,
-                          color: INK.ink,
-                        }}>
-                          {t.ko}
-                        </span>
-                        {featured && (
-                          <span style={{
-                            fontFamily: SERIF, fontSize: 12, fontWeight: 600, lineHeight: 1,
-                            color: INK.gold, background: 'rgb(var(--sj-gold-rgb) / 0.12)',
-                            borderRadius: 999, padding: '4px 8px',
-                          }}>
-                            추천
-                          </span>
-                        )}
-                      </div>
-                      <p style={{
+        {/* 풀이 종류 — 그림이 주인공. 액자처럼 그림을 카드 가득 채우고 글은 그림 위에 얹는다 */}
+        <section aria-labelledby="saju-types">
+          {/* 제목 줄을 따로 두면 카드 위에 선 하나가 더 생겨 시선이 갈린다 — 화면 읽기 프로그램용으로만 */}
+          <h2 id="saju-types" className="sr-only">풀이 종류</h2>
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+            gap: isSmall ? 10 : 18,
+          }}>
+            {SAJU_TYPES.map(t => {
+              const featured = !!t.featured;
+              // 추천 카드: 데스크톱은 글을 오른쪽(별·구름 쪽)에, 소나무·학은 왼쪽에 그대로 둔다
+              const textRight = featured && !isSmall;
+              // 모바일 작은 카드는 글이 그림을 가리지 않게 그림 아래에 둔다
+              const stacked = !featured && isSmall;
+              return (
+                // <a href> 라야 검색엔진이 기능별 페이지(/saju/full …)로 따라간다
+                <Link
+                  key={t.id}
+                  href={t.href}
+                  className="sj-type-card"
+                  style={{
+                    gridColumn: featured ? '1 / -1' : undefined,
+                    position: 'relative',
+                    display: 'block',
+                    overflow: 'hidden',
+                    borderRadius: isSmall ? 12 : 16,
+                    aspectRatio: featured ? (isSmall ? '4 / 3.4' : '21 / 9') : (isSmall ? undefined : '3 / 2'),
+                    background: '#121522',
+                    border: `1px solid ${FRAME}`,
+                    color: CREAM,
+                    textDecoration: 'none',
+                    minWidth: 0,
+                    isolation: 'isolate',
+                    zIndex: 0,
+                  }}
+                >
+                  {/* 그림 — 넓은 카드는 카드 전체, 모바일 작은 카드는 위쪽에만 두고 글은 그 아래 */}
+                  <span style={{
+                    display: 'block', zIndex: 0,
+                    ...(stacked
+                      ? { position: 'relative', aspectRatio: '4 / 3' }
+                      : { position: 'absolute', inset: 0 }),
+                  }}>
+                    <SajuArt
+                      kind={t.id as SajuArtKind}
+                      eager={featured}
+                      sizes={featured ? '(max-width: 760px) 100vw, 1000px' : '(max-width: 760px) 50vw, 500px'}
+                      position={featured ? (isSmall ? '30% 50%' : '50% 55%') : (isSmall ? FOCUS_SMALL[t.id] : '50% 70%')}
+                      style={{ position: 'absolute', inset: 0 }}
+                    />
+                    {/* 글자가 읽히게 그림 한쪽만 어둡게 (모바일 작은 카드는 아래 글 칸으로 스며들게) */}
+                    <span aria-hidden style={{
+                      position: 'absolute', inset: 0, pointerEvents: 'none',
+                      background: textRight
+                        ? 'linear-gradient(to left, rgba(9,11,20,0.9) 0%, rgba(9,11,20,0.72) 30%, rgba(9,11,20,0) 58%)'
+                        : stacked
+                          ? 'linear-gradient(to top, #121522 0%, rgba(18,21,34,0) 28%)'
+                          : 'linear-gradient(to top, rgba(9,11,20,0.92) 0%, rgba(9,11,20,0.7) 30%, rgba(9,11,20,0) 62%)',
+                    }} />
+                  </span>
+                  {/* 표구 안쪽 금선 */}
+                  <span aria-hidden style={{
+                    position: 'absolute', inset: isSmall ? 6 : 9, pointerEvents: 'none',
+                    border: `1px solid ${FRAME_INNER}`, borderRadius: isSmall ? 8 : 10,
+                  }} />
+                  <div style={{
+                    position: stacked ? 'relative' : 'absolute', zIndex: 1,
+                    ...(stacked ? { padding: '2px 13px 15px' } : textRight
+                      ? { top: 0, bottom: 0, right: 0, width: '42%', display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '0 44px 0 12px' }
+                      : { left: 0, right: 0, bottom: 0, padding: featured ? '0 20px 22px' : '0 22px 22px' }),
+                  }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      <span style={{
                         fontFamily: SERIF,
-                        fontSize: featured ? (isSmall ? 14.5 : 16) : (isSmall ? 13.5 : 14.5),
-                        lineHeight: 1.55,
-                        color: INK.ink70,
-                        margin: '5px 0 0',
-                        wordBreak: 'keep-all',
+                        fontSize: featured ? (isSmall ? 24 : 32) : (isSmall ? 17 : 22),
+                        fontWeight: 600, lineHeight: 1.25, color: CREAM,
+                        textShadow: '0 1px 12px rgba(0,0,0,0.6)',
                       }}>
-                        {t.tagline}
-                      </p>
-                      {/* 이미 본 풀이 — 수량이 아니라 "다시 열면 바로 보인다" 는 뜻 */}
-                      {read && (
-                        <p title="이미 본 풀이입니다 — 다시 열면 저장된 결과가 바로 보입니다"
-                          style={{ fontFamily: SERIF, fontSize: 13, lineHeight: 1.4, color: INK.ink45, margin: '6px 0 0' }}>
-                          ✓ 본 적 있는 풀이
-                        </p>
-                      )}
+                        {t.ko}
+                      </span>
                       {featured && (
                         <span style={{
-                          display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 14,
-                          fontFamily: 'var(--font-sans, sans-serif)', fontSize: 14, fontWeight: 600,
-                          color: INK.onGold, background: INK.gold, borderRadius: 999,
-                          padding: isSmall ? '8px 14px' : '9px 16px',
+                          fontFamily: SERIF, fontSize: 12, fontWeight: 600, lineHeight: 1,
+                          color: GOLD, border: `1px solid ${FRAME}`, background: 'rgba(9,11,20,0.45)',
+                          borderRadius: 999, padding: '4px 8px',
                         }}>
-                          내 여덟 글자 보기 →
+                          추천
                         </span>
                       )}
                     </div>
+                    <p style={{
+                      fontFamily: SERIF,
+                      fontSize: featured ? (isSmall ? 14.5 : 17) : (isSmall ? 12.5 : 15),
+                      lineHeight: 1.5, color: CREAM_DIM,
+                      margin: isSmall ? '3px 0 0' : '6px 0 0', wordBreak: 'keep-all',
+                      textShadow: '0 1px 10px rgba(0,0,0,0.6)',
+                    }}>
+                      {t.tagline}
+                    </p>
                     {featured && (
-                      <span className="sj-type-art" style={{ display: 'block', width: isSmall ? 118 : 220, flexShrink: 0 }}>
-                        <SajuTypeArt kind="full" />
+                      <span style={{
+                        display: 'inline-flex', alignSelf: 'flex-start', alignItems: 'center', gap: 6,
+                        marginTop: isSmall ? 12 : 20,
+                        fontFamily: 'var(--font-sans, sans-serif)', fontSize: 14, fontWeight: 600,
+                        color: '#1a1408', background: GOLD, borderRadius: 999,
+                        padding: isSmall ? '8px 14px' : '10px 18px',
+                      }}>
+                        내 여덟 글자 보기 →
                       </span>
                     )}
-                  </Link>
-                );
-              })}
-            </div>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
 
-            {/* 모바일: 최근 본 풀이는 목록 아래 */}
-            {isMobile && (
-              <div style={{ marginTop: 44 }}>
-                <SajuHistory variant="standalone" heading />
-              </div>
-            )}
-          </section>
-
-          {/* 데스크톱 사이드바 */}
-          {!isMobile && (
-            <aside style={{
-              background: INK.card,
-              border: `1px solid ${INK.cardLine}`,
-              borderRadius: 14,
-              padding: '18px 18px 10px',
-            }}>
-              <SajuHistory variant="sidebar" heading />
-            </aside>
-          )}
+        {/* 최근 본 풀이 — 본 풀이가 있을 때만, 카드와 같은 폭에 한 줄로 짧게 (전체는 마이페이지) */}
+        <div style={{ marginTop: isSmall ? 40 : 56 }}>
+          <SajuHistory variant="standalone" heading onlyWithItems strip maxItems={3} />
         </div>
+
+        {children && <div style={{ marginTop: isSmall ? 48 : 72 }}>{children}</div>}
       </div>
 
     </div>

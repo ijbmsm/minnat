@@ -6,7 +6,7 @@
  *   처리: pipeline.runPaidReading (이미 본 풀이 → 크레딧 → 캐시 → LLM → 저장) — 궁합과 공용
  *   출구: ReadingResponse
  *
- * 캐시 키: saju:r:{version}:{tier}:{type}:{year.gz}-{month.gz}-{day.gz}-{hour.gz|'x'} + 범위(:y연도 | :YYYYMMDD) + 고민 해시
+ * 캐시 키: saju:r:{version}:{tier}:{type}:{year.gz}-{month.gz}-{day.gz}-{hour.gz|'x'}:{대운첫칸} + 범위(:y연도 | :YYYYMMDD) + 고민 해시
  */
 
 import { NextRequest, NextResponse } from 'next/server';
@@ -25,6 +25,11 @@ import { kstDate } from '@/lib/saju/time';
 import { parseSections, runPaidReading } from '@/lib/saju/pipeline';
 import { chargeForReading, refundCredit, maybeRewardReferrer, isSajuFree, type ChargeVia } from '@/lib/saju/credits';
 import { reserveLLMCall, releaseLLMCall, MonthlyCapError } from '@/lib/saju/spend';
+import { generationLock, isGenerating } from '@/lib/saju/generating';
+
+// 휴대폰이 연결을 끊어도 첫 풀이는 끝까지 써서 저장한다 (보통 30~60초)
+// 종합 풀이(2.4.0)는 출력이 길어 2분을 넘길 수 있다 — Pro 플랜 상한 300초
+export const maxDuration = 300;
 
 // ── 요청 스키마 ──
 
@@ -45,6 +50,11 @@ const RequestSchema = z.object({
   // "다시 풀이받기" — 캐시를 우회하고 새로 생성한다. 결과는 캐시에 덮어써서
   // 이후 일반 조회는 다시 동일하게(안정) 나온다. 일일 캡은 그대로 적용된다.
   refresh:     z.boolean().default(false),
+  // 연결이 끊긴 뒤 "결과만 확인" — 새로 쓰지도, 크레딧을 쓰지도 않는다.
+  // 휴대폰 브라우저가 30초 넘는 요청을 끊어도(Failed to fetch) 서버는 끝까지 써서 저장한다.
+  // 화면은 이걸로 저장된 결과를 몇 초마다 확인해 이어서 보여 준다. since = 요청을 보낸 시각(ISO).
+  peek:        z.boolean().default(false),
+  since:       z.string().datetime().optional(),
 });
 
 // ── 응답 타입 ──
@@ -109,18 +119,6 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: 'ANTHROPIC_API_KEY 미설정' }, { status: 503 });
   }
 
-  // Rate limiting — 캐시가 죽어 있으면 통과한다 (로그인·크레딧이 남용을 막는다)
-  {
-    const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? '127.0.0.1';
-    const minute = Math.floor(Date.now() / 60_000);
-    if (!await rateLimitOk(`saju:rl:${ip}:${minute}`, 5, 70)) {
-      return NextResponse.json(
-        { error: '요청이 너무 많습니다. 잠시 후 다시 시도해주세요.' },
-        { status: 429 },
-      );
-    }
-  }
-
   // 파싱 & 검증
   let body: z.infer<typeof RequestSchema>;
   try {
@@ -129,7 +127,20 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: '잘못된 요청 형식' }, { status: 400 });
   }
 
-  const { year, month, day, hour, minute, dayBoundaryRule, sex, tier, type, longitudeE, name, concern, applyHapHwa, refresh } = body;
+  // Rate limiting — 캐시가 죽어 있으면 통과한다 (로그인·크레딧이 남용을 막는다).
+  // peek 은 몇 초마다 오므로 따로 센다.
+  {
+    const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? '127.0.0.1';
+    const minute = Math.floor(Date.now() / 60_000);
+    if (!await rateLimitOk(body.peek ? `saju:rl:peek:${ip}:${minute}` : `saju:rl:${ip}:${minute}`, body.peek ? 40 : 5, 70)) {
+      return NextResponse.json(
+        { error: '요청이 너무 많습니다. 잠시 후 다시 시도해주세요.' },
+        { status: 429 },
+      );
+    }
+  }
+
+  const { year, month, day, hour, minute, dayBoundaryRule, sex, tier, type, longitudeE, name, concern, applyHapHwa, refresh, peek, since } = body;
 
   // AI 풀이는 로그인 필수 (원국 미리보기는 클라이언트 엔진이 담당)
   const supabase = await createClient();
@@ -168,11 +179,38 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   // 원국 키 + 범위(연도: 세운이 바뀌면 새 풀이 / 날짜: 오늘의 사주) + 고민(다르면 다른 해석)
   const cacheKey = readingCacheKey(fs.meta.cacheKey, spec, { concern });
   const cacheTtl = spec.cache.ttlSeconds;
+
+  if (peek) {
+    // 기기 시계가 조금 틀려도 놓치지 않게 since 를 2분 당긴다 (같은 키의 다른 풀이는 since 보다 훨씬 오래됐다)
+    const after = since ? new Date(new Date(since).getTime() - 120_000).toISOString() : null;
+    const { data } = await supabase
+      .from('saju_readings')
+      .select('id, ai_sections, last_viewed_at')
+      .eq('user_id', authUser.id)
+      .eq('cache_key', cacheKey)
+      .maybeSingle<{ id: string; ai_sections: ReadingSection[] | null; last_viewed_at: string | null }>();
+    const fresh = !!data?.ai_sections?.length
+      && (!after || (data.last_viewed_at != null && new Date(data.last_viewed_at).getTime() >= new Date(after).getTime()));
+    // generating: 지금 쓰는 중인지. 화면은 이게 true 인 동안 로딩을 이어서 보여 준다
+    if (!fresh) {
+      const generating = await isGenerating(supabase, authUser.id, cacheKey);
+      return NextResponse.json({ pending: true, generating }, { status: 202 });
+    }
+    const response: ReadingResponse = {
+      cacheKey, cached: true, sections: data!.ai_sections!, tier, cautions: fs.cautions,
+      ...(todayPillar ? { todayPillar } : {}),
+      readingId: data!.id,
+      credit: { via: 'seen', balance: -1, free: isSajuFree() },
+    };
+    return NextResponse.json(response);
+  }
+
   const save = (sections?: ReadingSection[]) =>
     saveReading({ supabaseGetter: createClient, year, month, day, hour, minute, sex, longitudeE, name, concern, type, cacheKey, fp, sections });
 
   const result = await runPaidReading<ReadingSection, ReadingCredit>({
     refresh, cacheKey, cacheTtl,
+    ...generationLock(supabase, cacheKey),
     cacheGet, cacheSet, cacheDel,
     loadSeen: () => loadSavedSections(cacheKey),
     onSeen: async (sections) => {

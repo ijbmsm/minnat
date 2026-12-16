@@ -63,7 +63,7 @@ export async function POST(req: Request, { params }: Params) {
   if (!allowed) return NextResponse.json({ error: "요청이 너무 많습니다" }, { status: 429 });
 
   const eventId = await resolveEventId(supabase, id);
-  if (!eventId) return NextResponse.json({ error: "사건을 찾을 수 없습니다" }, { status: 404 });
+  if (!eventId) return NextResponse.json({ error: "기록을 찾을 수 없습니다" }, { status: 404 });
 
   const body = await req.json().catch(() => ({})) as { following?: boolean };
   const want = body.following !== false;

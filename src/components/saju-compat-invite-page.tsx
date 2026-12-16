@@ -10,7 +10,7 @@ import type { CompatAnalysis } from "@/lib/saju/compat";
 import { RELATION_LABEL } from "@/lib/saju/compat";
 import { COMPAT_SECTION_TITLES, COMPAT_SECTION_SUBTITLES } from "@/lib/saju/sections";
 import { track } from "@/lib/analytics";
-import { splitParagraphs } from "@/lib/paragraphs";
+import { PlainReadingBody } from "./saju-why-fold";
 import { INK } from "@/lib/saju-ink";
 import type { InviteCreateResponse } from "@/app/api/saju/compat/invite/route";
 import { InviteShareActions } from "./saju-invite-share";
@@ -222,10 +222,7 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
                   <section key={i} style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 12, background: INK.card, padding: '18px 18px 20px' }}>
                     <h3 style={{ margin: 0, fontFamily: SERIF, fontSize: 18, fontWeight: 700, lineHeight: 1.45, color: INK.ink, wordBreak: 'keep-all' }}>{s.title}</h3>
                     <div style={{ height: 1, background: INK.hair, margin: '14px 0 16px' }} />
-                    {splitParagraphs(s.body).map((para, k, all) => (
-                      <p key={k} style={{ margin: k === all.length - 1 ? 0 : '0 0 1em', fontFamily: SERIF, fontSize: 16, lineHeight: 1.85,
-                        color: INK.ink, wordBreak: 'keep-all', overflowWrap: 'anywhere' }}>{para}</p>
-                    ))}
+                    <PlainReadingBody body={s.body} serif />
                   </section>
                 ))}
                 <p style={{ textAlign: 'center', fontFamily: SANS, fontSize: 13, color: INK.ink45, margin: '4px 0 0' }}>

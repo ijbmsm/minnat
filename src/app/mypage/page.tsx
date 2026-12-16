@@ -37,7 +37,7 @@ const SAJU_TYPES = [
 const TABS = [
   { key: 'saju',     label: '내 사주' },
   { key: 'comments', label: '내 댓글' },
-  { key: 'follows',  label: '팔로우한 사건' },
+  { key: 'follows',  label: '팔로우한 기록' },
 ] as const;
 type TabKey = typeof TABS[number]['key'];
 

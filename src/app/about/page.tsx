@@ -16,7 +16,7 @@ export default function AboutPage() {
     <>
       <DatasetJsonLd
         name="대한민국 정치인 공식 처분 데이터"
-        description="검찰·법원·윤리위·감사원·팩트체크 기관의 공식 처분 기반 정치 이슈 데이터. 진영 불문 동일 기준 적용."
+        description="검찰·법원·윤리위·감사원·팩트체크 기관의 공식 처분 기반 정치 기록 데이터. 진영 불문 동일 기준 적용."
       />
       <Nav />
       <main className="mx-auto max-w-[680px] px-5 pt-24 pb-24">
@@ -38,7 +38,7 @@ export default function AboutPage() {
               원문을 보존하되 점수를 매기지 않습니다.
             </p>
             <p>
-              정치인 개인을 종합 평가하지 않습니다. 이슈 단위만 다룹니다.
+              정치인 개인을 종합 평가하지 않습니다. 기록과 사안 단위로만 다룹니다.
               판단은 사용자의 몫입니다.
             </p>
           </div>
@@ -100,8 +100,8 @@ export default function AboutPage() {
           </div>
         </section>
 
-        {/* 점수 공식 */}
-        <section className="mb-12">
+        {/* 점수 공식 — 정치 첫 화면 "점수는 어떻게 매기나요?" 가 여기로 온다 */}
+        <section id="formula" className="mb-12 scroll-mt-24">
           <h2 className="mb-4 text-xl font-bold text-white">점수 공식</h2>
           <div className="rounded-xl border border-line bg-card p-5">
             <div className="space-y-2 font-mono text-sm text-fg-2">
@@ -200,6 +200,31 @@ export default function AboutPage() {
                 <span className="text-fg-2">{principle}</span>
               </div>
             ))}
+          </div>
+        </section>
+
+        {/* 방문 기록 — Microsoft Clarity 약관 4.4 는 수집 사실과 Microsoft 방침 링크를 알리라고 한다 */}
+        <section id="privacy" className="mt-12 scroll-mt-20">
+          <h2 className="mb-4 text-xl font-bold text-white">방문 기록</h2>
+          <div className="space-y-3 text-sm leading-relaxed text-fg-2">
+            <p>
+              사이트를 고치는 데 쓰려고 방문 기록을 모읍니다. 어떤 화면을 몇 번 봤는지 세는 자체 집계에는
+              IP·생년월일·이름을 넣지 않습니다. 이와 함께 Google Analytics 와 Microsoft Clarity 를 씁니다.
+            </p>
+            <p>
+              Clarity 는 클릭·스크롤·화면 이동을 기록해 히트맵과 화면 재생을 만듭니다. 입력칸, 사주 화면 전체,
+              마이페이지, 로그인, 게시판, 정치 투표·토론·댓글은 글자를 가린 채로 기록됩니다.
+              이 데이터는 Microsoft 가 수집·처리하며, 자세한 내용은{" "}
+              <a
+                href="https://privacy.microsoft.com/privacystatement"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline underline-offset-2"
+              >
+                Microsoft 개인정보처리방침
+              </a>
+              에 있습니다.
+            </p>
           </div>
         </section>
       </main>

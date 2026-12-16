@@ -5,11 +5,11 @@ import { Nav } from "@/components/nav";
 import { pageMeta } from "@/lib/seo";
 
 export const metadata = pageMeta({
-  title: "이슈 타임라인",
+  title: "정치 기록",
   description:
-    "공식 처분 기반 정치 사건 타임라인. 검찰·법원·윤리위·감사원·팩트체크 기관 처분만.",
+    "검찰·법원·윤리위·감사원·팩트체크 기관의 공식 처분과 정치인 발언·정책 기록을 시간순으로 모았습니다.",
   path: "/issues",
-  kicker: "이슈 타임라인",
+  kicker: "정치 기록",
 });
 
 export const revalidate = 300;

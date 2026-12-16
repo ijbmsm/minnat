@@ -18,7 +18,7 @@ export default function NotFound() {
           href="/politics"
           className="rounded-lg border border-line px-5 py-2 text-sm text-fg-2 transition-colors hover:border-line-strong hover:text-white"
         >
-          스코어보드로 돌아가기
+          정치 사안 보러 가기
         </Link>
       </main>
     </>

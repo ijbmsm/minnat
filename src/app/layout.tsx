@@ -4,6 +4,7 @@ import { GoogleAnalytics } from "@next/third-parties/google";
 import { OrganizationJsonLd, WebsiteJsonLd } from "@/components/json-ld";
 import { PoliticsSubNav } from "@/components/politics-subnav";
 import { PageViewTracker } from "@/components/page-view-tracker";
+import { ClarityScript } from "@/components/clarity-script";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
@@ -41,8 +42,8 @@ export const metadata: Metadata = {
     template: "%s — 술자리",
   },
   description:
-    "술자리에서 나누는 두 가지 주제 — 정치 팩트체크 스코어보드와 사주팔자 AI 해석.",
-  keywords: ["정치", "팩트체크", "스코어보드", "사주", "사주팔자", "대한민국", "국회", "더불어민주당", "국민의힘"],
+    "술자리에서 나누는 두 가지 주제 — 공식 처분 기록으로 보는 정치 사안과 무료 사주팔자 풀이.",
+  keywords: ["정치", "정치 사안", "공식 처분", "팩트체크", "국회", "정치인 기록", "사주", "무료 사주"],
   openGraph: {
     title: "술자리 — 정치 · 사주",
     description: "술자리에서 나누는 두 가지 주제 — 정치 팩트와 사주팔자",
@@ -119,6 +120,7 @@ export default function RootLayout({
         <PoliticsSubNav />
         {children}
         <PageViewTracker />
+        <ClarityScript />
       </body>
       {/* Vercel 에 넣은 값 끝에 공백이 붙어 있어 gtag 주소가 깨졌다 (2026-12-13) — trim 한다 */}
       {GA_ID && <GoogleAnalytics gaId={GA_ID} />}
