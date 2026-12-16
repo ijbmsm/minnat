@@ -53,10 +53,10 @@ function when(iso: string): string {
 
 /** 사주에서 볼 수 있는 것 — 카드 안에서 무엇이 있는지 먼저 보여 준다 */
 const SAJU_MENU = [
-  { href: "/saju/full", label: "종합 풀이", desc: "타고난 성향부터 앞으로 20년 흐름까지" },
-  { href: "/saju/today", label: "오늘의 운세", desc: "오늘 하루 조심할 것과 해볼 것" },
-  { href: "/saju/love", label: "연애·궁합", desc: "어떤 사람과 잘 맞는지" },
-  { href: "/saju/career", label: "일·재물", desc: "잘 맞는 일과 돈의 흐름" },
+  { href: "/saju/full", label: "종합 사주", desc: "타고난 성향부터 앞으로 20년 흐름까지" },
+  { href: "/saju/today", label: "오늘의 사주", desc: "오늘 하루 조심할 것과 해볼 것" },
+  { href: "/saju/love", label: "연애운", desc: "내 연애 패턴과 잘 맞는 사람" },
+  { href: "/saju/career", label: "직업·재물운", desc: "잘 맞는 일과 돈이 모이는 방식" },
 ] as const;
 
 /**
@@ -66,7 +66,11 @@ const SAJU_MENU = [
 export default async function LandingPage() {
   const [issues, stories] = await Promise.all([listRadarIssues(12), listStories()]);
   const now = issues.filter((i) => i.status !== "past").slice(0, 3);
-  const tracking = stories.filter((s) => s.status === "ongoing").slice(0, 2);
+  // 사주 칸(풀이 넷)과 높이가 맞게 넷 — 진행 중인 것 먼저, 모자라면 최근 사안으로 채운다
+  const tracking = [
+    ...stories.filter((s) => s.status === "ongoing"),
+    ...stories.filter((s) => s.status !== "ongoing"),
+  ].slice(0, 4);
 
   return (
     <>
@@ -91,7 +95,7 @@ export default async function LandingPage() {
             </p>
             {tracking.length > 0 && (
               <div className="mt-5 flex-1">
-                <p className="m-0 text-caption font-semibold text-fg-3">지금 진행 중인 사안</p>
+                <p className="m-0 text-caption font-semibold text-fg-3">최근 사안</p>
                 <ul className="m-0 mt-1 flex list-none flex-col divide-y divide-line p-0">
                   {tracking.map((s) => {
                     const days = daysSince(s.started_at);
