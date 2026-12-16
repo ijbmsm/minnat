@@ -36,11 +36,14 @@ function useRolling(value: number, decimals = 0): string {
       setShown(value);
       return;
     }
-    const t0 = performance.now();
+    // rAF 타임스탬프는 프레임 시작 시각이라 performance.now() 보다 앞설 수 있다.
+    // 그러면 k 가 음수가 되고 3제곱 이징이 -655% 같은 값을 그린다. 첫 프레임을 기준으로 잡는다.
+    let t0 = -1;
     const dur = 550;
     let raf = 0;
     const tick = (t: number) => {
-      const k = Math.min(1, (t - t0) / dur);
+      if (t0 < 0) t0 = t;
+      const k = Math.min(1, Math.max(0, (t - t0) / dur));
       const eased = 1 - Math.pow(1 - k, 3);
       const v = start + (value - start) * eased;
       from.current = v;
