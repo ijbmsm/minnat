@@ -16,6 +16,7 @@ import { iljuCard, parseIlju, ME_DEFAULT_STYLE } from '@/lib/saju/ilju';
 import { animalPath } from '@/lib/saju/animals';
 import type { Branch } from '@/lib/saju/constants';
 import { renderMeCard, meCardText, type MeFmt, type MeStyle } from './me-card';
+import { renderArtCard, artSerifText, artPath, type ArtStyle } from './art-card';
 
 // Edge runtime for @vercel/og
 export const runtime = 'edge';
@@ -44,15 +45,30 @@ async function loadFont(req: NextRequest): Promise<ArrayBuffer | null> {
 }
 
 /** 본문 글꼴 — 카드에 쓰는 글자만 잘라 받는다 (Google Fonts text= 서브셋, 수십 KB). 실패하면 null */
-async function loadGoogleFont(family: string, text: string): Promise<ArrayBuffer | null> {
+async function loadGoogleFont(family: string, text: string, weight = 700): Promise<ArrayBuffer | null> {
   try {
     const css = await fetch(
-      `https://fonts.googleapis.com/css2?family=${encodeURIComponent(family)}:wght@700&text=${encodeURIComponent(text)}`,
+      `https://fonts.googleapis.com/css2?family=${encodeURIComponent(family)}:wght@${weight}&text=${encodeURIComponent(text)}`,
     ).then((r) => (r.ok ? r.text() : ''));
     const src = css.match(/src: url\((.+?)\) format\('(opentype|truetype)'\)/)?.[1];
     if (!src) return null;
     const r = await fetch(src);
     return r.ok ? await r.arrayBuffer() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** 일주 바탕 그림(jpg)을 data URI 로 — 없으면 null (단색 바탕으로 그린다) */
+async function loadArt(req: NextRequest, path: string): Promise<string | null> {
+  try {
+    const r = await fetch(new URL(path, req.url));
+    const type = r.headers.get('content-type') ?? '';
+    if (!r.ok || !type.startsWith('image/')) return null;
+    const buf = new Uint8Array(await r.arrayBuffer());
+    let bin = '';
+    for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+    return `data:${type};base64,${btoa(bin)}`;
   } catch {
     return null;
   }
@@ -98,8 +114,30 @@ export async function GET(req: NextRequest) {
     const ilju = parseIlju(`${stem}${branch}`);
     if (!ilju) return new Response('bad pillar', { status: 400 });
     const c = iljuCard(ilju.stem, ilju.branch);
-    const style = (['a', 'b', 'c'].includes(s.get('style') ?? '') ? s.get('style') : ME_DEFAULT_STYLE) as MeStyle;
+    const style = (['a', 'b', 'c', 'ink', 'hanji'].includes(s.get('style') ?? '') ? s.get('style') : ME_DEFAULT_STYLE) as MeStyle | ArtStyle;
     const fmt: MeFmt = s.get('fmt') === 'story' ? 'story' : 'og';
+    if (style === 'ink' || style === 'hanji') {
+      const [body, serif, art] = await Promise.all([
+        loadGoogleFont('Noto Sans KR', meCardText(c), 500),
+        loadGoogleFont('Noto Serif KR', artSerifText(c), 600),
+        loadArt(req, artPath(style, c.cycleNo, fmt)),
+      ]);
+      const fonts = [
+        ...fontConfig,
+        ...(body ? [{ name: 'NotoSansKR', data: body, weight: 500 as const, style: 'normal' as const }] : []),
+        ...(serif ? [{ name: 'NotoSerifKR', data: serif, weight: 600 as const, style: 'normal' as const }] : []),
+      ];
+      const size = fmt === 'story' ? { width: 1080, height: 1350 } : { width: 1200, height: 630 };
+      return new ImageResponse(
+        renderArtCard({
+          c, style, fmt, art,
+          display: fontData ? 'ShillaKR, NotoSerifKR, serif' : 'NotoSerifKR, serif',
+          body: body ? 'NotoSansKR, ShillaKR, sans-serif' : 'ShillaKR, sans-serif',
+          serif: serif ? 'NotoSerifKR, NotoSansKR, serif' : 'NotoSansKR, sans-serif',
+        }),
+        { ...size, fonts, headers: { 'Cache-Control': 'public, max-age=86400, s-maxage=31536000, immutable' } },
+      );
+    }
     const [body, animal] = await Promise.all([
       loadGoogleFont('Noto Sans KR', meCardText(c)),
       loadAnimal(req, ilju.branch),
@@ -111,7 +149,7 @@ export async function GET(req: NextRequest) {
     const size = fmt === 'story' ? { width: 1080, height: 1350 } : { width: 1200, height: 630 };
     return new ImageResponse(
       renderMeCard({
-        c, style, fmt, animal,
+        c, style: style as MeStyle, fmt, animal,
         display: fontData ? 'ShillaKR, NotoSansKR, sans-serif' : 'NotoSansKR, sans-serif',
         body: body ? 'NotoSansKR, ShillaKR, sans-serif' : 'ShillaKR, sans-serif',
       }),
