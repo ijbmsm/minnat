@@ -17,6 +17,7 @@ import { InviteShareActions } from "./saju-invite-share";
 import { CompatPersonInput, CompatPlainPanel, CompatLockedGate, CompatPair, GoldButton, COMPAT_PERSON_DEFAULTS, compatFormError, SANS, type CompatPersonForm } from "./saju-compat-ui";
 import { BirthDateInput } from "./saju-birth-input";
 import { chemiOf } from "@/lib/saju/chemi";
+import { GROUP_ME_KEY } from "@/lib/saju/group";
 import { iljuCard, iljuOgPath } from "@/lib/saju/ilju";
 import type { Stem, Branch } from "@/lib/saju/constants";
 
@@ -121,6 +122,13 @@ function PassItOn({ form, relation }: { form: PersonForm; relation: InvitePublic
           </>
         )}
       {err && <p role="alert" style={{ color: '#c0453a', fontFamily: SANS, fontSize: 14, textAlign: 'center', margin: '10px 0 0' }}>{err}</p>}
+      <button type="button" onClick={() => {
+          try { sessionStorage.setItem(GROUP_ME_KEY, JSON.stringify({ year: +form.year, month: +form.month, day: +form.day, name: name.trim() || undefined })); } catch { /* ignore */ }
+          window.location.href = '/saju/group';
+        }}
+        style={{ display: 'block', margin: '12px auto 0', padding: '4px 0', border: 'none', background: 'none', cursor: 'pointer', fontFamily: SANS, fontSize: 14, color: INK.ink70, textDecoration: 'underline' }}>
+        여럿이면 단톡방 궁합으로
+      </button>
     </div>
   );
 }

@@ -9,25 +9,30 @@ import { INK } from "@/lib/saju-ink";
 const SERIF = 'var(--font-noto-serif-kr), "Apple SD Gothic Neo", serif';
 
 /** 궁합 초대 링크 보내기 버튼 묶음 — 카카오톡(키가 있을 때) · 공유 시트 · 링크 복사 */
-export function InviteShareActions({ path, hookLine, place }: { path: string; hookLine: string; place: string }) {
+export function InviteShareActions({ path, hookLine, place, text: textOverride, title = "술자리 궁합", event = "saju_invite_share" }: {
+  path: string; hookLine: string; place: string;
+  /** 공유 시트에 같이 보낼 문장 (없으면 궁합 초대 문장) */
+  text?: string; title?: string;
+  event?: "saju_invite_share" | "saju_group_share";
+}) {
   const [copied, setCopied] = useState(false);
   useEffect(() => { if (kakaoEnabled) preloadKakao(); }, []);
   const url = (from: string) => `${typeof window !== "undefined" ? window.location.origin : SITE_URL}${path}?from=${from}`;
 
   async function copy() {
-    track("saju_invite_share", { via: "copy", place });
+    track(event, { via: "copy", place });
     try { await navigator.clipboard.writeText(url("link")); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* ignore */ }
   }
   async function share() {
-    const text = `${hookLine} — 생년월일만 넣으면 우리 궁합이 바로 나와`;
+    const text = textOverride ?? `${hookLine} — 생년월일만 넣으면 우리 궁합이 바로 나와`;
     if (typeof navigator.share === "function") {
-      track("saju_invite_share", { via: "sheet", place });
-      try { await navigator.share({ title: "술자리 궁합", text, url: url("link") }); return; } catch { /* 취소 */ return; }
+      track(event, { via: "sheet", place });
+      try { await navigator.share({ title, text, url: url("link") }); return; } catch { /* 취소 */ return; }
     }
     await copy();
   }
   async function kakao() {
-    track("saju_invite_share", { via: "kakao", place });
+    track(event, { via: "kakao", place });
     if (!(await shareToKakao(`${SITE_URL}${path}?from=kakao`))) await share();
   }
 

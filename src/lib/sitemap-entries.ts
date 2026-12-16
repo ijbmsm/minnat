@@ -167,6 +167,7 @@ export async function buildSitemapParts(): Promise<{ core: MetadataRoute.Sitemap
     { url: `${baseUrl}/saju/love`,              changeFrequency: "weekly",  priority: 0.9 },
     { url: `${baseUrl}/saju/career`,            changeFrequency: "weekly",  priority: 0.8 },
     { url: `${baseUrl}/saju/compat`,            changeFrequency: "weekly",  priority: 0.8 },
+    { url: `${baseUrl}/saju/group`,             changeFrequency: "monthly", priority: 0.6 },
     // 60갑자 일주 카드 — "갑자일주" 같은 검색어의 착지 페이지이자 공유 링크
     ...ALL_ILJU.map((p) => ({ url: `${baseUrl}/saju/ilju/${encodeURIComponent(p)}`, changeFrequency: "monthly" as const, priority: 0.6 })),
     { url: `${baseUrl}/politics`,               lastModified: latestIssue, changeFrequency: "daily",   priority: 0.9 },
