@@ -36,14 +36,8 @@ export default async function Page() {
     VIEWS.map((v) => [v, calculateEventScores(events, v)]),
   ) as Record<ScoreView, ReturnType<typeof calculateEventScores>>;
 
-  // 피드에 그려지는 것만: 최신 10건 + 진영별 최신 6건 (PoliticsFeed 가 같은 규칙으로 다시 고른다)
-  const sorted = [...events].sort((a, b) => refTime(b) - refTime(a));
-  const keep = new Map<string, IssueEvent>();
-  for (const e of [
-    ...sorted.slice(0, 10),
-    ...sorted.filter((e) => e.camp === "blue").slice(0, 6),
-    ...sorted.filter((e) => e.camp === "red").slice(0, 6),
-  ]) keep.set(e.id, e);
+  // 피드에 그려지는 것만: 최신 10건 (PoliticsFeed 가 같은 규칙으로 다시 고른다)
+  const keep = [...events].sort((a, b) => refTime(b) - refTime(a)).slice(0, 10);
 
   // listStories 는 진행중 → 근거 기사 수 순이다. 진행 중인 큰 사안이 먼저 온다
   const top = stories.slice(0, FIRST_STORIES);
@@ -55,7 +49,7 @@ export default async function Page() {
         <header className="mb-4 flex items-end justify-between gap-4">
           <div>
             <h1 className="m-0 text-[26px] font-extrabold tracking-[-0.025em] text-white md:text-[30px]">진행 중인 사안</h1>
-            <p className="m-0 mt-1 text-meta text-fg-3">처음부터 지금까지 흐름대로 정리했어요.</p>
+            <p className="m-0 mt-1 text-meta text-fg-3">몇 달씩 이어지는 일을 묶었어요. 누르면 처음부터 지금까지 순서대로 볼 수 있어요.</p>
           </div>
           {stories.length > top.length && (
             <Link href="/stories" className="shrink-0 text-meta text-fg-2 transition-colors hover:text-white">
@@ -76,7 +70,7 @@ export default async function Page() {
           </p>
         )}
 
-        <PoliticsFeed scores={scores} events={[...keep.values()]} />
+        <PoliticsFeed scores={scores} events={keep} />
       </main>
 
       <footer className="border-t border-line py-12 text-center">

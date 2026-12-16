@@ -90,7 +90,6 @@ function CreditBadge({ loggedIn, credits, align = 'right' }: {
     return (
       <p style={note}>
         모든 풀이 무료
-        {credits.admin && <span style={{ color: INK.ink45 }}> · 관리자 계정</span>}
       </p>
     );
   }
@@ -145,20 +144,12 @@ function CreditBadge({ loggedIn, credits, align = 'right' }: {
   );
 }
 
-// ── SectionHead ──
-function SectionHead({ children }: { children: React.ReactNode }) {
-  return (
-    <h2 style={{
-      display: 'flex', alignItems: 'center', minHeight: 44, boxSizing: 'border-box',
-      fontFamily: SERIF, fontSize: 16, fontWeight: 600, color: INK.ink70,
-      margin: 0, padding: '0 4px 4px', borderBottom: `1px solid ${INK.hair}`,
-    }}>
-      {children}
-    </h2>
-  );
-}
-
-export function SajuCards() {
+/**
+ * 사주 첫 화면 — 하나의 폭(1080) 안에서 위에서 아래로:
+ * 제목·안내 → 종합 사주(첫 클릭) → 나머지 풀이 넷 → 최근 본 풀이(있을 때만, 짧게) → 자주 묻는 질문(접힘).
+ * children 은 서버가 그리는 아래쪽 안내(자주 묻는 질문)다 — 같은 폭 안에 둔다.
+ */
+export function SajuCards({ children }: { children?: React.ReactNode }) {
   const isMobile = useBp(940);
   const isSmall = useBp(760);
   const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
@@ -176,7 +167,6 @@ export function SajuCards() {
   }, []);
 
   // 비로그인도 바로 폼으로 (P1-1). 로그인은 AI 풀이 단계에서. 카드는 <Link> 다.
-  const readTypes = credits?.readTypes ?? [];
 
   return (
     <div style={{
@@ -221,16 +211,15 @@ export function SajuCards() {
         </div>
 
         {/* 풀이 종류 — 그림이 주인공. 액자처럼 그림을 카드 가득 채우고 글은 그림 위에 얹는다 */}
-        <section aria-label="풀이 종류">
-          <SectionHead>어떤 풀이를 볼까요</SectionHead>
+        <section aria-labelledby="saju-types">
+          {/* 제목 줄을 따로 두면 카드 위에 선 하나가 더 생겨 시선이 갈린다 — 화면 읽기 프로그램용으로만 */}
+          <h2 id="saju-types" className="sr-only">풀이 종류</h2>
           <div style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
             gap: isSmall ? 10 : 18,
-            marginTop: isSmall ? 14 : 20,
           }}>
             {SAJU_TYPES.map(t => {
-              const read = readTypes.includes(t.id as CreditsResponse['readTypes'][number]);
               const featured = !!t.featured;
               // 추천 카드: 데스크톱은 글을 오른쪽(별·구름 쪽)에, 소나무·학은 왼쪽에 그대로 둔다
               const textRight = featured && !isSmall;
@@ -287,16 +276,6 @@ export function SajuCards() {
                     position: 'absolute', inset: isSmall ? 6 : 9, pointerEvents: 'none',
                     border: `1px solid ${FRAME_INNER}`, borderRadius: isSmall ? 8 : 10,
                   }} />
-                  {read && (
-                    <span title="이미 본 풀이입니다 — 다시 열면 저장된 결과가 바로 보입니다" style={{
-                      position: 'absolute', top: isSmall ? 12 : 18, right: isSmall ? 12 : 18,
-                      fontFamily: SERIF, fontSize: 12, lineHeight: 1, color: CREAM,
-                      background: 'rgba(9,11,20,0.6)', border: `1px solid ${FRAME}`,
-                      borderRadius: 999, padding: '5px 9px',
-                    }}>
-                      ✓ 본 풀이
-                    </span>
-                  )}
                   <div style={{
                     position: stacked ? 'relative' : 'absolute', zIndex: 1,
                     ...(stacked ? { padding: '2px 13px 15px' } : textRight
@@ -349,10 +328,12 @@ export function SajuCards() {
           </div>
         </section>
 
-        {/* 최근 본 풀이 — 본 풀이가 있을 때만, 목록 아래에 조용히 */}
-        <div style={{ marginTop: isSmall ? 40 : 56, maxWidth: 720 }}>
-          <SajuHistory variant="standalone" heading onlyWithItems />
+        {/* 최근 본 풀이 — 본 풀이가 있을 때만, 카드와 같은 폭에 한 줄로 짧게 (전체는 마이페이지) */}
+        <div style={{ marginTop: isSmall ? 40 : 56 }}>
+          <SajuHistory variant="standalone" heading onlyWithItems strip maxItems={3} />
         </div>
+
+        {children && <div style={{ marginTop: isSmall ? 48 : 72 }}>{children}</div>}
       </div>
 
     </div>
