@@ -227,6 +227,7 @@ export function SajuGroupPage({ group }: { group: GroupView | null; isNew?: bool
       updateMine(token, (cur) => ({ ...cur, added: [...(cur.added ?? []), { memberId: data.memberId, memberKey: data.memberKey }] }));
       setMine(readMine());
       track("saju_group_join", { n: group!.members.length + 1, by: "friend" });
+      setAdding(false);
       router.refresh();
     } catch { setErr("네트워크가 끊겼어요. 다시 해 주세요."); }
     finally { setBusy(false); }
