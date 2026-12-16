@@ -1067,8 +1067,8 @@ function TimingTimeline({ result, type }: { result: SajuUIResult; type: ReadingT
   const dm = fp.day.stem;
   const sex = result.birth?.sex ?? 'male';
   const currentYear = kstYear(); // AI 풀이(세운)와 같은 KST 연도
-  const birthYear = fp.trace.sajuYear;
-  const currentAge = currentYear - birthYear;
+  // 나이 = 그해 만 나이(연도 - 달력 출생 연도). 대운 구간·현재 대운은 엔진의 startYear 로만 정한다 (서버와 같은 기준).
+  const birthYear = fp.trace.birthYear ?? result.birth?.year ?? fp.trace.sajuYear;
 
   const spouse: readonly string[] = sex === 'female' ? ['정관', '편관'] : ['정재', '편재'];
   const label = (ss: string | null, bs: string | null): string | null => {
@@ -1084,12 +1084,12 @@ function TimingTimeline({ result, type }: { result: SajuUIResult; type: ReadingT
   // 지난 칸은 하나만, 앞으로는 30년까지만 보인다. 표시(인연·돈…)는 지금부터 20년 안 칸에만 —
   // AI 풀이(focus.nearDaeun)와 같은 범위다. "60대에 인연" 같은 먼 표시는 연애 고민에 엉뚱하게 읽힌다.
   const all = fp.daeun.map(d => {
-    const past = currentAge >= d.startAge + 10;
+    const past = currentYear >= d.startYear + 10;
     const near = !past && d.startYear <= currentYear + 20;
     return {
-      startYear: d.startYear, endYear: d.startYear + 9, startAge: d.startAge, gz: `${d.pillar.stem}${d.pillar.branch}`,
+      startYear: d.startYear, endYear: d.startYear + 9, startAge: d.startYear - birthYear, gz: `${d.pillar.stem}${d.pillar.branch}`,
       tag: near ? label(getSipshin(dm, d.pillar.stem), getBranchSipshin(dm, d.pillar.branch)) : null,
-      current: currentAge >= d.startAge && currentAge < d.startAge + 10,
+      current: currentYear >= d.startYear && currentYear < d.startYear + 10,
       past,
     };
   });
@@ -2057,11 +2057,11 @@ function DaeunTab({ result }: { result: SajuUIResult }) {
   const { pillars: fp } = result;
   const dm = fp.day.stem;
   const currentYear = kstYear(); // AI 풀이(세운)와 같은 KST 연도
-  const birthYear = fp.trace.sajuYear;
-  const currentAge = currentYear - birthYear;
+  const birthYear = fp.trace.birthYear ?? result.birth?.year ?? fp.trace.sajuYear;
+  const ageAt = (y: number) => y - birthYear; // 그해 만 나이
 
   const daeunList = fp.daeun;
-  const currentIdx = daeunList.findIndex(d => currentAge >= d.startAge && currentAge < d.startAge + 10);
+  const currentIdx = daeunList.findIndex(d => currentYear >= d.startYear && currentYear < d.startYear + 10);
   const currentDaeun = currentIdx >= 0 ? daeunList[currentIdx] : null;
 
   return (
@@ -2074,7 +2074,7 @@ function DaeunTab({ result }: { result: SajuUIResult }) {
           </Term>
           {daeunList.length > 0 && (
             <span style={{ fontFamily: MONO, fontSize: 11, color: INK.ink28 }}>
-              대운수 {daeunList[0].startAge}세 시작
+              대운수 {daeunList[0].startAge} · {daeunList[0].startYear}년부터
             </span>
           )}
         </div>
@@ -2083,8 +2083,8 @@ function DaeunTab({ result }: { result: SajuUIResult }) {
           const be = BRANCH_DATA[currentDaeun.pillar.branch];
           const ss = getSipshin(dm, currentDaeun.pillar.stem);
           const bs = getBranchSipshin(dm, currentDaeun.pillar.branch);
-          const ageInDaeun = currentAge - currentDaeun.startAge;
-          const progress = Math.round((ageInDaeun / 10) * 100);
+          const ageInDaeun = currentYear - currentDaeun.startYear;
+          const progress = Math.round(((ageInDaeun + 0.5) / 10) * 100);
           return (
             <div style={{ marginTop: 16, padding: m ? '14px 16px' : '16px 18px',
               borderRadius: 10, border: `1px solid ${mix(INK.gold, 0x44)}`,
@@ -2093,7 +2093,7 @@ function DaeunTab({ result }: { result: SajuUIResult }) {
                 <span style={{ fontSize: 11, fontFamily: MONO, color: INK.gold, letterSpacing: 2,
                   border: `1px solid ${mix(INK.gold, 0x55)}`, borderRadius: 3, padding: '2px 6px' }}>지금</span>
                 <span style={{ fontSize: 12, color: INK.ink45, fontFamily: MONO }}>
-                  {currentDaeun.startAge}~{currentDaeun.startAge + 9}세 · {birthYear + currentDaeun.startAge}~{birthYear + currentDaeun.startAge + 9}년
+                  {currentDaeun.startYear}~{currentDaeun.startYear + 9}년 · 만 {ageAt(currentDaeun.startYear)}~{ageAt(currentDaeun.startYear) + 9}세
                 </span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: m ? 14 : 18 }}>
@@ -2119,7 +2119,7 @@ function DaeunTab({ result }: { result: SajuUIResult }) {
                     <span style={{ fontSize: 11, fontFamily: MONO, color: INK.gold, opacity: 0.7 }}>{progress}%</span>
                   </div>
                   <p style={{ fontSize: 11, color: INK.ink28, marginTop: 4, fontFamily: MONO }}>
-                    {birthYear + currentAge}년 기준 · {ageInDaeun}년 경과
+                    {currentYear}년 기준 · {ageInDaeun + 1}년째
                   </p>
                 </div>
               </div>
@@ -2136,14 +2136,15 @@ function DaeunTab({ result }: { result: SajuUIResult }) {
           const ss = getSipshin(dm, d.pillar.stem);
           const bs = getBranchSipshin(dm, d.pillar.branch);
           const isCurrent = i === currentIdx;
-          const isPast = currentAge >= d.startAge + 10;
-          const startYear = birthYear + d.startAge;
+          const isPast = currentYear >= d.startYear + 10;
+          const startYear = d.startYear;
+          const a0 = ageAt(startYear);
 
           return (
             <div key={d.startAge}
               onClick={() => openDetail({
                 head: `${d.pillar.stem}${d.pillar.branch}`, han: null, oh: se.element,
-                chips: [`${d.startAge}~${d.startAge + 9}세`, `${startYear}~${startYear + 9}년`, isCurrent ? '현재 대운' : isPast ? '지난 대운' : '다가올 대운'],
+                chips: [`${startYear}~${startYear + 9}년`, `만 ${a0}~${a0 + 9}세`, isCurrent ? '현재 대운' : isPast ? '지난 대운' : '다가올 대운'],
                 blocks: [
                   { label: `천간 ${d.pillar.stem} (${ss})`, text: CHEONGAN_DATA[d.pillar.stem]?.img ?? se.image },
                   { label: `지지 ${d.pillar.branch} (${bs})`, text: `${be.element} · ${be.animal}` },
@@ -2174,7 +2175,7 @@ function DaeunTab({ result }: { result: SajuUIResult }) {
                   {startYear}~{startYear + 9}
                 </div>
                 <div style={{ fontSize: 11, color: INK.ink28, fontFamily: MONO, marginTop: 1 }}>
-                  {d.startAge}~{d.startAge + 9}세
+                  만 {a0}~{a0 + 9}세
                 </div>
               </div>
 

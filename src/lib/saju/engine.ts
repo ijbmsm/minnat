@@ -27,6 +27,9 @@ const RAT_HOUR_STEM = [0, 2, 4, 6, 8] as const;
 // 일주 60갑자 offset — 1999-04-04 = 丙戌(gz=22), 2024-01-01 = 甲子(gz=0), 복수 플랫폼 교차검증
 const DAY_PILLAR_OFFSET = 49;
 
+/** 대운 개수 — 10개(100년). */
+export const DAEUN_COUNT = 10;
+
 /* ── 타입 ── */
 
 export interface Pillar {
@@ -48,6 +51,8 @@ export interface BirthInput {
   dayBoundaryRule?: DayBoundaryRule;
   /** 표준 KST(+9) 가 아닌 오프셋이 적용됐을 때의 안내 라벨. fromKST 가 채움. */
   tzAdjust?: string | null;
+  /** 입력한 달력 출생 연도 (KST). fromKST 가 채움 */
+  civilYear?: number;
 }
 
 export interface Daeun {
@@ -56,6 +61,7 @@ export interface Daeun {
   startDisplayYear:  number;
   /** 표시용 월: 0~11. startDisplayYear 기준 나머지 개월 수 */
   startMonths: number;
+  /** 이 대운이 시작되는 해 (KST, 출생 + 대운 시작 나이의 실제 날짜 기준) */
   startYear:   number;
   pillar:      Pillar;
 }
@@ -84,6 +90,8 @@ export interface CalcTrace {
   timeKnown:       boolean;
   /** 표준시·서머타임 이력 보정이 적용됐으면 그 라벨, 아니면 null */
   tzAdjust:        string | null;
+  /** 출생 연도 (달력, KST). 나이 계산용 — sajuYear 는 입춘 전 1~2월생이면 전년이다. 예전 스냅샷엔 없음 */
+  birthYear?:      number;
 }
 
 /* ── 내부 헬퍼 ── */
@@ -161,7 +169,7 @@ function calcHour(solarTime: { hour: number; minute: number } | null, dayStemIdx
 function calcDaeun(
   index: SeolgiIndex,
   birthUTC: Date,
-  sajuYear: number,
+  _sajuYear: number,
   yearStemIdx: number,
   monthPillar: Pillar,
   sex: 'male' | 'female',
@@ -169,27 +177,27 @@ function calcDaeun(
   const yearYang = yearStemIdx % 2 === 0; // 갑=0(양), 을=1(음)...
   const forward  = (sex === 'male' && yearYang) || (sex === 'female' && !yearYang);
 
-  // 대운 시작 나이 = 절기까지 일수 ÷ 3
-  // 소수 부분 → 월로 변환해 "N년 M개월" 표기 가능하게 저장
-  // 라운딩 규약: 자평 기본값 Math.round (학파별로 ceil/floor 사용 가능)
+  // 대운 시작 = 출생 → (순행) 다음 절기 / (역행) 직전 절기까지 일수 ÷ 3 년. (3일 = 1년, 1일 = 4개월)
   const nextJie = nextJieAfter(index, birthUTC);
   const prevJie = prevJieBefore(index, birthUTC);
   const refUTC    = forward ? new Date(nextJie.instant_utc) : new Date(prevJie.instant_utc);
   const days      = Math.abs(refUTC.getTime() - birthUTC.getTime()) / 86_400_000;
   const exactYears  = days / 3;
-  // 교운나이: 사주 관습상 반올림 (학파별 ceil/floor 변형은 SchoolProfile.daeunRounding 참조)
+  // 대운수: 만세력 관습대로 반올림한 정수 (다른 앱과 비교할 때 보는 숫자)
   const startAge    = Math.round(exactYears);
-  // 표시용 세/월: floor 기준 분리 (startAge와 기준점 다름 주의)
-  // "5세 10개월"처럼 표기 — 12개월 월이 생기면 +1년 0개월로 올림
   let displayYear   = Math.floor(exactYears);
   let startMonths   = Math.round((exactYears - displayYear) * 12);
   if (startMonths === 12) { displayYear += 1; startMonths = 0; }
+  // 실제로 첫 대운이 시작되는 날 = 출생 + exactYears 년. 연도는 이 날짜(KST)로 잡는다.
+  // 예전엔 sajuYear + 반올림 나이였는데, 1월생(사주 연도 = 전년)·반올림 때문에 한 해씩 어긋났다.
+  const firstStartMs = birthUTC.getTime() + exactYears * 365.2422 * 86_400_000 + 9 * 3600_000;
+  const firstStartYear = new Date(firstStartMs).getUTCFullYear();
 
   const mStemIdx   = STEMS.indexOf(monthPillar.stem);
   const mBranchIdx = BRANCHES.indexOf(monthPillar.branch);
 
   const result: Daeun[] = [];
-  for (let n = 1; n <= 8; n++) {
+  for (let n = 1; n <= DAEUN_COUNT; n++) {
     const step = forward ? n : -n;
     const stem   = STEMS[mod(mStemIdx + step, 10)];
     const branch = BRANCHES[mod(mBranchIdx + step, 12)];
@@ -199,7 +207,7 @@ function calcDaeun(
       startAge:         startAge + (n - 1) * 10,
       startDisplayYear: n === 1 ? displayYear : startAge + (n - 1) * 10,
       startMonths:      n === 1 ? startMonths : 0,
-      startYear:        sajuYear + startAge + (n - 1) * 10,
+      startYear:        firstStartYear + (n - 1) * 10,
       pillar:           { stem, branch, gz: mod(stemI * 6 - branchI * 5, 60) },
     });
   }
@@ -223,7 +231,11 @@ export function computeFourPillars(
   const { pillar: yp, sajuYear, ipchunUTC } = calcYear(index, birth.birthUTC);
   const { pillar: mp, termName, jieUTC }    = calcMonth(index, birth.birthUTC, STEMS.indexOf(yp.stem));
   const { pillar: dp, effectiveDate, rolled } = calcDay(birth);
-  const hp  = calcHour(birth.solarTime, STEMS.indexOf(dp.stem));
+  // 야자시(진태양시 23시대, 자정 기준 규칙): 일주는 그날 그대로, 시주 천간은 다음 날 일간으로 붙인다.
+  // (夜子時: 日柱用當日, 時柱用次日) — 甲일 23:30 은 甲子시가 아니라 丙子시. zi_hour 규칙은 이미 날이 넘어가 있다.
+  const lateZi = (birth.dayBoundaryRule ?? 'midnight') === 'midnight' && !!birth.solarTime && birth.solarTime.hour >= 23;
+  const hourStemIdx = lateZi ? mod(STEMS.indexOf(dp.stem) + 1, 10) : STEMS.indexOf(dp.stem);
+  const hp  = calcHour(birth.solarTime, hourStemIdx);
 
   const latestJie = latestJieBefore(index, birth.birthUTC);
 
@@ -248,6 +260,7 @@ export function computeFourPillars(
       boundaryCaution: latestJie.boundary_caution,
       timeKnown:       !!birth.solarTime,
       tzAdjust:        birth.tzAdjust ?? null,
+      birthYear:       birth.civilYear ?? new Date(birth.birthUTC.getTime() + 9 * 3600_000).getUTCFullYear(),
     },
   };
 }
@@ -284,6 +297,7 @@ export function fromKST(
       solarDate: { year: kstYear, month: kstMonth, day: kstDay },
       solarTime: null,
       tzAdjust: null,
+      civilYear: kstYear,
     };
   }
 
@@ -314,5 +328,6 @@ export function fromKST(
     solarTime: { hour, minute },
     dayBoundaryRule,
     tzAdjust: offset.label,
+    civilYear: kstYear,
   };
 }
