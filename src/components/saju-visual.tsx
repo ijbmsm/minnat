@@ -23,6 +23,70 @@ export function elSoft(el: Element, pct = 14): string {
   return `color-mix(in srgb, ${EL_VAR[el]} ${pct}%, transparent)`;
 }
 
+// ── 열두 동물 — 지지(일지)를 그림으로. Fluent Emoji Flat(MIT), public/saju/animals/LICENSE.txt ──
+
+const ANIMAL_FILE: Record<Branch, string> = {
+  자: "rat",
+  축: "ox",
+  인: "tiger",
+  묘: "rabbit",
+  진: "dragon",
+  사: "snake",
+  오: "horse",
+  미: "sheep",
+  신: "monkey",
+  유: "rooster",
+  술: "dog",
+  해: "pig",
+};
+
+export function animalSrc(branch: Branch): string {
+  return `/saju/animals/${ANIMAL_FILE[branch]}.svg`;
+}
+
+/** 동물 그림만 (글자 옆 작은 아이콘) */
+export function AnimalIcon({ branch, size = 18, style }: { branch: Branch; size?: number; style?: CSSProperties }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- 1~4KB 정적 SVG, 최적화할 것이 없다
+    <img
+      src={animalSrc(branch)}
+      alt=""
+      aria-hidden
+      width={size}
+      height={size}
+      loading="lazy"
+      decoding="async"
+      style={{ display: "inline-block", verticalAlign: "middle", flexShrink: 0, ...style }}
+    />
+  );
+}
+
+/** 오행 색 동그라미 안의 동물 — 일주를 한눈에 */
+export function AnimalBadge({ branch, size = 64, style }: { branch: Branch; size?: number; style?: CSSProperties }) {
+  const el = BRANCH_DATA[branch].element;
+  return (
+    <span
+      role="img"
+      aria-label={BRANCH_DATA[branch].animal}
+      className="sj-tile-in"
+      style={{
+        width: size,
+        height: size,
+        borderRadius: "50%",
+        display: "inline-flex",
+        alignItems: "center",
+        justifyContent: "center",
+        flexShrink: 0,
+        background: elSoft(el, 18),
+        boxShadow: `inset 0 0 0 1.5px ${elSoft(el, 45)}`,
+        ...style,
+      }}
+    >
+      <AnimalIcon branch={branch} size={Math.round(size * 0.62)} />
+    </span>
+  );
+}
+
 // ── 원국 한 기둥 — 천간(위)·지지(아래)를 오행 색 칸으로 ──
 
 export function PillarTile({

@@ -21,7 +21,7 @@ import { BirthDateInput } from "./saju-birth-input";
 import { birthDigitsError, partsToDigits, type BirthParts } from "@/lib/saju/birth-date";
 import { CompatPersonInput, CompatPlainPanel, CompatPair, GoldButton, COMPAT_PERSON_DEFAULTS, compatFormError, type CompatPersonForm } from "./saju-compat-ui";
 import { InkReveal, RevealRing } from "./saju-reveal";
-import { PillarTile, EL_VAR } from "./saju-visual";
+import { PillarTile, EL_VAR, AnimalBadge, AnimalIcon } from "./saju-visual";
 import { FlowTab } from "./saju-flow";
 import { rememberMyChart, DogamEntry } from "./saju-dogam";
 import { flowInputFromChart, flowPeaks } from "@/lib/saju/flow";
@@ -1653,6 +1653,8 @@ function IlganCard({ result, title = null }: { result: SajuUIResult; title?: str
               borderRadius: 20, padding: '5px 12px', whiteSpace: 'nowrap' }}>#{k}</span>
           ))}
         </div>
+        {/* 일지 동물 — 글자를 몰라도 "나는 토끼" 처럼 바로 기억에 남게 */}
+        <AnimalBadge branch={dayBranch} size={m ? 58 : 72} style={{ marginLeft: 'auto', animationDelay: '0.35s' }} />
       </div>
 
       {/* 오른쪽: 총평 한 줄 → 강점 → 전문 용어(작게) */}
@@ -1797,7 +1799,9 @@ function WonGukCard({ result, compact = false }: { result: SajuUIResult; compact
                 background: isSelf ? 'rgb(var(--sj-gold-rgb) / 0.04)' : 'transparent' }}>
                 <TapChar char={pillar.branch} el={branchEl} size={cs}
                   onTap={() => openDetail(buildJiPayload(label, pillar, sipJi))} />
-                <div style={{ fontSize: 11, color: INK.ink28, marginTop: 2 }}>{branchEl} · {BRANCH_DATA[pillar.branch].animal}</div>
+                <div style={{ fontSize: 11, color: INK.ink28, marginTop: 2, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 3 }}>
+                  <AnimalIcon branch={pillar.branch} size={15} />{branchEl} · {BRANCH_DATA[pillar.branch].animal}
+                </div>
                 <div style={{ fontSize: 11, color: INK.ink45, marginTop: 4 }}>{sipJi}</div>
               </div>
             </div>
@@ -2680,14 +2684,24 @@ function FormPillarPreview({ year, month, day, hour, minute, unknownHour, calTyp
         <PillarTile label="년주" stem={fp?.year.stem} branch={fp?.year.branch} size={compact ? 'sm' : 'md'} delay={0} />
       </div>
       {dm && fp && (
-        <p className="sj-tile-in" style={{ fontFamily: SERIF, fontSize: 14, lineHeight: 1.55, color: INK.ink70, margin: '12px 4px 0', wordBreak: 'keep-all', animationDelay: '0.3s' }}>
-          나를 나타내는 글자는 <b style={{ color: EL_VAR[dm.element], fontWeight: 600 }}>{fp.day.stem}{fp.day.branch}</b>
-          {' '}— {dm.image} 같은 {dm.element} 기운이에요.
-          {!hourKnown && <span style={{ color: INK.ink45 }}> 시간을 넣으면 시주도 채워져요.</span>}
-        </p>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '12px 4px 0' }}>
+          <AnimalBadge branch={fp.day.branch} size={compact ? 46 : 52} style={{ animationDelay: '0.3s' }} />
+          <p className="sj-tile-in" style={{ fontFamily: SERIF, fontSize: 14, lineHeight: 1.55, color: INK.ink70, margin: 0, wordBreak: 'keep-all', animationDelay: '0.3s' }}>
+            나를 나타내는 글자는 <b style={{ color: EL_VAR[dm.element], fontWeight: 600 }}>{fp.day.stem}{fp.day.branch}</b>
+            {' '}— {dm.image} 같은 {dm.element} 기운에, 동물로는 {withIeyo(BRANCH_DATA[fp.day.branch].animal)}.
+            {!hourKnown && <span style={{ color: INK.ink45 }}> 시간을 넣으면 시주도 채워져요.</span>}
+          </p>
+        </div>
       )}
     </div>
   );
+}
+
+/** "토끼예요" / "용이에요" — 받침 따라 */
+function withIeyo(word: string): string {
+  const c = word.charCodeAt(word.length - 1) - 0xac00;
+  const hasFinal = c >= 0 && c < 11172 && c % 28 !== 0;
+  return word + (hasFinal ? '이에요' : '예요');
 }
 
 // 결과 복원용 — 출생정보는 URL 이 아니라 여기에 둔다 (개인정보를 쿼리스트링에 싣지 않는다)
