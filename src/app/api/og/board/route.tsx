@@ -9,7 +9,7 @@ import { getScoredEvents } from "@/lib/data";
 import { buildCampBoard } from "@/lib/camp-board";
 import { CAMP_COLORS } from "@/lib/constants";
 
-export const runtime = "nodejs";
+export const runtime = "edge";
 // 빌드 때 미리 그리면 글꼴을 못 받아 빌드가 깨진다. 요청 때 그리고 CDN 에 1시간 둔다.
 export const dynamic = "force-dynamic";
 
