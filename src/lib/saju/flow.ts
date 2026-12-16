@@ -1,0 +1,496 @@
+/**
+ * 운 흐름 엔진 — 해마다·달마다·날마다 "총운·연애·재물·일" 점수를 계산으로 낸다. 순수 함수 (IO 없음).
+ *
+ * 왜 따로 만들었나: 예전엔 연애·직업 풀이의 "인연이 들어오는 해" 같은 시기를 AI 가 세운 두 해만 보고
+ * 지어냈다. 같은 사주를 다시 풀면 연도가 바뀌었다 (2026-12-16 사용자 피드백). 이제 시기는 이 파일이
+ * 정하고, AI 는 여기 나온 연도만 쓴다. 화면의 흐름 그래프·달력도 같은 점수를 본다.
+ *
+ * 점수 구성 (0~100, 50 = 보통):
+ *   1) 오행 — 들어오는 운의 천간(40%)·지지(60%) 오행이 용신이면 +, 희신(용신을 돕는 오행) 조금 +,
+ *      기신이면 −, 구신(기신을 돕는 오행) 조금 −. 용신이 없는 중화 사주는 원국에 적은 오행이 +.
+ *   2) 십신 — 영역마다 반기는 십신이 다르다. 연애: 배우자성(여 관성·남 재성), 재물: 재성·식상
+ *      (신강일수록 +, 신약이면 재다신약이라 덜 +), 일: 관성·인성·식상 (신강약에 따라 다르게).
+ *   3) 원국과의 합충 — 일지(배우자 자리) 합은 연애 +, 충은 연애 −. 월지(일하는 자리) 충은 일 −.
+ *      천간합(운의 천간이 일간과 합)은 연애 +.
+ *   4) 층 — 한 해 점수엔 그해 대운이 30%, 한 달엔 그해가 35%, 하루엔 그달이 40% 섞인다.
+ *
+ * 전통 명리의 일반 원칙을 단순화한 점수라 "참고용 흐름"이다. 단정 표현은 화면·AI 쪽에서 막는다.
+ */
+import {
+  STEMS, BRANCHES, STEM_DATA, BRANCH_DATA, GENERATES,
+  type Element, type Stem, type Branch, type Sipshin,
+} from './constants';
+import { getSipshin, getBranchSipshin } from './sipshin';
+import type { ChartFacts } from './chart';
+import type { YongSinResult, BodyStrength } from './advanced';
+
+export type FlowDomain = 'total' | 'love' | 'money' | 'career';
+export const FLOW_DOMAINS: readonly FlowDomain[] = ['total', 'love', 'money', 'career'];
+export const FLOW_DOMAIN_LABEL: Record<FlowDomain, string> = {
+  total: '총운', love: '연애', money: '재물', career: '일',
+};
+
+export type FlowTone = '대길' | '길' | '평' | '주의';
+
+export interface FlowReason {
+  text:  string;
+  delta: number;
+}
+
+export interface FlowPoint {
+  /** 'Y2027' · 'M2027-03' · 'D2027-03-14' · 'L3' (대운 순번) */
+  key:     string;
+  year:    number;
+  month?:  number;
+  day?:    number;
+  stem:    Stem;
+  branch:  Branch;
+  scores:  Record<FlowDomain, number>;
+  /** 영역별로 점수를 가장 크게 움직인 이유 (최대 2개, 쉬운 말) */
+  reasons: Record<FlowDomain, FlowReason[]>;
+  tone:    Record<FlowDomain, FlowTone>;
+}
+
+/** 흐름 계산에 필요한 원국 정보 — ChartFacts 와 SajuFactSheet 양쪽에서 만들 수 있게 최소로. */
+export interface FlowInput {
+  dayStem:      Stem;
+  /** 원국 지지 (궁 이름과 함께) */
+  branches:     Array<{ palace: '년' | '월' | '일' | '시'; branch: Branch }>;
+  bodyStrength: BodyStrength;
+  yongSin:      Pick<YongSinResult, 'yongsin' | 'gisin'>;
+  /** 오행 세력 비율 (중화 사주의 보완 오행 판단) */
+  ratios:       Record<Element, number>;
+  /** 원국에 정관이 있는지 (상관견관 판단) */
+  hasJeonggwan: boolean;
+  daeun:        Array<{ startYear: number; stem: Stem; branch: Branch }>;
+  sex:          'male' | 'female';
+}
+
+export function flowInputFromChart(chart: ChartFacts, sex: 'male' | 'female'): FlowInput {
+  return {
+    dayStem:      chart.fp.day.stem,
+    branches:     chart.pillars.map(p => ({ palace: p.palace, branch: p.branch })),
+    bodyStrength: chart.advanced.bodyStrength,
+    yongSin:      chart.advanced.yongSin,
+    ratios:       chart.advanced.strengths.ratios,
+    hasJeonggwan: (chart.tenGodCounts['정관'] ?? 0) > 0,
+    daeun:        chart.daeun.map(d => ({ startYear: d.startYear, stem: d.stem, branch: d.branch })),
+    sex,
+  };
+}
+
+/** SajuFactSheet 모양(구조적으로 같은 필드)에서 만든다 — prompt.ts 용. 순환 import 를 피하려고 타입을 풀어 씀. */
+export function flowInputFromFacts(fs: {
+  dayMaster: { stem: Stem };
+  pillars: Array<{ palace: '년' | '월' | '일' | '시'; branch: Branch }>;
+  bodyStrength: BodyStrength;
+  advanced: { yongSin: Pick<YongSinResult, 'yongsin' | 'gisin'>; strengths: { ratios: Record<Element, number> } };
+  tenGodCounts: Partial<Record<Sipshin, number>>;
+  daeun: Array<{ startYear: number; stem: Stem; branch: Branch }>;
+}, sex: 'male' | 'female'): FlowInput {
+  return {
+    dayStem:      fs.dayMaster.stem,
+    branches:     fs.pillars.map(p => ({ palace: p.palace, branch: p.branch })),
+    bodyStrength: fs.bodyStrength,
+    yongSin:      fs.advanced.yongSin,
+    ratios:       fs.advanced.strengths.ratios,
+    hasJeonggwan: (fs.tenGodCounts['정관'] ?? 0) > 0,
+    daeun:        fs.daeun.map(d => ({ startYear: d.startYear, stem: d.stem, branch: d.branch })),
+    sex,
+  };
+}
+
+// ── 간지 계산 (설기표 없이) ──
+
+const mod = (n: number, m: number) => ((n % m) + m) % m;
+
+function gzOf(stemIdx: number, branchIdx: number): number {
+  for (let g = 0; g < 60; g++) if (g % 10 === stemIdx && g % 12 === branchIdx) return g;
+  throw new Error('invalid stem/branch parity');
+}
+
+export function yearPillarOf(year: number): { stem: Stem; branch: Branch } {
+  const gz = mod(year - 4, 60);
+  return { stem: STEMS[gz % 10], branch: BRANCHES[gz % 12] };
+}
+
+/**
+ * 양력 y년 m월 "대부분을 차지하는" 월주 — 그달 15일 기준.
+ * 절입(소한·입춘·경칩…)은 해마다 4~8일이라 15일은 늘 그달 절기 안이다. 1월은 아직 지난해(입춘 전).
+ */
+export function monthPillarOf(year: number, month: number): { stem: Stem; branch: Branch } {
+  const sajuYear = month === 1 ? year - 1 : year;
+  const yearStemIdx = mod(sajuYear - 4, 10);
+  const branchIdx = month % 12;                 // 1월=축, 2월=인 … 12월=자
+  const fromIn = mod(branchIdx - 2, 12);         // 인월부터 몇 번째
+  const stemIdx = mod((yearStemIdx % 5) * 2 + 2 + fromIn, 10); // 오호둔
+  return { stem: STEMS[stemIdx], branch: BRANCHES[branchIdx] };
+}
+
+/** 양력 날짜의 일진 (율리우스 적일 기준, engine 의 DAY_PILLAR_OFFSET 과 같은 49) */
+export function dayPillarOf(year: number, month: number, day: number): { stem: Stem; branch: Branch } {
+  const a = Math.floor((14 - month) / 12);
+  const y = year + 4800 - a;
+  const m = month + 12 * a - 3;
+  const jdn = day + Math.floor((153 * m + 2) / 5) + 365 * y + Math.floor(y / 4) - Math.floor(y / 100) + Math.floor(y / 400) - 32045;
+  const gz = mod(jdn + 49, 60);
+  return { stem: STEMS[gz % 10], branch: BRANCHES[gz % 12] };
+}
+
+export function daysInMonth(year: number, month: number): number {
+  return new Date(Date.UTC(year, month, 0)).getUTCDate();
+}
+
+// ── 관계 표 ──
+
+const YUKHAP: readonly [Branch, Branch][] = [['자','축'],['인','해'],['묘','술'],['진','유'],['사','신'],['오','미']];
+const CHUNG:  readonly [Branch, Branch][] = [['자','오'],['축','미'],['인','신'],['묘','유'],['진','술'],['사','해']];
+const SAMHAP: readonly Branch[][] = [['신','자','진'],['인','오','술'],['사','유','축'],['해','묘','미']];
+const STEM_HAP: readonly [Stem, Stem][] = [['갑','기'],['을','경'],['병','신'],['정','임'],['무','계']];
+const DOHWA_BRANCHES = new Set<Branch>(['자','오','묘','유']);
+const YEOKMA_BRANCHES = new Set<Branch>(['인','신','사','해']);
+
+const pairIn = (pairs: readonly (readonly [string, string])[], a: string, b: string) =>
+  pairs.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+const samhapWith = (a: Branch, b: Branch) => a !== b && SAMHAP.some(t => t.includes(a) && t.includes(b));
+
+/** 오행을 친구에게 말하듯 */
+export const ELEMENT_PLAIN: Record<Element, string> = { 목: '나무', 화: '불', 토: '흙', 금: '쇠', 수: '물' };
+
+// ── 점수 ──
+
+interface Raw {
+  base:    number;
+  adj:     Record<FlowDomain, number>;
+  reasons: Record<FlowDomain, FlowReason[]>;
+}
+
+function elementFavor(inp: FlowInput, el: Element): number {
+  const { yongsin, gisin } = inp.yongSin;
+  if (yongsin) {
+    if (el === yongsin) return 1;
+    if (gisin && el === gisin) return -1;
+    if (GENERATES[el] === yongsin) return 0.5;
+    if (gisin && GENERATES[el] === gisin) return -0.5;
+    return 0;
+  }
+  // 중화: 원국에 적은 오행이 반갑고 많은 오행은 부담
+  const r = inp.ratios[el] ?? 0.2;
+  return Math.max(-0.6, Math.min(0.6, (0.2 - r) * 3));
+}
+
+const SPOUSE_STARS: Record<'male' | 'female', readonly Sipshin[]> = {
+  female: ['정관', '편관'],
+  male:   ['정재', '편재'],
+};
+
+type Table = Partial<Record<Sipshin, number>>;
+const MONEY: Record<BodyStrength, Table> = {
+  strong:  { 정재: 14, 편재: 16, 식신: 8, 상관: 6, 비견: -6, 겁재: -10, 정인: -3, 편인: -3 },
+  neutral: { 정재: 11, 편재: 11, 식신: 6, 상관: 4, 비견: -4, 겁재: -8 },
+  weak:    { 정재: 5, 편재: 4, 비견: 3, 겁재: -2, 정인: 4, 편인: 3, 식신: -3, 상관: -4, 편관: -3 },
+};
+const CAREER: Record<BodyStrength, Table> = {
+  strong:  { 정관: 14, 편관: 12, 식신: 6, 상관: 4, 정재: 6, 편재: 6, 정인: -2, 편인: -2 },
+  neutral: { 정관: 12, 편관: 8, 정인: 6, 편인: 4, 식신: 4, 상관: 3, 정재: 4, 편재: 4 },
+  weak:    { 정인: 12, 편인: 9, 정관: 6, 편관: -4, 비견: 5, 겁재: 2, 식신: -4, 상관: -5, 정재: -4, 편재: -4 },
+};
+
+/** 십신을 영역별 쉬운 말로 */
+const SIPSHIN_PLAIN: Record<'love' | 'money' | 'career', Partial<Record<Sipshin, [string, string]>>> = {
+  // [플러스일 때, 마이너스일 때]
+  love: {
+    정관: ['진지한 인연을 뜻하는 기운(정관)이 들어와요', ''],
+    편관: ['강하게 끌리는 인연 기운(편관)이 들어와요', ''],
+    정재: ['안정적인 인연을 뜻하는 기운(정재)이 들어와요', ''],
+    편재: ['설레는 만남 기운(편재)이 들어와요', ''],
+    식신: ['표현이 부드러워져 매력이 잘 보여요(식신)', ''],
+    상관: ['', '말이 날카로워져 다툼이 잦기 쉬워요(상관)'],
+    겁재: ['', '경쟁자나 주변 간섭이 끼기 쉬워요(겁재)'],
+    비견: ['', '내 고집이 세져 맞춰 주기 어려워요(비견)'],
+  },
+  money: {
+    정재: ['꾸준히 들어오는 돈 기운(정재)', '돈은 보이는데 지키기 버거워요(정재)'],
+    편재: ['큰돈·부수입 기운(편재)', '큰돈 욕심이 부담이 되기 쉬워요(편재)'],
+    식신: ['재주가 돈으로 이어지는 흐름(식신)', '하고 싶은 일에 돈이 새기 쉬워요(식신)'],
+    상관: ['아이디어가 수입이 되는 흐름(상관)', '씀씀이가 커지기 쉬워요(상관)'],
+    비견: ['함께 버는 힘이 생겨요(비견)', '나눠 가질 사람이 늘어요(비견)'],
+    겁재: ['', '돈이 새거나 빌려줄 일이 생기기 쉬워요(겁재)'],
+    정인: ['도움 줄 사람·문서 운(정인)', '돈보다 공부·준비에 마음이 가요(정인)'],
+    편인: ['기댈 데가 생겨요(편인)', '돈 흐름이 굼떠지기 쉬워요(편인)'],
+    편관: ['', '나갈 돈·책임이 늘기 쉬워요(편관)'],
+  },
+  career: {
+    정관: ['자리·인정·승진을 뜻하는 기운(정관)', '조직 규칙이 답답하게 느껴져요(정관)'],
+    편관: ['큰 책임·도전 기회(편관)', '압박과 책임이 무겁기 쉬워요(편관)'],
+    정인: ['배움·자격·윗사람 도움(정인)', '준비만 길어지기 쉬워요(정인)'],
+    편인: ['전문 기술을 쌓기 좋은 흐름(편인)', '생각만 많아지기 쉬워요(편인)'],
+    식신: ['실력을 보여 주기 좋은 흐름(식신)', '일을 벌이다 힘이 빠지기 쉬워요(식신)'],
+    상관: ['새 방식·독립 시도에 힘이 붙어요(상관)', '윗사람과 부딪히기 쉬워요(상관)'],
+    정재: ['성과가 보상으로 이어져요(정재)', '일이 많아 지치기 쉬워요(정재)'],
+    편재: ['판을 키울 기회(편재)', '벌인 일이 버거워지기 쉬워요(편재)'],
+    비견: ['동료·협업 힘이 생겨요(비견)', ''],
+    겁재: ['경쟁에서 힘이 붙어요(겁재)', ''],
+  },
+};
+
+function plainFor(domain: 'love' | 'money' | 'career', s: Sipshin, delta: number): string {
+  const pair = SIPSHIN_PLAIN[domain][s];
+  if (!pair) return '';
+  return delta >= 0 ? pair[0] : pair[1];
+}
+
+function push(r: Raw, d: FlowDomain, delta: number, text: string) {
+  if (!delta) return;
+  r.adj[d] += delta;
+  if (text) r.reasons[d].push({ text, delta });
+}
+
+/** 운 기둥 하나(대운·세운·월운·일진)가 이 원국에 주는 원점수 */
+function scoreRaw(inp: FlowInput, stem: Stem, branch: Branch): Raw {
+  const r: Raw = {
+    base: 50,
+    adj: { total: 0, love: 0, money: 0, career: 0 },
+    reasons: { total: [], love: [], money: [], career: [] },
+  };
+  const sEl = STEM_DATA[stem].element;
+  const bEl = BRANCH_DATA[branch].element;
+
+  // 1) 오행
+  const fS = elementFavor(inp, sEl);
+  const fB = elementFavor(inp, bEl);
+  const elDelta = 22 * (0.4 * fS + 0.6 * fB);
+  r.base += elDelta;
+  const elText = (() => {
+    const strongest = Math.abs(fB) >= Math.abs(fS) ? { f: fB, el: bEl } : { f: fS, el: sEl };
+    if (strongest.f >= 0.5) return `필요한 ${ELEMENT_PLAIN[strongest.el]}(${strongest.el}) 기운이 들어와요`;
+    if (strongest.f <= -0.5) return `부담스러운 ${ELEMENT_PLAIN[strongest.el]}(${strongest.el}) 기운이 커져요`;
+    return '';
+  })();
+  if (elText) for (const d of FLOW_DOMAINS) r.reasons[d].push({ text: elText, delta: elDelta });
+
+  // 2) 십신
+  const ssS = getSipshin(inp.dayStem, stem);
+  const ssB = getBranchSipshin(inp.dayStem, branch);
+  const both: Array<[Sipshin, number]> = [[ssS, 1], [ssB, 0.8]];
+
+  const spouse = SPOUSE_STARS[inp.sex];
+  for (const [ss, w] of both) {
+    let love = 0;
+    if (spouse.includes(ss)) love = ss.startsWith('정') ? 14 : 11;
+    else if (ss === '식신') love = 4;
+    else if (ss === '상관' && inp.sex === 'female') love = -6;
+    else if (ss === '겁재' && inp.sex === 'male') love = -6;
+    else if (ss === '비견') love = -2;
+    push(r, 'love', Math.round(love * w), plainFor('love', ss, love));
+
+    const money = MONEY[inp.bodyStrength][ss] ?? 0;
+    push(r, 'money', Math.round(money * w), plainFor('money', ss, money));
+
+    let career = CAREER[inp.bodyStrength][ss] ?? 0;
+    if (ss === '상관' && inp.hasJeonggwan) career = -6; // 상관견관
+    push(r, 'career', Math.round(career * w),
+      ss === '상관' && inp.hasJeonggwan ? '윗사람·규칙과 부딪히기 쉬워요(상관견관)' : plainFor('career', ss, career));
+  }
+
+  // 3) 원국과의 합충
+  const at = (palace: '년' | '월' | '일' | '시') => inp.branches.find(b => b.palace === palace)?.branch;
+  const dayB = at('일');
+  const monthB = at('월');
+  const yearB = at('년');
+  if (dayB) {
+    if (pairIn(YUKHAP, branch, dayB)) {
+      push(r, 'love', 12, '배우자 자리(일지)와 합이 돼서 가까워지기 쉬워요');
+      push(r, 'total', 3, '');
+    } else if (samhapWith(branch, dayB)) {
+      push(r, 'love', 5, '배우자 자리(일지)와 손발이 맞아요');
+    }
+    if (pairIn(CHUNG, branch, dayB)) {
+      push(r, 'love', -10, '배우자 자리(일지)와 부딪혀서 관계가 크게 바뀔 수 있어요');
+      push(r, 'total', -4, '내 자리(일지)가 흔들려서 이사나 관계 변화가 생기기 쉬워요');
+    }
+  }
+  if (monthB) {
+    if (pairIn(CHUNG, branch, monthB)) {
+      push(r, 'career', -8, '일하는 자리(월지)와 부딪혀서 이직이나 부서 이동 같은 변화가 생기기 쉬워요');
+      push(r, 'total', -3, '');
+    } else if (pairIn(YUKHAP, branch, monthB)) {
+      push(r, 'career', 6, '일하는 자리(월지)와 합이 돼서 자리 잡기 좋아요');
+    }
+  }
+  if (yearB && pairIn(CHUNG, branch, yearB)) push(r, 'total', -2, '집안이나 바깥 환경에 변동이 생기기 쉬워요');
+
+  if (pairIn(STEM_HAP, stem, inp.dayStem)) push(r, 'love', 8, '나(일간)와 합이 되는 기운이라 마음이 묶이기 쉬워요');
+  if (DOHWA_BRANCHES.has(branch)) push(r, 'love', 5, '끌림이 많아지는 도화 기운');
+  if (YEOKMA_BRANCHES.has(branch)) push(r, 'career', 3, '이동·출장·이직 기운(역마)');
+
+  // 영역 보정은 ±30 안에서
+  for (const d of ['love', 'money', 'career'] as const) r.adj[d] = Math.max(-30, Math.min(30, r.adj[d]));
+  return r;
+}
+
+function finalize(raw: Raw): Record<FlowDomain, number> {
+  const { base, adj } = raw;
+  return {
+    love:   base + adj.love,
+    money:  base + adj.money,
+    career: base + adj.career,
+    total:  base + adj.total + (adj.love + adj.money + adj.career) / 6,
+  };
+}
+
+const clamp = (n: number) => Math.max(3, Math.min(97, Math.round(n)));
+
+export function toneOf(score: number): FlowTone {
+  if (score >= 78) return '대길';
+  if (score >= 62) return '길';
+  if (score >= 42) return '평';
+  return '주의';
+}
+
+function topReasons(list: FlowReason[]): FlowReason[] {
+  const seen = new Set<string>();
+  return [...list]
+    .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))
+    .filter(r => (seen.has(r.text) ? false : (seen.add(r.text), true)))
+    .slice(0, 2)
+    .map(r => ({ text: r.text, delta: Math.round(r.delta) }));
+}
+
+/** 운 하나 + 바탕 층(대운·그해·그달)을 섞어 FlowPoint 로 */
+function point(
+  inp: FlowInput,
+  key: string,
+  when: { year: number; month?: number; day?: number },
+  p: { stem: Stem; branch: Branch },
+  under?: { scores: Record<FlowDomain, number>; weight: number },
+): FlowPoint {
+  const raw = scoreRaw(inp, p.stem, p.branch);
+  const own = finalize(raw);
+  const scores = {} as Record<FlowDomain, number>;
+  const tone = {} as Record<FlowDomain, FlowTone>;
+  const reasons = {} as Record<FlowDomain, FlowReason[]>;
+  for (const d of FLOW_DOMAINS) {
+    const v = under ? own[d] * (1 - under.weight) + under.scores[d] * under.weight : own[d];
+    scores[d] = clamp(v);
+    tone[d] = toneOf(scores[d]);
+    reasons[d] = topReasons(raw.reasons[d]);
+  }
+  return { key, ...when, stem: p.stem, branch: p.branch, scores, reasons, tone };
+}
+
+/** 대운 하나의 점수 (인생 그래프) */
+export function lifeFlow(inp: FlowInput): FlowPoint[] {
+  return inp.daeun.map((d, i) => point(inp, `L${i + 1}`, { year: d.startYear }, d));
+}
+
+function daeunScoresFor(inp: FlowInput, year: number): Record<FlowDomain, number> | undefined {
+  const d = inp.daeun.find(x => x.startYear <= year && year < x.startYear + 10);
+  return d ? finalize(scoreRaw(inp, d.stem, d.branch)) : undefined;
+}
+
+/** 해마다 (세운 70% + 그해 대운 30%) */
+export function yearFlow(inp: FlowInput, from: number, count: number): FlowPoint[] {
+  return Array.from({ length: count }, (_, i) => {
+    const y = from + i;
+    const du = daeunScoresFor(inp, y);
+    return point(inp, `Y${y}`, { year: y }, yearPillarOf(y), du ? { scores: du, weight: 0.3 } : undefined);
+  });
+}
+
+/** 한 해 열두 달 (월운 65% + 그해 35%) */
+export function monthFlow(inp: FlowInput, year: number): FlowPoint[] {
+  const yr = yearFlow(inp, year, 1)[0];
+  return Array.from({ length: 12 }, (_, i) => {
+    const m = i + 1;
+    return point(inp, `M${year}-${String(m).padStart(2, '0')}`, { year, month: m }, monthPillarOf(year, m),
+      { scores: yr.scores, weight: 0.35 });
+  });
+}
+
+/** 한 달 날마다 (일진 60% + 그달 40%) */
+export function dayFlow(inp: FlowInput, year: number, month: number): FlowPoint[] {
+  const mo = monthFlow(inp, year)[month - 1];
+  return Array.from({ length: daysInMonth(year, month) }, (_, i) => {
+    const d = i + 1;
+    return point(inp, `D${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`,
+      { year, month, day: d }, dayPillarOf(year, month, d), { scores: mo.scores, weight: 0.4 });
+  });
+}
+
+/** 영역별 가장 좋은 해 n개 (점수 높은 순, 같으면 이른 해) */
+export function peakYears(points: FlowPoint[], domain: FlowDomain, n = 2): FlowPoint[] {
+  return [...points].sort((a, b) => b.scores[domain] - a.scores[domain] || a.year - b.year).slice(0, n);
+}
+
+/**
+ * "좋은 해·조심할 해" — 풀이(AI)와 화면이 같은 연도를 보도록 한 곳에서 고른다.
+ * 11·12월이면 올해는 몇 주 안 남아 내년부터 10년 중에서 고른다.
+ */
+export function flowPeaks(inp: FlowInput, thisYear: number, monthNow: number): {
+  from: number;
+  years: FlowPoint[];
+  best: Record<FlowDomain, number[]>;
+  worst: Record<FlowDomain, number>;
+} {
+  const from = monthNow >= 11 ? thisYear + 1 : thisYear;
+  const years = yearFlow(inp, from, 10);
+  const best = {} as Record<FlowDomain, number[]>;
+  const worst = {} as Record<FlowDomain, number>;
+  for (const d of FLOW_DOMAINS) {
+    best[d] = peakYears(years, d, 2).map(p => p.year);
+    worst[d] = [...years].sort((a, b) => a.scores[d] - b.scores[d] || a.year - b.year)[0].year;
+  }
+  return { from, years, best, worst };
+}
+
+/** AI 프롬프트용 — 앞으로 10년 영역별 점수와 정해진 "좋은 해". 같은 사주면 언제 풀어도 같은 연도가 나온다. */
+export function flowPromptBlock(inp: FlowInput, thisYear: number, monthNow: number): string {
+  const years = yearFlow(inp, thisYear, 11);
+  const { best, worst } = flowPeaks(inp, thisYear, monthNow);
+  const lines = years.map(p =>
+    `  ${p.year}년(${p.stem}${p.branch}): 총운 ${p.scores.total} · 연애 ${p.scores.love} · 재물 ${p.scores.money} · 일 ${p.scores.career}`);
+  const yrs = (a: number[]) => a.map(y => `${y}년`).join(', ');
+  return [
+    '[운 흐름 — 엔진이 계산한 점수. 0~100, 50=보통]',
+    ...lines,
+    '[정해진 시기 — 시기를 말할 땐 이 연도만 써]',
+    `  연애가 가장 좋은 해: ${yrs(best.love)} / 조심할 해: ${worst.love}년`,
+    `  재물이 가장 좋은 해: ${yrs(best.money)} / 조심할 해: ${worst.money}년`,
+    `  일이 가장 좋은 해: ${yrs(best.career)} / 조심할 해: ${worst.career}년`,
+    `  전체가 가장 좋은 해: ${yrs(best.total)}`,
+  ].join('\n');
+}
+
+/**
+ * 공개 공유 화면처럼 성별이 없을 때 — 대운 방향으로 되짚는다.
+ * 양년생 남자·음년생 여자는 순행(월주 다음 간지), 그 반대는 역행이다.
+ */
+export function sexFromDaeun(fp: {
+  year: { stem: Stem };
+  month: { gz: number };
+  daeun: Array<{ pillar: { gz: number } }>;
+}): 'male' | 'female' | null {
+  const first = fp.daeun[0];
+  if (!first) return null;
+  const forward = first.pillar.gz === (fp.month.gz + 1) % 60;
+  const yangYear = STEMS.indexOf(fp.year.stem) % 2 === 0;
+  return forward === yangYear ? 'male' : 'female';
+}
+
+/** 그날 열두 시진 (시주 60% + 그날 40%). 子시는 그날 밤 11시~다음 날 1시로 본다. */
+export function hourFlow(inp: FlowInput, year: number, month: number, day: number): Array<FlowPoint & { hourRange: string }> {
+  const dp = dayFlow(inp, year, month)[day - 1];
+  const dayStemIdx = STEMS.indexOf(dp.stem);
+  return BRANCHES.map((b, i) => {
+    const stem = STEMS[mod((dayStemIdx % 5) * 2 + i, 10)]; // 오서둔
+    const p = point(inp, `H${year}-${month}-${day}-${i}`, { year, month, day }, { stem, branch: b },
+      { scores: dp.scores, weight: 0.4 });
+    return { ...p, hourRange: BRANCH_DATA[b].hourRange };
+  });
+}
+
+/** 60갑자 번호 (0=갑자) */
+export function gzIndex(stem: Stem, branch: Branch): number {
+  return gzOf(STEMS.indexOf(stem), BRANCHES.indexOf(branch));
+}

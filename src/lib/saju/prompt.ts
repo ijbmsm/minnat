@@ -9,6 +9,7 @@
 import type { SajuFactSheet } from './factsheet';
 import { NATAL_FEATURES, sectionsPromptBlock, type ReadingType } from './features';
 import { currentDaeun } from './chart';
+import { flowInputFromFacts, flowPromptBlock } from './flow';
 import { nearDaeun } from './features/focus';
 import { kstYear, kstDate } from './time';
 import { VOICE_RULES, NATAL_BODY_RULE, TITLE_RULE } from './voice';
@@ -65,6 +66,9 @@ export function buildPrompt(
     .join('\n');
 
   const tokenBudget = spec.tokenBudget[tier];
+
+  // 앞으로 10년 운 흐름 — 엔진 계산값. 시기는 여기서만 고른다 (다시 풀어도 같은 연도)
+  const flowBlock = flowPromptBlock(flowInputFromFacts(fs, sex), kstYear(), kstDate().month);
 
   // ── 사용자별(동적) 메모 — 전부 user 메시지로. system 은 캐시되므로 여기 넣지 않는다.
   const cautionNote = cautions.length > 0
@@ -136,6 +140,7 @@ ${VOICE_RULES}
 5. ${spec.bodyRule ?? NATAL_BODY_RULE}
 6. 구체적으로 — "좋다/나쁘다" 뭉뚱그리기 금지. 어떤 상황에서 어떻게 나타나는지 장면으로.
 7. 타이밍이 있는 섹션은 "2028년", "30대 초반" 처럼 연도·나이대를 1개 이상 써 (간지 이름 말고 숫자로).
+   "좋은 해"·"조심할 해"는 사용자 메시지의 [정해진 시기]에 적힌 연도만 써. 다른 해를 지어내지 마. 점수 숫자는 본문에 쓰지 마.
 8. 신살·격국은 팩트시트에 없으면 근거로 삼지 마.
 9. 사용자 메시지의 [모순 금지 규칙]을 반드시 지켜. 신강약에 반하는 오행 보완 권장은 오답이다.
 10. [궁위 교차 금지] 연주=조상·초년(~20대), 월주=부모·직업환경·청년(20~40대), 일주=배우자·자아·중년(40~60대), 시주=자식·노년(60대~). 궁을 섞어서 해석하거나 뛰어넘어 적용 금지.
