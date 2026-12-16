@@ -126,7 +126,7 @@ export function groupOgPath(title: string | null | undefined, members: Pick<Grou
     variant: 'group',
     t: groupTitle(title),
     p: members.slice(0, GROUP_MAX).map((m) => `${m.stem}${m.branch}`).join(','),
-    v: '1',
+    v: '2',
   });
   return `/api/saju/og?${q.toString()}`;
 }

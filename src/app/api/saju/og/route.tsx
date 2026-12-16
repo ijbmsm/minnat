@@ -20,7 +20,7 @@ import type { Branch } from '@/lib/saju/constants';
 import { renderMeCard, meCardText, type MeFmt, type MeStyle } from './me-card';
 import { renderArtCard, artSerifText, artPath, type ArtStyle } from './art-card';
 import { renderVsCard, vsCardText, vsSerifText } from './vs-card';
-import { renderGroupCard, groupCardText } from './group-card';
+import { renderGroupCard, groupCardText, groupSerifText } from './group-card';
 import { cleanName } from '@/lib/saju/chemi';
 
 // Edge runtime for @vercel/og
@@ -193,21 +193,24 @@ export async function GET(req: NextRequest) {
     const cards = (s.get('p') ?? '').split(',').slice(0, 8)
       .map((x) => parseIlju(x)).filter((x): x is NonNullable<typeof x> => !!x)
       .map((x) => iljuCard(x.stem, x.branch));
-    const branches = [...new Set(cards.map((c) => c.branch))];
-    const [body, ...imgs] = await Promise.all([
-      loadGoogleFont('Noto Sans KR', groupCardText(title, cards)),
-      ...branches.map((b) => loadAnimal(req, b as Branch)),
+    const cycles = [...new Set(cards.map((c) => c.cycleNo))];
+    const [body, serif, ...imgs] = await Promise.all([
+      loadGoogleFont('Noto Sans KR', groupCardText(title)),
+      loadGoogleFont('Noto Serif KR', groupSerifText(title, cards), 600),
+      ...cycles.map((n) => loadArt(req, artPath('ink', n, 'og'))),
     ]);
-    const animals = Object.fromEntries(branches.map((b, i) => [b, imgs[i] as string | null]));
+    const arts = Object.fromEntries(cycles.map((n, i) => [n, imgs[i] as string | null]));
     const fonts = [
       ...fontConfig,
       ...(body ? [{ name: 'NotoSansKR', data: body as ArrayBuffer, weight: 700 as const, style: 'normal' as const }] : []),
+      ...(serif ? [{ name: 'NotoSerifKR', data: serif as ArrayBuffer, weight: 600 as const, style: 'normal' as const }] : []),
     ];
     return new ImageResponse(
       renderGroupCard({
-        title, cards, animals,
-        display: fontData ? 'ShillaKR, NotoSansKR, sans-serif' : 'NotoSansKR, sans-serif',
+        title, cards, arts,
+        display: fontData ? 'ShillaKR, NotoSerifKR, serif' : 'NotoSerifKR, serif',
         body: body ? 'NotoSansKR, ShillaKR, sans-serif' : 'ShillaKR, sans-serif',
+        serif: serif ? 'NotoSerifKR, NotoSansKR, serif' : 'NotoSansKR, sans-serif',
       }),
       { width: 1200, height: 630, fonts, headers: { 'Cache-Control': 'public, max-age=86400, s-maxage=31536000, immutable' } },
     );
