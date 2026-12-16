@@ -12,6 +12,7 @@ import { COMPAT_FEATURE, COMPAT_RELATIONS } from '@/lib/saju/features';
 import { parseSections } from '@/lib/saju/pipeline';
 import { STEM_DATA } from '@/lib/saju/constants';
 import type { FourPillars } from '@/lib/saju/engine';
+import type { ChartFacts } from '@/lib/saju/chart';
 
 export const PersonSchema = z.object({
   year:           z.number().int().min(1880).max(2100),
@@ -50,6 +51,9 @@ export interface CompatComputed {
   fpA: FourPillars;
   fpB: FourPillars;
   analysis: CompatAnalysis;
+  /** 원국 분석 — 상황별 궁합·술자리 역할에 쓴다 (규칙 엔진만) */
+  chartA: ChartFacts;
+  chartB: ChartFacts;
   cacheKey: string;
   /** 같은 두 사람·같은 관계의 예전 키(옛 프롬프트 버전, 연도가 붙던 키)까지 찾는 LIKE 패턴 */
   seenPattern: string;
@@ -118,7 +122,7 @@ export function computeCompat(personA: CompatPerson, personB: CompatPerson, rela
     relation,
   });
 
-  return { fpA, fpB, analysis, cacheKey, seenPattern, system, user };
+  return { fpA, fpB, analysis, chartA, chartB, cacheKey, seenPattern, system, user };
 }
 
 /** saju_readings.partner — 상대 정보 (결정 ③: 저장하되 이름은 선택, 삭제 가능) */

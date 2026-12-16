@@ -11,6 +11,7 @@ import { iljuCard } from "@/lib/saju/ilju";
 import { animalPath } from "@/lib/saju/animals";
 import { GROUP_ME_KEY, GROUP_MAX, GROUP_MIN, groupResult, groupTitle, type GroupMember, type GroupPair } from "@/lib/saju/group";
 import type { GroupView } from "@/lib/saju/group-server";
+import { drinkRoleTitle } from "@/lib/saju/situations";
 import type { GroupCreateResponse } from "@/app/api/saju/group/route";
 import type { GroupJoinResponse } from "@/app/api/saju/group/[token]/route";
 
@@ -138,6 +139,22 @@ function Results({ ms }: { ms: GroupMember[] }) {
         </div>
         <p style={{ margin: "10px 0 0", fontFamily: SANS, fontSize: 14, lineHeight: 1.6, color: INK.ink70, wordBreak: "keep-all" }}>{r.payer.why}</p>
       </div>
+      <div style={{ ...card, padding: "16px 16px 6px" }}>
+        <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 700, color: "var(--sj-el-wood)" }}>술자리 역할</div>
+        {ms.map((m, i) => {
+          const t = drinkRoleTitle(m);
+          return (
+            <div key={m.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 0", borderTop: i ? `1px solid ${INK.cardLine}` : "none" }}>
+              <Face m={m} size={36} />
+              <div style={{ flex: 1, minWidth: 0, fontFamily: SANS }}>
+                <div style={{ fontSize: 15, fontWeight: 700, color: INK.ink }}>{m.name} <span style={{ fontWeight: 600, color: INK.ink70 }}>· {t.nickname}</span></div>
+                <div style={{ fontSize: 13.5, lineHeight: 1.5, color: INK.ink70, marginTop: 1, wordBreak: "keep-all" }}>{t.line}</div>
+              </div>
+              <span style={{ fontFamily: SANS, fontSize: 14, fontWeight: 700, color: "var(--sj-gold)", whiteSpace: "nowrap" }}>{t.label}</span>
+            </div>
+          );
+        })}
+      </div>
       <button onClick={() => setAll(!all)} style={{ padding: "8px 0", border: "none", background: "none", cursor: "pointer", fontFamily: SANS, fontSize: 14, color: INK.ink70, textDecoration: "underline" }}>
         {all ? "접기" : `짝 ${r.pairs.length}개 전부 보기`}
       </button>
@@ -185,7 +202,7 @@ export function SajuGroupPage({ group }: { group: GroupView | null; isNew?: bool
   if (!group) {
     return (
       <Shell>
-        <Head title="단톡방 궁합" sub={`${GROUP_MIN}명부터 ${GROUP_MAX}명까지. 제일 잘 맞는 둘, 지뢰 조합, 오늘 술값 낼 사람이 나와요.`} />
+        <Head title="단톡방 궁합" sub={`${GROUP_MIN}명부터 ${GROUP_MAX}명까지. 제일 잘 맞는 둘, 지뢰 조합, 오늘 술값 낼 사람, 각자 술자리 역할이 나와요.`} />
         <MemberForm withTitle button="방 만들기" busy={busy} err={err} onSubmit={create} />
       </Shell>
     );
