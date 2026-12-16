@@ -52,6 +52,34 @@ export interface IljuCard {
   strength: string;
   weakness: string;
   seatDetail: string;
+  /** 60갑자 색 동물 이름 — 병술 → 붉은 개 (띠 해를 부르는 그 이름) */
+  nickname: string;
+  /** 60갑자 순서 (갑자=1 … 계해=60) */
+  cycleNo: number;
+  /** 천간합 + 지지 육합이 함께 맞는 일주 (천합지합) — 일주마다 정확히 하나 */
+  match: string;
+  /** 강점·약점 첫 구절 (카드용 짧은 말) */
+  strengthShort: string;
+  weaknessShort: string;
+}
+
+/** 오행별 띠 색 — 갑진 푸른 용, 병오 붉은 말, 기해 황금 돼지, 경자 흰 쥐, 임인 검은 호랑이 */
+const ELEMENT_COLOR_WORD: Record<Element, string> = { 목: '푸른', 화: '붉은', 토: '황금', 금: '흰', 수: '검은' };
+/** 천간합 짝 */
+const STEM_HAP: Record<Stem, Stem> = { 갑: '기', 기: '갑', 을: '경', 경: '을', 병: '신', 신: '병', 정: '임', 임: '정', 무: '계', 계: '무' };
+/** 지지 육합 짝 */
+const BRANCH_HAP: Record<Branch, Branch> = { 자: '축', 축: '자', 인: '해', 해: '인', 묘: '술', 술: '묘', 진: '유', 유: '진', 사: '신', 신: '사', 오: '미', 미: '오' };
+
+/** 60갑자 순번 (1~60) */
+export function cycleNo(stem: Stem, branch: Branch): number {
+  const s = STEMS.indexOf(stem), b = BRANCHES.indexOf(branch);
+  for (let n = 0; n < 60; n++) if (n % 10 === s && n % 12 === b) return n + 1;
+  return 0;
+}
+
+/** 첫 문장(마침표 앞)만 — "활기, 리더십, 긍정 에너지. 주변을…" → "활기, 리더십, 긍정 에너지" */
+function firstClause(t: string): string {
+  return t.split('.')[0].trim();
 }
 
 export function iljuCard(stem: Stem, branch: Branch): IljuCard {
@@ -74,10 +102,28 @@ export function iljuCard(stem: Stem, branch: Branch): IljuCard {
     strength: p.strength,
     weakness: p.weakness,
     seatDetail: SIPSHIN_DESC[sip].detail,
+    nickname: `${ELEMENT_COLOR_WORD[sd.element]} ${bd.animal}`,
+    cycleNo: cycleNo(stem, branch),
+    match: `${STEM_HAP[stem]}${BRANCH_HAP[branch]}`,
+    strengthShort: firstClause(p.strength),
+    weaknessShort: firstClause(p.weakness),
   };
 }
 
+/**
+ * 공유 카드 디자인 — a 동물 카드 · b 도장 카드 · c 신분증 카드 (api/saju/og/me-card.tsx).
+ * 바꾸려면 이 한 글자만 고치면 미리보기·저장·카톡 미리보기가 같이 바뀐다.
+ */
+export const ME_DEFAULT_STYLE = 'a';
+/** 디자인·문구가 바뀌면 올린다 — 카톡·CDN 이 옛 이미지를 계속 쓰지 않게 */
+const ME_CARD_VERSION = '3';
+
 /** 공유 미리보기 이미지 주소 (1200×630) — 일주 두 글자만 넘긴다. 문구는 서버가 만든다. */
 export function iljuOgPath(stem: Stem, branch: Branch): string {
-  return `/api/saju/og?${new URLSearchParams({ variant: 'me', stem, branch, v: '2' }).toString()}`;
+  return `/api/saju/og?${new URLSearchParams({ variant: 'me', stem, branch, style: ME_DEFAULT_STYLE, v: ME_CARD_VERSION }).toString()}`;
+}
+
+/** 저장용 세로 카드 (1080×1350) — 인스타·프로필에 올리기 좋은 크기 */
+export function iljuCardPath(stem: Stem, branch: Branch): string {
+  return `/api/saju/og?${new URLSearchParams({ variant: 'me', stem, branch, style: ME_DEFAULT_STYLE, fmt: 'story', v: ME_CARD_VERSION }).toString()}`;
 }

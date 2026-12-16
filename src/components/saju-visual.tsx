@@ -3,6 +3,7 @@
 import type { CSSProperties } from "react";
 import { STEM_DATA, BRANCH_DATA, type Stem, type Branch, type Element } from "@/lib/saju/constants";
 import { INK, mix } from "@/lib/saju-ink";
+import { animalPath } from "@/lib/saju/animals";
 
 /**
  * 사주 화면의 그림 조각들. 기둥 타일은 오행 색(--sj-el-*)을 따르고,
@@ -23,25 +24,10 @@ export function elSoft(el: Element, pct = 14): string {
   return `color-mix(in srgb, ${EL_VAR[el]} ${pct}%, transparent)`;
 }
 
-// ── 열두 동물 — 지지(일지)를 그림으로. Fluent Emoji Flat(MIT), public/saju/animals/LICENSE.txt ──
-
-const ANIMAL_FILE: Record<Branch, string> = {
-  자: "rat",
-  축: "ox",
-  인: "tiger",
-  묘: "rabbit",
-  진: "dragon",
-  사: "snake",
-  오: "horse",
-  미: "sheep",
-  신: "monkey",
-  유: "rooster",
-  술: "dog",
-  해: "pig",
-};
+// ── 열두 동물 — 지지(일지)를 그림으로. 파일 목록은 lib/saju/animals ──
 
 export function animalSrc(branch: Branch): string {
-  return `/saju/animals/${ANIMAL_FILE[branch]}.svg`;
+  return animalPath(branch);
 }
 
 /** 동물 그림만 (글자 옆 작은 아이콘) */

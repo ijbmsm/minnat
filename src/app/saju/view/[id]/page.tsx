@@ -48,8 +48,8 @@ export async function generateMetadata({
     description: `${dayPillar} 일주의 ${typeLabel}. 전통 명리학 계산 + AI 풀이.`,
     alternates: { canonical: `https://drinkplace.kr/saju/view/${id}` },
     openGraph: {
-      title: `나는 ${dayPillar} 일주 — ${typeLabel}`,
-      description: `${card.vibe} 너는 무슨 일주야?`,
+      title: `나는 ${dayPillar} 일주, ${card.nickname}`,
+      description: `${card.vibe} · ${typeLabel}`,
       url: `https://drinkplace.kr/saju/view/${id}`,
       images: [{
         url: `https://drinkplace.kr${iljuOgPath(dm, reading.chart.day.branch)}`,
