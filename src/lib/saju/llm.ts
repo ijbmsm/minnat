@@ -73,6 +73,7 @@ export async function callSajuLLM(args: {
   // Sonnet 5.5 기준 $2/$10 per 1M, 캐시 읽기 $0.10·쓰기 1.25배. 대략치 — 실제 청구는 콘솔 기준.
   const estUsd = (usage.input * 2 + usage.cacheRead * 0.1 + usage.cacheCreation * 2.5 + usage.output * 10) / 1_000_000;
   console.info(`[saju usage] ${label} model=${model} effort=${effort} in=${usage.input} cacheRead=${usage.cacheRead} cacheWrite=${usage.cacheCreation} out=${usage.output} est=$${estUsd.toFixed(4)} stop=${msg.stop_reason}`);
+  await recordSajuSpend(model, usage, estUsd);
   if (usage.cacheRead === 0 && usage.cacheCreation === 0) {
     console.warn(`[saju usage] ${label} prompt cache 미적용 — system 이 최소 캐시 길이 미만이거나 매번 바뀜`);
   }
@@ -81,4 +82,19 @@ export async function callSajuLLM(args: {
   const text = msg.content.map(b => (b.type === 'text' ? b.text : '')).join('').trim();
   if (!text) throw new Error('LLM 응답 없음');
   return { text, usage };
+}
+
+
+// ── 예산 (2026-12-16) ─────────────────────────────────────────────────────────
+// 크롤러와 같은 장부(api_spend, supabase/046)에 쓴다. 한도 확인은 spend.ts reserveLLMCall.
+async function recordSajuSpend(model: string, u: SajuLLMUsage, cost: number): Promise<void> {
+  try {
+    const { createServiceClient } = await import('@/lib/supabase/service');
+    await createServiceClient().rpc('add_api_spend', {
+      p_day: new Date().toISOString().slice(0, 10), p_feature: 'saju', p_model: model,
+      p_input: u.input + u.cacheRead + u.cacheCreation, p_output: u.output, p_cost: Number(cost.toFixed(6)),
+    });
+  } catch (e) {
+    console.warn(`[saju budget] 지출 기록 실패: ${String(e).slice(0, 120)}`);
+  }
 }
