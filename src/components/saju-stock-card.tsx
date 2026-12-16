@@ -83,7 +83,7 @@ export function StockCard({ fp, sex: sexIn, applyHapHwa = false, m }: {
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 10 }}>
         <Stat label="다음 고점" value={`${s.nextPeak.year}년 · ${s.nextPeak.score}점`} />
-        <Stat label="역대 최고" value={`${s.high.age}세 · ${s.high.score}점`} />
+        <Stat label="인생 최고점" value={`${s.high.age}세 · ${s.high.score}점`} />
       </div>
 
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 12 }}>
@@ -141,7 +141,8 @@ function StockChart({ points, now, peak, m }: { points: StockPoint[]; now: Stock
         </g>
       )}
       {ticks.map(({ p, i }) => (
-        <text key={p.year} x={x(i)} y={H - 4} textAnchor="middle" fontSize={10} fontFamily={SANS}
+        <text key={p.year} x={x(i)} y={H - 4} fontSize={10} fontFamily={SANS}
+          textAnchor={x(i) > W - 24 ? "end" : x(i) < 24 ? "start" : "middle"}
           fill={p.year === now.year ? INK.ink : INK.ink45}>
           {points.length > 20 ? `${p.age}세` : `'${String(p.year).slice(2)}`}
         </text>
