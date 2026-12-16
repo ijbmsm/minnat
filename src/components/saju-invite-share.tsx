@@ -13,7 +13,7 @@ export function InviteShareActions({ path, hookLine, place, text: textOverride, 
   path: string; hookLine: string; place: string;
   /** 공유 시트에 같이 보낼 문장 (없으면 궁합 초대 문장) */
   text?: string; title?: string;
-  event?: "saju_invite_share" | "saju_group_share";
+  event?: "saju_invite_share" | "saju_group_share" | "saju_wrapped_share";
 }) {
   const [copied, setCopied] = useState(false);
   useEffect(() => { if (kakaoEnabled) preloadKakao(); }, []);

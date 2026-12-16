@@ -7,6 +7,7 @@
  *   variant=invite → 1200×630 가로 초대 카드 (hook, partner 파라미터). 생년월일은 절대 받지 않는다.
  *   variant=vs     → "OO님이랑 너, 케미 ██%" 미리보기 (vs-card.tsx). stem·branch·name 만 받는다.
  *   variant=group  → 단톡방 궁합 미리보기 (group-card.tsx). t=방 이름, p=일주 목록(쉼표). 결과는 가린다.
+ *   variant=wrapped → 2027 카드 3장 (wrapped-card.tsx). w=계산 끝난 숫자 코드, n=1|2|3, fmt=og|story.
  *   variant=me     → "나는 ○○ 일주" 카드. stem·branch 만 받고 문구는 서버가 만든다
  *                    (아무 글이나 이미지에 찍히지 않게). fmt=og 1200×630 · fmt=story 1080×1350,
  *                    style=a|b|c 디자인 (me-card.tsx).
@@ -21,6 +22,8 @@ import { renderMeCard, meCardText, type MeFmt, type MeStyle } from './me-card';
 import { renderArtCard, artSerifText, artPath, type ArtStyle } from './art-card';
 import { renderVsCard, vsCardText, vsSerifText } from './vs-card';
 import { renderGroupCard, groupCardText, groupSerifText } from './group-card';
+import { renderWrappedCard, wrappedCardText, wrappedSerifText } from './wrapped-card';
+import { parseWrappedCode } from '@/lib/saju/wrapped';
 import { cleanName } from '@/lib/saju/chemi';
 
 // Edge runtime for @vercel/og
@@ -185,6 +188,34 @@ export async function GET(req: NextRequest) {
         serif: serif ? 'NotoSerifKR, NotoSansKR, serif' : 'NotoSansKR, sans-serif',
       }),
       { width: 1200, height: 630, fonts, headers: { 'Cache-Control': 'public, max-age=86400, s-maxage=31536000, immutable' } },
+    );
+  }
+
+  if (variant === 'wrapped') {
+    const w = parseWrappedCode(s.get('w'));
+    if (!w) return new Response('bad code', { status: 400 });
+    const c = iljuCard(w.stem, w.branch);
+    const n = (['1', '2', '3'].includes(s.get('n') ?? '') ? Number(s.get('n')) : 1) as 1 | 2 | 3;
+    const fmt = s.get('fmt') === 'story' ? 'story' : 'og';
+    const [body, serif, art] = await Promise.all([
+      loadGoogleFont('Noto Sans KR', wrappedCardText(w)),
+      loadGoogleFont('Noto Serif KR', wrappedSerifText(w, c), 600),
+      loadArt(req, artPath('ink', c.cycleNo, fmt)),
+    ]);
+    const fonts = [
+      ...fontConfig,
+      ...(body ? [{ name: 'NotoSansKR', data: body, weight: 700 as const, style: 'normal' as const }] : []),
+      ...(serif ? [{ name: 'NotoSerifKR', data: serif, weight: 600 as const, style: 'normal' as const }] : []),
+    ];
+    const size = fmt === 'story' ? { width: 1080, height: 1350 } : { width: 1200, height: 630 };
+    return new ImageResponse(
+      renderWrappedCard({
+        w, c, n, fmt, art,
+        display: fontData ? 'ShillaKR, NotoSerifKR, serif' : 'NotoSerifKR, serif',
+        body: body ? 'NotoSansKR, ShillaKR, sans-serif' : 'ShillaKR, sans-serif',
+        serif: serif ? 'NotoSerifKR, NotoSansKR, serif' : 'NotoSansKR, sans-serif',
+      }),
+      { ...size, fonts, headers: { 'Cache-Control': 'public, max-age=86400, s-maxage=31536000, immutable' } },
     );
   }
 
