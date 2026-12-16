@@ -14,10 +14,11 @@ export function nearDaeun<T extends { startYear: number }>(daeun: readonly T[], 
   return daeun.filter(d => d.startYear + 10 > now && d.startYear <= now + 20);
 }
 
-// 홍염살: 일간 기준 지지 (이성 매력·관능)
+// 홍염살: 일간 기준 지지 (이성 매력·관능). 통용 표 — 甲午 乙申 丙寅 丁未 戊辰 己辰 庚戌 辛酉 壬子 癸申
+// (예전 표는 戊寅·己未·辛午 로 세 칸이 달랐다)
 export const HONGYEOM_MAP: Partial<Record<string, string>> = {
-  갑:'오', 을:'신', 병:'인', 무:'인', 정:'미', 기:'미',
-  경:'술', 신:'오', 임:'자', 계:'신',
+  갑:'오', 을:'신', 병:'인', 정:'미', 무:'진', 기:'진',
+  경:'술', 신:'유', 임:'자', 계:'신',
 };
 
 export function loveFocusSignals(fs: SajuFactSheet, sex: 'male' | 'female'): string[] {

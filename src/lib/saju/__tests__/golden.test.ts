@@ -159,14 +159,27 @@ describe('월주 — 절기 경계', () => {
 // ────────────────────────────────────────────────────────
 describe('시주 — 진태양시 경계', () => {
 
-  it('오서둔 — 甲日 子時(진태양시) → 甲子 시주', () => {
-    // 2024-01-01 = 甲子日 (dayStemIdx=0, 甲).
-    // 23:45 KST → UTC 14:45 → apparentMin = 885+508+eot(1) ≈ 885+508-3.7 = 1389.3
-    // → solarTime.hour=23, dayOffset=0, solarDate=Jan 1 → branch=子(0)
-    // RAT[0%5]=0(甲), stem=(0+0)%10=0 → 甲子
+  it('야자시 — 甲日 진태양시 23시대 → 일주는 甲子 그대로, 시주는 다음 날(乙) 기준 丙子', () => {
+    // 2024-01-01 = 甲子日. 23:45 KST → 진태양시 ≈ 23:09 → 子時(야자시).
+    // 夜子時: 日柱用當日, 時柱用次日 → 乙일의 子시 = 丙子 (예전 코드는 甲子 로 냈다: 버그)
     const fp = calc(2024, 1, 1, 23, 'male', { minute: 45 });
-    expect(fp.hour?.stem).toBe('갑');
+    expect(fp.day.stem + fp.day.branch).toBe('갑자');
+    expect(fp.hour?.stem).toBe('병');
     expect(fp.hour?.branch).toBe('자');
+  });
+
+  it('조자시 — 진태양시 00시대 → 그날 일간 기준 子時 (乙丑日 00:4x → 丙子)', () => {
+    // 2024-01-02 01:20 KST → 진태양시 ≈ 00:44 → solarDate = 01-02 乙丑日, 子時 → 乙庚→丙子
+    const fp = calc(2024, 1, 2, 1, 'male', { minute: 20 });
+    expect(fp.day.stem + fp.day.branch).toBe('을축');
+    expect(fp.hour?.stem + fp.hour!.branch).toBe('병자');
+  });
+
+  it('자시설(zi_hour) — 23시대는 날이 넘어가고 시주는 야자시와 같다', () => {
+    const mid = calc(2024, 1, 1, 23, 'male', { minute: 45, rule: 'midnight' });
+    const zi  = calc(2024, 1, 1, 23, 'male', { minute: 45, rule: 'zi_hour' });
+    expect(zi.day.stem + zi.day.branch).toBe('을축');
+    expect(zi.hour!.gz).toBe(mid.hour!.gz);
   });
 
   it('시지 — 午時 중간(KST 12:00, 진태양시 ~12:30) → branch=6(午)', () => {

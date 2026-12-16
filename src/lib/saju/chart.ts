@@ -61,6 +61,21 @@ const GUI_MAP: Partial<Record<Stem, Branch[]>> = {
 const BAEKHO_PILLARS = new Set<string>([
   '갑진','을미','병술','정축','무진','임술','계축',
 ]);
+// 괴강살: 일주가 庚辰·庚戌·壬辰·壬戌·戊戌
+const GOEGANG_PILLARS = new Set<string>(['경진', '경술', '임진', '임술', '무술']);
+// 문창귀인: 일간 기준 지지
+const MUNCHANG_MAP: Record<Stem, Branch> = {
+  갑:'사', 을:'오', 병:'신', 정:'유', 무:'신', 기:'유', 경:'해', 신:'자', 임:'인', 계:'묘',
+};
+// 홍염살: 일간 기준 지지 (focus.ts HONGYEOM_MAP 과 같은 표)
+const HONGYEOM_SINSAL_MAP: Record<Stem, Branch> = {
+  갑:'오', 을:'신', 병:'인', 정:'미', 무:'진', 기:'진', 경:'술', 신:'유', 임:'자', 계:'신',
+};
+/** 일주 공망(순중공망) — 일주가 속한 순(旬)에서 빠진 두 지지 */
+export function gongmangOf(dayGz: number): [Branch, Branch] {
+  const pairs: [Branch, Branch][] = [['술','해'],['신','유'],['오','미'],['진','사'],['인','묘'],['자','축']];
+  return pairs[Math.floor(dayGz / 10) % 6];
+}
 // 원진살: 지지 쌍 (양방향)
 const WONJIN_PAIRS: [Branch, Branch][] = [
   ['자','미'], ['축','오'], ['인','유'], ['묘','신'], ['진','해'], ['사','술'],
@@ -144,13 +159,15 @@ function computeSinsal(fp: FourPillars): SinsalResult[] {
   const yb = fp.year.branch;
   const dm = fp.day.stem;
 
-  // 역마살
-  const ym = YEOKMA_MAP[yb];
-  if (ym) { const f = allBranches.filter(b => b === ym); if (f.length) result.push({ name: '역마살', desc: '이동·변화·활동성', branches: f }); }
-
-  // 도화살
-  const dh = DOHWA_MAP[yb];
-  if (dh) { const f = allBranches.filter(b => b === dh); if (f.length) result.push({ name: '도화살', desc: '매력·인기·예술성', branches: f }); }
+  // 역마·도화·화개: 연지 기준(전통) + 일지 기준(요즘 통용) 둘 다 본다. 같은 지지가 두 번 잡히면 한 번만.
+  const db = fp.day.branch;
+  // 연지 기준은 네 자리 모두, 일지 기준은 일지 자기 자리를 뺀 나머지에서 찾는다 (allBranches[2] = 일지).
+  const byBase = (map: Partial<Record<Branch, Branch>>) =>
+    allBranches.filter((b, i) => b === map[yb] || (i !== 2 && b === map[db]));
+  const ymF = byBase(YEOKMA_MAP);
+  if (ymF.length) result.push({ name: '역마살', desc: '이동·변화·활동성', branches: ymF });
+  const dhF = byBase(DOHWA_MAP);
+  if (dhF.length) result.push({ name: '도화살', desc: '매력·인기·예술성', branches: dhF });
 
   // 천을귀인
   const gt = (GUI_MAP[dm] ?? []) as Branch[];
@@ -162,8 +179,26 @@ function computeSinsal(fp: FourPillars): SinsalResult[] {
   if (yi) { const f = allBranches.filter(b => b === yi); if (f.length) result.push({ name: '양인살', desc: '강한 의지·공격성', branches: f }); }
 
   // 화개살
-  const hg = HWAGAE_MAP[yb];
-  if (hg) { const f = allBranches.filter(b => b === hg); if (f.length) result.push({ name: '화개살', desc: '예술·학문·종교 기질', branches: f }); }
+  const hgF = byBase(HWAGAE_MAP);
+  if (hgF.length) result.push({ name: '화개살', desc: '예술·학문·종교 기질', branches: hgF });
+
+  // 홍염살 (일간 기준)
+  const hy = allBranches.filter(b => b === HONGYEOM_SINSAL_MAP[dm]);
+  if (hy.length) result.push({ name: '홍염살', desc: '이성에게 끌리는 분위기·관능미', branches: hy });
+
+  // 문창귀인 (일간 기준)
+  const mc = allBranches.filter(b => b === MUNCHANG_MAP[dm]);
+  if (mc.length) result.push({ name: '문창귀인', desc: '글·공부·시험 머리', branches: mc });
+
+  // 괴강살 (일주)
+  if (GOEGANG_PILLARS.has(`${fp.day.stem}${fp.day.branch}`)) {
+    result.push({ name: '괴강살', desc: '강한 기세·리더십·고집 (일주 기준)', branches: [fp.day.branch] });
+  }
+
+  // 공망 (일주 기준) — 연·월·시지 중 공망에 든 자리
+  const gm = gongmangOf(fp.day.gz);
+  const gmF = [fp.year.branch, fp.month.branch, ...(fp.hour ? [fp.hour.branch] : [])].filter(b => gm.includes(b));
+  if (gmF.length) result.push({ name: '공망', desc: '애써도 손에 덜 잡히는 자리', branches: gmF });
 
   // 백호대살: 일주 간지 조합 체크
   const dayKey = `${fp.day.stem}${fp.day.branch}` as string;
@@ -330,7 +365,8 @@ export function analyzeChart(fp: FourPillars, opts: { applyHapHwa?: boolean } = 
   }
 
   const daeun: DaeunFact[] = fp.daeun.map(d => ({
-    startAge:      d.startAge,
+    // 나이는 화면과 같은 기준: 그해 만 나이 (시작 연도 − 달력 출생 연도)
+    startAge:      d.startYear - (fp.trace.birthYear ?? fp.trace.sajuYear),
     startYear:     d.startYear,
     stem:          d.pillar.stem,
     branch:        d.pillar.branch,
