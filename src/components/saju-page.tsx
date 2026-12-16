@@ -39,6 +39,8 @@ import { findTerms, segment } from "@/lib/glossary";
 import { sajuTerm, sajuTermMatcher } from "@/lib/saju/plain-terms";
 import { Bokchae } from "./bokchae";
 import { INK, mix } from "@/lib/saju-ink";
+import { roastLines } from "@/lib/saju/roast";
+import { CaptureMark } from "./saju-capture-mark";
 import { kakaoEnabled, shareToKakao } from "@/lib/kakao";
 import { SITE_URL } from "@/lib/seo";
 import { iljuCardPath, parseIlju } from "@/lib/saju/ilju";
@@ -1617,6 +1619,28 @@ const REVEALED = new Set<string>();
  * 2026-12-16: 위에 일간 카드·원국 카드·탭 6개가 같은 무게로 쌓여 눈 둘 곳이 없었다.
  * 이 카드 하나를 주인공으로 두고, 원국 표는 아래에 작게 둔다.
  */
+// ── 팩폭 3줄 — 규칙 엔진만. 캡처해서 단톡방에 던지라고 워터마크를 찍는다 ──
+function RoastCard({ result }: { result: SajuUIResult }) {
+  const { m } = useContext(SajuUICtx);
+  const lines = roastLines(result.dayMaster.stem, result.advanced.strengths.ratios, result.advanced.bodyStrength);
+  return (
+    <div style={{ padding: m ? '18px 20px 14px' : '22px 30px 16px', borderRadius: 14,
+      background: 'var(--sj-bg-raise)', border: `1px solid ${INK.cardLine}` }}>
+      <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 700, color: 'var(--sj-el-fire)' }}>팩폭 3줄</div>
+      <ol style={{ margin: '10px 0 0', padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {lines.map((l, i) => (
+          <li key={i} style={{ display: 'flex', gap: 10, fontFamily: SERIF, fontSize: m ? 16.5 : 18, fontWeight: 600,
+            lineHeight: 1.5, color: INK.ink, wordBreak: 'keep-all' }}>
+            <span style={{ fontFamily: SANS, fontSize: 14, fontWeight: 800, color: 'var(--sj-el-fire)', paddingTop: 3 }}>{i + 1}</span>
+            <span>{l}</span>
+          </li>
+        ))}
+      </ol>
+      <CaptureMark style={{ marginTop: 12 }} />
+    </div>
+  );
+}
+
 function IlganCard({ result, title = null }: { result: SajuUIResult; title?: string | null }) {
   const { m } = useContext(SajuUICtx);
   const { dayMaster, pillars: fp, advanced, sipshinMap } = result;
@@ -2598,6 +2622,7 @@ function ResultView({ result, defaultType = 'full', cachedSections, cachedOldVoi
           {/* 대표 카드(일주·키워드·총평) 하나를 주인공으로, 여덟 글자 표는 그 아래 작게 */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: m ? 10 : 14, marginTop: m ? 18 : 28 }}>
             <IlganCard result={result} title={loggedIn || !result.birth ? heroTitle : null} />
+            <RoastCard result={result} />
             <WonGukCard result={result} compact />
           </div>
 
