@@ -64,8 +64,8 @@ export default async function IljuPage({ params }: { params: Promise<{ pillar: s
     image: [`${SITE_URL}${iljuOgPath(p.stem, p.branch)}`],
     articleSection: "사주",
     keywords: [`${c.pillar}일주`, c.hanja, ...c.keywords].join(", "),
-    author: { "@id": `${SITE_URL}/#organization` },
-    publisher: { "@id": `${SITE_URL}/#organization` },
+    author: { "@type": "Organization", "@id": `${SITE_URL}/#organization`, name: "술자리", url: SITE_URL },
+    publisher: { "@type": "Organization", "@id": `${SITE_URL}/#organization`, name: "술자리", url: SITE_URL, logo: { "@type": "ImageObject", url: `${SITE_URL}/icon-512.png` } },
     about: { "@type": "DefinedTerm", name: `${c.pillar}일주`, alternateName: c.hanja, inDefinedTermSet: "60갑자 일주" },
   };
 
