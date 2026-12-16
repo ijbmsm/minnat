@@ -151,7 +151,7 @@ export default async function LandingPage() {
                   <Link href={`/now/${i.slug}`} className="group block px-1 py-4 md:border-t md:border-line md:pt-5">
                     <span className="block text-caption text-fg-3">
                       {i.status === "rising" && <span className="font-semibold text-accent">{STATUS_LABEL[i.status]} · </span>}
-                      {i.section} · <time dateTime={i.first_seen_at} className="tabular-nums">{when(i.first_seen_at)}</time>
+                      {i.section} · 첫 보도 <time dateTime={i.first_seen_at} className="tabular-nums">{when(i.first_seen_at)}</time>
                     </span>
                     <span className="mt-1.5 block text-[17px] font-semibold leading-[1.45] text-white group-hover:underline">
                       {i.explain.headline || i.title}

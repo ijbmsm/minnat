@@ -47,7 +47,8 @@ export function CountUp({ value, duration = 900 }: { value: string; duration?: n
         io.disconnect();
         const t0 = performance.now();
         const tick = (t: number) => {
-          const p = Math.min(1, (t - t0) / duration);
+          // rAF 의 t 가 t0 보다 앞설 수 있다 — 그대로 두면 p 가 음수가 되어 "-3시간여" 가 잠깐 보였다
+          const p = Math.max(0, Math.min(1, (t - t0) / duration));
           const eased = 1 - Math.pow(1 - p, 3);
           setShown(p < 1 ? `${pre}${fmt(num * eased, decimals, comma)}${post}` : value);
           if (p < 1) raf = requestAnimationFrame(tick);
