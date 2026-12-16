@@ -46,6 +46,7 @@ import { buildRichData, sectionExtras, LuckyRow, OhaengStackBar, SinsalCards, ty
 import { yearFlow, SIPSHIN_PLAIN as SIPSHIN_PLAIN_TAB } from "@/lib/saju/plain-flow";
 import type { LuckyCard } from "@/lib/saju/lucky";
 import { GROUP_ME_KEY } from "@/lib/saju/group";
+import { wrappedCode, wrappedOf, wrappedPagePath, WRAPPED_MINE_KEY } from "@/lib/saju/wrapped";
 
 // ── 디자인 토큰 ──
 
@@ -2533,6 +2534,15 @@ function ResultView({ result, defaultType = 'full', cachedSections, cachedOldVoi
               {[
                 { label: '카드로 공유', action: onShare },
                 ...(birth && onInvite ? [{ label: '친구와 궁합', action: onInvite }] : []),
+                ...(birth ? [{ label: '2027 카드', action: () => {
+                  // 규칙 엔진만 — 이 결과 화면의 원국(태어난 시간 포함)으로 바로 만든다
+                  const code = wrappedCode(wrappedOf(
+                    flowInputFromChart(analyzeChart(result.pillars, { applyHapHwa: birth.applyHapHwa ?? false }), birth.sex),
+                    result.pillars.day.branch));
+                  try { localStorage.setItem(WRAPPED_MINE_KEY, code); } catch { /* ignore */ }
+                  track('saju_wrapped_make', { via: 'result' });
+                  window.location.href = wrappedPagePath(code);
+                } }] : []),
                 ...(birth && onInvite ? [{ label: '단톡방 궁합', action: () => {
                   try { sessionStorage.setItem(GROUP_ME_KEY, JSON.stringify({ year: birth.year, month: birth.month, day: birth.day, name: birth.name })); } catch { /* ignore */ }
                   window.location.href = '/saju/group';
