@@ -14,7 +14,7 @@ export default function DogamPage() {
   return (
     <>
       <Nav />
-      <main>
+      <main style={{ minHeight: '100dvh', paddingTop: 56 }}>
         <SajuDogamPage />
       </main>
     </>
