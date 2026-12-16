@@ -39,6 +39,9 @@ import { INK, mix } from "@/lib/saju-ink";
 import { kakaoEnabled, shareToKakao } from "@/lib/kakao";
 import { SITE_URL } from "@/lib/seo";
 import { iljuOgPath, parseIlju } from "@/lib/saju/ilju";
+import { buildRichData, sectionExtras, LuckyRow, OhaengStackBar, SinsalCards, type RichData } from "./saju-rich";
+import { yearFlow, SIPSHIN_PLAIN as SIPSHIN_PLAIN_TAB } from "@/lib/saju/plain-flow";
+import type { LuckyCard } from "@/lib/saju/lucky";
 
 // ── 디자인 토큰 ──
 
@@ -495,7 +498,7 @@ const ACTION_BTN: React.CSSProperties = {
 };
 
 // ── AI 해석 컴포넌트 ──
-function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoice = false, onReadingId, onShare }: {
+function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoice = false, onReadingId, onShare, result = null, onSections, titleInHero = false }: {
   birth: BirthParams | null;
   initialType?: ReadingType;
   cachedSections?: ReadingSection[] | null;
@@ -503,10 +506,21 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
   cachedOldVoice?: boolean;
   onReadingId?: (id: string) => void;
   onShare?: () => void;
+  /** 원국 — 풀이 카드 옆에 근거 그림(오행 막대·올해 간지·신살·대운·행운 카드)을 붙이는 데 쓴다 */
+  result?: SajuUIResult | null;
+  /** 풀이가 바뀔 때마다 — 맨 위 대표 카드가 총평 제목을 보여 준다 */
+  onSections?: (sections: ReadingSection[]) => void;
+  /** 총평 제목을 위 대표 카드가 이미 보여 주는지 — 한눈에 보기에서 같은 제목을 또 크게 쓰지 않는다 */
+  titleInHero?: boolean;
 }) {
+  const rich = useMemo<RichData | null>(
+    () => result ? buildRichData(result.pillars, result.advanced, result.elements) : null,
+    [result],
+  );
   const [reading, setReading] = useState<ReadingResponse | null>(
     cachedSections ? { cacheKey: '', cached: true, sections: cachedSections, tier: 'free', cautions: [] } : null
   );
+  useEffect(() => { if (reading) onSections?.(reading.sections); }, [reading]); // eslint-disable-line react-hooks/exhaustive-deps
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [creditZero, setCreditZero] = useState<{ earn: { key: string; text: string }[] } | null>(null);
@@ -737,7 +751,9 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
           {initialType === 'today'
             ? <TodayCards sections={reading.sections} todayPillar={reading.todayPillar} streak={reading.credit?.streak} streakReward={reading.credit?.streakReward} />
             : <>
-                <ReadingSummary sections={reading.sections} type={initialType} />
+                <ReadingSummary sections={reading.sections} type={initialType} lucky={rich?.lucky ?? null} titleInHero={titleInHero} />
+                {/* 종합 풀이도 10년 흐름 표시를 본다 — 연애·직업은 탭 위에 따로 있다 */}
+                {initialType === 'full' && result && <TimingTimeline result={result} type="full" />}
                 {birth?.concern && <ConcernNote concern={birth.concern} />}
                 <ReadingToc sections={reading.sections} />
                 <PlainTermHint texts={reading.sections.map((x: ReadingSection) => {
@@ -746,7 +762,7 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
                   return [...parts.lead, parts.action ?? ''].join('\n');
                 })} />
                 {reading.sections.map((s: ReadingSection, i: number) => (
-                  <ReadingSectionCard key={i} section={s} index={i} />
+                  <ReadingSectionCard key={i} section={s} index={i} rich={rich} />
                 ))}
               </>}
           {birth && <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, marginTop: 12 }}>
@@ -795,12 +811,19 @@ function splitRemedy(body: string): { text: string; remedy: string[] | null } {
   return { text, remedy: remedy.length ? remedy : null };
 }
 
-function ReadingSectionCard({ section, index }: { section: ReadingSection; index: number }) {
+function ReadingSectionCard({ section, index, rich = null }: { section: ReadingSection; index: number; rich?: RichData | null }) {
   const { m } = useContext(SajuUICtx);
-  const { text, remedy } = splitRemedy(section.body);
+  const { text, remedy: rawRemedy } = splitRemedy(section.body);
+  // 라벨에 맞는 근거 그림 (오행 막대·올해 간지·관계 신살·대운 띠·행운 카드). 모르는 라벨이면 없다.
+  const extras = sectionExtras(section.label, rich, m);
+  // 행운 카드가 색·숫자·방향을 그리면 글로 온 같은 칩은 뺀다 — "오늘 할 것" 만 남긴다
+  const remedyChips = extras.lucky && rawRemedy
+    ? rawRemedy.filter(t => !/^(색|숫자|방향)\s*[:：]/.test(t))
+    : rawRemedy;
+  const remedy = remedyChips && remedyChips.length ? remedyChips : null;
   // 빈 줄이 없으면 문장 2~3개씩 묶어 문단을 만든다 — 통으로 온 본문이 벽처럼 보이지 않게
   // 본문은 "본문 / 근거 / 해볼 것" 3문단으로 온다 (voice.ts). 근거는 접어 두고, 해볼 것은 따로 눈에 띄게.
-  const { lead: bodyParas, why, action } = splitReadingBody(text, { hasRemedy: !!remedy });
+  const { lead: bodyParas, why, action } = splitReadingBody(text, { hasRemedy: !!rawRemedy });
   // 섹션마다 처음 나온 용어만 밑줄 (렌더마다 새로 — 같은 Set 을 다시 쓰면 두 번째 렌더에서 밑줄이 사라진다)
   const used = new Set<string>();
   return (
@@ -820,6 +843,7 @@ function ReadingSectionCard({ section, index }: { section: ReadingSection; index
         {section.title}
       </h3>
       <div style={{ height: 1, background: INK.hair, margin: m ? '16px 0 18px' : '18px 0 20px' }} />
+      {extras.top}
       {bodyParas.map((para, k) => (
         <p key={k} style={{ fontFamily: SANS, fontSize: m ? 16 : 16.5, color: INK.ink, lineHeight: 1.8,
           letterSpacing: -0.1, wordBreak: 'keep-all', overflowWrap: 'anywhere',
@@ -837,6 +861,7 @@ function ReadingSectionCard({ section, index }: { section: ReadingSection; index
         </WhyFold>
       )}
       {action && <ActionBox m={m}><PlainTermText text={action} used={used} /></ActionBox>}
+      {extras.bottom}
       {remedy && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 18 }}>
           {remedy.map((r, k) => (
@@ -859,10 +884,17 @@ const SUMMARY_PICKS: Partial<Record<ReadingType, { label: string; show: string }
   career: [{ label: '직업', show: '맞는 일' }, { label: '재물', show: '돈' }, { label: '타이밍', show: '타이밍' }],
 };
 
-function ReadingSummary({ sections, type }: { sections: ReadingSection[]; type: ReadingType }) {
+function ReadingSummary({ sections, type, lucky = null, titleInHero = false }: {
+  sections: ReadingSection[]; type: ReadingType;
+  /** 용신 기준 색·숫자·방향 — 있으면 맨 아래 한 줄 */
+  lucky?: LuckyCard | null;
+  /** 총평 제목을 위 대표 카드가 이미 보여 주면 여기선 크게 되풀이하지 않는다 */
+  titleInHero?: boolean;
+}) {
   const { m } = useContext(SajuUICtx);
   if (sections.length < 4) return null;
   const top = sections[0];
+  const showTitle = !(titleInHero && top.label === '총평');
   let picks = (SUMMARY_PICKS[type] ?? [])
     .map(p => { const i = sections.findIndex(s => s.label === p.label); return i > 0 ? { i, show: p.show } : null; })
     .filter((x): x is { i: number; show: string } => x !== null);
@@ -882,11 +914,13 @@ function ReadingSummary({ sections, type }: { sections: ReadingSection[]; type: 
     <div style={{ padding: m ? '22px 18px' : '28px 32px', borderRadius: 12,
       background: 'var(--sj-bg-raise)', border: `1px solid ${mix(INK.gold, 0x55)}` }}>
       <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.gold }}>한눈에 보기</p>
-      <p style={{ margin: '8px 0 0', fontFamily: SERIF, fontSize: m ? 21 : 24, fontWeight: 700, color: INK.ink,
-        lineHeight: 1.4, letterSpacing: -0.3, wordBreak: 'keep-all' }}>
-        {top.title}
-      </p>
-      <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column' }}>
+      {showTitle && (
+        <p style={{ margin: '8px 0 0', fontFamily: SERIF, fontSize: m ? 21 : 24, fontWeight: 700, color: INK.ink,
+          lineHeight: 1.4, letterSpacing: -0.3, wordBreak: 'keep-all' }}>
+          {top.title}
+        </p>
+      )}
+      <div style={{ marginTop: showTitle ? 16 : 10, display: 'flex', flexDirection: 'column' }}>
         {picks.map(({ i, show }) => (
           <button key={i} type="button" onClick={() => jump(i)}
             style={{ display: 'flex', alignItems: 'baseline', gap: 12, textAlign: 'left', cursor: 'pointer',
@@ -904,6 +938,7 @@ function ReadingSummary({ sections, type }: { sections: ReadingSection[]; type: 
           <p style={{ margin: 0, fontFamily: SANS, fontSize: 15.5, lineHeight: 1.65, color: INK.ink, wordBreak: 'keep-all' }}>{todo}</p>
         </div>
       )}
+      {lucky && <LuckyRow lucky={lucky} />}
     </div>
   );
 }
@@ -1105,7 +1140,9 @@ function TimingTimeline({ result, type }: { result: SajuUIResult; type: ReadingT
 
   return (
     <Panel style={{ padding: m ? '16px 16px' : '18px 22px' }}>
-      <KoLabel style={{ color: INK.ink45 }}>{type === 'love' ? '인연이 들어오는 시기' : '돈·자리가 움직이는 시기'}</KoLabel>
+      <KoLabel style={{ color: INK.ink45 }}>
+        {type === 'love' ? '인연이 들어오는 시기' : type === 'full' ? '돈·자리·표현이 움직이는 시기' : '돈·자리가 움직이는 시기'}
+      </KoLabel>
       <div style={{ display: 'flex', gap: 0, marginTop: 14, overflowX: 'auto', scrollbarWidth: 'none', paddingBottom: 4 }}>
         {marks.map((x, i) => (
           <div key={i} style={{ flex: '0 0 auto', width: m ? 74 : 92, textAlign: 'center', opacity: x.past ? 0.4 : 1 }}>
@@ -1525,14 +1562,19 @@ function buildCoreDesc(
 
 // ── IlganCard ──
 const REVEALED = new Set<string>();
-function IlganCard({ result }: { result: SajuUIResult }) {
+/**
+ * 결과 맨 위 대표 카드 — 일주(나를 나타내는 글자) · 키워드 3개 · 총평 제목.
+ * 2026-12-16: 위에 일간 카드·원국 카드·탭 6개가 같은 무게로 쌓여 눈 둘 곳이 없었다.
+ * 이 카드 하나를 주인공으로 두고, 원국 표는 아래에 작게 둔다.
+ */
+function IlganCard({ result, title = null }: { result: SajuUIResult; title?: string | null }) {
   const { m } = useContext(SajuUICtx);
   const { dayMaster, pillars: fp, advanced, sipshinMap } = result;
   const dm = dayMaster.stem;
   const cg = CHEONGAN_DATA[dm];
   const ohColor = OH[cg?.oh ?? dayMaster.element]?.color ?? INK.ink;
   const ohSoft  = OH[cg?.oh ?? dayMaster.element]?.soft ?? 'transparent';
-  const keywords: string[] = dayMaster.profile.keyword ?? ['집중력', '감성', '섬세'];
+  const keywords: string[] = (dayMaster.profile.keyword ?? ['집중력', '감성', '섬세']).slice(0, 3);
   const sub  = dayMaster.profile.vibe ?? '';
   // 연출은 이 결과를 처음 열 때만 — 탭을 오가며 다시 그려질 때는 그냥 보인다
   const [play] = useState(() => {
@@ -1564,61 +1606,83 @@ function IlganCard({ result }: { result: SajuUIResult }) {
   const geokBadge = geokGuk.name + (geokGuk.confidence === 'heuristic' ? '(추정)' : '');
 
   return (
-    <Panel style={{ padding: m ? 22 : 26, display: 'flex', flexDirection: 'column' }}>
-      <KoLabel style={{ color: INK.ink45 }}>나를 나타내는 글자 · 일주</KoLabel>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 14, position: 'relative' }}>
-        {/* 결과가 처음 열릴 때 한 번만 — 글자가 먹처럼 맺히고 금빛 고리가 퍼진다 */}
-        {play && <RevealRing color={ohColor} size={m ? 120 : 140} delay={0.2} style={{ left: m ? 34 : 41 }} />}
-        {/* 일간 (大) */}
-        <InkReveal play={play} style={{ fontSize: m ? 68 : 82, lineHeight: 0.85, fontWeight: 500,
-          color: ohColor, textShadow: `0 0 50px ${ohSoft}`, fontFamily: SERIF }}>
-          {dm}
-        </InkReveal>
-        {/* 일지 (中) */}
-        <InkReveal play={play} delay={0.15} style={{ fontSize: m ? 42 : 52, lineHeight: 0.85, fontWeight: 300,
-          color: branchColor, fontFamily: SERIF }}>
-          {dayBranch}
-        </InkReveal>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <div style={{ fontSize: 21, fontWeight: 300, fontFamily: SERIF, color: INK.ink70 }}>
-            {cg?.han ?? dayMaster.hanja}{jj?.han ?? ''}
+    <div style={{ padding: m ? '22px 20px 20px' : '30px 34px 28px', borderRadius: 14,
+      background: 'var(--sj-bg-raise)', border: `1px solid ${mix(INK.gold, 0x40)}`,
+      display: 'grid', gridTemplateColumns: m ? '1fr' : 'minmax(0, 1fr) minmax(0, 1.15fr)', gap: m ? 0 : 36 }}>
+      {/* 왼쪽: 나는 누구인가 — 일주 글자 · 한 줄 성격 · 키워드 */}
+      <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+        <KoLabel style={{ color: INK.ink45 }}>나를 나타내는 글자 · 일주</KoLabel>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 14, position: 'relative' }}>
+          {/* 결과가 처음 열릴 때 한 번만 — 글자가 먹처럼 맺히고 금빛 고리가 퍼진다 */}
+          {play && <RevealRing color={ohColor} size={m ? 120 : 140} delay={0.2} style={{ left: m ? 34 : 41 }} />}
+          {/* 일간 (大) */}
+          <InkReveal play={play} style={{ fontSize: m ? 68 : 82, lineHeight: 0.85, fontWeight: 500,
+            color: ohColor, textShadow: `0 0 50px ${ohSoft}`, fontFamily: SERIF }}>
+            {dm}
+          </InkReveal>
+          {/* 일지 (中) */}
+          <InkReveal play={play} delay={0.15} style={{ fontSize: m ? 42 : 52, lineHeight: 0.85, fontWeight: 300,
+            color: branchColor, fontFamily: SERIF }}>
+            {dayBranch}
+          </InkReveal>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <div style={{ fontSize: 21, fontWeight: 300, fontFamily: SERIF, color: INK.ink70 }}>
+              {cg?.han ?? dayMaster.hanja}{jj?.han ?? ''}
+            </div>
+            {/* 큰 글자 두 개(일간·일지)와 짝을 맞춰 일간 오행 · 일지 동물(오행) 순서로 */}
+            <div style={{ fontFamily: SANS, fontSize: 12.5, color: INK.ink45 }}>
+              {cg?.oh ?? ''} · {jj?.animal ?? ''}({jj?.oh ?? branchEl})
+            </div>
+            <div style={{ fontSize: 13, color: INK.ink70 }}>{cg?.img ?? dayMaster.image}</div>
           </div>
-          {/* 큰 글자 두 개(일간·일지)와 짝을 맞춰 일간 오행 · 일지 동물(오행) 순서로 */}
-          <div style={{ fontFamily: SANS, fontSize: 12.5, color: INK.ink45 }}>
-            {cg?.oh ?? ''} · {jj?.animal ?? ''}({jj?.oh ?? branchEl})
-          </div>
-          <div style={{ fontSize: 13, color: INK.ink70 }}>{cg?.img ?? dayMaster.image}</div>
+        </div>
+        {sub && (
+          <p style={{ fontFamily: SERIF, fontSize: m ? 18 : 19, fontWeight: 600, lineHeight: 1.5, margin: '18px 0 12px',
+            color: INK.ink, wordBreak: 'keep-all' }}>{sub}</p>
+        )}
+        <div style={{ display: 'flex', gap: 7, flexWrap: 'wrap', marginTop: sub ? 0 : 16 }}>
+          {keywords.map((k: string) => (
+            <span key={k} style={{ fontFamily: SANS, fontSize: 13.5, fontWeight: 600, color: INK.ink,
+              border: `1px solid ${mix(INK.gold, 0x55)}`, background: mix(INK.gold, 0x12),
+              borderRadius: 20, padding: '5px 12px', whiteSpace: 'nowrap' }}>#{k}</span>
+          ))}
         </div>
       </div>
-      {/* 한 줄 성격 → 강점 → 키워드. 명리 용어는 맨 아래 작게, 궁금한 사람만 읽게 */}
-      {sub && (
-        <p style={{ fontFamily: SERIF, fontSize: m ? 18 : 19, fontWeight: 600, lineHeight: 1.5, margin: '18px 0 6px',
-          color: INK.ink, wordBreak: 'keep-all' }}>{sub}</p>
-      )}
-      <p style={{ fontFamily: SANS, fontSize: 15, lineHeight: 1.65, margin: sub ? '0 0 14px' : '18px 0 14px', color: INK.ink70, wordBreak: 'keep-all' }}>
-        {dayMaster.profile.strength}
-      </p>
-      <div style={{ display: 'flex', gap: 7, flexWrap: 'wrap' }}>
-        {keywords.map((k: string) => (
-          <span key={k} style={{ fontFamily: SANS, fontSize: 13.5, color: INK.ink70,
-            border: `1px solid ${INK.cardLine}`, borderRadius: 20, padding: '5px 12px', whiteSpace: 'nowrap' }}>{k}</span>
-        ))}
+
+      {/* 오른쪽: 총평 한 줄 → 강점 → 전문 용어(작게) */}
+      <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', minWidth: 0,
+        marginTop: m ? 20 : 0, paddingTop: m ? 18 : 0, borderTop: m ? `1px solid ${INK.hair}` : 'none',
+        paddingLeft: m ? 0 : 32, borderLeft: m ? 'none' : `1px solid ${INK.hair}` }}>
+        {title && (
+          <>
+            <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.gold }}>총평</p>
+            <p style={{ margin: '6px 0 14px', fontFamily: SERIF, fontSize: m ? 21 : 25, fontWeight: 700, color: INK.ink,
+              lineHeight: 1.4, letterSpacing: -0.3, wordBreak: 'keep-all' }}>
+              {title}
+            </p>
+          </>
+        )}
+        <p style={{ fontFamily: SANS, fontSize: title ? 14 : 15, lineHeight: 1.65, margin: 0,
+          color: title ? INK.ink45 : INK.ink70, wordBreak: 'keep-all' }}>
+          {dayMaster.profile.strength}
+        </p>
+        <p style={{ fontFamily: SANS, fontSize: 12.5, lineHeight: 1.7, color: INK.ink45, margin: '14px 0 0',
+          paddingTop: 10, borderTop: `1px solid ${INK.hair}`, wordBreak: 'keep-all' }} title={coreDesc}>
+          <span style={{ fontWeight: 600 }}>전문 용어로는 </span>
+          {dm}{dayBranch} 일주 · {bodyBadge} · {geokBadge}
+          {roots.length > 0 && <> · 뿌리 {Array.from(new Set(roots.map(r => r.branch))).join('·')}</>}
+        </p>
       </div>
-      <p style={{ fontFamily: SANS, fontSize: 12.5, lineHeight: 1.7, color: INK.ink45, margin: '16px 0 0',
-        paddingTop: 12, borderTop: `1px solid ${INK.hair}`, wordBreak: 'keep-all' }} title={coreDesc}>
-        <span style={{ fontWeight: 600 }}>전문 용어로는 </span>
-        {dm}{dayBranch} 일주 · {bodyBadge} · {geokBadge}
-        {roots.length > 0 && <> · 뿌리 {Array.from(new Set(roots.map(r => r.branch))).join('·')}</>}
-      </p>
-    </Panel>
+    </div>
   );
 }
 
 // ── WonGukCard ──
-function WonGukCard({ result }: { result: SajuUIResult }) {
+function WonGukCard({ result, compact = false }: { result: SajuUIResult; compact?: boolean }) {
   const { m, openDetail } = useContext(SajuUICtx);
   const { pillars: fp, sipshinMap } = result;
-  const cs = m ? 30 : 42;
+  // compact: 대표 카드 아래 보조 자리 — 글자를 줄이고 바탕을 비워 시선을 덜 끈다
+  const cs = compact ? (m ? 24 : 30) : (m ? 30 : 42);
 
   // 시·일·월·년 순 (디자인 명세)
   const pillarsDisplay = [
@@ -1677,8 +1741,10 @@ function WonGukCard({ result }: { result: SajuUIResult }) {
   };
 
   return (
-    <Panel style={{ padding: m ? 16 : 22 }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14, gap: 8, flexWrap: 'wrap' }}>
+    <Panel style={compact
+      ? { padding: m ? 14 : 18, background: 'transparent', border: `1px solid ${INK.hair}` }
+      : { padding: m ? 16 : 22 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: compact ? 10 : 14, gap: 8, flexWrap: 'wrap' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <KoLabel style={{ color: INK.ink45 }}>사주 여덟 글자 · 命式</KoLabel>
           <button
@@ -1698,7 +1764,7 @@ function WonGukCard({ result }: { result: SajuUIResult }) {
             return (
               <div key={label} style={{ borderRadius: 6, border: `1px solid ${INK.hair}`,
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                minHeight: 120, textAlign: 'center' }}>
+                minHeight: compact ? 96 : 120, textAlign: 'center' }}>
                 <span style={{ fontSize: 11, color: INK.ink28 }}>시간<br/>미상</span>
               </div>
             );
@@ -1837,6 +1903,13 @@ function ManseTab({ result }: { result: SajuUIResult }) {
         </Panel>
       </div>
 
+      {/* 신살 — 예전엔 전문 정보 맨 아래 작은 글씨 한 줄이었다. 카드로 꺼내 한 줄씩 쉬운 말로 */}
+      {sinsal.length > 0 && (
+        <Panel style={{ padding: m ? 16 : 22 }}>
+          <SinsalCards sinsal={sinsal} m={m} />
+        </Panel>
+      )}
+
       {/* ④ 근거 더보기 토글 */}
       <button
         onClick={() => setShowExpert(v => !v)}
@@ -1947,12 +2020,6 @@ function ManseTab({ result }: { result: SajuUIResult }) {
               </span>
               {hapParts.map((part, i) => <span key={i}>· {part}</span>)}
               <span>· 공망 {gongmang.join(' · ')}</span>
-              {sinsal.length > 0 && (
-                <>
-                  <span>· 신살</span>
-                  {sinsal.map(s => <span key={`${s.name}${s.branches.join('')}`} title={s.desc}>{s.name}({s.branches.join('')})</span>)}
-                </>
-              )}
             </div>
           </Panel>
         </>
@@ -1985,29 +2052,7 @@ function OhaengTab({ result }: { result: SajuUIResult }) {
       <Panel style={{ padding: m ? 20 : 28 }}>
         <KoLabel style={{ color: INK.ink45 }}>오행의 균형 · 五行</KoLabel>
         <div style={{ marginTop: 20 }}>
-          <div style={{ display: 'flex', height: 12, borderRadius: 6, overflow: 'hidden', border: `1px solid ${INK.cardLine}` }}>
-            {OH_ORDER.map(oh => {
-              const e = elements.find(el => el.el === oh);
-              const pct = total > 0 && e ? (e.count / total) * 100 : 0;
-              return <div key={oh} style={{ width: `${pct}%`, background: OH[oh]?.color, opacity: 0.85 }} />;
-            })}
-          </div>
-          <div style={{ display: 'flex', marginTop: 12 }}>
-            {OH_ORDER.map(oh => {
-              const e = elements.find(el => el.el === oh);
-              const pct = total > 0 && e ? Math.round((e.count / total) * 100) : 0;
-              return (
-                <div key={oh} style={{ flex: 1 }}>
-                  <div style={{ display: 'flex', alignItems: 'baseline', gap: 5 }}>
-                    <span style={{ width: 7, height: 7, borderRadius: '50%', background: OH[oh]?.color, display: 'inline-block' }} />
-                    <span style={{ fontSize: m ? 13 : 14, fontWeight: 600, color: INK.ink }}>{oh}</span>
-                    {!m && <span style={{ fontSize: 11, color: INK.ink45, fontFamily: MONO }}>{pct}%</span>}
-                  </div>
-                  {m && <div style={{ fontSize: 11, color: INK.ink45, fontFamily: MONO, marginLeft: 12 }}>{pct}%</div>}
-                </div>
-              );
-            })}
-          </div>
+          <OhaengStackBar elements={elements} m={m} />
         </div>
         <p style={{ marginTop: 22, fontSize: m ? 14 : 15, lineHeight: 1.75, color: INK.ink70 }}>
           <span style={{ color: OH[topEl.el]?.color, fontWeight: 600 }}>{topEl.el}</span>이{' '}
@@ -2223,6 +2268,9 @@ function OlhaeTab({ result }: { result: SajuUIResult }) {
   const curSipJi   = getBranchSipshin(dm, curBranch);
   const nextSipGan = getSipshin(dm, nextStem);
   const nextSipJi  = getBranchSipshin(dm, nextBranch);
+  // 그해 천간이 나에게 무엇인지(십신)로 한 줄 — 모든 사람에게 같은 문장을 보여 주던 자리
+  const curFlow  = yearFlow(dm, currentYear);
+  const nextFlow = yearFlow(dm, currentYear + 1);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: m ? 12 : 16 }}>
@@ -2241,11 +2289,13 @@ function OlhaeTab({ result }: { result: SajuUIResult }) {
         </div>
         <div style={{ width: m ? '100%' : 1, height: m ? 1 : 'auto', alignSelf: 'stretch', background: INK.hair }} />
         <div>
-          <div style={{ fontSize: m ? 16 : 18, fontWeight: 600, marginBottom: 10, color: INK.ink }}>올해 흐름</div>
-          <p style={{ fontSize: m ? 14.5 : 15.5, lineHeight: 1.8, color: INK.ink70, margin: 0 }}>
-            올해는 <b style={{ color: OH[curStemEl]?.color }}>{curStem}{curBranch}</b>년.{' '}
-            천간 {curSipGan}, 지지 {curSipJi} 기운이 들어와.{' '}
-            이 두 에너지가 내 사주와 어떻게 만나는지가 올해의 핵심입니다.
+          <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 600, marginBottom: 6, color: INK.ink45 }}>올해 흐름</div>
+          <div style={{ fontFamily: SERIF, fontSize: m ? 19 : 21, fontWeight: 700, marginBottom: 10, color: INK.ink, lineHeight: 1.4, wordBreak: 'keep-all' }}>
+            {curFlow.phrase}
+          </div>
+          <p style={{ fontFamily: SANS, fontSize: m ? 14.5 : 15.5, lineHeight: 1.8, color: INK.ink70, margin: 0, wordBreak: 'keep-all' }}>
+            올해는 <b style={{ color: OH[curStemEl]?.color }}>{curStem}{curBranch}</b>년이에요.{' '}
+            나를 기준으로 보면 &lsquo;{SIPSHIN_PLAIN_TAB[curSipGan] ?? curSipGan}&rsquo; 기운이 들어와요.
           </p>
         </div>
       </Panel>
@@ -2253,7 +2303,8 @@ function OlhaeTab({ result }: { result: SajuUIResult }) {
         justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
         <div>
           <KoLabel style={{ fontSize: 11 }}>다음 해 미리보기</KoLabel>
-          <div style={{ fontSize: 13, color: INK.ink45, marginTop: 6 }}>{nextSipGan} · {nextSipJi}</div>
+          <div style={{ fontFamily: SANS, fontSize: 15, fontWeight: 600, color: INK.ink, marginTop: 6, wordBreak: 'keep-all' }}>{nextFlow.phrase}</div>
+          <div style={{ fontSize: 13, color: INK.ink45, marginTop: 4 }}>{nextSipGan} · {nextSipJi}</div>
         </div>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
           <span style={{ fontSize: 13, fontFamily: MONO, color: INK.ink45 }}>{currentYear + 1}</span>
@@ -2375,6 +2426,10 @@ function ResultView({ result, defaultType = 'full', cachedSections, cachedOldVoi
   const [tab, setTab] = useState<TabId>('ai');
   const [detail, setDetail] = useState<DetailPayload | null>(null);
   const { birth, dayMaster } = result;
+  // 대표 카드에 띄울 총평 제목 — 저장된 풀이면 바로, 새 풀이면 다 쓴 뒤에 채워진다
+  const totalTitle = (secs: ReadingSection[] | null | undefined) => secs?.find(x => x.label === '총평')?.title ?? null;
+  const [heroTitle, setHeroTitle] = useState<string | null>(() => totalTitle(cachedSections));
+  const onSections = useCallback((secs: ReadingSection[]) => setHeroTitle(totalTitle(secs)), []);
 
   const ctx = useMemo(() => ({ m, openDetail: setDetail }), [m]);
 
@@ -2465,15 +2520,14 @@ function ResultView({ result, defaultType = 'full', cachedSections, cachedOldVoi
             </div>
           )}
 
-          {/* 원국 — 일간카드 + 8자카드 */}
-          <div style={{ display: 'grid', gridTemplateColumns: m ? '1fr' : '380px 1fr',
-            gap: m ? 14 : 24, alignItems: 'stretch', marginTop: m ? 18 : 28 }}>
-            <IlganCard result={result} />
-            <WonGukCard result={result} />
+          {/* 대표 카드(일주·키워드·총평) 하나를 주인공으로, 여덟 글자 표는 그 아래 작게 */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: m ? 10 : 14, marginTop: m ? 18 : 28 }}>
+            <IlganCard result={result} title={loggedIn || !result.birth ? heroTitle : null} />
+            <WonGukCard result={result} compact />
           </div>
 
-          {/* 탭 바 */}
-          <div style={{ display: 'flex', gap: 4, marginTop: m ? 22 : 32, padding: 5,
+          {/* 탭 바 — 대표 카드보다 가볍게 */}
+          <div style={{ display: 'flex', gap: 4, marginTop: m ? 18 : 26, padding: 4,
             borderRadius: 10, border: `1px solid ${INK.cardLine}`,
             background: 'rgb(var(--sj-ink-rgb) / 0.02)',
             overflowX: m ? 'auto' : 'visible', scrollbarWidth: 'none' }}>
@@ -2482,9 +2536,9 @@ function ResultView({ result, defaultType = 'full', cachedSections, cachedOldVoi
               return (
                 <button key={t.id} onClick={() => setTab(t.id)}
                   style={{ flex: m ? '0 0 auto' : 1, cursor: 'pointer',
-                    border: 'none', borderRadius: 7, minHeight: 44,
-                    padding: m ? '0 16px' : '0 8px', whiteSpace: 'nowrap',
-                    fontFamily: SERIF, fontSize: 16,
+                    border: 'none', borderRadius: 7, minHeight: 42,
+                    padding: m ? '0 14px' : '0 8px', whiteSpace: 'nowrap',
+                    fontFamily: SANS, fontSize: 14.5,
                     fontWeight: on ? 600 : 400, letterSpacing: 0.5,
                     transition: 'background-color .18s, color .18s',
                     backgroundColor: on ? 'rgb(var(--sj-ink-rgb) / 0.10)' : 'rgba(0,0,0,0)',
@@ -2507,7 +2561,8 @@ function ResultView({ result, defaultType = 'full', cachedSections, cachedOldVoi
                 {!loggedIn && result.birth
                   ? <PreviewGate type={defaultType ?? 'full'} onLogin={() => onLogin?.()} />
                   : <ReadingTab birth={result.birth} initialType={defaultType ?? 'full'}
-                      cachedSections={cachedSections} cachedOldVoice={cachedOldVoice} onReadingId={onReadingId} onShare={onShare} />}
+                      cachedSections={cachedSections} cachedOldVoice={cachedOldVoice} onReadingId={onReadingId} onShare={onShare}
+                      result={result} onSections={onSections} titleInHero />}
                 {loggedIn && result.birth && <NextReadings type={defaultType ?? 'full'} />}
               </Panel>
             </div>
