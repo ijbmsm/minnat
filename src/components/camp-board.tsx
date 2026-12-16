@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ViewTabs } from "./view-tabs";
+import { CampField } from "./camp-field";
 import { CAMP_COLORS } from "@/lib/constants";
 import { SCORE_VIEW_LABELS, type ScoreView } from "@/lib/score";
 import type { CampBoardData, BoardMonth } from "@/lib/camp-board";
@@ -10,9 +11,9 @@ import type { CampBoardData, BoardMonth } from "@/lib/camp-board";
 /**
  * 정치 첫 화면 맨 위 — 진영별 처분 비율.
  *
- * 술자리 정치의 얼굴이다. 기소·판결·징계 같은 공식 처분만 세어 두 진영을 줄다리기처럼 놓는다.
- * 숫자는 서버가 그려 첫 화면에 바로 보인다 (예전 스코어보드처럼 2.5~5.5초 기다리지 않는다).
- * 움직임은 막대가 가운데에서 당겨지는 한 번과, 탭을 바꿀 때 숫자가 굴러가는 것뿐.
+ * 술자리 정치의 얼굴이다. 기소·판결·징계 같은 공식 처분만 세어 두 진영을 맞세운다.
+ * 숫자는 서버가 그려 첫 화면에 바로 보이고, 그 뒤로 두 먹물이 비율 자리에서 맞부딪치는
+ * 실시간 셰이더(camp-field.tsx)가 흐른다. 막대·달별 차트는 "자세히" 안으로 접었다.
  * 테마와 상관없이 늘 어두운 판이다 (data-theme="dark").
  */
 
@@ -70,60 +71,17 @@ function Side({ side, pct, count, per }: { side: "blue" | "red"; pct: number; co
   const right = side === "red";
   return (
     <div className={right ? "text-right" : undefined}>
-      <p className={`m-0 flex items-center gap-1.5 text-meta font-semibold text-fg-2 ${right ? "justify-end" : ""}`}>
-        <span aria-hidden className="h-2 w-2 rounded-full" style={{ backgroundColor: c.glow }} />
+      <p className={`m-0 flex items-center gap-2 text-[12px] font-medium tracking-[0.04em] text-white/75 ${right ? "justify-end" : ""}`}>
+        <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: c.glow, boxShadow: `0 0 10px ${c.glow}` }} />
         {c.label}
       </p>
-      <p
-        className="m-0 mt-2 text-[56px] font-extrabold leading-[0.9] tracking-[-0.04em] tabular-nums sm:text-[72px] md:text-[96px]"
-        style={{ color: c.glow, textShadow: `0 0 48px ${c.primary}66` }}
-      >
+      <p className="m-0 mt-1 text-[68px] font-[200] leading-[0.95] tracking-[-0.06em] text-white tabular-nums [text-shadow:0_2px_30px_rgba(0,0,0,0.35)] sm:text-[96px] md:text-[132px]">
         {p}
-        <span className="ml-0.5 text-[22px] font-semibold tracking-normal text-fg-3 md:text-[30px]">%</span>
+        <span className="ml-1 align-top text-[20px] font-light tracking-normal text-white/60 md:text-[28px]">%</span>
       </p>
-      <p className="m-0 mt-2.5 text-caption tabular-nums text-fg-3">
+      <p className="m-0 mt-1 text-[11px] tabular-nums tracking-[0.02em] text-white/55">
         처분 {count}건 · 건당 {per.toFixed(1)}점
       </p>
-    </div>
-  );
-}
-
-/** 줄다리기 막대. 처음엔 가운데(50%)에서 당겨지고, 탭을 바꾸면 매듭이 옮겨 간다 */
-function Rope({ bluePct }: { bluePct: number }) {
-  return (
-    <div className="relative mt-6 md:mt-8" aria-hidden>
-      <div className="flex h-3.5 overflow-hidden rounded-full bg-white/5 md:h-4">
-        <span
-          className="board-pull h-full"
-          style={
-            {
-              "--pct": `${bluePct}%`,
-              flexBasis: `${bluePct}%`,
-              background: `linear-gradient(90deg, ${BLUE.primary}, ${BLUE.glow})`,
-              boxShadow: `0 0 24px ${BLUE.primary}88`,
-              transition: "flex-basis 600ms cubic-bezier(.32,.72,0,1)",
-            } as CSSProperties
-          }
-        />
-        <span
-          className="h-full flex-1"
-          style={{ background: `linear-gradient(90deg, ${RED.glow}, ${RED.primary})`, boxShadow: `0 0 24px ${RED.primary}88` }}
-        />
-      </div>
-      {/* 가운데 50% 눈금 */}
-      <span className="absolute -top-2 left-1/2 h-[calc(100%+16px)] w-px -translate-x-1/2 bg-white/35" />
-      <span className="absolute -bottom-6 left-1/2 -translate-x-1/2 text-[10px] tabular-nums text-fg-4">50</span>
-      {/* 매듭 */}
-      <span
-        className="board-knot absolute top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-[4px] border-2 border-[#0c0c10] bg-white shadow-[0_0_18px_rgba(255,255,255,0.55)] md:h-6 md:w-6"
-        style={
-          {
-            "--pct": `${bluePct}%`,
-            left: `${bluePct}%`,
-            transition: "left 600ms cubic-bezier(.32,.72,0,1)",
-          } as CSSProperties
-        }
-      />
     </div>
   );
 }
@@ -228,58 +186,79 @@ export function CampBoard({ data }: { data: CampBoardData }) {
   const [view, setView] = useState<ScoreView>("recent");
   const { score, rows } = data.views[view];
   const n = score.blueCount + score.redCount;
+  const split = n > 0 ? score.bluePct / 100 : 0.5;
+  const at = split * 100;
 
   return (
     <section
       data-theme="dark"
       aria-labelledby="camp-board-title"
-      className="relative overflow-hidden rounded-[28px] border border-white/10 bg-[#0c0c10] px-5 pb-6 pt-6 text-fg md:px-10 md:pb-9 md:pt-8"
+      className="relative overflow-hidden rounded-[28px] border border-white/10 bg-[#0a0a0e] text-fg"
     >
-      {/* 양쪽에서 번지는 진영 빛 — 비율이 클수록 진하게 */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 transition-opacity duration-700"
-        style={{
-          background: `radial-gradient(60% 90% at 0% 30%, ${BLUE.primary}${Math.round(20 + score.bluePct * 0.5).toString(16).padStart(2, "0")}, transparent 70%), radial-gradient(60% 90% at 100% 30%, ${RED.primary}${Math.round(20 + score.redPct * 0.5).toString(16).padStart(2, "0")}, transparent 70%)`,
-          opacity: 0.55,
-        }}
-      />
+      {/* 맨 위 — 두 먹물이 비율 자리에서 맞부딪치는 화면. 숫자는 그 위에 얇게 얹는다 */}
+      <div className="relative h-[400px] touch-pan-y select-none sm:h-[440px] md:h-[500px]">
+        {/* WebGL 이 없거나 셰이더가 뜨기 전에 보이는 바탕 — 같은 자리에서 나뉜 그라데이션 */}
+        <div
+          aria-hidden
+          className="absolute inset-0"
+          style={{
+            background: `linear-gradient(90deg, #0a0a0e 0%, ${BLUE.primary}99 ${Math.max(0, at - 8)}%, #ffffffaa ${at}%, ${RED.primary}99 ${Math.min(100, at + 8)}%, #0a0a0e 100%)`,
+          }}
+        />
+        <CampField
+          split={split}
+          colors={{ blue: BLUE.primary, blueHi: "#7cb2ff", red: RED.primary, redHi: "#ff8a80" }}
+          className="absolute inset-0 h-full w-full"
+        />
+        {/* 글씨가 읽히도록 위·아래만 살짝 어둡게 */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(6,6,10,0.55)_0%,transparent_28%,transparent_55%,rgba(6,6,10,0.7)_100%)]"
+        />
 
-      <div className="relative">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <p className="m-0 text-[11px] font-semibold uppercase tracking-[0.18em] text-fg-3">공식 처분 스코어보드</p>
-            <h2 id="camp-board-title" className="m-0 mt-1 text-[20px] font-extrabold tracking-[-0.02em] text-white md:text-[24px]">
-              진영별 처분 비율
-            </h2>
+        <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-5 md:p-9">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="m-0 text-[10px] font-semibold uppercase tracking-[0.28em] text-white/55">Official dispositions</p>
+              <h2 id="camp-board-title" className="m-0 mt-1.5 text-[18px] font-semibold tracking-[-0.01em] text-white md:text-[20px]">
+                진영별 처분 비율
+              </h2>
+            </div>
+            <div className="pointer-events-auto rounded-xl bg-black/25 backdrop-blur-md">
+              <ViewTabs current={view} onChange={setView} />
+            </div>
           </div>
-          <ViewTabs current={view} onChange={setView} />
-        </div>
 
-        <p className="m-0 mt-3 text-small font-medium text-fg-2" aria-live="polite">
-          {headline(view, score.bluePct, score.redPct, n)}
+          <div>
+            <div className="flex items-end justify-between gap-4">
+              <Side side="blue" pct={score.bluePct} count={score.blueCount} per={score.bluePerCapita} />
+              <Side side="red" pct={score.redPct} count={score.redCount} per={score.redPerCapita} />
+            </div>
+            <p className="m-0 mt-4 text-center text-[12px] text-white/70 md:text-[13px]" aria-live="polite">
+              {headline(view, score.bluePct, score.redPct, n)}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="px-5 pb-6 pt-5 md:px-9 md:pb-8">
+        <p className="m-0 text-caption text-fg-3">
+          기소·판결·징계 같은 공식 처분만 셉니다. 두 빛이 만나는 자리가 오른쪽으로 갈수록 {BLUE.label} 쪽 처분 점수가 커요.
+          {n > 0 && n < 10 && ` 이 기간 처분은 ${n}건뿐이라 한 건만 늘어도 크게 움직여요.`}
         </p>
 
-        <div className="mt-5 flex items-end justify-between gap-4 md:mt-7">
-          <Side side="blue" pct={score.bluePct} count={score.blueCount} per={score.bluePerCapita} />
-          <span aria-hidden className="mb-9 hidden text-[11px] font-semibold tracking-[0.3em] text-fg-4 sm:block">VS</span>
-          <Side side="red" pct={score.redPct} count={score.redCount} per={score.redPerCapita} />
-        </div>
+        <details className="group mt-4 border-t border-white/10 pt-4">
+          <summary className="flex cursor-pointer list-none items-center justify-between text-caption font-semibold text-fg-2 hover:text-white [&::-webkit-details-marker]:hidden">
+            어떤 처분이었나 · 달마다 보기
+            <span aria-hidden className="text-[16px] font-light text-fg-3 transition-transform group-open:rotate-45">+</span>
+          </summary>
+          <div className="mt-5 grid grid-cols-1 gap-7 md:grid-cols-2 md:gap-10">
+            <Butterfly rows={rows} />
+            <Months months={data.months} />
+          </div>
+        </details>
 
-        <Rope bluePct={n > 0 ? score.bluePct : 50} />
-
-        {n > 0 && n < 10 && (
-          <p className="m-0 mt-8 text-caption text-fg-3">
-            이 기간 처분은 {n}건뿐이라, 한 건만 늘어도 비율이 크게 움직여요. 1년·5년 탭도 같이 보세요.
-          </p>
-        )}
-
-        <div className={`grid grid-cols-1 gap-7 md:grid-cols-2 md:gap-10 ${n > 0 && n < 10 ? "mt-6" : "mt-10"}`}>
-          <Butterfly rows={rows} />
-          <Months months={data.months} />
-        </div>
-
-        <div className="mt-7 flex flex-col gap-3 border-t border-white/10 pt-4 md:flex-row md:items-center md:justify-between">
+        <div className="mt-4 flex flex-col gap-3 border-t border-white/10 pt-4 md:flex-row md:items-center md:justify-between">
           <div className="flex flex-col gap-1 text-caption text-fg-3 sm:flex-row sm:gap-4">
             {(["blue", "red"] as const).map((side) => {
               const l = data.latest[side];
@@ -296,7 +275,7 @@ export function CampBoard({ data }: { data: CampBoardData }) {
             })}
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-caption">
-            <span className="text-fg-4">기소·판결·징계 등 공식 처분 {data.total}건 기준</span>
+            <span className="text-fg-4">공식 처분 {data.total}건 기준</span>
             <ShareRatio
               text={`${SCORE_VIEW_LABELS[view]} 공식 처분 점수 ${BLUE.label} ${score.bluePct}% · ${RED.label} ${score.redPct}%`}
             />

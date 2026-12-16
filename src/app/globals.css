@@ -424,11 +424,4 @@ p, li, blockquote {
   .sj-type-card:hover img { transform: none; }
 }
 
-/* 정치 첫 화면 진영별 처분 비율 — 막대가 가운데(50%)에서 한 번 당겨진다. 서버가 그린 HTML 에서도 바로 돈다 */
-@keyframes board-pull { from { flex-basis: 50%; } to { flex-basis: var(--pct); } }
-@keyframes board-knot { from { left: 50%; } to { left: var(--pct); } }
-.board-pull { animation: board-pull 1.1s cubic-bezier(.32,.72,0,1) 0.15s backwards; }
-.board-knot { animation: board-knot 1.1s cubic-bezier(.32,.72,0,1) 0.15s backwards; }
-@media (prefers-reduced-motion: reduce) {
-  .board-pull, .board-knot { animation: none; }
 }
