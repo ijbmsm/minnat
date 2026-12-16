@@ -23,6 +23,7 @@ import { CompatPersonInput, CompatPlainPanel, CompatPair, GoldButton, COMPAT_PER
 import { InkReveal, RevealRing } from "./saju-reveal";
 import { PillarTile, EL_VAR } from "./saju-visual";
 import { FlowTab } from "./saju-flow";
+import { rememberMyChart, DogamEntry } from "./saju-dogam";
 import { flowInputFromChart, flowPeaks } from "@/lib/saju/flow";
 import { NATAL_FEATURES, type ResultTab } from "@/lib/saju/features";
 import { kstYear, kstDate } from "@/lib/saju/time";
@@ -2432,6 +2433,12 @@ function ResultView({ result, defaultType = 'full', cachedSections, cachedOldVoi
   // 원국은 탭 위에 늘 보이니, 탭은 처음부터 풀이로 연다. 생성 중에도 진행 막대와 나올 목록이 보인다.
   const [tab, setTab] = useState<TabId>('ai');
   const [detail, setDetail] = useState<DetailPayload | null>(null);
+  // 운 도감(/saju/dogam)이 기준으로 삼을 사주 — 출생정보가 있는 결과(공개 공유 화면 제외)만 이 기기에 남긴다
+  useEffect(() => {
+    const b = result.birth;
+    if (!b) return;
+    rememberMyChart({ fp: result.pillars, sex: b.sex, applyHapHwa: b.applyHapHwa, label: `${b.year}년 ${b.month}월 ${b.day}일생` });
+  }, [result]);
   const { birth, dayMaster } = result;
   // 대표 카드에 띄울 총평 제목 — 저장된 풀이면 바로, 새 풀이면 다 쓴 뒤에 채워진다
   const totalTitle = (secs: ReadingSection[] | null | undefined) => secs?.find(x => x.label === '총평')?.title ?? null;
@@ -2564,6 +2571,7 @@ function ResultView({ result, defaultType = 'full', cachedSections, cachedOldVoi
                 탭을 눌러야 그때 부르면 사용자가 로딩을 처음부터 기다리게 된다. */}
             <div style={{ display: tab === 'ai' ? 'flex' : 'none', flexDirection: 'column', gap: 10 }}>
               {(defaultType === 'love' || defaultType === 'career') && <TimingTimeline result={result} type={defaultType} />}
+              {defaultType === 'today' && result.birth && <DogamEntry />}
               <Panel style={{ padding: m ? '16px 10px' : 28 }}>
                 {!loggedIn && result.birth
                   ? <PreviewGate type={defaultType ?? 'full'} onLogin={() => onLogin?.()} />

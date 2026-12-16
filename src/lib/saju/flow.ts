@@ -477,3 +477,20 @@ export function sexFromDaeun(fp: {
   const yangYear = STEMS.indexOf(fp.year.stem) % 2 === 0;
   return forward === yangYear ? 'male' : 'female';
 }
+
+/** 그날 열두 시진 (시주 60% + 그날 40%). 子시는 그날 밤 11시~다음 날 1시로 본다. */
+export function hourFlow(inp: FlowInput, year: number, month: number, day: number): Array<FlowPoint & { hourRange: string }> {
+  const dp = dayFlow(inp, year, month)[day - 1];
+  const dayStemIdx = STEMS.indexOf(dp.stem);
+  return BRANCHES.map((b, i) => {
+    const stem = STEMS[mod((dayStemIdx % 5) * 2 + i, 10)]; // 오서둔
+    const p = point(inp, `H${year}-${month}-${day}-${i}`, { year, month, day }, { stem, branch: b },
+      { scores: dp.scores, weight: 0.4 });
+    return { ...p, hourRange: BRANCH_DATA[b].hourRange };
+  });
+}
+
+/** 60갑자 번호 (0=갑자) */
+export function gzIndex(stem: Stem, branch: Branch): number {
+  return gzOf(STEMS.indexOf(stem), BRANCHES.indexOf(branch));
+}

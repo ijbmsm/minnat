@@ -11,7 +11,7 @@
  *
  * 숫자는 전부 계산값이라 같은 사주면 언제 봐도 같다.
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import type { FourPillars } from "@/lib/saju/engine";
 import { analyzeChart } from "@/lib/saju/chart";
@@ -21,6 +21,7 @@ import {
 } from "@/lib/saju/flow";
 import { kstDate } from "@/lib/saju/time";
 import { INK, mix } from "@/lib/saju-ink";
+import { DogamEntry, markFlowSeen } from "./saju-dogam";
 
 const SERIF = 'var(--font-noto-serif-kr), "Apple SD Gothic Neo", serif';
 const MONO  = 'var(--font-ibm-plex-mono), "Courier New", monospace';
@@ -211,6 +212,7 @@ export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m }: {
   const birthYear = fp.trace.birthYear ?? fp.trace.sajuYear;
 
   const [domain, setDomain] = useState<FlowDomain>('total');
+  useEffect(() => { markFlowSeen(); }, []);
   const years = useMemo(() => yearFlow(inp, now.year, 10), [inp, now.year]);
   const peaks = useMemo(() => flowPeaks(inp, now.year, now.month), [inp, now.year, now.month]);
   const life = useMemo(() => lifeFlow(inp), [inp]);
@@ -235,6 +237,8 @@ export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m }: {
   const pad = m ? '18px 16px' : '22px 26px';
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: m ? 12 : 16 }}>
+      {sexIn && <DogamEntry compact />}
+
       {/* ① 올해 + 영역 고르기 */}
       <Panel style={{ padding: pad }}>
         <div role="group" aria-label="어떤 운을 볼까요" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 18 }}>
