@@ -66,9 +66,13 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ t
   catch { return NextResponse.json({ error: '잘못된 요청 형식' }, { status: 400 }); }
   const g = await findGroup(token);
   if (!g) return NextResponse.json({ error: '없는 방이에요.' }, { status: 404 });
-  const { data, error } = await createServiceClient().from('saju_group_members')
+  const svc = createServiceClient();
+  const { data, error } = await svc.from('saju_group_members')
     .delete().eq('group_id', g.id).eq('id', body.memberId).eq('member_key', await hashKey(body.memberKey)).select('id');
   if (error) return NextResponse.json({ error: '다시 해 주세요.' }, { status: 500 });
   if (!data?.length) return NextResponse.json({ error: '내 자리만 뺄 수 있어요.' }, { status: 403 });
-  return NextResponse.json({ ok: true });
+  // 마지막 사람이 나가면 방도 지운다 (빈 방을 30일 들고 있을 이유가 없다)
+  const { count } = await svc.from('saju_group_members').select('id', { count: 'exact', head: true }).eq('group_id', g.id);
+  if (count === 0) await svc.from('saju_groups').delete().eq('id', g.id);
+  return NextResponse.json({ ok: true, closed: count === 0 });
 }
