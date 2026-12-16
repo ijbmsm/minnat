@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, createContext, useContext, useMemo, Fragment } from "react";
+import { useState, useEffect, useCallback, createContext, useContext, useMemo, Fragment, useRef } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
@@ -1335,12 +1335,54 @@ interface ShareParams {
   image: string; name: string; keywords: string; core: string;
 }
 
-function ShareModal({ params, shareLink: savedLink, onClose }: { params: ShareParams; shareLink?: string; onClose: () => void }) {
+/**
+ * 공유 링크 = "너와 나" 랜딩. 받은 사람이 생일만 넣으면 나랑 케미가 바로 나온다 (규칙 엔진, LLM 없음).
+ * 열린 친구 초대를 한 번 만들어 이 탭에서 다시 쓴다 — 모달을 열 때마다 새로 만들면 하루 한도를 금방 쓴다.
+ */
+const SHARE_INVITE_KEY = 'saju:share-invite';
+async function shareInvitePath(birth: BirthParams): Promise<string | null> {
+  const sig = [birth.year, birth.month, birth.day, birth.hour ?? 'x', birth.sex, birth.name ?? ''].join('-');
+  try {
+    const raw = sessionStorage.getItem(SHARE_INVITE_KEY);
+    if (raw) {
+      const c = JSON.parse(raw) as { sig: string; path: string; expiresAt: string };
+      if (c.sig === sig && new Date(c.expiresAt).getTime() > Date.now() + 3600_000) return c.path;
+    }
+  } catch { /* ignore */ }
+  try {
+    const res = await fetch('/api/saju/compat/invite', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ relation: 'friend', person: {
+        year: birth.year, month: birth.month, day: birth.day, hour: birth.hour, minute: birth.minute,
+        sex: birth.sex, longitudeE: birth.longitudeE, dayBoundaryRule: birth.dayBoundaryRule, name: birth.name || undefined,
+      } }),
+    });
+    if (!res.ok) return null;
+    const data = await res.json() as InviteCreateResponse;
+    try { sessionStorage.setItem(SHARE_INVITE_KEY, JSON.stringify({ sig, path: data.path, expiresAt: data.expiresAt })); } catch { /* ignore */ }
+    track('saju_invite_create', { relation: 'friend', place: 'share_card', open: data.open });
+    return data.path;
+  } catch { return null; }
+}
+
+function ShareModal({ params, shareLink: savedLink, birth, onClose }: { params: ShareParams; shareLink?: string; birth?: BirthParams; onClose: () => void }) {
   const [downloading, setDownloading] = useState(false);
   const [copied, setCopied] = useState<'link'|'card'|null>(null);
-  // 저장된 풀이가 없어도(비로그인) 보낼 링크는 있어야 한다 — 생년월일 없는 공개 일주 카드로.
-  const shareLink = savedLink ?? `/saju/ilju/${params.stem}${params.branch}`;
-  const withFrom = (from: string) => `${shareLink}${shareLink.includes('?') ? '&' : '?'}from=${from}`;
+  const [vsPath, setVsPath] = useState<string | null>(null);
+  const vsReady = useRef<Promise<string | null> | null>(null);
+  useEffect(() => {
+    if (!birth) return;
+    let gone = false;
+    vsReady.current = shareInvitePath(birth);
+    void vsReady.current.then(p => { if (!gone) setVsPath(p); });
+    return () => { gone = true; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // 받은 사람이 바로 "너와 나" 를 보게 — 초대를 못 만들면(한도·오류) 예전처럼 공개 일주 카드·저장된 풀이로.
+  const fallbackLink = savedLink ?? `/saju/ilju/${params.stem}${params.branch}`;
+  const linkOf = (vs: string | null, from: string) => { const l = vs ?? fallbackLink; return `${l}${l.includes('?') ? '&' : '?'}from=${from}`; };
+  /** 초대 링크를 만드는 중이면 끝날 때까지 기다린다 (보통 1초 안) */
+  const withFrom = async (from: string) => linkOf(vsPath ?? (vsReady.current ? await vsReady.current : null), from);
 
   // 미리보기·저장은 세로 "내 일주 카드"(1080×1350). 카톡·링크 미리보기는 같은 디자인의 가로판(iljuOgPath).
   const pillar = parseIlju(`${params.stem}${params.branch}`);
@@ -1365,9 +1407,9 @@ function ShareModal({ params, shareLink: savedLink, onClose }: { params: SharePa
   }
 
   async function copyLink() {
-    track('saju_share_link', { pillar: `${params.stem}${params.branch}`, saved: !!savedLink });
+    track('saju_share_link', { pillar: `${params.stem}${params.branch}`, saved: !!savedLink, vs: !!vsPath });
     try {
-      const url = `${window.location.origin}${withFrom('link')}`;
+      const url = `${window.location.origin}${await withFrom('link')}`;
       if (navigator.share) {
         await navigator.share({ title: '내 사주 결과', url });
       } else {
@@ -1413,8 +1455,8 @@ function ShareModal({ params, shareLink: savedLink, onClose }: { params: SharePa
           {/* 카카오톡 — NEXT_PUBLIC_KAKAO_JS_KEY 가 있을 때만 (src/lib/kakao.ts) */}
           {kakaoEnabled && (
             <button onClick={async () => {
-              track('saju_share_kakao', { pillar: `${params.stem}${params.branch}`, saved: !!savedLink });
-              if (!(await shareToKakao(`${SITE_URL}${withFrom('kakao')}`))) await copyLink();
+              track('saju_share_kakao', { pillar: `${params.stem}${params.branch}`, saved: !!savedLink, vs: !!vsPath });
+              if (!(await shareToKakao(`${SITE_URL}${await withFrom('kakao')}`))) await copyLink();
             }}
               style={{ ...btn, border: 'none', background: '#FEE500', color: '#191919' }}>
               카카오톡으로 보내기
@@ -1432,7 +1474,7 @@ function ShareModal({ params, shareLink: savedLink, onClose }: { params: SharePa
           </button>
         </div>
         <p style={{ margin: '10px 0 0', textAlign: 'center', fontFamily: SANS, fontSize: 13, lineHeight: 1.6, color: INK.ink45, wordBreak: 'keep-all' }}>
-          {savedLink ? '받은 사람은 로그인 없이 내 풀이를 볼 수 있어요.' : '생년월일은 빼고 일주 카드만 보내져요.'}
+          {vsPath ? '받은 사람이 생일만 넣으면 나랑 케미가 바로 나와요. 내 생년월일은 안 보여요.' : savedLink ? '받은 사람은 로그인 없이 내 풀이를 볼 수 있어요.' : '생년월일은 빼고 일주 카드만 보내져요.'}
         </p>
       </motion.div>
     </motion.div>
@@ -3063,6 +3105,7 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
             <ShareModal
               params={shareParams}
               shareLink={currentReadingId ? `/saju/view/${currentReadingId}` : undefined}
+              birth={publicApi ? undefined : result.birth ?? undefined}
               onClose={() => setShowShare(false)}
             />
           )}

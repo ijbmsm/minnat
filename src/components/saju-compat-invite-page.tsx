@@ -15,51 +15,70 @@ import { INK } from "@/lib/saju-ink";
 import type { InviteCreateResponse } from "@/app/api/saju/compat/invite/route";
 import { InviteShareActions } from "./saju-invite-share";
 import { CompatPersonInput, CompatPlainPanel, CompatLockedGate, CompatPair, GoldButton, COMPAT_PERSON_DEFAULTS, compatFormError, SANS, type CompatPersonForm } from "./saju-compat-ui";
+import { BirthDateInput } from "./saju-birth-input";
+import { chemiOf } from "@/lib/saju/chemi";
+import { iljuCard, iljuOgPath } from "@/lib/saju/ilju";
+import type { Stem, Branch } from "@/lib/saju/constants";
 
-const OH: Record<string, string> = { 목: 'var(--sj-el-wood)', 화: 'var(--sj-el-fire)', 토: 'var(--sj-el-earth)', 금: 'var(--sj-el-metal)', 수: 'var(--sj-el-water)' };
 const SERIF = 'var(--font-noto-serif-kr), "Apple SD Gothic Neo", serif';
 
 type PersonForm = CompatPersonForm;
 const DEFAULTS: PersonForm = { ...COMPAT_PERSON_DEFAULTS };
 const STORAGE_KEY = 'saju:invite-form';
 
+/**
+ * 연인 궁합이 아니면 성별은 점수에 안 쓰인다 (배우자성은 연인일 때만 본다).
+ * 그래서 친구·동료·가족 초대는 생일만 받고, 성별을 안 골랐으면 계산용 기본값을 넣는다.
+ */
+function withDefaultSex(f: PersonForm, needSex: boolean): PersonForm {
+  return !needSex && !f.sex ? { ...f, sex: 'male' } : f;
+}
+
 function toPerson(f: PersonForm) {
   const n = (s: string) => (s.trim() === '' ? null : parseInt(s, 10));
   const year = n(f.year), month = n(f.month), day = n(f.day);
   if (!year || !month || !day || !f.sex) return null;
-  return { year, month, day, hour: f.unknownHour ? null : n(f.hour), minute: 0, sex: f.sex as 'male' | 'female', longitudeE: 127.0, dayBoundaryRule: 'midnight' as const, name: f.name.trim() || undefined };
+  return { year, month, day, hour: f.unknownHour || f.hour.trim() === '' ? null : n(f.hour), minute: 0, sex: f.sex as 'male' | 'female', longitudeE: 127.0, dayBoundaryRule: 'midnight' as const, name: f.name.trim() || undefined };
 }
 
-function InviterCard({ v }: { v: InvitePublicView }) {
-  const color = OH[v.inviter.element] ?? INK.ink;
+/** 보낸 사람이 공유한 일주 카드 그대로 — 받은 사람이 "이 사람 카드" 를 먼저 본다 */
+function SenderCard({ v }: { v: InvitePublicView }) {
+  const c = iljuCard(v.inviter.stem as Stem, v.inviter.branch as Branch);
   return (
-    <div style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 14, background: INK.card, padding: '22px 20px', display: 'flex', gap: 18, alignItems: 'center' }}>
-      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 4, flexShrink: 0 }}>
-        <span style={{ fontFamily: SERIF, fontSize: 54, fontWeight: 700, color, lineHeight: 1 }}>{v.inviter.stem}</span>
-        <span style={{ fontFamily: SERIF, fontSize: 34, color: INK.ink45, lineHeight: 1, marginBottom: 3 }}>{v.inviter.branch}</span>
-      </div>
-      <div style={{ minWidth: 0 }}>
-        <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 600, color: INK.ink70 }}>
-          {v.inviter.name ? `${v.inviter.name} 님은 ` : ''}{v.inviter.hook.dayPillarHanja} · {v.inviter.hook.keyword}
-        </p>
-        <p style={{ margin: '8px 0 0', fontFamily: SERIF, fontSize: 16, lineHeight: 1.6, color: INK.ink, wordBreak: 'keep-all' }}>
-          {v.inviter.hook.line}
-        </p>
-        <p style={{ margin: '8px 0 0', fontFamily: SANS, fontSize: 13, color: INK.ink45 }}>
-          끌리는 기운 · {v.inviter.hook.partnerElementHanja}
-        </p>
-      </div>
-    </div>
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={iljuOgPath(c.stem, c.branch)} alt={`${c.nickname} ${c.pillar}일주 카드`}
+      style={{ display: 'block', width: '100%', aspectRatio: '1200 / 630', borderRadius: 14, border: `1px solid ${INK.cardLine}`, background: INK.card }} />
   );
 }
 
-function ScoreBlock({ a }: { a: CompatAnalysis }) {
+/** 0 에서 n 까지 짧게 올라가는 숫자 */
+function useCountUp(n: number, ms = 900): number {
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    let raf = 0; const t0 = performance.now();
+    const step = (t: number) => {
+      const k = Math.min(1, (t - t0) / ms);
+      setV(Math.round(n * (1 - Math.pow(1 - k, 3))));
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [n, ms]);
+  return v;
+}
+
+function ChemiBlock({ a, relation, nameA }: { a: CompatAnalysis; relation: InvitePublicView['relation']; nameA: string }) {
+  const ch = chemiOf(a, relation);
+  const shown = useCountUp(ch.pct);
   const color = a.score >= 80 ? 'var(--sj-gold)' : a.score >= 65 ? 'var(--sj-el-wood)' : a.score >= 45 ? 'var(--sj-el-water)' : a.score >= 30 ? 'var(--sj-el-earth)' : 'var(--sj-el-fire)';
   return (
-    <div style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 12, background: INK.card, padding: '20px 18px', textAlign: 'center' }}>
-      <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 600, color: INK.ink45 }}>궁합 점수</div>
-      <div style={{ fontFamily: SANS, fontSize: 48, fontWeight: 800, color, lineHeight: 1.1 }}>{a.score}<span style={{ fontSize: 18, fontWeight: 600, marginLeft: 2 }}>점</span></div>
-      <div style={{ display: 'inline-block', marginTop: 8, padding: '3px 12px', borderRadius: 20, border: `1px solid ${color}`, color, fontFamily: SANS, fontSize: 13, fontWeight: 600 }}>{a.level}</div>
+    <div style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 14, background: INK.card, padding: '22px 18px 20px', textAlign: 'center' }}>
+      <div style={{ fontFamily: SANS, fontSize: 14, fontWeight: 600, color: INK.ink70 }}>{nameA}님이랑 나</div>
+      <div style={{ fontFamily: SANS, fontSize: 64, fontWeight: 800, color, lineHeight: 1.1, marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>
+        <span style={{ fontSize: 22, fontWeight: 700, marginRight: 8, color: INK.ink70 }}>케미</span>{shown}<span style={{ fontSize: 26, fontWeight: 700, marginLeft: 2 }}>%</span>
+      </div>
+      <p style={{ margin: '10px 0 0', fontFamily: SERIF, fontSize: 19, fontWeight: 600, lineHeight: 1.5, color: INK.ink, wordBreak: 'keep-all' }}>{ch.line}</p>
+      <div style={{ display: 'inline-block', marginTop: 10, padding: '3px 12px', borderRadius: 20, border: `1px solid ${color}`, color, fontFamily: SANS, fontSize: 13, fontWeight: 600 }}>{ch.level}</div>
     </div>
   );
 }
@@ -67,10 +86,11 @@ function ScoreBlock({ a }: { a: CompatAnalysis }) {
 // ── 받은 사람이 바로 자기 링크를 만들어 다른 친구에게 보내게 (생년월일은 이미 넣었으니 버튼 하나) ──
 function PassItOn({ form, relation }: { form: PersonForm; relation: InvitePublicView['relation'] }) {
   const [mine, setMine] = useState<InviteCreateResponse | null>(null);
+  const [name, setName] = useState(form.name);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   async function make() {
-    const person = toPerson(form);
+    const person = toPerson({ ...form, name });
     if (!person) return;
     setBusy(true); setErr(null);
     try {
@@ -85,15 +105,20 @@ function PassItOn({ form, relation }: { form: PersonForm; relation: InvitePublic
   return (
     <div style={{ border: `1px solid rgb(var(--sj-gold-rgb) / 0.35)`, borderRadius: 14, background: 'rgb(var(--sj-gold-rgb) / 0.06)', padding: '18px 16px' }}>
       <p style={{ margin: 0, fontFamily: SANS, fontSize: 16, fontWeight: 700, color: INK.ink }}>
-        {mine ? '내 궁합 링크가 만들어졌어요' : '다른 친구랑도 맞춰볼까요?'}
+        {mine ? '내 링크 나왔어요' : '나도 단톡방에 던져 보기'}
       </p>
       <p style={{ margin: '6px 0 12px', fontFamily: SANS, fontSize: 14, lineHeight: 1.6, color: INK.ink70, wordBreak: 'keep-all' }}>
-        {mine ? '받은 사람이 생년월일만 넣으면 바로 점수가 나와요. 내 생년월일은 보이지 않아요.' : '방금 넣은 생년월일로 내 링크를 바로 만들어 드려요.'}
+        {mine ? '받은 사람이 생일만 넣으면 나랑 케미가 바로 나와요. 내 생년월일은 안 보여요.' : '방금 넣은 생일로 내 링크를 만들어요. 친구들이 누군지 알아보게 이름만 적어 주세요.'}
       </p>
       {mine
         ? <InviteShareActions path={mine.path} hookLine={mine.hook.line} place="invite_received" />
         : (
-          <GoldButton onClick={make} disabled={busy}>{busy ? '만드는 중…' : '내 궁합 링크 만들기'}</GoldButton>
+          <>
+            <input type="text" value={name} maxLength={10} placeholder="이름이나 별명 (없어도 돼요)" aria-label="내 이름"
+              onChange={e => setName(e.target.value)}
+              style={{ width: '100%', boxSizing: 'border-box', marginBottom: 10, border: `1px solid ${INK.cardLine}`, borderRadius: 10, background: INK.bg, outline: 'none', color: INK.ink, fontFamily: SANS, fontSize: 16, padding: '12px 12px' }} />
+            <GoldButton onClick={make} disabled={busy}>{busy ? '만드는 중…' : '내 링크 만들기'}</GoldButton>
+          </>
         )}
       {err && <p role="alert" style={{ color: '#c0453a', fontFamily: SANS, fontSize: 14, textAlign: 'center', margin: '10px 0 0' }}>{err}</p>}
     </div>
@@ -110,6 +135,8 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [autoAccept, setAutoAccept] = useState(false);
+  const [more, setMore] = useState(false);
+  const needSex = invite?.relation === 'lover';
 
   // 로그인 전 입력 복원 → 자동 수락
   useEffect(() => {
@@ -125,9 +152,10 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
 
   const preview = useCallback(async () => {
     setError(null);
-    const bad = compatFormError(form);
-    const person = toPerson(form);
-    if (bad || !person) { setError(bad ?? '생년월일을 넣어 주세요.'); return; }
+    const f = withDefaultSex(form, needSex);
+    const bad = compatFormError(f);
+    const person = toPerson(f);
+    if (bad || !person) { setError(bad ?? '생일을 넣어 주세요.'); return; }
     track('saju_form_submit', { type: 'invite', logged_in: loggedIn });
     try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ token, form })); } catch { /* ignore */ }
     setLoading(true);
@@ -139,12 +167,13 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
       track('saju_preview_view', { type: 'invite' });
     } catch { setError('네트워크 오류'); }
     finally { setLoading(false); }
-  }, [form, token, loggedIn]);
+  }, [form, token, loggedIn, needSex]);
 
   const accept = useCallback(async () => {
     setError(null);
-    const bad = compatFormError(form);
-    const person = toPerson(form);
+    const f = withDefaultSex(form, needSex);
+    const bad = compatFormError(f);
+    const person = toPerson(f);
     if (bad || !person) { setError(bad ?? '생년월일을 넣어 주세요.'); return; }
     setLoading(true);
     try {
@@ -155,7 +184,7 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
       track('saju_invite_accept', { relation: invite?.relation ?? 'lover' });
     } catch { setError('네트워크 오류'); }
     finally { setLoading(false); }
-  }, [form, token, invite]);
+  }, [form, token, invite, needSex]);
 
   useEffect(() => { if (autoAccept) { setAutoAccept(false); void accept(); } }, [autoAccept, accept]);
 
@@ -175,18 +204,21 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
   }
 
   const rel = RELATION_LABEL[invite.relation];
+  const sender = invite.inviter.name?.trim() || '이 사람';
 
   return (
     <main style={{ minHeight: '100dvh', background: INK.bg, color: INK.ink, fontFamily: SERIF, paddingTop: 56, paddingBottom: 48 }}>
       <div style={{ maxWidth: 480, margin: '0 auto', padding: '0 16px' }}>
-        <div style={{ textAlign: 'center', padding: '28px 0 20px' }}>
-          <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 600, color: INK.ink45 }}>{rel} 궁합 초대</p>
-          <h1 style={{ margin: '10px 0 0', fontSize: 26, fontWeight: 600, lineHeight: 1.4 }}>
-            {invite.inviter.name ? `${invite.inviter.name} 님이` : '누군가'} 너와의 궁합이 궁금하대
+        <div style={{ textAlign: 'center', padding: '24px 0 16px' }}>
+          <h1 style={{ margin: 0, fontSize: 26, fontWeight: 600, lineHeight: 1.4, wordBreak: 'keep-all' }}>
+            {sender}님이랑 나, 케미 몇 %?
           </h1>
+          {invite.relation !== 'friend' && (
+            <p style={{ margin: '6px 0 0', fontFamily: SANS, fontSize: 13, fontWeight: 600, color: INK.ink45 }}>{rel} 궁합</p>
+          )}
         </div>
 
-        <InviterCard v={invite} />
+        <SenderCard v={invite} />
 
         {invite.expired && (
           <p style={{ marginTop: 14, textAlign: 'center', color: 'var(--sj-el-fire)', fontFamily: SANS, fontSize: 14 }}>초대 기간이 지났어요. 보낸 사람에게 다시 보내 달라고 해 주세요.</p>
@@ -197,25 +229,38 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
 
         {!invite.expired && !isInviter && !result && (
           <div style={{ marginTop: 16, border: `1px solid ${INK.cardLine}`, borderRadius: 14, background: INK.card, padding: '20px 18px' }}>
-            <CompatPersonInput idPrefix="iv" label="내 생년월일" form={form} onChange={setForm} />
+            {needSex || more ? (
+              <CompatPersonInput idPrefix="iv" label="내 생일" form={form} onChange={setForm} showName={false} />
+            ) : (
+              <>
+                <label htmlFor="iv-birth" style={{ display: 'block', fontFamily: SANS, fontSize: 15, fontWeight: 700, color: INK.ink, margin: '0 0 10px' }}>내 생일 8자리</label>
+                <BirthDateInput id="iv-birth" year={form.year} month={form.month} day={form.day}
+                  onChange={p => setForm({ ...form, ...p })} minYear={1900}
+                  inputStyle={{ width: '100%', boxSizing: 'border-box', border: `1px solid ${INK.cardLine}`, borderRadius: 10, background: INK.bg, outline: 'none', color: INK.ink, fontFamily: SANS, fontSize: 18, padding: '14px 12px' }} />
+                <button type="button" onClick={() => setMore(true)}
+                  style={{ marginTop: 8, padding: '6px 0', border: 'none', background: 'none', cursor: 'pointer', fontFamily: SANS, fontSize: 13, color: INK.ink45, textDecoration: 'underline' }}>
+                  태어난 시간·성별도 넣기
+                </button>
+              </>
+            )}
             {error && !analysis && <p role="alert" style={{ color: '#c0453a', fontFamily: SANS, fontSize: 14, textAlign: 'center', margin: '12px 0 0' }}>{error}</p>}
             {!analysis ? (
               <div style={{ marginTop: 16 }}>
-                <GoldButton onClick={preview} disabled={loading}>{loading ? '계산하는 중…' : '둘의 궁합 보기'}</GoldButton>
+                <GoldButton onClick={preview} disabled={loading}>{loading ? '보는 중…' : '케미 보기'}</GoldButton>
               </div>
             ) : null}
             <p style={{ margin: '10px 0 0', textAlign: 'center', fontFamily: SANS, fontSize: 13, color: INK.ink45, wordBreak: 'keep-all' }}>
-              {invite.open ? '내 생년월일은 보낸 사람에게 전달되지 않아요.' : '내 생년월일은 상대에게 보이지 않아요. 결과만 같이 봐요.'}
+              {invite.open ? '로그인 없이 바로 나와요. 내 생일은 보낸 사람에게 안 가요.' : '로그인 없이 바로 나와요. 내 생일은 상대에게 안 보여요.'}
             </p>
           </div>
         )}
 
         {analysis && (
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 14 }}>
-            <ScoreBlock a={analysis} />
+            <ChemiBlock a={analysis} relation={invite.relation} nameA={sender} />
             <CompatPair a={analysis.stems} b={analysis.dayBranches} nameA={invite.inviter.name?.trim() || '상대'} nameB="나" />
             <CompatPlainPanel analysis={analysis} nameA={invite.inviter.name?.trim() || '상대'} nameB="나" />
-            <PassItOn form={form} relation={invite.relation} />
+            <PassItOn form={withDefaultSex(form, needSex)} relation={invite.relation} />
             {result ? (
               <>
                 {result.sections.map((s, i) => (

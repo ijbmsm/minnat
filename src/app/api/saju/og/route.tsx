@@ -5,6 +5,7 @@
  * Query params:
  *   stem, hanja, element, image, name, keywords (comma-sep), core
  *   variant=invite → 1200×630 가로 초대 카드 (hook, partner 파라미터). 생년월일은 절대 받지 않는다.
+ *   variant=vs     → "OO님이랑 너, 케미 ██%" 미리보기 (vs-card.tsx). stem·branch·name 만 받는다.
  *   variant=me     → "나는 ○○ 일주" 카드. stem·branch 만 받고 문구는 서버가 만든다
  *                    (아무 글이나 이미지에 찍히지 않게). fmt=og 1200×630 · fmt=story 1080×1350,
  *                    style=a|b|c 디자인 (me-card.tsx).
@@ -17,6 +18,8 @@ import { animalPath } from '@/lib/saju/animals';
 import type { Branch } from '@/lib/saju/constants';
 import { renderMeCard, meCardText, type MeFmt, type MeStyle } from './me-card';
 import { renderArtCard, artSerifText, artPath, type ArtStyle } from './art-card';
+import { renderVsCard, vsCardText, vsSerifText } from './vs-card';
+import { cleanName } from '@/lib/saju/chemi';
 
 // Edge runtime for @vercel/og
 export const runtime = 'edge';
@@ -154,6 +157,32 @@ export async function GET(req: NextRequest) {
         body: body ? 'NotoSansKR, ShillaKR, sans-serif' : 'ShillaKR, sans-serif',
       }),
       { ...size, fonts, headers: { 'Cache-Control': 'public, max-age=86400, s-maxage=31536000, immutable' } },
+    );
+  }
+
+  if (variant === 'vs') {
+    const ilju = parseIlju(`${stem}${branch}`);
+    if (!ilju) return new Response('bad pillar', { status: 400 });
+    const c = iljuCard(ilju.stem, ilju.branch);
+    const who = cleanName(name);
+    const [body, serif, art] = await Promise.all([
+      loadGoogleFont('Noto Sans KR', vsCardText(who)),
+      loadGoogleFont('Noto Serif KR', vsSerifText(c), 600),
+      loadArt(req, artPath('ink', c.cycleNo, 'og')),
+    ]);
+    const fonts = [
+      ...fontConfig,
+      ...(body ? [{ name: 'NotoSansKR', data: body, weight: 700 as const, style: 'normal' as const }] : []),
+      ...(serif ? [{ name: 'NotoSerifKR', data: serif, weight: 600 as const, style: 'normal' as const }] : []),
+    ];
+    return new ImageResponse(
+      renderVsCard({
+        c, name: who, art,
+        display: fontData ? 'ShillaKR, NotoSerifKR, serif' : 'NotoSerifKR, serif',
+        body: body ? 'NotoSansKR, ShillaKR, sans-serif' : 'ShillaKR, sans-serif',
+        serif: serif ? 'NotoSerifKR, NotoSansKR, serif' : 'NotoSansKR, sans-serif',
+      }),
+      { width: 1200, height: 630, fonts, headers: { 'Cache-Control': 'public, max-age=86400, s-maxage=31536000, immutable' } },
     );
   }
 
