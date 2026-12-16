@@ -202,12 +202,12 @@ export function CampBoard({ data }: { data: CampBoardData }) {
           aria-hidden
           className="absolute inset-0"
           style={{
-            background: `linear-gradient(90deg, #0a0a0e 0%, ${BLUE.primary}99 ${Math.max(0, at - 8)}%, #ffffffaa ${at}%, ${RED.primary}99 ${Math.min(100, at + 8)}%, #0a0a0e 100%)`,
+            background: `linear-gradient(90deg, #0a0a0e 0%, ${BLUE.primary}55 ${Math.max(0, at - 22)}%, ${BLUE.glow}cc ${Math.max(0, at - 2)}%, #ffffffdd ${at}%, ${RED.glow}cc ${Math.min(100, at + 2)}%, ${RED.primary}55 ${Math.min(100, at + 22)}%, #0a0a0e 100%)`,
           }}
         />
         <CampField
           split={split}
-          colors={{ blue: BLUE.primary, blueHi: "#7cb2ff", red: RED.primary, redHi: "#ff8a80" }}
+          colors={{ blue: BLUE.primary, blueHi: "#4f8dff", red: RED.primary, redHi: "#ff5a4a" }}
           className="absolute inset-0 h-full w-full"
         />
         {/* 글씨가 읽히도록 위·아래만 살짝 어둡게 */}

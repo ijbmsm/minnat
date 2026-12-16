@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 
 /**
  * 진영별 처분 비율 — 두 먹물이 맞부딪치는 실시간 셰이더.
@@ -61,28 +61,28 @@ void main() {
 
   // 경계 — 비율 자리 + 먹물 결로 흔들림
   float split = uSplit + 0.006 * sin(t * 0.6);
-  float d = uv.x - split + (r.x - 0.5) * 0.30 + (f - 0.5) * 0.10 - fall * 0.08 * sign(dp.x);
+  float d = uv.x - split + (r.x - 0.5) * 0.30 + (f - 0.5) * 0.10 - fall * 0.5 * dp.x;
 
   // 두 먹물. 경계 쪽이 가장 진하고 멀어질수록 바탕으로 가라앉는다
   float blueSide = 1.0 - smoothstep(-0.006, 0.006, d);
-  float depthB = exp(-max(-d, 0.0) * 2.2);
-  float depthR = exp(-max(d, 0.0) * 2.2);
-  vec3 blue = mix(uBlue * 0.35, uBlueHi, smoothstep(0.25, 0.95, f) * 0.85 + 0.15) * (0.35 + 0.9 * depthB);
-  vec3 red = mix(uRed * 0.35, uRedHi, smoothstep(0.25, 0.95, f) * 0.85 + 0.15) * (0.35 + 0.9 * depthR);
-  blue *= 0.55 + 0.9 * length(q - 0.5);
-  red *= 0.55 + 0.9 * length(q - 0.5);
-  vec3 col = mix(red, blue, blueSide);
+  float depthB = exp(-max(-d, 0.0) * 3.2);
+  float depthR = exp(-max(d, 0.0) * 3.2);
+  float m = smoothstep(0.3, 0.9, f);
+  vec3 blue = mix(uBlue * 0.15, uBlueHi, m) * (0.06 + 1.1 * depthB);
+  vec3 red = mix(uRed * 0.15, uRedHi, m) * (0.06 + 1.1 * depthR);
+  float lift = 0.7 + 0.6 * length(q - 0.5);
+  vec3 col = mix(red, blue, blueSide) * lift;
 
-  // 먹물 가는 결 (하이라이트 줄무늬)
-  float vein = smoothstep(0.015, 0.0, abs(fract(f * 7.0 + r.y * 2.0) - 0.5) - 0.47);
-  col += vein * 0.10 * mix(uRedHi, uBlueHi, blueSide);
+  // 먹물 가는 결 — 경계 가까이에서만 비친다
+  float vein = smoothstep(0.46, 0.495, abs(fract(f * 6.0 + r.y * 2.0) - 0.5));
+  col += vein * 0.18 * mix(depthR, depthB, blueSide) * mix(uRedHi, uBlueHi, blueSide);
 
   // 경계 빛줄기 — 채널마다 조금씩 어긋나게 (색수차)
   float w = 70.0;
   vec3 seam = vec3(exp(-abs(d - 0.0025) * w), exp(-abs(d) * w), exp(-abs(d + 0.0025) * w));
   vec3 iri = film(f * 1.5 + uv.y * 0.6 + t * 0.03);
   col += seam * mix(vec3(1.0), iri, 0.45) * (0.75 + 0.5 * noise(vec2(uv.y * 30.0, t * 2.0)));
-  col += exp(-abs(d) * 9.0) * 0.18 * mix(uRedHi, uBlueHi, 0.5 + 0.5 * sign(-d));
+  col += exp(-abs(d) * 14.0) * 0.35 * mix(uRedHi, uBlueHi, 0.5 + 0.5 * sign(-d));
 
   // 비네트·톤 매핑·필름 그레인
   vec2 v = uv - 0.5;
@@ -109,7 +109,6 @@ export function CampField({ split, colors, className }: { split: number; colors:
   const canvas = useRef<HTMLCanvasElement>(null);
   const target = useRef(split);
   const kick = useRef<(() => void) | null>(null);
-  const [dbg, setDbg] = useState<string | null>(null);
   // 움직임 줄이기 모드는 루프가 없으니 비율이 바뀔 때 한 장 다시 그린다
   useEffect(() => {
     target.current = split;
@@ -119,13 +118,8 @@ export function CampField({ split, colors, className }: { split: number; colors:
   useEffect(() => {
     const el = canvas.current;
     if (!el) return;
-    const debug = new URLSearchParams(location.search).has("gldebug");
-    const report = (m: string) => debug && setDbg(m);
     const gl = el.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "low-power" });
-    if (!gl) {
-      report(`no webgl2 (webgl1: ${!!document.createElement("canvas").getContext("webgl")})`);
-      return;
-    }
+    if (!gl) return;
 
     const sh = (type: number, src: string) => {
       const s = gl.createShader(type)!;
@@ -137,12 +131,7 @@ export function CampField({ split, colors, className }: { split: number; colors:
     gl.attachShader(prog, sh(gl.VERTEX_SHADER, VERT));
     gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG));
     gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-      const shs = gl.getAttachedShaders(prog) ?? [];
-      report(`link fail: ${gl.getProgramInfoLog(prog)} | ${shs.map((x) => gl.getShaderInfoLog(x)).join(" | ")}`);
-      return;
-    }
-    report("ok");
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
     gl.useProgram(prog);
 
     const buf = gl.createBuffer();
@@ -182,6 +171,7 @@ export function CampField({ split, colors, className }: { split: number; colors:
     const ptr = { x: 0.5, y: 0.5, amt: 0, want: 0 };
     let last = performance.now();
     const t0 = last;
+    let shown = false;
 
     function draw(now: number) {
       const dt = Math.min(0.05, (now - last) / 1000);
@@ -196,6 +186,10 @@ export function CampField({ split, colors, className }: { split: number; colors:
       gl!.uniform2f(uPtr, ptr.x, ptr.y);
       gl!.uniform1f(uPtrAmt, ptr.amt);
       gl!.drawArrays(gl!.TRIANGLES, 0, 3);
+      if (!shown) {
+        shown = true;
+        el!.style.opacity = "1";
+      }
     }
 
     let raf = 0;
@@ -257,10 +251,6 @@ export function CampField({ split, colors, className }: { split: number; colors:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return (
-    <>
-      <canvas ref={canvas} aria-hidden className={className} />
-      {dbg && <p className="absolute left-2 top-20 z-10 m-0 max-w-[90%] bg-black p-2 text-[11px] text-white">gl: {dbg}</p>}
-    </>
-  );
+  // 첫 장을 그린 뒤에야 보인다 — 셰이더가 못 뜨면 뒤의 CSS 바탕이 그대로 남는다
+  return <canvas ref={canvas} aria-hidden className={className} style={{ opacity: 0, transition: "opacity 900ms ease" }} />;
 }
