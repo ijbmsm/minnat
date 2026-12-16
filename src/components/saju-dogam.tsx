@@ -21,6 +21,7 @@ import {
   type DogamState, type Badge,
 } from "@/lib/saju/dogam";
 import { luckyFor } from "@/lib/saju/lucky";
+import { josa } from "@/lib/saju/compat-plain";
 import { kstDate } from "@/lib/saju/time";
 
 /** KST 오늘 'YYYY-MM-DD' (도감 기록 키) */
@@ -427,7 +428,7 @@ export function SajuDogamPage() {
                 <div style={{ fontFamily: SANS, fontSize: 14.5, color: INK.ink, lineHeight: 1.55, wordBreak: 'keep-all' }}>
                   {myDayIn === 0
                     ? <>오늘이 <b style={{ color: INK.gold }}>나의 날</b>이에요. 오늘 일진이 내 일주({gzName(calc.myGz)})와 같아요.</>
-                    : <>다음 <b>나의 날</b>(일진이 내 일주 {gzName(calc.myGz)}와 같은 날)까지 <b style={{ color: INK.gold }}>{myDayIn}일</b> ({(() => { const [, mm, dd] = shiftDate(todayKey, myDayIn).split('-').map(Number); return `${mm}월 ${dd}일`; })()})</>}
+                    : <>다음 <b>나의 날</b>(일진이 내 일주 {gzName(calc.myGz)}{josa(gzName(calc.myGz), '과', '와')} 같은 날)까지 <b style={{ color: INK.gold }}>{myDayIn}일</b> ({(() => { const [, mm, dd] = shiftDate(todayKey, myDayIn).split('-').map(Number); return `${mm}월 ${dd}일`; })()})</>}
                 </div>
               </div>
               {nextGoldenIn !== null && calc.nextGolden && (

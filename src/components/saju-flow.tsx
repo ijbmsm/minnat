@@ -92,7 +92,7 @@ function Bar({ p, domain, on, star, label, sub, height, onClick, delay }: {
       aria-label={`${label} ${FLOW_DOMAIN_LABEL[domain]} ${v}점 ${TONE_WORD[p.tone[domain]]}`}
       style={{ flex: '1 1 0', minWidth: 0, border: 'none', background: on ? mix(INK.gold, 0.08) : 'transparent',
         borderRadius: 6, padding: '6px 0 4px', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-      <span style={{ fontFamily: MONO, fontSize: 11, color: on ? INK.ink : INK.ink45, height: 14 }}>{star ? '★' : v}</span>
+      <span style={{ fontFamily: MONO, fontSize: 11, color: on ? INK.ink : INK.ink45, height: 14 }}>{star ? `★${v}` : v}</span>
       <div style={{ height, width: '100%', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
         <motion.div
           initial={reduce ? false : { height: 0 }}
@@ -124,7 +124,6 @@ function LifeGraph({ points, domain, birthYear, thisYear, m }: {
     <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img"
       aria-label={`10년 단위 ${FLOW_DOMAIN_LABEL[domain]} 흐름. 가장 높은 칸은 만 ${points[best].year - birthYear}세부터`}>
       <line x1={padX} x2={W - padX} y1={y(50)} y2={y(50)} stroke="var(--sj-hair)" strokeDasharray="3 4" />
-      <text x={W - padX} y={y(50) - 4} textAnchor="end" fontSize="10" fill="var(--sj-ink45)" fontFamily={SANS}>보통</text>
       <motion.path d={area} fill={mix(INK.gold, 0.12)}
         initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6 }} />
       <motion.path d={path} fill="none" stroke="var(--sj-gold)" strokeWidth={2.2} strokeLinejoin="round"
@@ -137,10 +136,8 @@ function LifeGraph({ points, domain, birthYear, thisYear, m }: {
             <circle cx={x(i)} cy={y(p.scores[domain])} r={isCur ? 6 : i === best ? 5 : 3.5}
               fill={isCur ? 'var(--sj-gold)' : TONE_COLOR[p.tone[domain]]}
               stroke={isCur ? 'var(--sj-card)' : 'none'} strokeWidth={2} />
-            {(i % (m ? 2 : 1) === 0 || isCur) && (
-              <text x={x(i)} y={H - bottom + 16} textAnchor="middle" fontSize={m ? 13 : 11}
-                fill={isCur ? 'var(--sj-gold)' : 'var(--sj-ink45)'} fontFamily={MONO}>{age}</text>
-            )}
+            <text x={x(i)} y={H - bottom + 16} textAnchor="middle" fontSize={m ? 13 : 11}
+              fill={isCur ? 'var(--sj-gold)' : i === best ? TONE_COLOR[p.tone[domain]] : 'var(--sj-ink45)'} fontFamily={MONO}>{age}</text>
             {isCur && (
               <text x={x(i)} y={y(p.scores[domain]) - 11} textAnchor="middle" fontSize={m ? 14 : 12} fontWeight={600}
                 fill="var(--sj-gold)" fontFamily={SANS}>지금</text>
@@ -148,7 +145,7 @@ function LifeGraph({ points, domain, birthYear, thisYear, m }: {
           </g>
         );
       })}
-      <text x={padX} y={H - 4} fontSize={m ? 12 : 10.5} fill="var(--sj-ink45)" fontFamily={SANS}>만 나이 (10년 칸이 시작하는 해)</text>
+      <text x={padX} y={H - 4} fontSize={m ? 12 : 10.5} fill="var(--sj-ink45)" fontFamily={SANS}>만 나이 (10년 칸이 시작하는 해) · 점선은 보통(50점)</text>
     </svg>
   );
 }
