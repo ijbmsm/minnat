@@ -18,6 +18,8 @@ import type { CampBoardData, BoardMonth } from "@/lib/camp-board";
  *
  * variant="full" 은 가장자리까지 첫 화면 높이 가득 채운다 (사용자 요청 2026-12-16).
  * 페이지의 max-w 컨테이너 밖에 두고 쓴다. 글씨는 안쪽에서 페이지 폭(max-w-6xl)에 맞춘다.
+ * full 은 폰(768px 미만)에서 위아래로 가른다 — 위 빨강·아래 파랑, 각 진영 글씨는 제 색 자리에
+ * (국민의힘 왼쪽 위, 더불어민주당 오른쪽 아래). 사용자 요청 2026-12-16.
  */
 
 const BLUE = CAMP_COLORS.blue;
@@ -71,10 +73,25 @@ function headline(view: ScoreView, bluePct: number, redPct: number, n: number): 
   return `${period} 공식 처분 점수는 ${more} 쪽이 ${gap}%p 더 커요.`;
 }
 
-function Side({ side, pct, count, per, big }: { side: "blue" | "red"; pct: number; count: number; per: number; big?: boolean }) {
+function Side({
+  side,
+  pct,
+  count,
+  per,
+  big,
+  align,
+}: {
+  side: "blue" | "red";
+  pct: number;
+  count: number;
+  per: number;
+  big?: boolean;
+  /** 기본은 파랑 왼쪽·빨강 오른쪽. 폰의 세로 판에서는 반대로 둔다 */
+  align?: "left" | "right";
+}) {
   const c = side === "blue" ? BLUE : RED;
   const p = useRolling(pct);
-  const right = side === "red";
+  const right = (align ?? (side === "red" ? "right" : "left")) === "right";
   return (
     <div className={right ? "text-right" : undefined}>
       <p className={`m-0 flex items-center gap-2 text-[12px] font-medium tracking-[0.04em] text-white/75 ${right ? "justify-end" : ""}`}>
@@ -210,6 +227,8 @@ export function CampBoard({
   const n = score.blueCount + score.redCount;
   const split = n > 0 ? score.bluePct / 100 : 0.5;
   const at = split * 100;
+  // 폰의 세로 판 — 셰이더와 같은 식으로 경계를 가운데 쪽으로 누른다. 위에서부터 잰 경계 자리(%)
+  const atV = (1 - Math.min(0.72, Math.max(0.28, 0.5 + (split - 0.5) * 0.7))) * 100;
 
   return (
     <section
@@ -233,13 +252,23 @@ export function CampBoard({
         {/* WebGL 이 없거나 셰이더가 뜨기 전에 보이는 바탕 — 같은 자리에서 나뉜 그라데이션 */}
         <div
           aria-hidden
-          className="absolute inset-0"
+          className={full ? "absolute inset-0 hidden md:block" : "absolute inset-0"}
           style={{
             background: `linear-gradient(90deg, #0a0a0e 0%, ${BLUE.primary}55 ${Math.max(0, at - 22)}%, ${BLUE.glow}cc ${Math.max(0, at - 2)}%, #ffffffdd ${at}%, ${RED.glow}cc ${Math.min(100, at + 2)}%, ${RED.primary}55 ${Math.min(100, at + 22)}%, #0a0a0e 100%)`,
           }}
         />
+        {full && (
+          <div
+            aria-hidden
+            className="absolute inset-0 md:hidden"
+            style={{
+              background: `linear-gradient(180deg, #0a0a0e 0%, ${RED.primary}55 ${Math.max(0, atV - 22)}%, ${RED.glow}cc ${Math.max(0, atV - 1.5)}%, #ffffffdd ${atV}%, ${BLUE.glow}cc ${Math.min(100, atV + 1.5)}%, ${BLUE.primary}55 ${Math.min(100, atV + 22)}%, #0a0a0e 100%)`,
+            }}
+          />
+        )}
         <CampField
           split={split}
+          vertical={full}
           colors={{ blue: BLUE.primary, blueHi: "#4f8dff", red: RED.primary, redHi: "#ff5a4a" }}
           className="absolute inset-0 h-full w-full"
         />
@@ -248,7 +277,8 @@ export function CampBoard({
           aria-hidden
           className={
             full
-              ? "pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(6,6,10,0.5)_0%,transparent_22%,transparent_58%,rgba(10,10,14,0.75)_88%,#0a0a0e_100%)]"
+              ? // 폰의 세로 판은 아래가 파랑 자리라 덜 어둡게 덮는다
+                "pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(6,6,10,0.45)_0%,transparent_16%,transparent_72%,rgba(10,10,14,0.45)_93%,#0a0a0e_100%)] md:bg-[linear-gradient(180deg,rgba(6,6,10,0.5)_0%,transparent_22%,transparent_58%,rgba(10,10,14,0.75)_88%,#0a0a0e_100%)]"
               : "pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(6,6,10,0.55)_0%,transparent_28%,transparent_55%,rgba(6,6,10,0.7)_100%)]"
           }
         />
@@ -272,11 +302,24 @@ export function CampBoard({
             </div>
           </div>
 
+          {/* 폰의 세로 판 — 국민의힘은 위쪽 빨강 자리, 왼쪽에 */}
+          {full && (
+            <div className="mt-5 flex-1 md:hidden">
+              <Side side="red" align="left" pct={score.redPct} count={score.redCount} per={score.redPerCapita} big />
+            </div>
+          )}
+
           <div>
-            <div className="flex items-end justify-between gap-4">
+            <div className={full ? "hidden items-end justify-between gap-4 md:flex" : "flex items-end justify-between gap-4"}>
               <Side side="blue" pct={score.bluePct} count={score.blueCount} per={score.bluePerCapita} big={full} />
               <Side side="red" pct={score.redPct} count={score.redCount} per={score.redPerCapita} big={full} />
             </div>
+            {/* 폰의 세로 판 — 더불어민주당은 아래쪽 파랑 자리, 오른쪽에 */}
+            {full && (
+              <div className="flex justify-end md:hidden">
+                <Side side="blue" align="right" pct={score.bluePct} count={score.blueCount} per={score.bluePerCapita} big />
+              </div>
+            )}
             <p className="m-0 mt-4 text-center text-[12px] text-white/70 md:text-[13px]" aria-live="polite">
               {headline(view, score.bluePct, score.redPct, n)}
             </p>
@@ -286,7 +329,16 @@ export function CampBoard({
 
       <div className={full ? `${inner} pb-8 pt-2 md:pb-10` : "px-5 pb-6 pt-5 md:px-9 md:pb-8"}>
         <p className="m-0 text-caption text-fg-3">
-          기소·판결·징계 같은 공식 처분만 셉니다. 두 빛이 만나는 자리가 오른쪽으로 갈수록 {BLUE.label} 쪽 처분 점수가 커요.
+          기소·판결·징계 같은 공식 처분만 셉니다. 두 빛이 만나는 자리가{" "}
+          {full ? (
+            <>
+              <span className="md:hidden">위로</span>
+              <span className="hidden md:inline">오른쪽으로</span>
+            </>
+          ) : (
+            "오른쪽으로"
+          )}{" "}
+          갈수록 {BLUE.label} 쪽 처분 점수가 커요.
           {n > 0 && n < 10 && ` 이 기간 처분은 ${n}건뿐이라 한 건만 늘어도 크게 움직여요.`}
         </p>
 

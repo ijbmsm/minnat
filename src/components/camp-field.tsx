@@ -9,6 +9,9 @@ import { useEffect, useRef } from "react";
  * 둘이 만나는 경계는 처분 점수 비율 자리에 선다. 탭을 바꾸면 경계가 스프링으로 밀려 간다.
  * 경계선은 얇은 빛줄기 — 빛 분산(색수차)과 박막 무지개빛을 넣었다. 커서·손가락을 대면 먹물이 휜다.
  *
+ * vertical 이면 좁은 화면(폭 768px 미만)에서 위아래로 가른다 — 위 빨강, 아래 파랑 (태극처럼, 사용자 요청 2026-12-16).
+ * 그때 경계 높이는 비율을 따르되 글씨 자리(위·아래 약 28%)를 넘지 않게 가운데 쪽으로 눌러 둔다.
+ *
  * 의존성 없이 WebGL2 하나로 그린다. 화면 밖이거나 탭이 숨으면 멈추고,
  * 움직임 줄이기 설정이면 한 장만 그린다. WebGL2 가 없으면 아무것도 안 그리고 뒤의 CSS 그라데이션이 보인다.
  */
@@ -23,6 +26,7 @@ out vec4 o;
 uniform vec2 uRes;
 uniform float uTime;
 uniform float uSplit;     // 0..1 — 파랑 몫
+uniform float uVert;      // 1 이면 위아래로 가른다 (아래 파랑)
 uniform vec2 uPtr;        // 0..1 화면 좌표
 uniform float uPtrAmt;    // 0..1 커서 세기
 uniform vec3 uBlue, uBlueHi, uRed, uRedHi;
@@ -59,17 +63,27 @@ void main() {
   vec2 r = vec2(fbm(p * 1.4 + 3.5 * q + vec2(1.7, 9.2) + t * 0.07), fbm(p * 1.4 + 3.5 * q + vec2(8.3, 2.8) - t * 0.06));
   float f = fbm(p * 1.4 + 3.0 * r);
 
-  // 경계 — 비율 자리 + 먹물 결로 흔들림
-  float split = uSplit + 0.006 * sin(t * 0.6);
-  float d = uv.x - split + (r.x - 0.5) * 0.30 + (f - 0.5) * 0.10 - fall * 0.5 * dp.x;
+  // 가르는 축 — 가로면 x(왼쪽 파랑), 세로면 y(아래 파랑). across 는 경계를 따라가는 축
+  float along = mix(uv.x, uv.y, uVert);
+  float across = mix(uv.y, uv.x, uVert);
+  float pd = mix(dp.x, dp.y, uVert);
+  // 세로일 때는 위·아래 글씨를 덮지 않도록 경계를 가운데 쪽으로 누른다
+  float s0 = mix(uSplit, clamp(0.5 + (uSplit - 0.5) * 0.7, 0.28, 0.72), uVert);
+
+  // 경계 — 비율 자리 + 먹물 결로 흔들림 (세로는 화면이 길어 흔들림을 조금 줄인다)
+  float split = s0 + 0.006 * sin(t * 0.6);
+  float d = along - split + ((r.x - 0.5) * 0.30 + (f - 0.5) * 0.10) * mix(1.0, 0.6, uVert) - fall * 0.5 * pd;
 
   // 두 먹물. 경계 쪽이 가장 진하고 멀어질수록 바탕으로 가라앉는다
   float blueSide = 1.0 - smoothstep(-0.006, 0.006, d);
-  float depthB = exp(-max(-d, 0.0) * 3.2);
-  float depthR = exp(-max(d, 0.0) * 3.2);
+  // 세로일 때는 글씨가 제 색 위에 앉도록 먹물을 조금 더 멀리까지 퍼뜨린다
+  float spread = mix(3.2, 2.3, uVert);
+  float depthB = exp(-max(-d, 0.0) * spread);
+  float depthR = exp(-max(d, 0.0) * spread);
   float m = smoothstep(0.3, 0.9, f);
-  vec3 blue = mix(uBlue * 0.15, uBlueHi, m) * (0.06 + 1.1 * depthB);
-  vec3 red = mix(uRed * 0.15, uRedHi, m) * (0.06 + 1.1 * depthR);
+  float floor0 = mix(0.06, 0.16, uVert);
+  vec3 blue = mix(uBlue * 0.15, uBlueHi, m) * (floor0 + 1.1 * depthB);
+  vec3 red = mix(uRed * 0.15, uRedHi, m) * (floor0 + 1.1 * depthR);
   float lift = 0.7 + 0.6 * length(q - 0.5);
   vec3 col = mix(red, blue, blueSide) * lift;
 
@@ -80,8 +94,8 @@ void main() {
   // 경계 빛줄기 — 채널마다 조금씩 어긋나게 (색수차)
   float w = 70.0;
   vec3 seam = vec3(exp(-abs(d - 0.0025) * w), exp(-abs(d) * w), exp(-abs(d + 0.0025) * w));
-  vec3 iri = film(f * 1.5 + uv.y * 0.6 + t * 0.03);
-  col += seam * mix(vec3(1.0), iri, 0.45) * (0.75 + 0.5 * noise(vec2(uv.y * 30.0, t * 2.0)));
+  vec3 iri = film(f * 1.5 + across * 0.6 + t * 0.03);
+  col += seam * mix(vec3(1.0), iri, 0.45) * (0.75 + 0.5 * noise(vec2(across * 30.0, t * 2.0)));
   col += exp(-abs(d) * 14.0) * 0.35 * mix(uRedHi, uBlueHi, 0.5 + 0.5 * sign(-d));
 
   // 비네트·톤 매핑·필름 그레인
@@ -91,6 +105,9 @@ void main() {
   col += (hash(gl_FragCoord.xy + fract(t) * 91.0) - 0.5) * 0.035;
   o = vec4(col, 1.0);
 }`;
+
+/** 이 폭 아래에서 세로로 가른다. camp-board 의 md: 경계(768px)와 같아야 글씨 자리가 맞는다 */
+export const VERTICAL_QUERY = "(max-width: 767.98px)";
 
 function hex(c: string): [number, number, number] {
   const n = parseInt(c.slice(1), 16);
@@ -105,7 +122,18 @@ export interface CampFieldColors {
 }
 
 /** split: 파랑 몫 0..1. 바뀌면 경계가 스프링으로 옮겨 간다 (처음엔 가운데에서 출발) */
-export function CampField({ split, colors, className }: { split: number; colors: CampFieldColors; className?: string }) {
+export function CampField({
+  split,
+  colors,
+  className,
+  vertical = false,
+}: {
+  split: number;
+  colors: CampFieldColors;
+  className?: string;
+  /** 좁은 화면에서 위아래로 가른다 */
+  vertical?: boolean;
+}) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const target = useRef(split);
   const kick = useRef<(() => void) | null>(null);
@@ -142,7 +170,8 @@ export function CampField({ split, colors, className }: { split: number; colors:
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
 
     const U = (n: string) => gl.getUniformLocation(prog, n);
-    const uRes = U("uRes"), uTime = U("uTime"), uSplit = U("uSplit"), uPtr = U("uPtr"), uPtrAmt = U("uPtrAmt");
+    const uRes = U("uRes"), uTime = U("uTime"), uSplit = U("uSplit"), uPtr = U("uPtr"), uPtrAmt = U("uPtrAmt"), uVert = U("uVert");
+    const narrow = window.matchMedia?.(VERTICAL_QUERY);
     gl.uniform3fv(U("uBlue"), hex(colors.blue));
     gl.uniform3fv(U("uBlueHi"), hex(colors.blueHi));
     gl.uniform3fv(U("uRed"), hex(colors.red));
@@ -160,6 +189,7 @@ export function CampField({ split, colors, className }: { split: number; colors:
       el.height = Math.max(1, Math.round(r.height * scale));
       gl.viewport(0, 0, el.width, el.height);
       gl.uniform2f(uRes, el.width, el.height);
+      gl.uniform1f(uVert, vertical && narrow?.matches ? 1 : 0);
     };
     resize();
     const ro = new ResizeObserver(() => {
