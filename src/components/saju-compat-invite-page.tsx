@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import type { InvitePublicView } from "@/lib/saju/invite-server";
 import type { InvitePreviewResponse } from "@/app/api/saju/compat/invite/[token]/preview/route";
 import { bestSituation } from "@/lib/saju/situations";
+import { CaptureMark } from "./saju-capture-mark";
 import type { CompatResponse } from "@/app/api/saju/compat/route";
 import type { CompatAnalysis } from "@/lib/saju/compat";
 import { RELATION_LABEL } from "@/lib/saju/compat";
@@ -81,6 +82,7 @@ function ChemiBlock({ a, relation, nameA }: { a: CompatAnalysis; relation: Invit
       </div>
       <p style={{ margin: '10px 0 0', fontFamily: SERIF, fontSize: 19, fontWeight: 600, lineHeight: 1.5, color: INK.ink, wordBreak: 'keep-all' }}>{ch.line}</p>
       <div style={{ display: 'inline-block', marginTop: 10, padding: '3px 12px', borderRadius: 20, border: `1px solid ${color}`, color, fontFamily: SANS, fontSize: 13, fontWeight: 600 }}>{ch.level}</div>
+      <CaptureMark align="center" style={{ marginTop: 12 }} />
     </div>
   );
 }
@@ -113,6 +115,7 @@ function SituationsBlock({ x, nameA }: { x: Extras; nameA: string }) {
           <div style={{ fontFamily: SANS, fontSize: 14, fontWeight: 700, color: 'var(--sj-gold)', whiteSpace: 'nowrap' }}>{r.label}</div>
         </div>
       ))}
+      <CaptureMark style={{ margin: '2px 0 10px' }} />
     </div>
   );
 }

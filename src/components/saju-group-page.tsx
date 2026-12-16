@@ -12,6 +12,7 @@ import { animalPath } from "@/lib/saju/animals";
 import { GROUP_ME_KEY, GROUP_MAX, GROUP_MIN, groupResult, groupTitle, type GroupMember, type GroupPair } from "@/lib/saju/group";
 import type { GroupView } from "@/lib/saju/group-server";
 import { drinkRoleTitle } from "@/lib/saju/situations";
+import { CaptureMark } from "./saju-capture-mark";
 import type { GroupCreateResponse } from "@/app/api/saju/group/route";
 import type { GroupJoinResponse } from "@/app/api/saju/group/[token]/route";
 
@@ -111,7 +112,10 @@ function PairCard({ kicker, pair, ms, tone }: { kicker: string; pair: GroupPair;
   const a = ms[pair.a], b = ms[pair.b];
   return (
     <div style={{ ...card, padding: "18px 16px 16px" }}>
-      <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 700, color: tone }}>{kicker}</div>
+      <div style={{ display: "flex", alignItems: "baseline" }}>
+        <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 700, color: tone }}>{kicker}</div>
+        <CaptureMark style={{ marginLeft: "auto" }} />
+      </div>
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10 }}>
         <Face m={a} /><Face m={b} />
         <span style={{ fontFamily: SANS, fontSize: 18, fontWeight: 700, color: INK.ink, marginLeft: 4, wordBreak: "keep-all" }}>{a.name} · {b.name}</span>
@@ -140,7 +144,10 @@ function Results({ ms }: { ms: GroupMember[] }) {
         <p style={{ margin: "10px 0 0", fontFamily: SANS, fontSize: 14, lineHeight: 1.6, color: INK.ink70, wordBreak: "keep-all" }}>{r.payer.why}</p>
       </div>
       <div style={{ ...card, padding: "16px 16px 6px" }}>
-        <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 700, color: "var(--sj-el-wood)" }}>술자리 역할</div>
+        <div style={{ display: "flex", alignItems: "baseline" }}>
+          <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 700, color: "var(--sj-el-wood)" }}>술자리 역할</div>
+          <CaptureMark style={{ marginLeft: "auto" }} />
+        </div>
         {ms.map((m, i) => {
           const t = drinkRoleTitle(m);
           return (
