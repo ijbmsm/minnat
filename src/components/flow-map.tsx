@@ -57,7 +57,7 @@ interface Props {
   onJump: (date: string) => void;
 }
 
-const H = 34; // 막대 영역 높이(px)
+const H = 22; // 막대 영역 높이(px) — 흐름은 참고용이라 작게 (2026-12-17)
 
 export function FlowMap({ days: raw, active, onJump }: Props) {
   const days = useMemo(() => flowMapDays(raw), [raw]);
@@ -121,18 +121,15 @@ export function FlowMap({ days: raw, active, onJump }: Props) {
 
   return (
     <div className="flow-map">
-      <div className="mb-1.5 flex items-baseline justify-between gap-3 text-caption tabular-nums">
-        <span className="text-fg-3">
-          {activeDay ? (
-            <>
-              <span className="font-semibold text-accent">{label(activeDay.date)}</span> 읽는 중 · 기사 {activeDay.articles}건
-            </>
-          ) : (
-            "막대를 누르면 그날로 갑니다"
-          )}
-        </span>
-        <span className="shrink-0 text-fg-4">높이 = 그날 기사 수</span>
-      </div>
+      <p className="m-0 mb-1 truncate text-tiny tabular-nums text-fg-3">
+        {activeDay ? (
+          <>
+            <span className="font-semibold text-accent">{label(activeDay.date)}</span> · 기사 {activeDay.articles}건
+          </>
+        ) : (
+          "막대 = 그날 기사 수 · 누르면 그날로"
+        )}
+      </p>
       <div
         ref={ref}
         role="img"

@@ -8,7 +8,7 @@ import { SITE_URL } from "@/lib/seo";
 import { StoryArticleModal, type ModalTarget } from "./story-article-modal";
 import { StoryDebate } from "./story-debate";
 import { StoryCommunity } from "./story-community";
-import { FlowMap, FlowMapNote } from "./flow-map";
+import { FlowMap } from "./flow-map";
 import { CountUp } from "./count-up";
 import { StoryQuiz } from "./story-quiz";
 import type { CommunityBlock } from "@/lib/community-rules";
@@ -61,9 +61,8 @@ const RAIL_QUERY = "(min-width: 1024px)";
 /** 모달 URL 파라미터 — 뒤로가기로 닫히고, 링크로 그 기사를 바로 열 수 있다 */
 const PARAM = "a";
 /** 날이 이보다 많으면 가운데를 접는다 — 첫머리와 최근이 먼저 보이게 */
-const FOLD_AFTER = 12;
-const HEAD_DAYS = 6;
-const TAIL_DAYS = 4;
+/** 흐름은 참고용이라 처음에는 최근 며칠만 보여 준다 (2026-12-17) */
+const RECENT_DAYS = 3;
 
 /**
  * 사안 화면.
@@ -284,11 +283,12 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
 
       <main className="min-h-screen bg-canvas px-5 pb-28 text-fg">
         {/*
-          PC(lg 이상): 왼쪽 본문 + 오른쪽 날짜별 흐름 칸 (2026-12-17).
-          흐름 칸은 화면에 붙어 따라오고, 화면 높이를 넘으면 칸 안에서 따로 스크롤된다.
-          휴대폰: 한 줄로 — 본문 위쪽 → 흐름 → 본문 아래쪽, 예전 순서 그대로.
+          날짜별 흐름은 참고용이다 (2026-12-17, 사용자: "너무 크게 차지한다").
+          PC(lg 이상): 왼쪽이 본문, 흐름은 오른쪽 끝 좁은 칸에 작게 붙는다.
+            흐름 칸은 화면에 붙어 따라오고, 화면 높이를 넘으면 칸 안에서 따로 스크롤된다.
+          휴대폰: 본문(한눈에 → 토론·쟁점·인물) → 흐름(최근 며칠) → 퀴즈·남은 기사 순서.
         */}
-        <div className="mx-auto w-full max-w-[680px] pt-28 lg:grid lg:max-w-[1120px] lg:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-[auto_1fr] lg:gap-x-12 xl:grid-cols-[minmax(0,680px)_400px] xl:justify-between">
+        <div className="mx-auto flex w-full max-w-[680px] flex-col pt-28 lg:grid lg:max-w-[1120px] lg:grid-cols-[minmax(0,1fr)_264px] lg:grid-rows-[auto_auto_1fr] lg:gap-x-14 xl:grid-cols-[minmax(0,700px)_288px] xl:justify-between">
           <div className="min-w-0 lg:col-start-1 lg:row-start-1">
           <div>
             <Link href={variant.backHref} className="text-meta text-fg-3 transition-colors hover:text-white">
@@ -336,45 +336,9 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
 
           </div>
 
-          {/* 날짜별 흐름 — PC 에서는 오른쪽 칸 */}
-          <section
-            aria-label="날짜별 흐름"
-            className="mt-12 lg:sticky lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:flex lg:max-h-[calc(100dvh_-_var(--rail-top)_-_20px)] lg:flex-col lg:self-start lg:top-[var(--rail-top)]"
-            style={{ "--rail-top": `${stickyTop + 16}px`, "--map-top": `${stickyTop}px` } as React.CSSProperties}
-          >
-            <h2 className="section-title">날짜별 흐름</h2>
-            <p className="m-0 mt-1 text-meta text-fg-3">
-              {flow.source === "ai"
-                ? "누가 무엇을 했고 누구 말에 어떻게 답했는지. 줄을 누르면 그날 기사를 봅니다."
-                : "보도 날짜순으로 같은 날 같은 사람 기사를 묶었습니다. 줄을 누르면 기사를 봅니다."}
-            </p>
-            {/* 지도는 흐름 목록이 끝나면 함께 떨어진다 — 퀴즈를 가리지 않게. PC 에서는 이 칸이 따로 스크롤된다 */}
-            <div
-              ref={railRef}
-              data-at-end={railAtEnd}
-              className="story-rail-scroll lg:-mr-3 lg:mt-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-3"
-            >
-            {flow.days.length >= 3 && (
-              <>
-                {/* 지도는 흐름을 읽는 동안 위에 붙어 있다 — 지금 어느 날을 읽는지 보이게 */}
-                <div
-                  ref={stickyRef}
-                  className="sticky top-[var(--map-top)] z-20 -mx-5 mt-4 border-b border-line bg-canvas/90 px-5 pb-2 pt-2.5 backdrop-blur-md lg:top-0 lg:mx-0 lg:mt-0 lg:bg-canvas lg:px-0 lg:backdrop-blur-none"
-                >
-                  <FlowMap days={flow.days} active={activeDay} onJump={jumpToDay} />
-                </div>
-                <FlowMapNote days={flow.days} />
-              </>
-            )}
-            <Timeline days={flow.days} onOpen={openArticle} expanded={expanded} onExpand={() => setExpanded(true)} active={activeDay} />
-            </div>
-          </section>
-
+          {/* 본문 아래쪽 — 토론·쟁점·결말·인물 */}
           <div className="min-w-0 lg:col-start-1 lg:row-start-2">
-          <StoryQuiz days={flow.days} seed={story.slug} onJump={jumpToDay} />
-
           {debate && <StoryDebate debate={debate} findArticle={findArticle} openArticle={openFromDebate} />}
-
           {/* 쟁점 — 우리는 판단하지 않는다 */}
           {story.disputes.length > 0 && (
             <section className="mt-12">
@@ -425,6 +389,43 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
               </ul>
             </section>
           )}
+
+          </div>
+
+          {/* 날짜별 흐름 — 참고용. PC 에서는 오른쪽 끝 좁은 칸, 휴대폰에서는 본문 아래 */}
+          <section
+            aria-label="날짜별 흐름"
+            className="order-3 mt-12 lg:order-none lg:sticky lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:mt-0 lg:flex lg:max-h-[calc(100dvh_-_var(--rail-top)_-_20px)] lg:flex-col lg:self-start lg:top-[var(--rail-top)]"
+            style={{ "--rail-top": `${stickyTop + 16}px`, "--map-top": `${stickyTop}px` } as React.CSSProperties}
+          >
+            <h2 className="m-0 flex items-baseline gap-2 text-small font-bold text-fg-2">
+              날짜별 흐름
+              <span className="text-caption font-normal tabular-nums text-fg-3">{flow.days.length}일</span>
+            </h2>
+            {/* 지도는 흐름 목록이 끝나면 함께 떨어진다 — 퀴즈를 가리지 않게. PC 에서는 이 칸이 따로 스크롤된다 */}
+            <div
+              ref={railRef}
+              data-at-end={railAtEnd}
+              className="story-rail-scroll lg:-mr-3 lg:mt-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-3"
+            >
+            {flow.days.length >= 3 && (
+              <>
+                {/* 지도는 흐름을 읽는 동안 위에 붙어 있다 — 지금 어느 날을 읽는지 보이게 */}
+                <div
+                  ref={stickyRef}
+                  className="sticky top-[var(--map-top)] z-20 -mx-5 mt-3 border-b border-line bg-canvas/90 px-5 pb-1.5 pt-2 backdrop-blur-md lg:top-0 lg:mx-0 lg:mt-0 lg:bg-canvas lg:px-0 lg:backdrop-blur-none"
+                >
+                  <FlowMap days={flow.days} active={activeDay} onJump={jumpToDay} />
+                </div>
+              </>
+            )}
+            <Timeline days={flow.days} onOpen={openArticle} expanded={expanded} onExpand={() => setExpanded(true)} active={activeDay} />
+            </div>
+          </section>
+
+          {/* 퀴즈·남은 기사 — 흐름을 본 뒤에 */}
+          <div className="order-4 min-w-0 lg:order-none lg:col-start-1 lg:row-start-3">
+          <StoryQuiz days={flow.days} seed={story.slug} onJump={jumpToDay} />
 
           {/* 흐름에 안 쓴 기사·딴 얘기 기사 — 버리지 않고 접어 둔다 */}
           {(flow.rest.length > 0 || flow.off_topic.length > 0) && (
@@ -612,35 +613,33 @@ function Timeline({
   onExpand: () => void;
   active: string | null;
 }) {
-  const fold = !expanded && days.length > FOLD_AFTER;
-  const head = fold ? days.slice(0, HEAD_DAYS) : days;
-  const tail = fold ? days.slice(days.length - TAIL_DAYS) : [];
-  const hidden = fold ? days.slice(HEAD_DAYS, days.length - TAIL_DAYS) : [];
+  // 참고용이라 처음에는 최근 며칠만. 앞의 날은 버튼 하나로 펼친다 (지도·퀴즈로 가도 펼쳐진다)
+  const fold = !expanded && days.length > RECENT_DAYS + 1;
+  const hidden = fold ? days.slice(0, days.length - RECENT_DAYS) : [];
+  const shown = fold ? days.slice(days.length - RECENT_DAYS) : days;
   const hiddenBeats = hidden.reduce((n, d) => n + d.beats.length, 0);
-  // 해가 바뀌는 사안이면 날짜에 연도를 붙인다
   // 해가 바뀌는 사안이나 지난해 사안은 날짜 머리에 연도를 붙인다
-  const visible = [...head, ...tail].flatMap((d) => d.beats);
+  const visible = shown.flatMap((d) => d.beats);
   const beatFirsts = useFirsts(visible.map((b) => b.text));
   const firstsById = new Map(visible.map((b, i) => [b.id, beatFirsts[i]]));
   const multiYear = days.length > 0
     && (days[0].date.slice(0, 4) !== days[days.length - 1].date.slice(0, 4) || notThisYear(days[0].date));
 
   return (
-    <ol className="m-0 mt-5 list-none p-0">
-      {head.map((d) => <Day key={d.date} day={d} onOpen={onOpen} withYear={multiYear} firsts={firstsById} active={d.date === active} />)}
+    <ol className="m-0 mt-3 list-none p-0">
       {fold && (
-        <li className="relative pb-7 pl-6">
+        <li className="relative pb-3 pl-6">
           <span aria-hidden className="absolute bottom-0 left-[5px] top-0 w-px border-l border-dashed border-line-strong" />
           <button
             type="button"
             onClick={onExpand}
-            className="rounded-lg border border-line px-3.5 py-2 text-meta text-fg-2 transition-colors hover:bg-card"
+            className="-ml-2 rounded-lg px-2 py-1 text-caption tabular-nums text-fg-3 transition-colors hover:bg-card hover:text-fg-2"
           >
-            {shortDate(hidden[0].date)} – {shortDate(hidden[hidden.length - 1].date)} · {hiddenBeats}줄 펼치기
+            앞의 {hidden.length}일 보기 · {shortDate(hidden[0].date)} – {shortDate(hidden[hidden.length - 1].date)} · {hiddenBeats}줄
           </button>
         </li>
       )}
-      {tail.map((d) => <Day key={d.date} day={d} onOpen={onOpen} withYear={multiYear} firsts={firstsById} active={d.date === active} />)}
+      {shown.map((d) => <Day key={d.date} day={d} onOpen={onOpen} withYear={multiYear} firsts={firstsById} active={d.date === active} />)}
     </ol>
   );
 }
@@ -659,17 +658,17 @@ function Day({
   active: boolean;
 }) {
   return (
-    <li id={`day-${day.date}`} data-flow-day={day.date} className="flow-reveal relative scroll-mt-[210px] pb-7 pl-6 last:pb-0">
+    <li id={`day-${day.date}`} data-flow-day={day.date} className="flow-reveal relative scroll-mt-[210px] pb-4 pl-6 last:pb-0">
       {/* 세로줄과 날짜 점 — 지금 읽는 날은 점이 채워진다 */}
-      <span aria-hidden className="absolute bottom-0 left-[5px] top-[10px] w-px bg-line" />
+      <span aria-hidden className="absolute bottom-0 left-[5px] top-[8px] w-px bg-line" />
       <span
         aria-hidden
-        className={`absolute left-0 top-[6px] h-[11px] w-[11px] rounded-full border-2 border-accent transition-[background-color,box-shadow] duration-300 ${
+        className={`absolute left-0 top-[4px] h-[11px] w-[11px] rounded-full border-2 border-accent transition-[background-color,box-shadow] duration-300 ${
           active ? "bg-accent shadow-[0_0_0_4px_var(--accent-soft)]" : "bg-canvas"
         }`}
       />
-      <p className="m-0 text-small font-bold tabular-nums text-accent">{dayLabel(day.date, withYear)}</p>
-      <ul className="m-0 mt-2 flex list-none flex-col gap-1 p-0">
+      <p className="m-0 text-caption font-bold tabular-nums text-accent">{dayLabel(day.date, withYear)}</p>
+      <ul className="m-0 mt-1 flex list-none flex-col p-0">
         {day.beats.map((b) => (
           <li key={b.id}>
             <BeatRow beat={b} onOpen={onOpen} only={firsts.get(b.id)} />
@@ -685,20 +684,20 @@ function BeatRow({ beat, onOpen, only }: { beat: FlowBeat; onOpen: (id: string) 
   const body = (
     <>
       {beat.reacts_to && (
-        <span className="mb-1 block truncate text-meta text-fg-3">
+        <span className="mb-0.5 block truncate text-tiny text-fg-3">
           ↳ {beat.reacts_to.date !== beat.date && `${shortDate(beat.reacts_to.date).replace(".", "월 ")}일 `}
           {beat.reacts_to.who ? `${beat.reacts_to.who} 말에 대한 반응` : `"${beat.reacts_to.text}"에 대한 반응`}
         </span>
       )}
-      <span className="flex gap-2.5">
-        <Dot party={beat.party} className="mt-[9px]" />
+      <span className="flex gap-2">
+        <Dot party={beat.party} className="mt-[8px]" />
         <span className="min-w-0 flex-1">
-          <span className="block text-body leading-[1.65] text-fg-2">
+          <span className="block text-small leading-[1.6] text-fg-2">
             {beat.who && <span className="font-semibold text-white">{beat.who} </span>}
             <GlossText text={beat.text} only={only ?? new Set()} />
           </span>
           {beat.articles.length > 0 && (
-            <span className="mt-0.5 block text-meta text-fg-3">
+            <span className="block text-tiny text-fg-3">
               {outletLine(beat.articles)}
               {beat.articles.length > 1 && ` · 기사 ${beat.articles.length}건`}
               <span aria-hidden className="ml-1 text-fg-4 group-hover:text-fg-3">›</span>
@@ -708,13 +707,13 @@ function BeatRow({ beat, onOpen, only }: { beat: FlowBeat; onOpen: (id: string) 
       </span>
     </>
   );
-  if (!first) return <div className="px-2 py-2">{body}</div>;
+  if (!first) return <div className="px-2 py-1.5">{body}</div>;
   return (
     <button
       type="button"
       onClick={() => onOpen(first.id)}
-      className={`group block rounded-lg py-2 text-left transition-colors hover:bg-card ${
-        beat.reacts_to ? "ml-4 w-[calc(100%-1rem)] px-2" : "-ml-2 w-[calc(100%+0.5rem)] px-2"
+      className={`group block rounded-lg py-1.5 text-left transition-colors hover:bg-card ${
+        beat.reacts_to ? "ml-3 w-[calc(100%-0.75rem)] px-2" : "-ml-2 w-[calc(100%+0.5rem)] px-2"
       }`}
     >
       {body}
