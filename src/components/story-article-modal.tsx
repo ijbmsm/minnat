@@ -231,7 +231,7 @@ function ModalBody({ target, onClose, onStep }: { target: ModalTarget } & Omit<P
             <p className="m-0 text-caption font-semibold text-fg-3">
               요약 <span className="font-normal text-fg-4">· 원문을 자동으로 줄인 글</span>
             </p>
-            <div className="mt-2 flex flex-col gap-5 border-l-2 border-line pl-3.5">
+            <div className="mt-2 flex flex-col gap-5 rounded-xl bg-card px-4 py-4">
               {paragraphs.map((p, i) => (
                 <p key={i} className="prose-news m-0 text-body leading-[1.85] text-fg">
                   <GlossText text={p} only={firsts[i]} />

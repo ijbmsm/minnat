@@ -350,7 +350,7 @@ function AiAnalysisBlock({ issue, crossNames }: { issue: Issue; crossNames: stri
             </div>
 
             {ai.evidence_sentence && (
-              <p className="mt-6 border-l-2 border-line-strong pl-4 text-sm italic leading-[1.75] text-fg-3">
+              <p className="mt-6 rounded-xl bg-card px-4 py-3 text-sm italic leading-[1.75] text-fg-3">
                 &ldquo;{ai.evidence_sentence}&rdquo;
               </p>
             )}
@@ -616,7 +616,7 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
           {/* 기록 안내 — 점수를 매기지 않는 카테고리의 편집 원칙 */}
           {isArchive && (
             <section className="pt-12">
-              <p className="m-0 border-l-2 border-[rgba(211,162,74,.4)] pl-4 text-body leading-[1.75] text-fg-2">
+              <p className="m-0 rounded-xl bg-[rgba(211,162,74,.08)] px-4 py-3 text-body leading-[1.75] text-fg-2">
                 공식 처분이 아닌 기록입니다. 점수를 매기지 않고 원문과 맥락만 보존하며, 판단은 읽는 사람의 몫입니다.
               </p>
             </section>

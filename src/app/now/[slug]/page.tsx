@@ -341,7 +341,7 @@ export default async function Page({ params }: Props) {
                   <Label>누가 무슨 말을</Label>
                   <ul className="m-0 mt-2 flex list-none flex-col gap-3 p-0">
                     {quotes.map((q, i) => (
-                      <li key={i} className="border-l-[3px] border-fg-3 pl-3.5">
+                      <li key={i} className="rounded-xl bg-card px-4 py-3">
                         <p className="m-0 text-body leading-[1.7] text-white">“{q.quote}”</p>
                         <p className="m-0 mt-1 text-meta text-fg-3">
                           <span className="font-semibold text-fg-2">{q.speaker}</span>
