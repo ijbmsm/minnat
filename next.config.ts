@@ -35,6 +35,13 @@ const nextConfig: NextConfig = {
         destination: "https://drinkplace.kr/:path*",
         permanent: true,
       },
+      {
+        // 기록 탐색(/explore)은 2026-12-17 에 걷어냈다. 옛 기록별 점수로 최근 기록만 읽어
+        // 버블맵·타임라인이 늘 비어 있었고, 하던 일은 /issues 필터와 /politics 진영판이 한다.
+        source: "/explore",
+        destination: "/issues",
+        permanent: true,
+      },
     ];
   },
   async headers() {

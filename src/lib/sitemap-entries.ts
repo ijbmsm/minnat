@@ -179,7 +179,6 @@ export async function buildSitemapParts(): Promise<{ core: MetadataRoute.Sitemap
     { url: `${baseUrl}/politicians`,            changeFrequency: "weekly",  priority: 0.8 },
     { url: `${baseUrl}/politicians/presidents`, changeFrequency: "weekly",  priority: 0.8 },
     { url: `${baseUrl}/about`,                  changeFrequency: "monthly", priority: 0.7 },
-    { url: `${baseUrl}/explore`,                changeFrequency: "weekly",  priority: 0.6 },
     { url: `${baseUrl}/llms.txt`,               lastModified: latestStory, changeFrequency: "daily",   priority: 0.5 },
     ...storyUrls,
     ...bigUrls,

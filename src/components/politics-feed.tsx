@@ -85,7 +85,6 @@ function FeedCard({ event, index }: { event: IssueEvent; index: number }) {
 
 const MORE_LINKS = [
   { href: "/issues", label: "전체 기록", desc: "처분·발언·정책 기록을 날짜순으로 전부" },
-  { href: "/explore", label: "기록 탐색", desc: "분류·인물·타임라인으로 골라 보기" },
   { href: "/report", label: "빠진 기록 제보", desc: "공식 처분이 안 보이면 알려 주세요" },
   { href: "/board", label: "게시판", desc: "기록을 두고 나누는 이야기" },
 ] as const;
