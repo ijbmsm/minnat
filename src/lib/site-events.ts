@@ -46,6 +46,11 @@ export const SITE_EVENTS = [
   'issue_share',
   'debate_vote',
   'debate_comment_submit',
+  // 사안 화면 읽기 (2026-12-17) — 흐름까지 내려왔는지, 기사를 열었는지
+  'story_view',
+  'story_read_depth',
+  'story_flow_reach',
+  'story_article_open',
 ] as const;
 
 export type SiteEvent = (typeof SITE_EVENTS)[number];

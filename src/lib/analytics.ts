@@ -10,7 +10,7 @@ export type SajuEvent = Extract<SiteEvent, `saju_${string}` | `ilju_${string}`>;
  * 정치 쪽 참여 이벤트 — "들어왔다가 바로 나가는" 이유를 보려면 읽은 깊이와
  * 첫 참여(반응·댓글·팔로우)까지의 단계가 필요하다.
  */
-export type PoliticsEvent = Extract<SiteEvent, `issue_${string}` | 'radar_poll' | `debate_${string}`>;
+export type PoliticsEvent = Extract<SiteEvent, `issue_${string}` | `story_${string}` | 'radar_poll' | `debate_${string}`>;
 
 export type AppEvent = SajuEvent | PoliticsEvent;
 

@@ -12,9 +12,10 @@ import { FlowMap, FlowMapNote } from "./flow-map";
 import { CountUp } from "./count-up";
 import { StoryQuiz } from "./story-quiz";
 import type { CommunityBlock } from "@/lib/community-rules";
-import { EasyBlock, GlossaryProvider, GlossText, useFirsts } from "./glossary";
+import { GlossaryProvider, GlossText, useFirsts } from "./glossary";
 import type { Debate } from "@/lib/debate-rules";
 import { storyDuration } from "@/lib/story-format";
+import { track } from "@/lib/analytics";
 import { dayLabel, notThisYear, outletLine, partyColor, readingOrder, shortDate } from "@/lib/story-flow";
 import type { FlowBeat, FlowDay, GlossaryEntry, StoryArticle, Storyline } from "@/types";
 
@@ -115,12 +116,13 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
   }, []);
 
   const openArticle = useCallback((id: string) => {
+    track("story_article_open", { slug: story.slug });
     const url = new URL(window.location.href);
     url.searchParams.set(PARAM, id);
     window.history.pushState(null, "", url);
     pushedRef.current = true;
     setOpenId(id);
-  }, []);
+  }, [story.slug]);
 
   const closeArticle = useCallback(() => {
     if (pushedRef.current) {
@@ -242,10 +244,35 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
     };
   }, [expanded, flow.days, coveredHeight]);
 
+  // 읽기 측정 — 들어와서 흐름까지 내려오는지, 어디까지 읽는지 (한 번씩만)
+  useEffect(() => {
+    const slug = story.slug;
+    track("story_view", { slug });
+    const sent = new Set<number>();
+    let reached = false;
+    const flowEl = document.querySelector("[data-flow-day]");
+    const onScroll = () => {
+      const doc = document.documentElement;
+      const max = doc.scrollHeight - window.innerHeight;
+      const depth = max <= 0 ? 100 : Math.round((window.scrollY / max) * 100);
+      for (const m of [25, 50, 75, 100]) {
+        if (depth >= m && !sent.has(m)) {
+          sent.add(m);
+          track("story_read_depth", { slug, percent: m });
+        }
+      }
+      if (!reached && flowEl && flowEl.getBoundingClientRect().top < window.innerHeight * 0.6) {
+        reached = true;
+        track("story_flow_reach", { slug });
+      }
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [story.slug]);
+
   const duration = storyDuration(story);
   const { stats, summary } = flow;
-  // 한눈에 카드 안에서 낱말마다 처음 나온 곳만 밑줄
-  const summaryFirsts = useFirsts(summary ? [summary.what, ...summary.sides.map((x) => x.says), summary.now ?? ""] : []);
   const rangeYear = notThisYear(stats.first) ? `${stats.first.slice(0, 4)}년 ` : "";
   const range = stats.first && stats.last
     ? rangeYear + (stats.first === stats.last ? shortDate(stats.first) : `${shortDate(stats.first)} – ${shortDate(stats.last)}`)
@@ -297,65 +324,14 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
             </div>
           </header>
 
-          {/* 쉽게 보기 — 정치를 몰라도: 한 줄로 · 왜 중요해 · 다음엔 */}
-          {story.easy && <EasyBlock easy={story.easy} />}
-
-          {/* 한눈에 */}
-          {summary && (
-            <section className={`${story.easy ? "mt-3" : "mt-8"} rounded-2xl border border-line bg-card px-5 py-5`}>
-              <Label>무슨 일</Label>
-              <p className="m-0 mt-1.5 text-lead font-semibold leading-[1.6] tracking-[-0.01em] text-white">
-                {summary.what_date && (
-                  <span className="mr-1.5 text-accent">{dayLabel(summary.what_date, notThisYear(summary.what_date)).replace(/ \(.\)$/, "")}</span>
-                )}
-                <GlossText text={summary.what} only={summaryFirsts[0]} />
-              </p>
-
-              {summary.sides.length > 0 && (
-                <div className="mt-5">
-                  <Label>{variant.sidesLabel}</Label>
-                  <ul className="m-0 mt-2 flex list-none flex-col gap-2.5 p-0">
-                    {summary.sides.map((s, i) => (
-                      <li key={s.who} className="flex gap-2.5">
-                        <Dot party={s.party} className="mt-[9px]" />
-                        <p className="m-0 text-body leading-[1.7] text-fg-2">
-                          <span className="font-semibold text-white">{s.who}</span> <GlossText text={s.says} only={summaryFirsts[1 + i]} />
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {summary.now && (
-                <div className="mt-5 border-t border-line pt-4">
-                  <Label>
-                    {story.status === "closed" ? "결말" : "지금"}
-                    {summary.as_of && (
-                      <span className="ml-1.5 font-normal tracking-normal text-fg-3">
-                        {dayLabel(summary.as_of, notThisYear(summary.as_of)).replace(/ \(.\)$/, "")} 보도 기준
-                      </span>
-                    )}
-                  </Label>
-                  <p className="m-0 mt-1.5 text-body leading-[1.75] text-fg-2">
-                    <GlossText text={summary.now} only={summaryFirsts[1 + summary.sides.length]} />
-                  </p>
-                </div>
-              )}
-
-              {story.figures.length > 0 && (
-                <div className="mt-5 grid grid-cols-3 gap-4 border-t border-line pt-4">
-                  {story.figures.slice(0, 3).map((f) => (
-                    <div key={f.label}>
-                      <div className="text-title font-bold leading-none tracking-[-0.02em] tabular-nums text-white">
-                        <CountUp value={f.value} />
-                      </div>
-                      <div className="mt-1.5 text-caption leading-[1.4] text-fg-3">{f.label}</div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </section>
+          {/*
+            한눈에 (2026-12-17 다시 짬). 예전에는 "쉽게 보기"(한 줄·왜 중요해·다음엔)와
+            "무슨 일"(무슨 일·맞서나·지금) 두 상자가 같은 내용을 두 번 요약해서, 어디부터 읽을지 보이지 않았다.
+            지금은 큰 한 줄 → 숫자 → 지금 → 누가 맞서나 → 다음 순서로 하나만 보여 주고,
+            "왜 중요해"와 자세한 경위는 접어 둔다.
+          */}
+          {(summary || story.easy) && (
+            <StoryGlance story={story} summary={summary} sidesLabel={variant.sidesLabel} />
           )}
 
           </div>
@@ -480,6 +456,128 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
 
       <StoryArticleModal target={target} onClose={closeArticle} onStep={stepArticle} />
     </>
+  );
+}
+
+type FlowSummary = NonNullable<Storyline["flow"]["summary"]>;
+
+/** "9월 21일" — 요일 없이 */
+function dayOnly(date: string): string {
+  return dayLabel(date, notThisYear(date)).replace(/ \(.\)$/, "");
+}
+
+/**
+ * 한눈에 — 위에서 아래로 한 번만 읽으면 되게.
+ * 1) 한 줄 답(가장 큰 글씨) 2) 숫자 3) 지금 어디까지 4) 누가 어떻게 맞서나 5) 다음엔.
+ * 같은 말을 다시 하는 "왜 중요해"·처음 경위는 "더 풀어서" 안에 접는다.
+ */
+function StoryGlance({ story, summary, sidesLabel }: { story: Storyline; summary: FlowSummary | null | undefined; sidesLabel: string }) {
+  const easy = story.easy ?? null;
+  const next = easy && easy.next_kind !== "none" ? easy.next : "";
+  const lead = easy?.one_line || summary?.what || "";
+  // 쉬운 한 줄이 있으면 원래 "무슨 일" 은 자세한 경위로 접는다
+  const detailWhat = easy?.one_line && summary?.what ? summary.what : "";
+  const leadDate = !detailWhat ? summary?.what_date : undefined;
+  const sides = summary?.sides ?? [];
+  const now = summary?.now ?? "";
+  const firsts = useFirsts([lead, now, ...sides.map((x) => x.says), next, easy?.why ?? "", detailWhat]);
+  const fNow = firsts[1];
+  const fSide = (i: number) => firsts[2 + i];
+  const fNext = firsts[2 + sides.length];
+  const fWhy = firsts[3 + sides.length];
+  const fWhat = firsts[4 + sides.length];
+
+  return (
+    <section aria-label="한눈에" className="mt-8">
+      {lead && (
+        <p className="prose-news m-0 border-l-[3px] border-accent pl-4 font-bold leading-[1.5] tracking-[-0.02em] text-white" style={{ fontSize: "clamp(19px, 4.8vw, 23px)" }}>
+          {leadDate && <span className="mr-1.5 text-accent">{dayOnly(leadDate)}</span>}
+          <GlossText text={lead} only={firsts[0]} />
+        </p>
+      )}
+
+      {story.figures.length > 0 && (
+        <div className="mt-5 grid grid-cols-3 gap-2">
+          {story.figures.slice(0, 3).map((f) => (
+            <div key={f.label} className="rounded-xl bg-card px-3 py-3">
+              <div className="text-title font-bold leading-none tracking-[-0.02em] tabular-nums text-white">
+                <CountUp value={f.value} />
+              </div>
+              <div className="mt-1.5 text-caption leading-[1.4] text-fg-3">{f.label}</div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {now && (
+        <div className="mt-6">
+          <Label>
+            {story.status === "closed" ? "결말" : "지금"}
+            {summary?.as_of && <span className="ml-1.5 font-normal tracking-normal text-fg-3">{dayOnly(summary.as_of)} 보도 기준</span>}
+          </Label>
+          <p className="prose-news m-0 mt-1.5 text-body leading-[1.7] text-fg">
+            <GlossText text={now} only={fNow} />
+          </p>
+        </div>
+      )}
+
+      {sides.length > 0 && (
+        <div className="mt-6">
+          <Label>{sidesLabel}</Label>
+          <ul className="m-0 mt-2 grid list-none grid-cols-1 gap-2 p-0 sm:grid-cols-2">
+            {sides.map((x, i) => (
+              <li
+                key={x.who}
+                className="rounded-xl border-l-[3px] bg-card px-3.5 py-3"
+                style={{ borderLeftColor: partyColor(x.party) }}
+              >
+                <p className="m-0 text-small font-bold text-white">{x.who}</p>
+                <p className="prose-news m-0 mt-1 text-small leading-[1.65] text-fg-2">
+                  <GlossText text={x.says} only={fSide(i)} />
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {next && (
+        <div className="mt-6">
+          <Label>
+            다음엔
+            {easy?.next_kind === "procedure" && <span className="ml-1.5 font-normal tracking-normal text-fg-3">이런 일의 보통 순서</span>}
+          </Label>
+          <p className="prose-news m-0 mt-1.5 text-body leading-[1.7] text-fg-2">
+            <GlossText text={next} only={fNext} />
+          </p>
+        </div>
+      )}
+
+      {(easy?.why || detailWhat) && (
+        <details className="group mt-6 rounded-xl border border-line">
+          <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-small text-fg-2 [&::-webkit-details-marker]:hidden">
+            <span className="flex-1">{easy?.why ? "왜 중요한지 · 처음 경위" : "처음 경위"}</span>
+            <span aria-hidden className="text-fg-3 transition-transform group-open:rotate-90">›</span>
+          </summary>
+          <div className="flex flex-col gap-4 border-t border-line px-4 py-4">
+            {easy?.why && (
+              <div>
+                <p className="m-0 text-meta font-bold text-fg-3">왜 중요해?</p>
+                <p className="prose-news m-0 mt-1 text-body leading-[1.75] text-fg-2"><GlossText text={easy.why} only={fWhy} /></p>
+              </div>
+            )}
+            {detailWhat && (
+              <div>
+                <p className="m-0 text-meta font-bold text-fg-3">
+                  처음 경위{summary?.what_date && <span className="ml-1.5 font-normal">{dayOnly(summary.what_date)}</span>}
+                </p>
+                <p className="prose-news m-0 mt-1 text-body leading-[1.75] text-fg-2"><GlossText text={detailWhat} only={fWhat} /></p>
+              </div>
+            )}
+          </div>
+        </details>
+      )}
+    </section>
   );
 }
 
