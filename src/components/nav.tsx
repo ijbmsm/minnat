@@ -18,7 +18,7 @@ const CAMP_COLOR: Record<DisplayCamp, string> = {
 const isSajuPath     = (p: string) => p.startsWith("/saju");
 const isBigPath      = (p: string) => p.startsWith("/big");
 const isNowPath      = (p: string) => p.startsWith("/now");
-const isPoliticsPath = (p: string) => p.startsWith("/politics") || p.startsWith("/stories") || p.startsWith("/issues") || p.startsWith("/explore") || p.startsWith("/politicians") || p.startsWith("/report");
+const isPoliticsPath = (p: string) => p.startsWith("/politics") || p.startsWith("/stories") || p.startsWith("/issues") || p.startsWith("/politicians") || p.startsWith("/report");
 
 export function Nav() {
   const pathname = usePathname();

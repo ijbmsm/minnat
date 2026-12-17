@@ -132,7 +132,7 @@
 | service_role 접근 (크롤러) | 15개 테이블 전부 ✅ |
 | anon 읽기 (프론트) | 8개 테이블 HTTP 200 ✅ |
 | **anon 쓰기 시도** | **HTTP 401 차단** ✅ |
-| 페이지 | `/ /issues /politicians /politicians/presidents /explore /about /board /saju` 전부 200 ✅ |
+| 페이지 | `/ /issues /politicians /politicians/presidents /about /board /saju` 전부 200 ✅ |
 | 적재 데이터 | 이슈 66 · 정치인 102 · 대통령 14 · 공약 44 · 클러스터 51 |
 
 프로젝트 생성 시 보안 설정은 **Data API ON / 새 테이블 자동 노출 ON / 자동 RLS ON**.
