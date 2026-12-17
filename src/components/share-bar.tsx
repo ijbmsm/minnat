@@ -50,11 +50,11 @@ export function ShareBar({ url, title, text }: { url: string; title: string; tex
     if (refocus) buttonRef.current?.focus();
   }, []);
 
-  // 열리면 첫 선택지로 초점, Esc 로 닫기
+  // 열리면 창 자체로 초점(손가락으로 연 경우 첫 칸에 테두리가 안 생기게), Esc 로 닫기
   useEffect(() => {
     if (!open) return;
     if (kakaoEnabled) preloadKakao();
-    panelRef.current?.querySelector<HTMLElement>("[data-share-option]")?.focus({ preventScroll: true });
+    panelRef.current?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") close();
     };
@@ -138,10 +138,11 @@ export function ShareBar({ url, title, text }: { url: string; title: string; tex
           <div aria-hidden className="fixed inset-0 z-[60] bg-black/45 sm:bg-transparent" onClick={() => close(false)} />
           <div
             ref={panelRef}
+            tabIndex={-1}
             id={panelId}
             role="dialog"
             aria-label="공유하기"
-            className="share-sheet fixed inset-x-0 bottom-0 z-[61] rounded-t-2xl border-t border-line bg-card px-4 pb-[max(env(safe-area-inset-bottom),20px)] pt-3 shadow-2xl sm:absolute sm:inset-x-auto sm:bottom-auto sm:left-0 sm:top-full sm:mt-2 sm:w-[296px] sm:rounded-2xl sm:border sm:px-3 sm:pb-3 sm:pt-3"
+            className="share-sheet fixed outline-none inset-x-0 bottom-0 z-[61] rounded-t-2xl border-t border-line bg-card px-4 pb-[max(env(safe-area-inset-bottom),20px)] pt-3 shadow-2xl sm:absolute sm:inset-x-auto sm:bottom-auto sm:left-0 sm:top-full sm:mt-2 sm:w-[296px] sm:rounded-2xl sm:border sm:px-3 sm:pb-3 sm:pt-3"
           >
             <span aria-hidden className="mx-auto mb-3 block h-1 w-10 rounded-full bg-line-strong sm:hidden" />
             <div className="mb-2 flex items-center justify-between px-1">

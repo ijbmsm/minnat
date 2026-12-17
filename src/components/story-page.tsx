@@ -383,7 +383,7 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
                 {/* 지도는 흐름을 읽는 동안 위에 붙어 있다 — 지금 어느 날을 읽는지 보이게 */}
                 <div
                   ref={stickyRef}
-                  className="sticky top-[var(--map-top)] z-20 -mx-5 mt-4 border-b border-line bg-canvas/90 px-5 pb-2 pt-2.5 backdrop-blur-md lg:top-0 lg:mx-0 lg:mt-0 lg:px-0"
+                  className="sticky top-[var(--map-top)] z-20 -mx-5 mt-4 border-b border-line bg-canvas/90 px-5 pb-2 pt-2.5 backdrop-blur-md lg:top-0 lg:mx-0 lg:mt-0 lg:bg-canvas lg:px-0 lg:backdrop-blur-none"
                 >
                   <FlowMap days={flow.days} active={activeDay} onJump={jumpToDay} />
                 </div>
