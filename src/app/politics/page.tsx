@@ -3,7 +3,7 @@ import { Nav } from "@/components/nav";
 import { PoliticsFeed } from "@/components/politics-feed";
 import { StoryCard } from "@/components/story-card";
 import { CampBoard } from "@/components/camp-board";
-import { getEvents, getScoredEvents } from "@/lib/data";
+import { getEvents, getBoardCases } from "@/lib/data";
 import { listStories } from "@/lib/stories";
 import { buildCampBoard } from "@/lib/camp-board";
 import { pageMeta, SITE_URL } from "@/lib/seo";
@@ -28,14 +28,14 @@ const FIRST_STORIES = 3;
  * 그다음 진행 중인 사안 → 최근 기록. 숫자와 사안 모두 서버가 그려 첫 화면이 비지 않는다.
  */
 export default async function Page() {
-  const [scored, latest, stories] = await Promise.all([
-    getScoredEvents(),
+  const [cases, latest, stories] = await Promise.all([
+    getBoardCases(),
     getEvents({ limit: 10 }),
     listStories(),
   ]);
 
-  // 처분 점수는 여기서 계산하고 숫자만 넘긴다 — 처분 기록 원본은 브라우저로 보내지 않는다
-  const board = buildCampBoard(scored);
+  // 사건 수는 여기서 세고 숫자만 넘긴다 — 사건 원본은 브라우저로 보내지 않는다
+  const board = buildCampBoard(cases);
 
   // listStories 는 진행중 → 근거 기사 수 순이다. 진행 중인 큰 사안이 먼저 온다
   const top = stories.slice(0, FIRST_STORIES);

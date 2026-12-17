@@ -100,9 +100,23 @@ export default function AboutPage() {
           </div>
         </section>
 
-        {/* 점수 공식 — 정치 첫 화면 "점수는 어떻게 매기나요?" 가 여기로 온다 */}
+        {/* 진영별 처분 비율 — 정치 첫 화면 "어떻게 세나요?" 가 여기로 온다 (2026-12-17 사건 단위로 바뀜) */}
         <section id="formula" className="mb-12 scroll-mt-24">
-          <h2 className="mb-4 text-xl font-bold text-white">점수 공식</h2>
+          <h2 className="mb-4 text-xl font-bold text-white">진영별 처분 비율은 이렇게 셉니다</h2>
+          <div className="space-y-2 rounded-xl border border-line bg-card p-5 text-sm text-fg-2">
+            <p><span className="font-semibold text-white">한 건 = 사람 한 명 × 혐의 하나.</span> 같은 사건의 기소·1심·2심·확정 기사는 한 사건으로 묶습니다.</p>
+            <p><span className="font-semibold text-white">지금 도달한 단계로 한 번만 셉니다.</span> 기소 → 1심 유죄 → 확정으로 가도 1건입니다. 사면돼도 확정 판결은 남습니다.</p>
+            <p><span className="font-semibold text-white">무죄·불기소·탄핵 기각으로 끝나면 뺍니다.</span> 수사 착수, 결심·구형·선고 예정 같은 절차 기사, 정책 결정, 의혹 보도도 세지 않습니다.</p>
+            <p><span className="font-semibold text-white">형사 사건과 탄핵만, 본인만 셉니다.</span> 가족·보좌진 사건과 윤리위·감사·민사는 이 비율에 넣지 않습니다.</p>
+            <p><span className="font-semibold text-white">보도량은 쓰지 않습니다.</span> 크게 보도된 사건도 1건, 조용히 지나간 사건도 1건입니다.</p>
+            <p><span className="font-semibold text-white">기간 탭</span>(30일·1년·5년·역대)은 그 사건의 마지막 결정이 그 기간 안에 있었는지로 거릅니다. 결정 날짜를 확인 못 한 사건은 역대에만 들어갑니다.</p>
+            <p className="pt-1 text-xs text-fg-3">사건 수가 적은 기간은 한 건만 늘어도 비율이 크게 움직입니다. 기소에서 멈춘 사건 중에는 뒤 결과가 아직 반영 안 된 것도 있습니다.</p>
+          </div>
+        </section>
+
+        {/* 사안 페이지의 기록별 점수 */}
+        <section className="mb-12">
+          <h2 className="mb-4 text-xl font-bold text-white">기록별 점수 공식 (사안 페이지)</h2>
           <div className="rounded-xl border border-line bg-card p-5">
             <div className="space-y-2 font-mono text-sm text-fg-2">
               <p>base = 보도량(×0.40) + 공식처리단계(×0.35) + 지속일수(×0.25)</p>
@@ -120,7 +134,7 @@ export default function AboutPage() {
 
         {/* 시간 감쇠 */}
         <section className="mb-12">
-          <h2 className="mb-4 text-xl font-bold text-white">시간 감쇠 (뷰별)</h2>
+          <h2 className="mb-4 text-xl font-bold text-white">기록별 점수의 시간 감쇠 (뷰별)</h2>
           <div className="space-y-2 text-sm">
             {[
               { view: "최근 30일 (Hot)", formula: "score / (경과시간+2)^1.8" },

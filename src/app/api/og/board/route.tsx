@@ -1,11 +1,11 @@
 /**
  * GET /api/og/board
- * 진영별 처분 비율 공유 카드 (1200×630). /politics 의 og:image.
+ * 진영별 처분 비율 공유 카드 (1200×630). /politics 의 og:image. 사건 단위(v2-case) 1년 탭 숫자.
  * 링크를 카톡·X 에 붙이면 지금 비율이 그대로 보인다. 숫자는 서버가 DB 에서 직접 센다 — 주소로 숫자를 받지 않는다.
  */
 import { ImageResponse } from "@vercel/og";
 import { NextRequest } from "next/server";
-import { getScoredEvents } from "@/lib/data";
+import { getBoardCases } from "@/lib/data";
 import { buildCampBoard } from "@/lib/camp-board";
 import { CAMP_COLORS } from "@/lib/constants";
 
@@ -27,12 +27,12 @@ async function loadFont(req: NextRequest): Promise<ArrayBuffer | null> {
 }
 
 export async function GET(req: NextRequest) {
-  const [fontData, events] = await Promise.all([loadFont(req), getScoredEvents().catch(() => [])]);
+  const [fontData, events] = await Promise.all([loadFont(req), getBoardCases().catch(() => [])]);
   const board = buildCampBoard(events);
-  const { score } = board.views.recent;
-  const n = score.blueCount + score.redCount;
-  const blue = n > 0 ? score.bluePct : 50;
-  const red = n > 0 ? score.redPct : 50;
+  const v = board.views.recent;
+  const n = v.blue + v.red;
+  const blue = v.bluePct;
+  const red = v.redPct;
   const B = CAMP_COLORS.blue;
   const R = CAMP_COLORS.red;
 
@@ -84,7 +84,7 @@ export async function GET(req: NextRequest) {
         </div>
 
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 26, color: "rgba(255,255,255,0.45)" }}>
-          <span>기소·판결·징계 등 공식 처분만 · {n}건</span>
+          <span>기소·판결 사건 수 · 무죄로 끝난 건 제외 · {n}건</span>
           <span>drinkplace.kr</span>
         </div>
       </div>

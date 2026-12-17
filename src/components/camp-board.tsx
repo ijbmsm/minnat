@@ -11,7 +11,8 @@ import type { CampBoardData, BoardMonth } from "@/lib/camp-board";
 /**
  * 정치 첫 화면 맨 위 — 진영별 처분 비율.
  *
- * 술자리 정치의 얼굴이다. 기소·판결·징계 같은 공식 처분만 세어 두 진영을 맞세운다.
+ * 술자리 정치의 얼굴이다. 기소·판결 같은 공식 처분을 사건 단위로 세어 두 진영을 맞세운다
+ * (사람×혐의 하나가 한 건, 지금 도달한 단계로 한 번만. 사용자 결정 2026-12-17).
  * 숫자는 서버가 그려 첫 화면에 바로 보이고, 그 뒤로 두 먹물이 비율 자리에서 맞부딪치는
  * 실시간 셰이더(camp-field.tsx)가 흐른다. 막대·달별 차트는 "자세히" 안으로 접었다.
  * 테마와 상관없이 늘 어두운 판이다 (data-theme="dark").
@@ -66,25 +67,23 @@ function kstDay(iso: string): string {
 
 function headline(view: ScoreView, bluePct: number, redPct: number, n: number): string {
   const period = SCORE_VIEW_LABELS[view];
-  if (n === 0) return `${period} 동안 점수가 붙은 공식 처분이 없어요.`;
+  if (n === 0) return `${period} 동안 결정이 난 처분 사건이 없어요.`;
   const gap = Math.abs(bluePct - redPct);
-  if (gap <= 2) return `${period} 공식 처분 점수는 두 진영이 거의 같아요.`;
+  if (gap <= 2) return `${period} 처분 사건은 두 진영이 거의 같아요.`;
   const more = bluePct > redPct ? BLUE.label : RED.label;
-  return `${period} 공식 처분 점수는 ${more} 쪽이 ${gap}%p 더 커요.`;
+  return `${period} 처분 사건은 ${more} 쪽이 ${gap}%p 더 많아요.`;
 }
 
 function Side({
   side,
   pct,
   count,
-  per,
   big,
   align,
 }: {
   side: "blue" | "red";
   pct: number;
   count: number;
-  per: number;
   big?: boolean;
   /** 기본은 파랑 왼쪽·빨강 오른쪽. 폰의 세로 판에서는 반대로 둔다 */
   align?: "left" | "right";
@@ -107,36 +106,36 @@ function Side({
         <span className="ml-1 align-top text-[20px] font-light tracking-normal text-white/60 md:text-[28px]">%</span>
       </p>
       <p className="m-0 mt-1 text-[11px] tabular-nums tracking-[0.02em] text-white/55">
-        처분 {count}건 · 건당 {per.toFixed(1)}점
+        사건 {count}건
       </p>
     </div>
   );
 }
 
-/** 분류별 — 가운데 이름, 왼쪽 민주당·오른쪽 국민의힘 막대 (길이 = 점수) */
+/** 단계별 — 가운데 단계, 왼쪽 민주당·오른쪽 국민의힘 막대 (길이 = 사건 수) */
 function Butterfly({ rows }: { rows: CampBoardData["views"][ScoreView]["rows"] }) {
   if (rows.length === 0) return null;
-  const max = Math.max(...rows.flatMap((r) => [r.blue.score, r.red.score]), 1);
+  const max = Math.max(...rows.flatMap((r) => [r.blue, r.red]), 1);
   return (
     <div>
-      <p className="m-0 mb-3 text-caption font-semibold text-fg-2">어떤 처분이었나</p>
+      <p className="m-0 mb-3 text-caption font-semibold text-fg-2">어느 단계까지 갔나</p>
       <ul className="m-0 list-none space-y-2 p-0">
         {rows.map((r) => (
           <li key={r.key} className="grid grid-cols-[1fr_auto_1fr] items-center gap-2.5 text-caption">
             <div className="flex items-center justify-end gap-2">
-              <span className="tabular-nums text-fg-3">{r.blue.count > 0 ? `${r.blue.count}건` : ""}</span>
+              <span className="tabular-nums text-fg-3">{r.blue > 0 ? `${r.blue}건` : ""}</span>
               <span
                 className="h-2 rounded-full transition-[width] duration-500"
-                style={{ width: `${(r.blue.score / max) * 100}%`, minWidth: r.blue.count ? 4 : 0, maxWidth: "78%", backgroundColor: BLUE.glow }}
+                style={{ width: `${(r.blue / max) * 100}%`, minWidth: r.blue ? 4 : 0, maxWidth: "78%", backgroundColor: BLUE.glow }}
               />
             </div>
             <span className="w-[76px] text-center text-fg-2">{r.label}</span>
             <div className="flex items-center gap-2">
               <span
                 className="h-2 rounded-full transition-[width] duration-500"
-                style={{ width: `${(r.red.score / max) * 100}%`, minWidth: r.red.count ? 4 : 0, maxWidth: "78%", backgroundColor: RED.glow }}
+                style={{ width: `${(r.red / max) * 100}%`, minWidth: r.red ? 4 : 0, maxWidth: "78%", backgroundColor: RED.glow }}
               />
-              <span className="tabular-nums text-fg-3">{r.red.count > 0 ? `${r.red.count}건` : ""}</span>
+              <span className="tabular-nums text-fg-3">{r.red > 0 ? `${r.red}건` : ""}</span>
             </div>
           </li>
         ))}
@@ -145,7 +144,7 @@ function Butterfly({ rows }: { rows: CampBoardData["views"][ScoreView]["rows"] }
   );
 }
 
-/** 최근 12달 — 위로 민주당, 아래로 국민의힘. 높이 = 그 달 처분 점수 */
+/** 최근 12달 — 위로 민주당, 아래로 국민의힘. 높이 = 그 달 결정이 난 사건 수 */
 function Months({ months }: { months: BoardMonth[] }) {
   const max = Math.max(...months.flatMap((m) => [m.blue, m.red]), 1);
   const H = 34;
@@ -153,9 +152,9 @@ function Months({ months }: { months: BoardMonth[] }) {
   return (
     <div>
       <p className="m-0 mb-3 text-caption font-semibold text-fg-2">최근 12달, 달마다</p>
-      <div className="grid grid-cols-12 items-center gap-1" role="img" aria-label="최근 12달 진영별 처분 점수">
+      <div className="grid grid-cols-12 items-center gap-1" role="img" aria-label="최근 12달 진영별 처분 사건 수">
         {months.map((m) => (
-          <div key={m.month} className="flex flex-col items-center" title={`${label(m.month)} · ${BLUE.label} ${m.blueCount}건 · ${RED.label} ${m.redCount}건`}>
+          <div key={m.month} className="flex flex-col items-center" title={`${label(m.month)} · ${BLUE.label} ${m.blue}건 · ${RED.label} ${m.red}건`}>
             <div className="flex w-full items-end justify-center" style={{ height: H }}>
               <span
                 className="w-full max-w-[14px] rounded-t-[3px]"
@@ -223,9 +222,10 @@ export function CampBoard({
   // 글씨 폭 — 카드면 카드 안쪽 여백, 전체 화면이면 페이지 본문 폭에 맞춘다
   const inner = full ? "mx-auto w-full max-w-6xl px-4 md:px-8" : "";
   const [view, setView] = useState<ScoreView>("recent");
-  const { score, rows } = data.views[view];
-  const n = score.blueCount + score.redCount;
-  const split = n > 0 ? score.bluePct / 100 : 0.5;
+  const v = data.views[view];
+  const { rows } = v;
+  const n = v.blue + v.red;
+  const split = n > 0 ? v.bluePct / 100 : 0.5;
   const at = split * 100;
   // 폰의 세로 판 — 셰이더와 같은 식으로 경계를 가운데 쪽으로 누른다. 위에서부터 잰 경계 자리(%)
   const atV = (1 - Math.min(0.72, Math.max(0.28, 0.5 + (split - 0.5) * 0.7))) * 100;
@@ -305,23 +305,23 @@ export function CampBoard({
           {/* 폰의 세로 판 — 국민의힘은 위쪽 빨강 자리, 왼쪽에 */}
           {full && (
             <div className="mt-5 flex-1 md:hidden">
-              <Side side="red" align="left" pct={score.redPct} count={score.redCount} per={score.redPerCapita} big />
+              <Side side="red" align="left" pct={v.redPct} count={v.red} big />
             </div>
           )}
 
           <div>
             <div className={full ? "hidden items-end justify-between gap-4 md:flex" : "flex items-end justify-between gap-4"}>
-              <Side side="blue" pct={score.bluePct} count={score.blueCount} per={score.bluePerCapita} big={full} />
-              <Side side="red" pct={score.redPct} count={score.redCount} per={score.redPerCapita} big={full} />
+              <Side side="blue" pct={v.bluePct} count={v.blue} big={full} />
+              <Side side="red" pct={v.redPct} count={v.red} big={full} />
             </div>
             {/* 폰의 세로 판 — 더불어민주당은 아래쪽 파랑 자리, 오른쪽에 */}
             {full && (
               <div className="flex justify-end md:hidden">
-                <Side side="blue" align="right" pct={score.bluePct} count={score.blueCount} per={score.bluePerCapita} big />
+                <Side side="blue" align="right" pct={v.bluePct} count={v.blue} big />
               </div>
             )}
             <p className="m-0 mt-4 text-center text-[12px] text-white/70 md:text-[13px]" aria-live="polite">
-              {headline(view, score.bluePct, score.redPct, n)}
+              {headline(view, v.bluePct, v.redPct, n)}
             </p>
           </div>
         </div>
@@ -329,7 +329,7 @@ export function CampBoard({
 
       <div className={full ? `${inner} pb-8 pt-2 md:pb-10` : "px-5 pb-6 pt-5 md:px-9 md:pb-8"}>
         <p className="m-0 text-caption text-fg-3">
-          기소·판결·징계 같은 공식 처분만 셉니다. 두 빛이 만나는 자리가{" "}
+          기소·판결 같은 공식 처분을 사건 단위로 셉니다. 같은 사건은 단계가 바뀌어도 한 번만 세고, 무죄로 끝나면 뺍니다. 두 빛이 만나는 자리가{" "}
           {full ? (
             <>
               <span className="md:hidden">위로</span>
@@ -338,13 +338,14 @@ export function CampBoard({
           ) : (
             "오른쪽으로"
           )}{" "}
-          갈수록 {BLUE.label} 쪽 처분 점수가 커요.
-          {n > 0 && n < 10 && ` 이 기간 처분은 ${n}건뿐이라 한 건만 늘어도 크게 움직여요.`}
+          갈수록 {BLUE.label} 쪽 사건이 많아요.
+          {n > 0 && n < 20 && ` 이 기간 사건은 ${n}건뿐이라 한 건만 늘어도 크게 움직여요.`}
+          {view !== "alltime" && data.undated > 0 && ` 결정 날짜를 확인 못 한 ${data.undated}건은 역대에만 넣었어요.`}
         </p>
 
         <details className="group mt-4 border-t border-white/10 pt-4">
           <summary className="flex cursor-pointer list-none items-center justify-between text-caption font-semibold text-fg-2 hover:text-white [&::-webkit-details-marker]:hidden">
-            어떤 처분이었나 · 달마다 보기
+            어느 단계까지 갔나 · 달마다 보기
             <span aria-hidden className="text-[16px] font-light text-fg-3 transition-transform group-open:rotate-45">+</span>
           </summary>
           <div className="mt-5 grid grid-cols-1 gap-7 md:grid-cols-2 md:gap-10">
@@ -362,7 +363,7 @@ export function CampBoard({
               return (
                 <Link key={side} href={`/issues/${l.id}`} className="group inline-flex items-center gap-1.5 hover:text-white">
                   <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: c.glow }} />
-                  <span>최근 처분</span>
+                  <span>최근 결정</span>
                   <span className="font-semibold text-fg-2 group-hover:underline">{l.actor ?? c.label}</span>
                   <span>{l.label} · {kstDay(l.at)}</span>
                 </Link>
@@ -370,12 +371,12 @@ export function CampBoard({
             })}
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-caption">
-            <span className="text-fg-4">공식 처분 {data.total}건 기준</span>
+            <span className="text-fg-4">처분 사건 {data.total}건 기준</span>
             <ShareRatio
-              text={`${SCORE_VIEW_LABELS[view]} 공식 처분 점수 ${BLUE.label} ${score.bluePct}% · ${RED.label} ${score.redPct}%`}
+              text={`${SCORE_VIEW_LABELS[view]} 처분 사건 ${BLUE.label} ${v.bluePct}% · ${RED.label} ${v.redPct}%`}
             />
             <Link href="/about#formula" className="shrink-0 text-fg-2 transition-colors hover:text-white">
-              점수는 어떻게 매기나요? →
+              어떻게 세나요? →
             </Link>
           </div>
         </div>
