@@ -5,7 +5,7 @@ import { pageMeta } from "@/lib/seo";
 import { STATUS_LABEL, ago, kstClock, kstDay, listRadarIssues } from "@/lib/radar";
 import { listStories } from "@/lib/stories";
 import { dayLabel } from "@/lib/story-flow";
-import { getScoredEvents } from "@/lib/data";
+import { getBoardCases } from "@/lib/data";
 import { buildCampBoard } from "@/lib/camp-board";
 import { CAMP_COLORS } from "@/lib/constants";
 
@@ -50,13 +50,13 @@ function when(iso: string): string {
  * 글자는 제목·숫자·날짜·출처만. 사주는 위 메뉴의 탭 하나로만 들어간다.
  */
 export default async function LandingPage() {
-  const [scored, stories, issues] = await Promise.all([
-    getScoredEvents(),
+  const [cases, stories, issues] = await Promise.all([
+    getBoardCases(),
     listStories(),
     listRadarIssues(12),
   ]);
-  // 처분 점수는 서버에서 계산하고 숫자만 넘긴다 — /politics 와 같은 판
-  const board = buildCampBoard(scored);
+  // 사건 수는 서버에서 세고 숫자만 넘긴다 — /politics 와 같은 판
+  const board = buildCampBoard(cases);
   const recent = [
     ...stories.filter((s) => s.status === "ongoing"),
     ...stories.filter((s) => s.status !== "ongoing"),

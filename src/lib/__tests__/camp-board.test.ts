@@ -1,81 +1,80 @@
 import { describe, it, expect } from "vitest";
-import { buildCampBoard } from "../camp-board";
-import type { IssueEvent } from "@/types";
+import { buildCampBoard, splitPct, type BoardCase } from "../camp-board";
 
-const NOW = Date.UTC(2026, 11, 16, 3, 0, 0);
-const daysAgo = (d: number) => new Date(NOW - d * 86400000).toISOString();
+const NOW = Date.UTC(2026, 11, 17, 3, 0, 0);
+const dayStr = (daysAgo: number) => new Date(NOW - daysAgo * 86400000 + 9 * 3600_000).toISOString().slice(0, 10);
 
-function ev(p: Partial<IssueEvent> & { camp: IssueEvent["camp"]; days: number }): IssueEvent {
-  const at = daysAgo(p.days);
+let seq = 0;
+function c(p: Partial<BoardCase> & { camp: BoardCase["camp"]; days?: number }): BoardCase {
+  seq++;
   return {
-    id: `e${Math.random()}`,
-    representative_issue_id: "i1",
-    actor_name: "홍길동",
-    category: "criminal_conviction",
-    issue_count: 1,
-    coverage_count: 10,
-    headline_days: 5,
-    media_diversity_score: 1,
-    trust_level: "high",
-    verified: true,
-    weighted_score: 0,
-    cross_verified_sources: [{ name: "연합뉴스" }, { name: "한겨레" }, { name: "조선일보" }],
-    first_reported_at: at,
-    last_reported_at: at,
-    criminal_stage: "guilty_1st",
-    position_weight: 1,
-    source_tier: 1,
-    summary: null,
-    is_active: true,
-    created_at: at,
+    case_id: `c${seq}`,
+    state: "indicted",
+    tier: 1,
+    pardoned: false,
+    decided_on: p.days === undefined ? null : dayStr(p.days),
+    date_quality: "report",
+    person_name: `사람${seq}`,
+    charge_label: "뇌물",
+    issue_id: `i${seq}`,
     ...p,
-  } as IssueEvent;
+  } as BoardCase;
 }
 
-describe("buildCampBoard", () => {
-  it("counts old dispositions in the longer views but not in 30 days", () => {
-    const events = [ev({ camp: "blue", days: 3 }), ev({ camp: "red", days: 400 }), ev({ camp: "red", days: 2000 })];
-    const b = buildCampBoard(events, NOW);
-    expect(b.views.hot.score.blueCount).toBe(1);
-    expect(b.views.hot.score.redCount).toBe(0);
-    expect(b.views.midterm.score.redCount).toBe(1);
-    expect(b.views.alltime.score.redCount).toBe(2);
+describe("buildCampBoard (사건 단위)", () => {
+  it("기간 탭은 마지막 결정 날짜로 거른다", () => {
+    const b = buildCampBoard([c({ camp: "blue", days: 3 }), c({ camp: "red", days: 400 }), c({ camp: "red", days: 2000 })], NOW);
+    expect([b.views.hot.blue, b.views.hot.red]).toEqual([1, 0]);
+    expect([b.views.recent.blue, b.views.recent.red]).toEqual([1, 0]);
+    expect([b.views.midterm.blue, b.views.midterm.red]).toEqual([1, 1]);
+    expect([b.views.alltime.blue, b.views.alltime.red]).toEqual([1, 2]);
     expect(b.total).toBe(3);
   });
 
-  it("drops zero-score cases (acquittal) and other camps", () => {
-    const events = [
-      ev({ camp: "blue", days: 10, criminal_stage: "not_guilty" }),
-      ev({ camp: "free" as unknown as IssueEvent["camp"], days: 10 }),
-      ev({ camp: "red", days: 10 }),
-    ];
-    const b = buildCampBoard(events, NOW);
-    expect(b.views.recent.score.blueCount).toBe(0);
-    expect(b.views.recent.score.redPct).toBe(100);
-    expect(b.total).toBe(1);
-    expect(b.latest.blue).toBeUndefined();
-    expect(b.latest.red?.label).toBe("사법 기록");
+  it("placeholder 날짜는 역대에만 넣는다", () => {
+    const b = buildCampBoard([c({ camp: "red", days: 5, date_quality: "placeholder" })], NOW);
+    expect(b.views.hot.red).toBe(0);
+    expect(b.views.alltime.red).toBe(1);
+    expect(b.undated).toBe(1);
+    expect(b.latest.red).toBeUndefined();
   });
 
-  it("splits by category and leaves out empty rows", () => {
-    const events = [
-      ev({ camp: "blue", days: 5, category: "ethics_violation", criminal_stage: null }),
-      ev({ camp: "red", days: 5 }),
-    ];
-    const rows = buildCampBoard(events, NOW).views.recent.rows;
-    expect(rows.map((r) => r.key).sort()).toEqual(["criminal_conviction", "ethics_violation"]);
-    const ethics = rows.find((r) => r.key === "ethics_violation")!;
-    expect(ethics.blue.count).toBe(1);
-    expect(ethics.red.count).toBe(0);
+  it("단계별 줄은 높은 단계부터, 빈 줄은 뺀다", () => {
+    const b = buildCampBoard(
+      [
+        c({ camp: "blue", days: 10, state: "confirmed", tier: 4 }),
+        c({ camp: "red", days: 10, state: "pardoned", tier: 4, pardoned: true }),
+        c({ camp: "red", days: 10, state: "guilty_1st", tier: 2 }),
+      ],
+      NOW,
+    );
+    expect(b.views.alltime.rows.map((r) => [r.key, r.blue, r.red])).toEqual([
+      ["final", 1, 1],
+      ["guilty_1st", 0, 1],
+    ]);
   });
 
-  it("puts cases into the last 12 months, newest month last", () => {
-    const events = [ev({ camp: "blue", days: 1 }), ev({ camp: "red", days: 45 }), ev({ camp: "red", days: 500 })];
-    const m = buildCampBoard(events, NOW).months;
-    expect(m).toHaveLength(12);
-    expect(m[11].month).toBe("2026-12");
-    expect(m[11].blueCount).toBe(1);
-    expect(m[10].redCount).toBe(1);
-    expect(m.reduce((s, x) => s + x.redCount, 0)).toBe(1);
+  it("단계 없는 사건은 세지 않는다", () => {
+    const b = buildCampBoard([c({ camp: "blue", days: 1, tier: null, state: "not_guilty" })], NOW);
+    expect(b.total).toBe(0);
+  });
+
+  it("비율은 합이 100", () => {
+    expect(splitPct(46, 73)).toEqual({ bluePct: 39, redPct: 61 });
+    expect(splitPct(1, 2)).toEqual({ bluePct: 33, redPct: 67 });
+    expect(splitPct(0, 0)).toEqual({ bluePct: 50, redPct: 50 });
+  });
+
+  it("달별 막대와 진영별 최근 결정", () => {
+    const b = buildCampBoard(
+      [c({ camp: "blue", days: 2, person_name: "갑", state: "guilty_1st", tier: 2 }), c({ camp: "blue", days: 40 }), c({ camp: "red", days: 400 })],
+      NOW,
+    );
+    expect(b.months).toHaveLength(12);
+    expect(b.months[11].blue).toBe(1);
+    expect(b.months.reduce((a, m) => a + m.blue + m.red, 0)).toBe(2);
+    expect(b.latest.blue?.actor).toBe("갑");
+    expect(b.latest.blue?.label).toBe("뇌물 1심 유죄");
+    expect(b.latest.red).toBeDefined();
   });
 });

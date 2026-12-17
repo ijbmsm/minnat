@@ -2,6 +2,7 @@ import { createPublicClient } from "@/lib/supabase/public";
 import { queryWithRetry } from "@/lib/db-retry";
 import { SCORED_CATEGORIES } from "@/lib/constants";
 import { relateIssues, mergeJudged, queryTerms, REL_DEFAULTS, type Relation, type JudgedRow } from "@/lib/relations";
+import type { BoardCase } from "@/lib/camp-board";
 import type { Issue, IssueEvent, MemberIssue, Politician, ScoreSnapshot, PresidentProfile, PresidentFull, CreditEvent, SimilarCase, Camp } from "@/types";
 
 export async function getIssues(options?: {
@@ -170,6 +171,19 @@ export async function getScoredEvents(): Promise<IssueEvent[]> {
     if (rows.length < PAGE) break;
   }
   return out;
+}
+
+/** 진영별 처분 판 — 화면이 쓰는 채점판(scoring_versions.activated_at)의 포함된 사건. 048-board-cases.sql */
+export async function getBoardCases(): Promise<BoardCase[]> {
+  const supabase = createPublicClient();
+  const data = await queryWithRetry("getBoardCases", () =>
+    supabase
+      .from("board_cases")
+      .select("case_id, camp, state, tier, pardoned, decided_on, date_quality, person_name, charge_label, issue_id")
+      .order("case_id", { ascending: true })
+      .limit(5000),
+  );
+  return (data ?? []) as BoardCase[];
 }
 
 export async function getEventById(id: string): Promise<IssueEvent | null> {
