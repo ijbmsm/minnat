@@ -20,6 +20,17 @@ const isBigPath      = (p: string) => p.startsWith("/big");
 const isNowPath      = (p: string) => p.startsWith("/now");
 const isPoliticsPath = (p: string) => p.startsWith("/politics") || p.startsWith("/stories") || p.startsWith("/issues") || p.startsWith("/politicians") || p.startsWith("/report");
 
+function SearchLink({ className = "" }: { className?: string }) {
+  return (
+    <Link href="/search" aria-label="검색" className={`flex h-8 w-8 items-center justify-center rounded-lg text-fg-3 transition-colors hover:text-white ${className}`}>
+      <svg aria-hidden width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-3.5-3.5" />
+      </svg>
+    </Link>
+  );
+}
+
 export function Nav() {
   const pathname = usePathname();
   const router   = useRouter();
@@ -98,6 +109,7 @@ export function Nav() {
 
           {/* 로그인 / 유저 */}
           <div className="hidden md:flex items-center gap-2">
+            <SearchLink />
             <ThemeToggle className="mr-1" />
             {user === undefined ? (
               <div className="h-7 w-16 rounded-lg bg-raised animate-pulse" />
@@ -123,6 +135,7 @@ export function Nav() {
           </div>
 
           {/* 모바일 햄버거 */}
+          <SearchLink className="ml-auto mr-1 md:hidden" />
           <button onClick={() => setOpen(!open)} className="relative flex h-8 w-8 items-center justify-center md:hidden" aria-label="메뉴">
             <span className={`absolute h-px w-4 bg-fg-2 transition-all duration-300 ${open ? "rotate-45" : "-translate-y-1.5"}`} />
             <span className={`absolute h-px w-4 bg-fg-2 transition-all duration-300 ${open ? "opacity-0" : ""}`} />
