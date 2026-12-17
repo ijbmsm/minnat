@@ -54,6 +54,9 @@ interface Props {
   glossary?: GlossaryEntry[];
 }
 
+/** 흐름을 오른쪽 칸으로 빼는 폭 — globals.css 의 .story-rail-scroll 과 같은 값 */
+const RAIL_QUERY = "(min-width: 1024px)";
+
 /** 모달 URL 파라미터 — 뒤로가기로 닫히고, 링크로 그 기사를 바로 열 수 있다 */
 const PARAM = "a";
 /** 날이 이보다 많으면 가운데를 접는다 — 첫머리와 최근이 먼저 보이게 */
@@ -170,18 +173,30 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
   // 위에 붙는 흐름 지도 — 붙었을 때 아래 끝 = 화면 위에서 가려지는 높이
   const stickyRef = useRef<HTMLDivElement>(null);
   const stickyTop = variant.backHref.startsWith("/stories") ? 97 : 57;
-  const coveredHeight = useCallback(
-    () => stickyTop + (stickyRef.current?.offsetHeight ?? 0),
-    [stickyTop],
-  );
+  // PC(lg 이상)에서는 흐름이 오른쪽 칸에 붙고, 길면 그 칸 안에서 따로 스크롤된다
+  const railRef = useRef<HTMLDivElement>(null);
+  const [railAtEnd, setRailAtEnd] = useState(false);
+  const inRail = useCallback(() => window.matchMedia(RAIL_QUERY).matches && !!railRef.current, []);
+  /** 화면 위에서 흐름을 가리는 선 — 휴대폰은 메뉴+지도 아래, PC 는 오른쪽 칸의 지도 아래 */
+  const coveredHeight = useCallback(() => {
+    const map = stickyRef.current?.offsetHeight ?? 0;
+    if (inRail()) return railRef.current!.getBoundingClientRect().top + map;
+    return stickyTop + map;
+  }, [stickyTop, inRail]);
   const jumpToDay = useCallback(
     (date: string) => {
       const go = () => {
         const el = document.getElementById(`day-${date}`);
         if (!el) return;
         const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        const y = el.getBoundingClientRect().top + window.scrollY - coveredHeight() - 8;
-        window.scrollTo({ top: Math.max(0, y), behavior: reduce ? "auto" : "smooth" });
+        const rail = railRef.current;
+        if (rail && inRail()) {
+          const y = rail.scrollTop + el.getBoundingClientRect().top - coveredHeight() - 8;
+          rail.scrollTo({ top: Math.max(0, y), behavior: reduce ? "auto" : "smooth" });
+        } else {
+          const y = el.getBoundingClientRect().top + window.scrollY - coveredHeight() - 8;
+          window.scrollTo({ top: Math.max(0, y), behavior: reduce ? "auto" : "smooth" });
+        }
         setActiveDay(date);
       };
       if (document.getElementById(`day-${date}`)) go();
@@ -190,7 +205,7 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
         requestAnimationFrame(() => requestAnimationFrame(go));
       }
     },
-    [coveredHeight],
+    [coveredHeight, inRail],
   );
 
   // 지금 읽고 있는 날 — 지도 바로 아래 선을 지나간 날 가운데 마지막 것
@@ -198,8 +213,10 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
     const els = Array.from(document.querySelectorAll<HTMLElement>("[data-flow-day]"));
     if (!els.length) return;
     let raf = 0;
+    const rail = railRef.current;
     const update = () => {
       raf = 0;
+      if (rail) setRailAtEnd(rail.scrollTop + rail.clientHeight >= rail.scrollHeight - 4);
       const line = coveredHeight() + 24;
       let current: string | null = null;
       for (const el of els) {
@@ -216,9 +233,11 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
     update();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
+    rail?.addEventListener("scroll", onScroll, { passive: true });
     return () => {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
+      rail?.removeEventListener("scroll", onScroll);
       if (raf) cancelAnimationFrame(raf);
     };
   }, [expanded, flow.days, coveredHeight]);
@@ -237,8 +256,14 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
       <Nav />
 
       <main className="min-h-screen bg-canvas px-5 pb-28 text-fg">
-        <div className="mx-auto w-full max-w-[680px]">
-          <div className="pt-28">
+        {/*
+          PC(lg 이상): 왼쪽 본문 + 오른쪽 날짜별 흐름 칸 (2026-12-17).
+          흐름 칸은 화면에 붙어 따라오고, 화면 높이를 넘으면 칸 안에서 따로 스크롤된다.
+          휴대폰: 한 줄로 — 본문 위쪽 → 흐름 → 본문 아래쪽, 예전 순서 그대로.
+        */}
+        <div className="mx-auto w-full max-w-[680px] pt-28 lg:grid lg:max-w-[1120px] lg:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-[auto_1fr] lg:gap-x-12 xl:grid-cols-[minmax(0,680px)_400px] xl:justify-between">
+          <div className="min-w-0 lg:col-start-1 lg:row-start-1">
+          <div>
             <Link href={variant.backHref} className="text-meta text-fg-3 transition-colors hover:text-white">
               ← {variant.backLabel}
             </Link>
@@ -333,23 +358,32 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
             </section>
           )}
 
-          {/* 날짜별 흐름 */}
-          <section className="mt-12">
+          </div>
+
+          {/* 날짜별 흐름 — PC 에서는 오른쪽 칸 */}
+          <section
+            aria-label="날짜별 흐름"
+            className="mt-12 lg:sticky lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:flex lg:max-h-[calc(100dvh_-_var(--rail-top)_-_20px)] lg:flex-col lg:self-start lg:top-[var(--rail-top)]"
+            style={{ "--rail-top": `${stickyTop + 16}px`, "--map-top": `${stickyTop}px` } as React.CSSProperties}
+          >
             <h2 className="section-title">날짜별 흐름</h2>
             <p className="m-0 mt-1 text-meta text-fg-3">
               {flow.source === "ai"
                 ? "누가 무엇을 했고 누구 말에 어떻게 답했는지. 줄을 누르면 그날 기사를 봅니다."
                 : "보도 날짜순으로 같은 날 같은 사람 기사를 묶었습니다. 줄을 누르면 기사를 봅니다."}
             </p>
-            {/* 지도는 흐름 목록이 끝나면 함께 떨어진다 — 퀴즈를 가리지 않게 */}
-            <div>
+            {/* 지도는 흐름 목록이 끝나면 함께 떨어진다 — 퀴즈를 가리지 않게. PC 에서는 이 칸이 따로 스크롤된다 */}
+            <div
+              ref={railRef}
+              data-at-end={railAtEnd}
+              className="story-rail-scroll lg:-mr-3 lg:mt-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-3"
+            >
             {flow.days.length >= 3 && (
               <>
                 {/* 지도는 흐름을 읽는 동안 위에 붙어 있다 — 지금 어느 날을 읽는지 보이게 */}
                 <div
                   ref={stickyRef}
-                  className="sticky z-20 -mx-5 mt-4 border-b border-line bg-canvas/90 px-5 pb-2 pt-2.5 backdrop-blur-md"
-                  style={{ top: stickyTop }}
+                  className="sticky top-[var(--map-top)] z-20 -mx-5 mt-4 border-b border-line bg-canvas/90 px-5 pb-2 pt-2.5 backdrop-blur-md lg:top-0 lg:mx-0 lg:mt-0 lg:px-0"
                 >
                   <FlowMap days={flow.days} active={activeDay} onJump={jumpToDay} />
                 </div>
@@ -358,8 +392,10 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
             )}
             <Timeline days={flow.days} onOpen={openArticle} expanded={expanded} onExpand={() => setExpanded(true)} active={activeDay} />
             </div>
-            <StoryQuiz days={flow.days} seed={story.slug} onJump={jumpToDay} />
           </section>
+
+          <div className="min-w-0 lg:col-start-1 lg:row-start-2">
+          <StoryQuiz days={flow.days} seed={story.slug} onJump={jumpToDay} />
 
           {debate && <StoryDebate debate={debate} findArticle={findArticle} openArticle={openFromDebate} />}
 
@@ -438,6 +474,7 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
             </Link>
             을 남겨 주세요.
           </p>
+          </div>
         </div>
       </main>
 

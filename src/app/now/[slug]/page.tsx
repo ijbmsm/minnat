@@ -253,6 +253,7 @@ export default async function Page({ params }: Props) {
       : `${shortDate(days[0])} – ${shortDate(days[days.length - 1])}`
     : "";
   const ordered = [...articles.filter((a) => cited.has(a.ref)), ...articles.filter((a) => !cited.has(a.ref))];
+  const hasTrail = ex.trail.length > 0;
   const question = ex.question && ex.question.text && ex.question.choices?.length >= 2 ? ex.question : null;
 
   return (
@@ -282,8 +283,15 @@ export default async function Page({ params }: Props) {
       />
       <Nav />
       <main className="min-h-screen bg-canvas px-5 pb-28 text-fg">
-        <article className="mx-auto w-full max-w-[680px]">
-          <div className="pt-28">
+        {/* PC(lg 이상)에서 날짜별 흐름이 있으면 오른쪽 칸에 붙여 따라오게 한다 (2026-12-17).
+            칸이 화면 높이를 넘으면 칸 안에서 따로 스크롤된다. 휴대폰은 예전처럼 본문 안에 접혀 있다. */}
+        <div
+          className={`mx-auto w-full max-w-[680px] pt-28 ${
+            hasTrail ? "lg:grid lg:max-w-[1120px] lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-x-12 xl:grid-cols-[minmax(0,680px)_400px] xl:justify-between" : ""
+          }`}
+        >
+        <article className="min-w-0">
+          <div>
             <Link href="/now" className="text-meta text-fg-3 transition-colors hover:text-white">
               ← 지금 뜨는 이슈
             </Link>
@@ -364,10 +372,12 @@ export default async function Page({ params }: Props) {
                   <Sources refs={ex.why.flatMap((x) => x.cites)} byRef={byRef} />
                 </>
               )}
-              {ex.trail.length > 0 && (
-                <Fold title={`날짜별로 보기 · ${ex.trail.length}줄`}>
-                  <Trail trail={ex.trail} byRef={byRef} />
-                </Fold>
+              {hasTrail && (
+                <div className="lg:hidden">
+                  <Fold title={`날짜별로 보기 · ${ex.trail.length}줄`}>
+                    <Trail trail={ex.trail} byRef={byRef} />
+                  </Fold>
+                </div>
               )}
             </Section>
           )}
@@ -437,6 +447,20 @@ export default async function Page({ params }: Props) {
             <ShareBar url={url} title={headline} text={ex.summary} />
           </div>
         </article>
+
+        {hasTrail && (
+          <aside
+            aria-label="날짜별 흐름"
+            className="hidden lg:sticky lg:top-[73px] lg:flex lg:max-h-[calc(100dvh_-_93px)] lg:flex-col lg:self-start"
+          >
+            <h2 className="section-title">날짜별 흐름</h2>
+            <p className="m-0 mt-1 text-meta text-fg-3">{ex.trail.length}줄 · 누르면 기사 원문으로 갑니다.</p>
+            <div className="story-rail-scroll -mr-3 mt-2 min-h-0 flex-1 overflow-y-auto pb-10 pr-3">
+              <Trail trail={ex.trail} byRef={byRef} />
+            </div>
+          </aside>
+        )}
+        </div>
       </main>
     </>
   );
