@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
  */
 const SRC = join(__dirname, "..", "..");
 const BANNED: RegExp[] = [
-  /\bborder-l-(\[(?:[2-9]|\d{2,})px\]|[2-8])\b/, // Tailwind border-l-2 … border-l-8, border-l-[3px]
+  /\bborder-l-(?:\[(?:[2-9]|\d{2,})px\]|[2-8](?![\w-]))/, // Tailwind border-l-2 … border-l-8, border-l-[3px]
   /borderLeftColor\s*:/,
   /borderLeft\s*:\s*[`'"]\s*(?:[2-9]|\d{2,})px/, // inline style 2px 이상
   /border-left\s*:\s*(?:[2-9]|\d{2,})px/, // CSS
