@@ -8,6 +8,8 @@ import { createPublicClient } from "@/lib/supabase/public";
 import { canonicalMap } from "@/lib/duplicates";
 import { isGoogleThin } from "@/lib/index-policy";
 
+const SITEMAP_LEAD_MS = 7 * 24 * 60 * 60 * 1000;
+
 /**
  * 사이트맵용 이슈 목록 — id·created_at 만, 1000행씩 끊어서 전부.
  * getIssues() 를 쓰면 PostgREST 기본 상한(1000행)에 걸려 3천여 건 중 1000건만 들어갔다 (2026-11-02).
@@ -37,21 +39,39 @@ async function allIssueStamps(): Promise<IssueStamp[]> {
   }
 }
 
-/** 사건 추적에 묶인 이슈 id — 이런 기사는 오래돼도 색인한다 (lib/index-policy) */
+/**
+ * 사건 추적에 묶인 이슈 id — 이런 기사는 오래돼도 색인한다 (lib/index-policy)
+ *
+ * 기사 페이지(getStoryForIssue)와 같은 기준이어야 한다: 연결이 살아 있고(hidden=false) 사안도 내려가지 않은 것만.
+ * 내려간 사안에만 묶인 기사까지 넣었더니, 페이지는 구글에 noindex 인데 sitemap.xml 에는 실려
+ * 서치 콘솔이 "제출된 사이트맵의 페이지가 noindex 로 제외됨"을 알렸다 (2026-12-17, 244건).
+ */
 async function issueIdsInStories(): Promise<Set<string>> {
   const supabase = createPublicClient();
   const PAGE = 1000;
+  const visible = new Set<string>();
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await supabase
+      .from("storylines")
+      .select("id")
+      .eq("hidden", false)
+      .order("id")
+      .range(from, from + PAGE - 1);
+    if (error) throw error;
+    for (const r of data ?? []) visible.add(r.id as string);
+    if (!data || data.length < PAGE) break;
+  }
   const out = new Set<string>();
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await supabase
       .from("storyline_articles")
-      .select("issue_id")
+      .select("issue_id, storyline_id")
       .eq("hidden", false)
       .not("issue_id", "is", null)
       .order("id")
       .range(from, from + PAGE - 1);
     if (error) throw error;
-    for (const r of data ?? []) out.add(r.issue_id as string);
+    for (const r of data ?? []) if (visible.has(r.storyline_id as string)) out.add(r.issue_id as string);
     if (!data || data.length < PAGE) return out;
   }
 }
@@ -86,7 +106,9 @@ export async function buildSitemapParts(): Promise<{ core: MetadataRoute.Sitemap
   // 같은 소식을 여러 언론사가 쓴 이슈는 대표 한 건만 싣는다 (나머지 페이지는 canonical 로 대표를 가리킨다 — lib/duplicates)
   const roots = canonicalMap(issues);
   // 구글에서만 뺀 오래된 한 줄 요약 기사도 싣지 않는다 — 사이트맵에 noindex 페이지가 있으면 서치 콘솔이 경고한다
-  const now = Date.now();
+  // 구글은 사이트맵을 며칠 뒤에 읽고 그 뒤에 페이지를 가져간다. 29일째에 실린 기사가 31일째 크롤링되면
+  // 그때는 noindex 라 같은 경고가 난다 — 사이트맵에서는 일주일 먼저 뺀다 (페이지 색인 기준은 그대로 30일).
+  const now = Date.now() + SITEMAP_LEAD_MS;
   const issueUrls = issues
     .filter((issue) => roots.get(issue.id) === issue.id && !isGoogleThin(issue, inStory.has(issue.id), now))
     .map((issue) => ({
