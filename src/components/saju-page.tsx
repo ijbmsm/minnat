@@ -1968,13 +1968,13 @@ function ManseTab({ result }: { result: SajuUIResult }) {
       {/* 여덟 글자 표는 위 원국 카드와 같아 여기서는 뺀다. 이 탭은 강점·주의와 전문 정보를 본다 */}
       {/* ③ 강점/주의 */}
       <div style={{ display: 'grid', gridTemplateColumns: m ? '1fr' : '1fr 1fr', gap: m ? 12 : 16 }}>
-        <Panel style={{ padding: 22, borderLeft: `2px solid ${OH['목']?.color}` }}>
+        <Panel style={{ padding: 22 }}>
           <KoLabel style={{ fontSize: 11, color: OH['목']?.color }}>강점</KoLabel>
           <div style={{ fontSize: 16, lineHeight: 1.65, color: INK.ink, marginTop: 8 }}>
             {dayMaster.profile.strength}
           </div>
         </Panel>
-        <Panel style={{ padding: 22, borderLeft: `2px solid ${OH['화']?.color}` }}>
+        <Panel style={{ padding: 22 }}>
           <KoLabel style={{ fontSize: 11, color: OH['화']?.color }}>주의</KoLabel>
           <div style={{ fontSize: 16, lineHeight: 1.65, color: INK.ink, marginTop: 8 }}>
             {dayMaster.profile.weakness}

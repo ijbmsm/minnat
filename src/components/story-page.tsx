@@ -386,8 +386,9 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
                   <div key={d.question} className="rounded-2xl border border-line bg-card px-5 py-5">
                     <p className="m-0 text-body font-bold leading-[1.5] text-white">{d.question}</p>
                     {[d.claim, d.counter].map((side, i) => (
-                      <div key={i} className="mt-3 border-l-[3px] pl-3.5" style={{ borderColor: i === 0 ? "var(--fg)" : "var(--fg-4)" }}>
-                        <p className="m-0 text-body leading-[1.75] text-fg-2">{side.text}</p>
+                      <div key={i} className="mt-3 rounded-xl bg-canvas px-4 py-3">
+                        <p className="m-0 text-caption font-bold text-fg-3">{i === 0 ? "한쪽 주장" : "반론"}</p>
+                        <p className="m-0 mt-1 text-body leading-[1.75] text-fg-2">{side.text}</p>
                         <p className="m-0 mt-1 text-caption text-fg-3">{side.source}</p>
                       </div>
                     ))}
@@ -490,7 +491,7 @@ function StoryGlance({ story, summary, sidesLabel }: { story: Storyline; summary
   return (
     <section aria-label="한눈에" className="mt-8">
       {lead && (
-        <p className="prose-news m-0 border-l-[3px] border-accent pl-4 font-bold leading-[1.5] tracking-[-0.02em] text-white" style={{ fontSize: "clamp(19px, 4.8vw, 23px)" }}>
+        <p className="prose-news m-0 font-bold leading-[1.5] tracking-[-0.02em] text-white" style={{ fontSize: "clamp(19px, 4.8vw, 23px)" }}>
           {leadDate && <span className="mr-1.5 text-accent">{dayOnly(leadDate)}</span>}
           <GlossText text={lead} only={firsts[0]} />
         </p>
@@ -528,10 +529,13 @@ function StoryGlance({ story, summary, sidesLabel }: { story: Storyline; summary
             {sides.map((x, i) => (
               <li
                 key={x.who}
-                className="rounded-xl border-l-[3px] bg-card px-3.5 py-3"
-                style={{ borderLeftColor: partyColor(x.party) }}
+                className="rounded-xl px-3.5 py-3"
+                style={{ backgroundColor: `color-mix(in srgb, ${partyColor(x.party)} 11%, var(--card))` }}
               >
-                <p className="m-0 text-small font-bold text-white">{x.who}</p>
+                <p className="m-0 flex items-center gap-2 text-small font-bold text-white">
+                  <Dot party={x.party} />
+                  {x.who}
+                </p>
                 <p className="prose-news m-0 mt-1 text-small leading-[1.65] text-fg-2">
                   <GlossText text={x.says} only={fSide(i)} />
                 </p>

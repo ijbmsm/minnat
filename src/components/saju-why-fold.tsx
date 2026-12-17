@@ -36,11 +36,11 @@ export function WhyFold({ children, compact = false }: { children: ReactNode; co
   );
 }
 
-/** 해볼 것 — 금색 띠 상자. */
+/** 해볼 것 — 금빛이 옅게 깔린 상자. */
 export function ActionBox({ children, m = true }: { children: ReactNode; m?: boolean }) {
   return (
     <div style={{ marginTop: 14, padding: m ? "14px 16px" : "16px 18px", borderRadius: 10,
-      background: mix(INK.gold, 0x14), borderLeft: `3px solid ${INK.gold}` }}>
+      background: mix(INK.gold, 0x14) }}>
       <p style={{ margin: "0 0 6px", fontFamily: SANS, fontSize: 12.5, fontWeight: 700, color: INK.gold }}>해볼 것</p>
       <p style={{ margin: 0, fontFamily: SANS, fontSize: m ? 15.5 : 16, color: INK.ink, lineHeight: 1.7,
         wordBreak: "keep-all", overflowWrap: "anywhere" }}>

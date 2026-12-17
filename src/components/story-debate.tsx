@@ -169,7 +169,9 @@ export function StoryDebate({ debate, findArticle, openArticle }: Props) {
                     .filter((a): a is StoryArticle => Boolean(a))
                     .slice(0, 3);
                   return (
-                    <li key={i} className="border-l-[3px] pl-3.5" style={{ borderColor: SIDE_TONE[s] }}>
+                    <li key={i} className="flex gap-3">
+                      <span aria-hidden className="mt-[2px] w-4 shrink-0 text-right text-caption font-bold tabular-nums text-fg-4">{i + 1}</span>
+                      <div className="min-w-0 flex-1">
                       <p className="m-0 text-small leading-[1.75] text-fg-2">{arg.text}</p>
                       {sources.length > 0 && (
                         <p className="m-0 mt-1.5 flex flex-wrap gap-x-2.5 gap-y-1 text-caption">
@@ -178,6 +180,7 @@ export function StoryDebate({ debate, findArticle, openArticle }: Props) {
                           ))}
                         </p>
                       )}
+                      </div>
                     </li>
                   );
                 })}
