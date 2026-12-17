@@ -424,3 +424,30 @@ p, li, blockquote {
   .sj-type-card:hover img { transform: none; }
 }
 
+
+/* 공유 창 (2026-12-17) — 휴대폰은 아래에서 올라오고, PC 는 버튼 밑에서 살짝 내려온다 */
+@keyframes share-sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes share-pop-in { from { opacity: 0; transform: translateY(-4px) scale(0.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .share-sheet { animation: share-sheet-up 220ms cubic-bezier(0.32, 0.72, 0, 1) both; }
+  @media (min-width: 640px) {
+    .share-sheet { animation: share-pop-in 140ms ease-out both; transform-origin: top left; }
+  }
+}
+
+/*
+ * 오른쪽 흐름 칸 (2026-12-17) — PC 에서 날짜별 흐름이 화면 높이를 넘으면 칸 안에서 따로 스크롤된다.
+ * 아래 끝은 흐리게 해서 더 있다는 걸 보인다 (끝까지 내리면 흐림을 걷는다: data-at-end).
+ */
+@media (min-width: 1024px) {
+  .story-rail-scroll {
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 48px), transparent);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 48px), transparent);
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
+  .story-rail-scroll[data-at-end="true"] {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
