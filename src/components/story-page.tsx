@@ -714,7 +714,7 @@ function BeatRow({ beat, onOpen, only }: { beat: FlowBeat; onOpen: (id: string) 
       type="button"
       onClick={() => onOpen(first.id)}
       className={`group block rounded-lg py-2 text-left transition-colors hover:bg-card ${
-        beat.reacts_to ? "ml-3 w-[calc(100%-0.75rem)] border-l border-line-strong pl-3 pr-2" : "-ml-2 w-[calc(100%+0.5rem)] px-2"
+        beat.reacts_to ? "ml-4 w-[calc(100%-1rem)] px-2" : "-ml-2 w-[calc(100%+0.5rem)] px-2"
       }`}
     >
       {body}
