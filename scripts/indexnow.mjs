@@ -1,8 +1,10 @@
 // IndexNow 알림 — 새로 올라오거나 바뀐 URL 을 Bing·네이버 등에 바로 알린다.
-// 아직 자동으로 돌리지 않는다. 실행은 사용자가 승인한 뒤에만.
+// GitHub Actions(indexnow.yml)가 하루 두 번 돌린다. 설치할 것 없음 (Node 20+ fetch).
+// 보내는 건 news-sitemap 의 최근 48시간 기사뿐이다. news-sitemap 은 정본 주소만 담고,
+// 구글 noindex(얇은 기사 30일 뒤)는 48시간 안 기사에 해당하지 않는다.
 //
-//   npx tsx scripts/indexnow.ts            # news-sitemap(최근 48시간) URL 을 보낸다
-//   npx tsx scripts/indexnow.ts --dry-run  # 보낼 URL 만 출력
+//   node scripts/indexnow.mjs            # 보낸다
+//   node scripts/indexnow.mjs --dry-run  # 보낼 URL 만 출력
 //
 // 키 파일: public/1e6f149cdf60476cfc74867a46b54418.txt (IndexNow 규칙상 공개 파일이다)
 
@@ -15,7 +17,7 @@ const ENDPOINTS = [
   "https://www.bing.com/indexnow",
 ];
 
-async function recentUrls(): Promise<string[]> {
+async function recentUrls() {
   const res = await fetch(`https://${HOST}/news-sitemap.xml`);
   if (!res.ok) throw new Error(`news-sitemap ${res.status}`);
   const xml = await res.text();
@@ -31,6 +33,7 @@ async function main() {
     urls.slice(0, 20).forEach((u) => console.log(u));
     return;
   }
+  let failed = false;
   for (const ep of ENDPOINTS) {
     const r = await fetch(ep, {
       method: "POST",
@@ -38,7 +41,9 @@ async function main() {
       body: JSON.stringify({ host: HOST, key: KEY, keyLocation: KEY_LOCATION, urlList: urls }),
     });
     console.log(ep, r.status);
+    if (r.status >= 400) failed = true;
   }
+  if (failed) process.exit(1);
 }
 
 main().catch((e) => {
