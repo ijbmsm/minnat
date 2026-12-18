@@ -7,6 +7,11 @@ on:
   schedule:
     - cron: "5 1,10 * * *"   # 10:05, 19:05 KST
   workflow_dispatch:
+    inputs:
+      urls:
+        description: "기사 말고 같이 보낼 주소 (공백으로 구분, drinkplace.kr 만)"
+        required: false
+        default: ""
 
 jobs:
   ping:
@@ -18,3 +23,5 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/indexnow.mjs
+        env:
+          INDEXNOW_EXTRA: ${{ github.event.inputs.urls }}
