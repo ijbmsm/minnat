@@ -31,6 +31,8 @@ export const SITE_EVENTS = [
   'saju_wrapped_share',
   'saju_wrapped_save',
   'saju_bokchae_copy',
+  // 흐름 탭 "중요한 날" 미리 보기 (2026-12-18) — 날짜를 골라 봤는지
+  'saju_day_pick',
   'ilju_view',
   'ilju_cta_click',
   // 정치
