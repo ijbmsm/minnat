@@ -30,6 +30,8 @@ export const SITE_EVENTS = [
   'saju_wrapped_make',
   'saju_wrapped_share',
   'saju_wrapped_save',
+  'saju_manse_view',
+  'saju_manse_to_reading',
   'saju_bokchae_copy',
   'ilju_view',
   'ilju_cta_click',
