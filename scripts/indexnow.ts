@@ -1,0 +1,47 @@
+// IndexNow 알림 — 새로 올라오거나 바뀐 URL 을 Bing·네이버 등에 바로 알린다.
+// 아직 자동으로 돌리지 않는다. 실행은 사용자가 승인한 뒤에만.
+//
+//   npx tsx scripts/indexnow.ts            # news-sitemap(최근 48시간) URL 을 보낸다
+//   npx tsx scripts/indexnow.ts --dry-run  # 보낼 URL 만 출력
+//
+// 키 파일: public/1e6f149cdf60476cfc74867a46b54418.txt (IndexNow 규칙상 공개 파일이다)
+
+const HOST = "drinkplace.kr";
+const KEY = "1e6f149cdf60476cfc74867a46b54418";
+const KEY_LOCATION = `https://${HOST}/${KEY}.txt`;
+// 네이버 서치어드바이저 IndexNow 와 Bing 에 각각 보낸다
+const ENDPOINTS = [
+  "https://searchadvisor.naver.com/indexnow",
+  "https://www.bing.com/indexnow",
+];
+
+async function recentUrls(): Promise<string[]> {
+  const res = await fetch(`https://${HOST}/news-sitemap.xml`);
+  if (!res.ok) throw new Error(`news-sitemap ${res.status}`);
+  const xml = await res.text();
+  const urls = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].trim());
+  return [...new Set(urls)].filter((u) => u.startsWith(`https://${HOST}/`)).slice(0, 10000);
+}
+
+async function main() {
+  const dry = process.argv.includes("--dry-run");
+  const urls = await recentUrls();
+  console.log(`URL ${urls.length}개`);
+  if (dry || urls.length === 0) {
+    urls.slice(0, 20).forEach((u) => console.log(u));
+    return;
+  }
+  for (const ep of ENDPOINTS) {
+    const r = await fetch(ep, {
+      method: "POST",
+      headers: { "Content-Type": "application/json; charset=utf-8" },
+      body: JSON.stringify({ host: HOST, key: KEY, keyLocation: KEY_LOCATION, urlList: urls }),
+    });
+    console.log(ep, r.status);
+  }
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});
