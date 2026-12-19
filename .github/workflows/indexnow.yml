@@ -5,7 +5,9 @@ name: IndexNow
 
 on:
   schedule:
-    - cron: "5 1,10 * * *"   # 10:05, 19:05 KST
+    # 정각 근처(:00~:10)는 GitHub 예약 실행이 몰려 몇 시간씩 밀리거나 빠진다
+    # (12-18 10:05Z 예약분이 16:08Z에 돌고, 12-19 01:05Z 예약분은 03:23Z까지 안 돎). 한가한 분으로 옮김.
+    - cron: "41 0,9 * * *"   # 09:41, 18:41 KST
   workflow_dispatch:
     inputs:
       urls:
