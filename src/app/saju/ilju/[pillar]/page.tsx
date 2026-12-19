@@ -7,6 +7,7 @@ import { ALL_ILJU, iljuCard, iljuOgPath, parseIlju } from "@/lib/saju/ilju";
 import { pageMeta, jsonLd, SITE_URL } from "@/lib/seo";
 import { BreadcrumbJsonLd } from "@/components/json-ld";
 import { INK, mix } from "@/lib/saju-ink";
+import { CELEB_SOURCE, celebCount, celebsOfIlju } from "@/lib/saju/ilju-celebs";
 
 /**
  * 일주 카드 공개 페이지 (60갑자). 사주 결과를 로그인 없이·생년월일 없이 공유할 때 받는 사람이 여기로 온다.
@@ -33,10 +34,12 @@ export async function generateMetadata({ params }: { params: Promise<{ pillar: s
   const p = parseIlju(pillar);
   if (!p) return {};
   const c = iljuCard(p.stem, p.branch);
+  const famous = celebsOfIlju(c.pillar, 3).map((x) => x.name);
+  const famousLine = famous.length ? ` ${famous.join("·")}도 ${c.pillar}일주예요.` : "";
   return pageMeta({
     title: `${c.pillar}일주 (${c.hanja}) 성격과 특징`,
-    description: `${c.pillar} 일주, ${c.nickname}. ${c.vibe} ${c.seat} 생일만 넣으면 내 일주도 바로 나와요.`,
-    keywords: [`${c.pillar}일주`, `${c.pillar} 일주`, `${c.hanja}`, "일주 성격", "일주론", "사주 일주"],
+    description: `${c.pillar} 일주, ${c.nickname}. ${c.vibe} ${c.seat}${famousLine} 생일만 넣으면 내 일주도 바로 나와요.`,
+    keywords: [`${c.pillar}일주`, `${c.pillar} 일주`, `${c.hanja}`, "일주 성격", "일주론", "사주 일주", `${c.pillar}일주 연예인`, ...famous.map((n) => `${n} 일주`)],
     path: `/saju/ilju/${c.pillar}`,
     image: { url: `https://drinkplace.kr${iljuOgPath(p.stem, p.branch)}`, width: 1200, height: 630 },
   });
@@ -49,6 +52,9 @@ export default async function IljuPage({ params }: { params: Promise<{ pillar: s
   const c = iljuCard(p.stem, p.branch);
   const col = OH[c.element] ?? INK.gold;
   const sameStem = ALL_ILJU.filter((x) => x[0] === c.stem && x !== c.pillar);
+  const allCelebs = celebsOfIlju(c.pillar, 80);
+  const celebs = allCelebs.slice(0, 12);
+  const moreCelebs = allCelebs.slice(12);
 
   const url = `${SITE_URL}/saju/ilju/${encodeURIComponent(c.pillar)}`;
   // 일주 설명 글 — 검색·AI 답변이 "갑자일주 성격"을 물을 때 인용할 수 있게 본문과 같은 내용만 싣는다.
@@ -125,6 +131,36 @@ export default async function IljuPage({ params }: { params: Promise<{ pillar: s
               일주는 여덟 글자 중 두 글자예요. 같은 {c.pillar} 일주라도 태어난 달과 시간에 따라 사주 전체는 달라집니다.
             </p>
           </section>
+
+          {celebs.length > 0 && (
+            <section aria-labelledby="ilju-celebs" style={{ marginTop: 22, border: `1px solid ${INK.cardLine}`, borderRadius: 14, background: INK.card, padding: "20px 18px" }}>
+              <h2 id="ilju-celebs" style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>{c.pillar} 일주로 태어난 사람들</h2>
+              <p style={{ margin: "6px 0 0", fontFamily: SANS, fontSize: 13, color: INK.ink45 }}>
+                널리 알려진 순 · 모두 {celebCount(c.pillar)}명
+              </p>
+              <ul style={{ listStyle: "none", margin: "14px 0 0", padding: 0, display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 8 }}>
+                {celebs.map((x) => (
+                  <li key={x.id} style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 10, padding: "10px 12px" }}>
+                    <span style={{ display: "block", fontSize: 16, fontWeight: 600, color: INK.ink, wordBreak: "keep-all" }}>{x.name}</span>
+                    <span style={{ display: "block", marginTop: 3, fontFamily: SANS, fontSize: 13, color: INK.ink70 }}>
+                      {x.job} · <span style={{ color: col }}>{x.born.slice(0, 4)}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {moreCelebs.length > 0 && (
+                <details style={{ marginTop: 12, fontFamily: SANS, fontSize: 14, color: INK.ink70 }}>
+                  <summary style={{ cursor: "pointer", minHeight: 40, display: "flex", alignItems: "center", fontWeight: 600 }}>{moreCelebs.length}명 더 보기</summary>
+                  <p style={{ margin: "6px 0 0", lineHeight: 1.8, wordBreak: "keep-all" }}>
+                    {moreCelebs.map((x) => `${x.name}(${x.job})`).join(", ")}
+                  </p>
+                </details>
+              )}
+              <p style={{ margin: "12px 0 0", fontFamily: SANS, fontSize: 12, lineHeight: 1.6, color: INK.ink45, wordBreak: "keep-all" }}>
+                공개된 양력 생일로 일주만 계산했어요. 밤 11시 넘어 태어났다면 일주가 하루 다를 수 있어요. 정치인은 넣지 않았어요. 출처 Wikidata({CELEB_SOURCE.fetchedAt} 기준).
+              </p>
+            </section>
+          )}
 
           <nav aria-label={`${c.stem} 일간의 다른 일주`} style={{ marginTop: 22, textAlign: "center" }}>
             <p style={{ margin: "0 0 10px", fontFamily: SANS, fontSize: 13, fontWeight: 600, color: INK.ink45 }}>{c.stem}{euro(c.stem)} 시작하는 다른 일주</p>
