@@ -1,0 +1,28 @@
+name: 일주 유명인 데이터
+
+# 일주 페이지 "이 일주로 태어난 사람들" — Wikidata(CC0)에서 내려받아 정적 JSON 으로 커밋한다.
+# 컨테이너에서는 query.wikidata.org 가 막혀 있어 여기서 돈다. 손으로 돌릴 때만(데이터 새로 고침, 몇 달에 한 번).
+# 돌린 브랜치에 커밋하므로 main 에서 돌리면 main 에 바로 들어간다 → 새 브랜치에서 돌리고 PR 로 확인할 것.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/wikidata-celebs.mjs src/lib/saju/data/ilju-celebs.json
+      - name: 바뀌었으면 커밋
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/lib/saju/data/ilju-celebs.json
+          git diff --cached --quiet || { git commit -m "데이터: 일주 유명인 Wikidata 새로 받음"; git push; }
