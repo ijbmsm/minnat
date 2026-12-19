@@ -5,6 +5,8 @@
 //
 //   node scripts/indexnow.mjs            # 보낸다
 //   node scripts/indexnow.mjs --dry-run  # 보낼 URL 만 출력
+//   INDEXNOW_EXTRA="https://drinkplace.kr/saju/manse https://drinkplace.kr/saju" node scripts/indexnow.mjs
+//     # 기사 말고 새로 만들거나 바꾼 페이지도 같이 보낸다 (workflow_dispatch 의 urls 입력)
 //
 // 키 파일: public/1e6f149cdf60476cfc74867a46b54418.txt (IndexNow 규칙상 공개 파일이다)
 
@@ -25,9 +27,17 @@ async function recentUrls() {
   return [...new Set(urls)].filter((u) => u.startsWith(`https://${HOST}/`)).slice(0, 10000);
 }
 
+/** 손으로 넣은 주소 — 이 사이트 https 주소만 받는다 */
+function extraUrls() {
+  return (process.env.INDEXNOW_EXTRA ?? "")
+    .split(/[\s,]+/)
+    .map((u) => u.trim())
+    .filter((u) => u.startsWith(`https://${HOST}/`) || u === `https://${HOST}`);
+}
+
 async function main() {
   const dry = process.argv.includes("--dry-run");
-  const urls = await recentUrls();
+  const urls = [...new Set([...extraUrls(), ...(await recentUrls())])].slice(0, 10000);
   console.log(`URL ${urls.length}개`);
   if (dry || urls.length === 0) {
     urls.slice(0, 20).forEach((u) => console.log(u));
