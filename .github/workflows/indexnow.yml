@@ -1,0 +1,27 @@
+name: IndexNow
+
+# 최근 48시간 기사 주소를 네이버·Bing IndexNow 에 알린다 (무료, 계정 불필요).
+# 반응은 bot_hits_daily (Yeti·bingbot 방문 변화)로 본다.
+
+on:
+  schedule:
+    - cron: "5 1,10 * * *"   # 10:05, 19:05 KST
+  workflow_dispatch:
+    inputs:
+      urls:
+        description: "기사 말고 같이 보낼 주소 (공백으로 구분, drinkplace.kr 만)"
+        required: false
+        default: ""
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/indexnow.mjs
+        env:
+          INDEXNOW_EXTRA: ${{ github.event.inputs.urls }}
