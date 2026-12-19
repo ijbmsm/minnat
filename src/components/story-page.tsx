@@ -11,6 +11,7 @@ import { StoryCommunity } from "./story-community";
 import { FlowMap } from "./flow-map";
 import { CountUp } from "./count-up";
 import { StoryQuiz } from "./story-quiz";
+import { StoryCoverage } from "./story-coverage";
 import type { CommunityBlock } from "@/lib/community-rules";
 import { GlossaryProvider, GlossText, useFirsts } from "./glossary";
 import type { Debate } from "@/lib/debate-rules";
@@ -272,6 +273,19 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
 
   const duration = storyDuration(story);
   const { stats, summary } = flow;
+  // 다룬 매체 성향 — 흐름에서 "주제 밖"으로 뺀 기사는 세지 않는다(위 기사 수와 같은 기준)
+  const coverageArticles = useMemo(() => {
+    const off = new Set(flow.off_topic.map((a) => a.issue_id ?? a.id));
+    const seen = new Set<string>();
+    const out: StoryArticle[] = [];
+    for (const a of story.chapters.flatMap((c) => c.articles)) {
+      const key = a.issue_id ?? a.id;
+      if (off.has(key) || seen.has(key)) continue;
+      seen.add(key);
+      out.push({ ...a, id: key });
+    }
+    return out;
+  }, [story.chapters, flow.off_topic]);
   const rangeYear = notThisYear(stats.first) ? `${stats.first.slice(0, 4)}년 ` : "";
   const range = stats.first && stats.last
     ? rangeYear + (stats.first === stats.last ? shortDate(stats.first) : `${shortDate(stats.first)} – ${shortDate(stats.last)}`)
@@ -316,6 +330,7 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
             <p className="m-0 mt-3 text-meta tabular-nums text-fg-3">
               {range && <>{range} · </>}기사 {stats.articles}건 · 언론사 {stats.outlets}곳
             </p>
+            <StoryCoverage articles={coverageArticles} slug={story.slug} />
             {variant.evidence && (
               <p className="m-0 mt-1 text-meta leading-[1.6] text-fg-3">{variant.evidence}</p>
             )}
