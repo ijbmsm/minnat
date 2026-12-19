@@ -63,7 +63,8 @@ async function run() {
       },
       body: new URLSearchParams({ query }).toString(),
     });
-    if (res.ok) return res.json();
+    // 이름 label 에 제어 문자가 섞여 오는 일이 있어 JSON.parse 가 깨진다 → 공백으로 바꿔 읽는다
+    if (res.ok) return JSON.parse((await res.text()).replace(/[\u0000-\u001f]/g, ' '));
     console.error(`Wikidata 응답 ${res.status} (시도 ${i + 1})`, (await res.text()).slice(0, 300));
     await new Promise((r) => setTimeout(r, 20000 * (i + 1)));
   }
