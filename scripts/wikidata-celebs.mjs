@@ -1,0 +1,108 @@
+#!/usr/bin/env node
+/**
+ * 일주 페이지 "이 일주로 태어난 사람들" 데이터 — Wikidata(CC0)에서 한 번 내려받아 정적 JSON 으로 둔다.
+ * 실행 시 API 비용 0, 화면은 이 파일만 읽는다.
+ *
+ * 고르는 기준
+ * - 대한민국 국적(P27=Q884) 사람, 직업이 연예·스포츠·문화 쪽(아래 OCC) 중 하나
+ * - 정치인·공직자 제외: 직업 정치인(Q82955)이거나 직위(P39)가 있으면 뺀다 (사주와 정치를 섞지 않는다)
+ * - 생일이 '일' 단위까지 확정(precision 11), 1900년 이후, 만 18세 이상
+ * - 한국어 이름(label ko)이 있는 사람만, 위키 문서 수(sitelinks) 많은 순으로 상위 LIMIT 명
+ *
+ * 컨테이너에서는 query.wikidata.org 가 막혀 있어 GitHub Actions(wikidata-celebs.yml)에서 돈다.
+ * 사용: node scripts/wikidata-celebs.mjs [출력경로]
+ */
+import { writeFileSync } from 'node:fs';
+
+const OUT = process.argv[2] ?? 'src/lib/saju/data/ilju-celebs.json';
+const LIMIT = 1500;
+
+// 직업 Q-id → 화면에 쓸 짧은 한국어 이름
+const OCC = {
+  Q33999: '배우', Q10800557: '배우', Q10798782: '배우',
+  Q177220: '가수', Q2252262: '래퍼', Q488205: '가수', Q639669: '음악가', Q36834: '작곡가',
+  Q245068: '코미디언', Q947873: '방송인', Q4610556: '모델', Q5716684: '댄서', Q17125263: '유튜버',
+  Q2526255: '영화감독', Q6625963: '소설가', Q36180: '작가', Q49757: '시인', Q1028181: '화가',
+  Q937857: '축구 선수', Q10871364: '야구 선수', Q3665646: '농구 선수', Q15117302: '배구 선수',
+  Q13219587: '피겨 선수', Q11303721: '골프 선수', Q10843402: '수영 선수', Q13141064: '배드민턴 선수',
+  Q10833314: '테니스 선수', Q13381753: '쇼트트랙 선수', Q13382519: '탁구 선수', Q11338576: '복서',
+  Q13381863: '양궁 선수', Q2066131: '운동선수', Q4009406: '스프린터', Q12840545: '태권도 선수',
+  Q10866633: '스피드스케이팅 선수', Q18574233: '프로게이머', Q1930187: '기자',
+};
+
+const ADULT_BEFORE = (() => {
+  const d = new Date();
+  d.setUTCFullYear(d.getUTCFullYear() - 18);
+  return d.toISOString().slice(0, 10);
+})();
+
+const query = `
+SELECT ?p ?name ?born ?occ ?links WHERE {
+  {
+    SELECT ?p ?born ?occ ?links WHERE {
+      VALUES ?occ { ${Object.keys(OCC).map((q) => `wd:${q}`).join(' ')} }
+      ?p wdt:P31 wd:Q5; wdt:P27 wd:Q884; wdt:P106 ?occ; wikibase:sitelinks ?links;
+         p:P569/psv:P569 [ wikibase:timeValue ?born; wikibase:timePrecision 11 ].
+      FILTER(?born >= "1900-01-01T00:00:00Z"^^xsd:dateTime && ?born < "${ADULT_BEFORE}T00:00:00Z"^^xsd:dateTime)
+      FILTER NOT EXISTS { ?p wdt:P106 wd:Q82955 }
+      FILTER NOT EXISTS { ?p wdt:P39 [] }
+      FILTER(?links >= 8)
+    }
+  }
+  ?p rdfs:label ?name. FILTER(LANG(?name) = "ko")
+}`;
+
+const url = `https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(query)}`;
+const res = await fetch(url, {
+  headers: { Accept: 'application/sparql-results+json', 'User-Agent': 'drinkplace-ilju-celebs/1.0 (https://drinkplace.kr; build script)' },
+});
+if (!res.ok) {
+  console.error('Wikidata 응답', res.status, (await res.text()).slice(0, 500));
+  process.exit(1);
+}
+const json = await res.json();
+
+/** @type {Map<string, {id:string,name:string,born:string,jobs:Set<string>,links:number}>} */
+const byId = new Map();
+for (const b of json.results.bindings) {
+  const id = b.p.value.split('/').pop();
+  const born = b.born.value.slice(0, 10);
+  const job = OCC[b.occ.value.split('/').pop()];
+  const links = Number(b.links.value);
+  const name = b.name.value.trim();
+  // 이름에 괄호·쉼표가 있으면 동명이인 구분용이라 화면에 어색하다 → 괄호 앞만
+  const clean = name.replace(/\s*\(.*\)\s*$/, '');
+  if (!/[가-힣]/.test(clean)) continue; // 한글 이름이 아닌 label 은 뺀다
+  const cur = byId.get(id);
+  if (cur) { cur.jobs.add(job); continue; }
+  byId.set(id, { id, name: clean, born, jobs: new Set([job]), links });
+}
+
+// 같은 사람이 생일 값을 두 개 가진 경우(출처 충돌) Wikidata 가 줄을 두 번 준다 → 첫 값만. 그런 사람은 아예 뺀다.
+const bornCount = new Map();
+for (const b of json.results.bindings) {
+  const id = b.p.value.split('/').pop();
+  const set = bornCount.get(id) ?? new Set();
+  set.add(b.born.value.slice(0, 10));
+  bornCount.set(id, set);
+}
+
+const people = [...byId.values()]
+  .filter((p) => (bornCount.get(p.id)?.size ?? 1) === 1)
+  .sort((a, b) => b.links - a.links || a.name.localeCompare(b.name, 'ko'))
+  .slice(0, LIMIT)
+  .map((p) => {
+    // 직업이 여럿이면 덜 일반적인 이름을 앞에(운동선수 < 축구 선수, 음악가 < 가수)
+    const generic = new Set(['운동선수', '음악가', '작가']);
+    const jobs = [...p.jobs].sort((a, b) => Number(generic.has(a)) - Number(generic.has(b)));
+    return { id: p.id, name: p.name, born: p.born, job: jobs[0], links: p.links };
+  });
+
+const out = {
+  source: 'Wikidata (CC0) — https://www.wikidata.org',
+  fetchedAt: new Date().toISOString().slice(0, 10),
+  rule: '대한민국 국적, 연예·스포츠·문화 직업, 정치인·공직자 제외, 생일 일 단위 확정, 1900년 이후 출생, 만 18세 이상',
+  people,
+};
+writeFileSync(OUT, JSON.stringify(out, null, 0) + '\n');
+console.log(`rows=${json.results.bindings.length} people=${people.length} → ${OUT}`);
