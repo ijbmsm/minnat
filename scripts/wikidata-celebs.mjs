@@ -4,7 +4,7 @@
  * 실행 시 API 비용 0, 화면은 이 파일만 읽는다.
  *
  * 고르는 기준
- * - 대한민국 국적(P27=Q884) 사람, 직업이 연예·스포츠·문화 쪽(아래 OCC) 중 하나
+ * - 대한민국 국적(P27=Q884)만 가진 사람(다른 국적이 함께 적힌 사람은 뺀다 — 외국 선수가 잘못 섞여 들어오는 걸 막음), 직업이 연예·스포츠·문화 쪽(아래 OCC) 중 하나
  * - 정치인·공직자 제외: 직업 정치인(Q82955)이거나 직위(P39)가 있으면 뺀다 (사주와 정치를 섞지 않는다)
  * - 세상을 떠난 사람(P570)·유죄 판결 기록(P1399)이 있는 사람 제외 — 가벼운 재미 화면에 고인·사건을 올리지 않는다
  * - 생일이 '일' 단위까지 확정(precision 11)이고 값이 하나뿐, 만 18세 이상
@@ -105,7 +105,8 @@ for (let i = 0; i < ids.length; i += 300) {
   const births = await run(`SELECT ?p ?born WHERE { VALUES ?p { ${values} } ?p p:P569/psv:P569 ?v. ?v wikibase:timePrecision 11; wikibase:timeValue ?born. }`, label + ' 생일');
   for (const b of births) info.get(qid(b.p.value))?.born.add(b.born.value.slice(0, 10));
   const ex = await run(`SELECT DISTINCT ?p WHERE { VALUES ?p { ${values} }
-    { ?p wdt:P570 ?d } UNION { ?p wdt:P1399 ?c } UNION { ?p wdt:P39 ?pos } UNION { ?p wdt:P106 wd:Q82955 } }`, label + ' 제외');
+    { ?p wdt:P570 ?d } UNION { ?p wdt:P1399 ?c } UNION { ?p wdt:P39 ?pos } UNION { ?p wdt:P106 wd:Q82955 }
+    UNION { ?p wdt:P27 ?other. FILTER(?other != wd:Q884) } }`, label + ' 제외');
   for (const b of ex) { const x = info.get(qid(b.p.value)); if (x) x.excluded = true; }
 }
 
@@ -130,7 +131,7 @@ people.sort((a, b) => b.links - a.links || a.name.localeCompare(b.name, 'ko'));
 const out = {
   source: 'Wikidata (CC0) — https://www.wikidata.org',
   fetchedAt: new Date().toISOString().slice(0, 10),
-  rule: '대한민국 국적, 연예·스포츠·문화 직업, 정치인·공직자·고인·유죄 판결 기록 제외, 생일 일 단위 확정, 만 18세 이상',
+  rule: '대한민국 국적만, 연예·스포츠·문화 직업, 정치인·공직자·고인·유죄 판결 기록 제외, 생일 일 단위 확정, 만 18세 이상',
   people: people.slice(0, LIMIT),
 };
 mkdirSync(dirname(OUT), { recursive: true });
