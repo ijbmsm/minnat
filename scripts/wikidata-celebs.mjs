@@ -7,9 +7,11 @@
  * - 대한민국 국적(P27=Q884) 사람, 직업이 연예·스포츠·문화 쪽(아래 OCC) 중 하나
  * - 정치인·공직자 제외: 직업 정치인(Q82955)이거나 직위(P39)가 있으면 뺀다 (사주와 정치를 섞지 않는다)
  * - 세상을 떠난 사람(P570)·유죄 판결 기록(P1399)이 있는 사람 제외 — 가벼운 재미 화면에 고인·사건을 올리지 않는다
- * - 생일이 '일' 단위까지 확정(precision 11), 1900년 이후, 만 18세 이상
+ * - 생일이 '일' 단위까지 확정(precision 11)이고 값이 하나뿐, 만 18세 이상
  * - 한국어 이름(label ko)이 있는 사람만, 위키 문서 수(sitelinks) 많은 순으로 상위 LIMIT 명
  *
+ * 쿼리 서비스는 60초가 넘으면 끊는다 → 후보 찾기는 직업별로 가볍게, 나머지(이름·생일 정밀도·제외 조건)는
+ * 후보 id 를 300개씩 묶어 따로 묻는다.
  * 컨테이너에서는 query.wikidata.org 가 막혀 있어 GitHub Actions(wikidata-celebs.yml)에서 돈다.
  * 사용: node scripts/wikidata-celebs.mjs [출력경로]
  */
@@ -18,6 +20,7 @@ import { dirname } from 'node:path';
 
 const OUT = process.argv[2] ?? 'src/lib/saju/data/ilju-celebs.json';
 const LIMIT = 1500;
+const MIN_LINKS = 8;
 
 // 직업 Q-id → 화면에 쓸 짧은 한국어 이름
 const OCC = {
@@ -44,23 +47,11 @@ const ADULT_BEFORE = (() => {
   return d.toISOString().slice(0, 10);
 })();
 
-const query = `
-SELECT ?p ?name ?born ?occ ?links WHERE {
-  hint:Query hint:optimizer "None".
-  ?p wdt:P27 wd:Q884.
-  ?p wikibase:sitelinks ?links. FILTER(?links >= 8)
-  ?p wdt:P31 wd:Q5.
-  ?p wdt:P106 ?occ. VALUES ?occ { ${Object.keys(OCC).map((q) => `wd:${q}`).join(' ')} }
-  ?p p:P569/psv:P569 ?bv. ?bv wikibase:timePrecision 11; wikibase:timeValue ?born.
-  FILTER(?born >= "1900-01-01T00:00:00Z"^^xsd:dateTime && ?born < "${ADULT_BEFORE}T00:00:00Z"^^xsd:dateTime)
-  FILTER NOT EXISTS { ?p wdt:P106 wd:Q82955 }
-  FILTER NOT EXISTS { ?p wdt:P39 ?pos }
-  ?p rdfs:label ?name. FILTER(LANG(?name) = "ko")
-}`;
+const qid = (uri) => uri.split('/').pop();
 
-async function run(query) {
-  // 쿼리 서비스가 가끔 502·429 를 준다 → 세 번까지 기다렸다 다시
-  for (let i = 0; i < 3; i++) {
+async function run(query, label) {
+  // 쿼리 서비스가 가끔 502·500·429 를 준다 → 네 번까지 기다렸다 다시
+  for (let i = 0; i < 4; i++) {
     const res = await fetch('https://query.wikidata.org/sparql', {
       method: 'POST',
       headers: {
@@ -70,76 +61,78 @@ async function run(query) {
       },
       body: new URLSearchParams({ query }).toString(),
     });
-    // 이름 label 에 제어 문자가 섞여 오는 일이 있어 JSON.parse 가 깨진다 → 공백으로 바꿔 읽는다
     const text = await res.text();
     if (res.ok) {
       try {
-        return JSON.parse(text.replace(/[\u0000-\u001f]/g, ' '));
+        // 이름 label 에 제어 문자가 섞여 오는 일이 있다 → 공백으로 바꿔 읽는다
+        return JSON.parse(text.replace(/[\u0000-\u001f]/g, ' ')).results.bindings;
       } catch (e) {
         // 시간 초과로 응답이 중간에 끊기면 JSON 이 깨진 채 200 으로 온다
-        console.error(`JSON 깨짐 (시도 ${i + 1}, ${text.length}자):`, String(e).slice(0, 200), '| 끝:', text.slice(-200).replace(/\s+/g, ' '));
+        console.error(`[${label}] JSON 깨짐 (시도 ${i + 1}, ${text.length}자)`, String(e).slice(0, 120));
       }
     } else {
-      console.error(`Wikidata 응답 ${res.status} (시도 ${i + 1})`, text.slice(0, 300));
+      console.error(`[${label}] 응답 ${res.status} (시도 ${i + 1})`, text.slice(0, 120).replace(/\s+/g, ' '));
     }
-    await new Promise((r) => setTimeout(r, 20000 * (i + 1)));
+    await new Promise((r) => setTimeout(r, 15000 * (i + 1)));
   }
-  process.exit(1);
-}
-const json = await run(query);
-
-/** @type {Map<string, {id:string,name:string,born:string,jobs:Set<string>,links:number}>} */
-const byId = new Map();
-for (const b of json.results.bindings) {
-  const id = b.p.value.split('/').pop();
-  const born = b.born.value.slice(0, 10);
-  const job = OCC[b.occ.value.split('/').pop()];
-  const links = Number(b.links.value);
-  const name = b.name.value.trim();
-  // 이름에 괄호·쉼표가 있으면 동명이인 구분용이라 화면에 어색하다 → 괄호 앞만
-  const clean = name.replace(/\s*\(.*\)\s*$/, '');
-  if (!/[가-힣]/.test(clean)) continue; // 한글 이름이 아닌 label 은 뺀다
-  const cur = byId.get(id);
-  if (cur) { cur.jobs.add(job); continue; }
-  byId.set(id, { id, name: clean, born, jobs: new Set([job]), links });
+  throw new Error(`[${label}] 네 번 다 실패`);
 }
 
-// 같은 사람이 생일 값을 두 개 가진 경우(출처 충돌) Wikidata 가 줄을 두 번 준다 → 첫 값만. 그런 사람은 아예 뺀다.
-const bornCount = new Map();
-for (const b of json.results.bindings) {
-  const id = b.p.value.split('/').pop();
-  const set = bornCount.get(id) ?? new Set();
-  set.add(b.born.value.slice(0, 10));
-  bornCount.set(id, set);
+// 1) 후보: 직업별로 국적·문서 수만 (가장 가벼운 형태)
+const cand = new Map(); // id → { links, jobs:Set }
+for (const occ of Object.keys(OCC)) {
+  const rows = await run(`SELECT ?p ?links WHERE {
+    ?p wdt:P106 wd:${occ}; wdt:P27 wd:Q884; wikibase:sitelinks ?links.
+    FILTER(?links >= ${MIN_LINKS})
+  }`, `후보 ${occ}`);
+  for (const b of rows) {
+    const id = qid(b.p.value);
+    const c = cand.get(id) ?? { links: Number(b.links.value), jobs: new Set() };
+    c.jobs.add(OCC[occ]);
+    cand.set(id, c);
+  }
+}
+console.log(`후보 ${cand.size}명`);
+
+// 2) 후보마다 이름·생일·제외 조건을 300명씩 묶어서
+const info = new Map(); // id → { name, born:Set, excluded }
+const ids = [...cand.keys()];
+for (let i = 0; i < ids.length; i += 300) {
+  const values = ids.slice(i, i + 300).map((q) => `wd:${q}`).join(' ');
+  const label = `세부 ${i}`;
+  const names = await run(`SELECT ?p ?name WHERE { VALUES ?p { ${values} } ?p wdt:P31 wd:Q5; rdfs:label ?name. FILTER(LANG(?name) = "ko") }`, label + ' 이름');
+  for (const b of names) info.set(qid(b.p.value), { name: b.name.value.trim(), born: new Set(), excluded: false });
+  const births = await run(`SELECT ?p ?born WHERE { VALUES ?p { ${values} } ?p p:P569/psv:P569 ?v. ?v wikibase:timePrecision 11; wikibase:timeValue ?born. }`, label + ' 생일');
+  for (const b of births) info.get(qid(b.p.value))?.born.add(b.born.value.slice(0, 10));
+  const ex = await run(`SELECT DISTINCT ?p WHERE { VALUES ?p { ${values} }
+    { ?p wdt:P570 ?d } UNION { ?p wdt:P1399 ?c } UNION { ?p wdt:P39 ?pos } UNION { ?p wdt:P106 wd:Q82955 } }`, label + ' 제외');
+  for (const b of ex) { const x = info.get(qid(b.p.value)); if (x) x.excluded = true; }
 }
 
-// 고인(P570)·유죄 판결 기록(P1399)은 큰 쿼리에 넣으면 시간 초과(500) → 후보 id 만 따로 묻는다
-const excluded = new Set();
-const ids = [...byId.keys()];
-for (let i = 0; i < ids.length; i += 400) {
-  const batch = ids.slice(i, i + 400).map((q) => `wd:${q}`).join(' ');
-  const r = await run(`SELECT DISTINCT ?p WHERE { VALUES ?p { ${batch} } { ?p wdt:P570 ?d } UNION { ?p wdt:P1399 ?c } }`);
-  for (const b of r.results.bindings) excluded.add(b.p.value.split('/').pop());
+const rank = (j) => { const i = PRIORITY.indexOf(j); return i < 0 ? 99 : i; };
+const dropped = { noName: 0, born: 0, excluded: 0 };
+const people = [];
+for (const [id, c] of cand) {
+  const x = info.get(id);
+  if (!x) { dropped.noName++; continue; }
+  const name = x.name.replace(/\s*\(.*\)\s*$/, ''); // 동명이인 구분 괄호는 화면에 어색하다
+  if (!/[가-힣]/.test(name)) { dropped.noName++; continue; }
+  if (x.excluded) { dropped.excluded++; continue; }
+  // 생일 값이 둘 이상이면(출처 충돌) 어느 일주인지 모른다 → 뺀다
+  if (x.born.size !== 1) { dropped.born++; continue; }
+  const born = [...x.born][0];
+  if (born < '1900-01-01' || born >= ADULT_BEFORE) { dropped.born++; continue; }
+  const jobs = [...c.jobs].sort((a, b) => rank(a) - rank(b));
+  people.push({ id, name, born, job: jobs.slice(0, 2).join('·'), links: c.links });
 }
-console.log(`excluded(고인·유죄)=${excluded.size}`);
-
-const people = [...byId.values()]
-  .filter((p) => (bornCount.get(p.id)?.size ?? 1) === 1 && !excluded.has(p.id))
-  .sort((a, b) => b.links - a.links || a.name.localeCompare(b.name, 'ko'))
-  .slice(0, LIMIT)
-  .map((p) => {
-    // 직업이 여럿이면 대표 직업 순서(PRIORITY)로 두 개까지: 아이유 → '가수·배우'
-    const rank = (j) => { const i = PRIORITY.indexOf(j); return i < 0 ? 99 : i; };
-    const jobs = [...p.jobs].sort((a, b) => rank(a) - rank(b));
-    return { id: p.id, name: p.name, born: p.born, job: jobs.slice(0, 2).join('·'), links: p.links };
-  });
+people.sort((a, b) => b.links - a.links || a.name.localeCompare(b.name, 'ko'));
 
 const out = {
   source: 'Wikidata (CC0) — https://www.wikidata.org',
   fetchedAt: new Date().toISOString().slice(0, 10),
   rule: '대한민국 국적, 연예·스포츠·문화 직업, 정치인·공직자·고인·유죄 판결 기록 제외, 생일 일 단위 확정, 만 18세 이상',
-  people,
+  people: people.slice(0, LIMIT),
 };
 mkdirSync(dirname(OUT), { recursive: true });
 writeFileSync(OUT, JSON.stringify(out, null, 0) + '\n');
-console.log(`rows=${json.results.bindings.length} people=${people.length} → ${OUT}`);
+console.log(`후보 ${cand.size} → 남음 ${people.length}, 저장 ${out.people.length} · 뺌 ${JSON.stringify(dropped)} → ${OUT}`);
