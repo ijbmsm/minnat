@@ -8,6 +8,7 @@
  *   ③ 인생 그래프 — 10년 칸(대운)마다 점수
  *   ④ 열두 달 — 올해/내년
  *   ⑤ 이달 운세 달력 — 날마다 색, 좋은 날 별표
+ *   ⑥ 중요한 날 미리 보기 — 1년 안 아무 날이나 골라 그날 점수·좋은 시간·더 나은 날
  *
  * 숫자는 전부 계산값이라 같은 사주면 언제 봐도 같다.
  */
@@ -22,6 +23,10 @@ import {
 import { kstDate } from "@/lib/saju/time";
 import { INK, mix } from "@/lib/saju-ink";
 import { DogamEntry, markFlowSeen } from "./saju-dogam";
+import {
+  importantDay, parseIso, toIso, pickRange, dayDiff, addDays, OCCASIONS, type Occasion,
+} from "@/lib/saju/important-day";
+import { track } from "@/lib/analytics";
 
 const SERIF = 'var(--font-noto-serif-kr), "Apple SD Gothic Neo", serif';
 const MONO  = 'var(--font-ibm-plex-mono), "Courier New", monospace';
@@ -196,6 +201,91 @@ function MonthCalendar({ days, domain, today, sel, onSel, m }: {
   );
 }
 
+function dateLabel(p: { month?: number; day?: number; year: number }): string {
+  const w = new Date(Date.UTC(p.year, (p.month ?? 1) - 1, p.day ?? 1)).getUTCDay();
+  return `${p.month}월 ${p.day}일(${WEEK[w]})`;
+}
+
+/** ⑥ 중요한 날 미리 보기 — 계산만, AI 호출 없음 */
+function ImportantDayPanel({ inp, pad, m }: { inp: ReturnType<typeof flowInputFromChart>; pad: string; m: boolean }) {
+  const now = kstDate();
+  const range = pickRange(now);
+  const weekLater = toIso(addDays(now, 7));
+  const [iso, setIso] = useState(weekLater);
+  const [occ, setOcc] = useState<Occasion>('present');
+  const r = useMemo(() => {
+    const w = parseIso(iso);
+    return w && iso >= range.min && iso <= range.max
+      ? importantDay(inp, w, occ, { year: now.year, month: now.month, day: now.day }) : null;
+  }, [inp, iso, occ, range.min, range.max, now.year, now.month, now.day]);
+
+  const pick = (nextIso: string, nextOcc: Occasion) => {
+    setIso(nextIso); setOcc(nextOcc);
+    const d = parseIso(nextIso);
+    track('saju_day_pick', { occasion: nextOcc, ahead: d ? dayDiff(now, d) : -1 });
+  };
+
+  const occLabel = OCCASIONS.find(o => o.key === occ)!.label;
+  return (
+    <Panel style={{ padding: pad }}>
+      <Title sub="발표·소개팅·계약처럼 큰일 있는 날을 골라 보세요. 그날 기운과 내 사주가 맞는 정도를 계산해요.">중요한 날 미리 보기</Title>
+      <div style={{ display: 'flex', flexDirection: m ? 'column' : 'row', gap: 10, alignItems: m ? 'stretch' : 'center' }}>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontFamily: SANS, fontSize: 14, color: INK.ink70 }}>
+          <span style={{ flex: '0 0 auto' }}>날짜</span>
+          <input type="date" value={iso} min={range.min} max={range.max}
+            onChange={e => pick(e.target.value, occ)}
+            style={{ minHeight: 42, padding: '0 10px', borderRadius: 8, border: `1px solid ${INK.cardLine}`, background: 'transparent',
+              color: INK.ink, fontFamily: SANS, fontSize: 15, colorScheme: 'light dark', flex: m ? 1 : '0 0 auto' }} />
+        </label>
+        <div role="group" aria-label="어떤 날인가요" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          {OCCASIONS.map(o => {
+            const on = o.key === occ;
+            return (
+              <button key={o.key} type="button" aria-pressed={on} onClick={() => pick(iso, o.key)}
+                style={{ minHeight: 38, padding: '0 14px', borderRadius: 999, cursor: 'pointer', fontFamily: SANS, fontSize: 14,
+                  fontWeight: on ? 700 : 500, border: `1px solid ${on ? INK.gold : INK.cardLine}`,
+                  background: on ? mix(INK.gold, 0.14) : 'transparent', color: on ? INK.ink : INK.ink70 }}>
+                {o.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {!r ? (
+        <p style={{ margin: '14px 0 0', fontFamily: SANS, fontSize: 14, color: INK.ink45 }}>오늘부터 1년 안의 날짜를 골라 주세요.</p>
+      ) : (
+        <div style={{ marginTop: 16, paddingTop: 14, borderTop: `1px solid ${INK.hair}`, display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
+            <b style={{ fontFamily: SERIF, fontSize: 17, color: INK.ink }}>{r.point.year}년 {dateLabel(r.point)}</b>
+            <span style={{ fontFamily: SERIF, fontSize: 14, color: INK.ink45 }}>{r.point.stem}{r.point.branch}일</span>
+            <span style={{ fontFamily: SANS, fontSize: 14, color: INK.ink70 }}>{occLabel}</span>
+            <span style={{ fontFamily: MONO, fontSize: 20, fontWeight: 700, color: TONE_COLOR[r.point.tone[r.domain]] }}>{r.point.scores[r.domain]}점</span>
+            <ToneBadge tone={r.point.tone[r.domain]} />
+          </div>
+          <Reasons p={r.point} domain={r.domain} />
+          <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 6,
+            fontFamily: SANS, fontSize: 14.5, color: INK.ink70, lineHeight: 1.55, wordBreak: 'keep-all' }}>
+            {r.bestHour && (
+              <li>그날 시간을 고를 수 있다면 <b style={{ color: INK.ink }}>{r.bestHour.hourRange}시</b>가 가장 나아요 ({r.bestHour.score}점).</li>
+            )}
+            {r.better ? (
+              <li>
+                날을 옮길 수 있다면 <button type="button" onClick={() => pick(toIso({ year: r.better!.year, month: r.better!.month!, day: r.better!.day! }), occ)}
+                  style={{ border: 'none', background: 'none', padding: 0, cursor: 'pointer', fontFamily: SANS, fontSize: 14.5, fontWeight: 700,
+                    color: INK.gold, textDecoration: 'underline', textUnderlineOffset: 3 }}>{dateLabel(r.better)}</button>
+                가 {r.better.scores[r.domain]}점으로 더 좋아요.
+              </li>
+            ) : (
+              <li>앞뒤 사흘 안엔 이보다 눈에 띄게 나은 날이 없어요.</li>
+            )}
+          </ul>
+        </div>
+      )}
+    </Panel>
+  );
+}
+
 export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m }: {
   fp: FourPillars;
   sex: 'male' | 'female' | null;
@@ -345,6 +435,9 @@ export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m }: {
           <Reasons p={selD} domain={domain} />
         </div>
       </Panel>
+
+      {/* ⑥ 중요한 날 */}
+      <ImportantDayPanel inp={inp} pad={pad} m={m} />
 
       <p style={{ margin: '2px 4px 0', fontFamily: SANS, fontSize: 12.5, color: INK.ink45, lineHeight: 1.6, wordBreak: 'keep-all' }}>
         점수는 타고난 사주와 그해·그달·그날 기운이 얼마나 맞는지 계산한 참고값이에요. 같은 사주면 언제 봐도 같은 숫자가 나와요.
