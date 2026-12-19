@@ -55,6 +55,8 @@ export const SITE_EVENTS = [
   'story_read_depth',
   'story_flow_reach',
   'story_article_open',
+  // 사안 머리의 '다룬 매체' 막대를 눌러 매체 목록을 펼침 (2026-12-19)
+  'story_coverage_open',
 ] as const;
 
 export type SiteEvent = (typeof SITE_EVENTS)[number];
