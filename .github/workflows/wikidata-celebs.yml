@@ -6,9 +6,6 @@ name: 일주 유명인 데이터
 
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/ilju-celebs]
-    paths: [scripts/wikidata-celebs.mjs]
 
 permissions:
   contents: write
