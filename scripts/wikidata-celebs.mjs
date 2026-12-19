@@ -38,29 +38,37 @@ const ADULT_BEFORE = (() => {
 
 const query = `
 SELECT ?p ?name ?born ?occ ?links WHERE {
-  {
-    SELECT ?p ?born ?occ ?links WHERE {
-      VALUES ?occ { ${Object.keys(OCC).map((q) => `wd:${q}`).join(' ')} }
-      ?p wdt:P31 wd:Q5; wdt:P27 wd:Q884; wdt:P106 ?occ; wikibase:sitelinks ?links;
-         p:P569/psv:P569 [ wikibase:timeValue ?born; wikibase:timePrecision 11 ].
-      FILTER(?born >= "1900-01-01T00:00:00Z"^^xsd:dateTime && ?born < "${ADULT_BEFORE}T00:00:00Z"^^xsd:dateTime)
-      FILTER NOT EXISTS { ?p wdt:P106 wd:Q82955 }
-      FILTER NOT EXISTS { ?p wdt:P39 [] }
-      FILTER(?links >= 8)
-    }
-  }
+  hint:Query hint:optimizer "None".
+  ?p wdt:P27 wd:Q884.
+  ?p wikibase:sitelinks ?links. FILTER(?links >= 8)
+  ?p wdt:P31 wd:Q5.
+  ?p wdt:P106 ?occ. VALUES ?occ { ${Object.keys(OCC).map((q) => `wd:${q}`).join(' ')} }
+  ?p p:P569/psv:P569 ?bv. ?bv wikibase:timePrecision 11; wikibase:timeValue ?born.
+  FILTER(?born >= "1900-01-01T00:00:00Z"^^xsd:dateTime && ?born < "${ADULT_BEFORE}T00:00:00Z"^^xsd:dateTime)
+  FILTER NOT EXISTS { ?p wdt:P106 wd:Q82955 }
+  FILTER NOT EXISTS { ?p wdt:P39 ?pos }
   ?p rdfs:label ?name. FILTER(LANG(?name) = "ko")
 }`;
 
-const url = `https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(query)}`;
-const res = await fetch(url, {
-  headers: { Accept: 'application/sparql-results+json', 'User-Agent': 'drinkplace-ilju-celebs/1.0 (https://drinkplace.kr; build script)' },
-});
-if (!res.ok) {
-  console.error('Wikidata 응답', res.status, (await res.text()).slice(0, 500));
+async function run() {
+  // 쿼리 서비스가 가끔 502·429 를 준다 → 세 번까지 기다렸다 다시
+  for (let i = 0; i < 3; i++) {
+    const res = await fetch('https://query.wikidata.org/sparql', {
+      method: 'POST',
+      headers: {
+        Accept: 'application/sparql-results+json',
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'User-Agent': 'drinkplace-ilju-celebs/1.0 (https://drinkplace.kr; build script)',
+      },
+      body: new URLSearchParams({ query }).toString(),
+    });
+    if (res.ok) return res.json();
+    console.error(`Wikidata 응답 ${res.status} (시도 ${i + 1})`, (await res.text()).slice(0, 300));
+    await new Promise((r) => setTimeout(r, 20000 * (i + 1)));
+  }
   process.exit(1);
 }
-const json = await res.json();
+const json = await run();
 
 /** @type {Map<string, {id:string,name:string,born:string,jobs:Set<string>,links:number}>} */
 const byId = new Map();
