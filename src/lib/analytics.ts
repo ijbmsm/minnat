@@ -45,10 +45,36 @@ function sourceOf(): string | null {
   }
 }
 
+/**
+ * 우리 쪽 방문(운영자·점검 브라우저)을 측정에서 빼는 스위치.
+ * 아무 주소에 ?notrack=1 을 붙여 한 번 열면 이 브라우저는 그때부터 기록하지 않는다(?notrack=0 으로 해제).
+ * 2026-12-18: 12/17 이후 방문 기록 대부분이 운영자 확인·화면 캡처였다 — 이걸 섞으면 개선 루프가
+ * 우리 클릭을 보고 화면을 바꾸게 된다.
+ */
+export function trackingOptedOut(search: string, store: Pick<Storage, "getItem" | "setItem" | "removeItem"> | null): boolean {
+  try {
+    const flag = new URLSearchParams(search).get("notrack");
+    if (store && flag === "1") store.setItem("mn_notrack", "1");
+    if (store && flag === "0") store.removeItem("mn_notrack");
+    if (flag === "1") return true;
+    if (flag === "0") return false;
+    return store?.getItem("mn_notrack") === "1";
+  } catch {
+    return false;
+  }
+}
+
+function optedOut(): boolean {
+  let store: Storage | null = null;
+  try { store = window.localStorage; } catch { /* 사생활 모드 등 */ }
+  return trackingOptedOut(window.location.search, store);
+}
+
 /** 1st-party 비콘 (/api/t → Supabase site_events). 실패해도 무시. */
 export function beacon(event: SiteEvent, props: Record<string, Primitive> = {}): void {
   try {
     if (typeof window === "undefined") return;
+    if (optedOut()) return;
     const payload = JSON.stringify({
       e: event,
       p: window.location.pathname,
@@ -69,6 +95,7 @@ export function beacon(event: SiteEvent, props: Record<string, Primitive> = {}):
 export function track(event: AppEvent, params: Record<string, Primitive> = {}): void {
   try {
     if (typeof window === "undefined") return;
+    if (optedOut()) return;
     sendGAEvent("event", event, params);
   } catch { /* ignore */ }
   beacon(event, params);
