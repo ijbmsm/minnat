@@ -12,7 +12,8 @@
  * 컨테이너에서는 query.wikidata.org 가 막혀 있어 GitHub Actions(wikidata-celebs.yml)에서 돈다.
  * 사용: node scripts/wikidata-celebs.mjs [출력경로]
  */
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 
 const OUT = process.argv[2] ?? 'src/lib/saju/data/ilju-celebs.json';
 const LIMIT = 1500;
@@ -112,5 +113,6 @@ const out = {
   rule: '대한민국 국적, 연예·스포츠·문화 직업, 정치인·공직자 제외, 생일 일 단위 확정, 1900년 이후 출생, 만 18세 이상',
   people,
 };
+mkdirSync(dirname(OUT), { recursive: true });
 writeFileSync(OUT, JSON.stringify(out, null, 0) + '\n');
 console.log(`rows=${json.results.bindings.length} people=${people.length} → ${OUT}`);
