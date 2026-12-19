@@ -6,6 +6,7 @@
  * 고르는 기준
  * - 대한민국 국적(P27=Q884) 사람, 직업이 연예·스포츠·문화 쪽(아래 OCC) 중 하나
  * - 정치인·공직자 제외: 직업 정치인(Q82955)이거나 직위(P39)가 있으면 뺀다 (사주와 정치를 섞지 않는다)
+ * - 세상을 떠난 사람(P570)·유죄 판결 기록(P1399)이 있는 사람 제외 — 가벼운 재미 화면에 고인·사건을 올리지 않는다
  * - 생일이 '일' 단위까지 확정(precision 11), 1900년 이후, 만 18세 이상
  * - 한국어 이름(label ko)이 있는 사람만, 위키 문서 수(sitelinks) 많은 순으로 상위 LIMIT 명
  *
@@ -31,6 +32,12 @@ const OCC = {
   Q10866633: '스피드스케이팅 선수', Q18574233: '프로게이머', Q1930187: '기자',
 };
 
+/** 대표 직업 순서 — 앞에 있을수록 먼저 보인다 */
+const PRIORITY = ['가수', '래퍼', '배우', '코미디언', '방송인', '소설가', '영화감독', '작가', '시인', '화가',
+  '축구 선수', '야구 선수', '농구 선수', '배구 선수', '피겨 선수', '골프 선수', '수영 선수', '배드민턴 선수', '테니스 선수',
+  '쇼트트랙 선수', '스피드스케이팅 선수', '탁구 선수', '양궁 선수', '태권도 선수', '복서', '스프린터', '프로게이머',
+  '작곡가', '모델', '유튜버', '댄서', '기자', '음악가', '운동선수'];
+
 const ADULT_BEFORE = (() => {
   const d = new Date();
   d.setUTCFullYear(d.getUTCFullYear() - 18);
@@ -48,6 +55,8 @@ SELECT ?p ?name ?born ?occ ?links WHERE {
   FILTER(?born >= "1900-01-01T00:00:00Z"^^xsd:dateTime && ?born < "${ADULT_BEFORE}T00:00:00Z"^^xsd:dateTime)
   FILTER NOT EXISTS { ?p wdt:P106 wd:Q82955 }
   FILTER NOT EXISTS { ?p wdt:P39 ?pos }
+  FILTER NOT EXISTS { ?p wdt:P570 ?died }
+  FILTER NOT EXISTS { ?p wdt:P1399 ?crime }
   ?p rdfs:label ?name. FILTER(LANG(?name) = "ko")
 }`;
 
@@ -102,16 +111,16 @@ const people = [...byId.values()]
   .sort((a, b) => b.links - a.links || a.name.localeCompare(b.name, 'ko'))
   .slice(0, LIMIT)
   .map((p) => {
-    // 직업이 여럿이면 덜 일반적인 이름을 앞에(운동선수 < 축구 선수, 음악가 < 가수)
-    const generic = new Set(['운동선수', '음악가', '작가']);
-    const jobs = [...p.jobs].sort((a, b) => Number(generic.has(a)) - Number(generic.has(b)));
-    return { id: p.id, name: p.name, born: p.born, job: jobs[0], links: p.links };
+    // 직업이 여럿이면 대표 직업 순서(PRIORITY)로 두 개까지: 아이유 → '가수·배우'
+    const rank = (j) => { const i = PRIORITY.indexOf(j); return i < 0 ? 99 : i; };
+    const jobs = [...p.jobs].sort((a, b) => rank(a) - rank(b));
+    return { id: p.id, name: p.name, born: p.born, job: jobs.slice(0, 2).join('·'), links: p.links };
   });
 
 const out = {
   source: 'Wikidata (CC0) — https://www.wikidata.org',
   fetchedAt: new Date().toISOString().slice(0, 10),
-  rule: '대한민국 국적, 연예·스포츠·문화 직업, 정치인·공직자 제외, 생일 일 단위 확정, 1900년 이후 출생, 만 18세 이상',
+  rule: '대한민국 국적, 연예·스포츠·문화 직업, 정치인·공직자·고인·유죄 판결 기록 제외, 생일 일 단위 확정, 만 18세 이상',
   people,
 };
 mkdirSync(dirname(OUT), { recursive: true });
