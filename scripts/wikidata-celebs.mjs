@@ -55,12 +55,10 @@ SELECT ?p ?name ?born ?occ ?links WHERE {
   FILTER(?born >= "1900-01-01T00:00:00Z"^^xsd:dateTime && ?born < "${ADULT_BEFORE}T00:00:00Z"^^xsd:dateTime)
   FILTER NOT EXISTS { ?p wdt:P106 wd:Q82955 }
   FILTER NOT EXISTS { ?p wdt:P39 ?pos }
-  FILTER NOT EXISTS { ?p wdt:P570 ?died }
-  FILTER NOT EXISTS { ?p wdt:P1399 ?crime }
   ?p rdfs:label ?name. FILTER(LANG(?name) = "ko")
 }`;
 
-async function run() {
+async function run(query) {
   // 쿼리 서비스가 가끔 502·429 를 준다 → 세 번까지 기다렸다 다시
   for (let i = 0; i < 3; i++) {
     const res = await fetch('https://query.wikidata.org/sparql', {
@@ -79,7 +77,7 @@ async function run() {
   }
   process.exit(1);
 }
-const json = await run();
+const json = await run(query);
 
 /** @type {Map<string, {id:string,name:string,born:string,jobs:Set<string>,links:number}>} */
 const byId = new Map();
@@ -106,8 +104,18 @@ for (const b of json.results.bindings) {
   bornCount.set(id, set);
 }
 
+// 고인(P570)·유죄 판결 기록(P1399)은 큰 쿼리에 넣으면 시간 초과(500) → 후보 id 만 따로 묻는다
+const excluded = new Set();
+const ids = [...byId.keys()];
+for (let i = 0; i < ids.length; i += 400) {
+  const batch = ids.slice(i, i + 400).map((q) => `wd:${q}`).join(' ');
+  const r = await run(`SELECT DISTINCT ?p WHERE { VALUES ?p { ${batch} } { ?p wdt:P570 ?d } UNION { ?p wdt:P1399 ?c } }`);
+  for (const b of r.results.bindings) excluded.add(b.p.value.split('/').pop());
+}
+console.log(`excluded(고인·유죄)=${excluded.size}`);
+
 const people = [...byId.values()]
-  .filter((p) => (bornCount.get(p.id)?.size ?? 1) === 1)
+  .filter((p) => (bornCount.get(p.id)?.size ?? 1) === 1 && !excluded.has(p.id))
   .sort((a, b) => b.links - a.links || a.name.localeCompare(b.name, 'ko'))
   .slice(0, LIMIT)
   .map((p) => {
