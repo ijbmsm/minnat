@@ -71,8 +71,17 @@ async function run(query) {
       body: new URLSearchParams({ query }).toString(),
     });
     // 이름 label 에 제어 문자가 섞여 오는 일이 있어 JSON.parse 가 깨진다 → 공백으로 바꿔 읽는다
-    if (res.ok) return JSON.parse((await res.text()).replace(/[\u0000-\u001f]/g, ' '));
-    console.error(`Wikidata 응답 ${res.status} (시도 ${i + 1})`, (await res.text()).slice(0, 300));
+    const text = await res.text();
+    if (res.ok) {
+      try {
+        return JSON.parse(text.replace(/[\u0000-\u001f]/g, ' '));
+      } catch (e) {
+        // 시간 초과로 응답이 중간에 끊기면 JSON 이 깨진 채 200 으로 온다
+        console.error(`JSON 깨짐 (시도 ${i + 1}, ${text.length}자):`, String(e).slice(0, 200), '| 끝:', text.slice(-200).replace(/\s+/g, ' '));
+      }
+    } else {
+      console.error(`Wikidata 응답 ${res.status} (시도 ${i + 1})`, text.slice(0, 300));
+    }
     await new Promise((r) => setTimeout(r, 20000 * (i + 1)));
   }
   process.exit(1);
