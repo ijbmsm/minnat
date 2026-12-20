@@ -363,12 +363,12 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
               <h2 className="section-title">
                 {story.status === "closed" ? "판결 뒤에도 남은 쟁점" : "아직 안 끝난 쟁점"}
               </h2>
-              <div className="mt-4 flex flex-col gap-3">
+              <div className="mt-4 flex flex-col gap-6">
                 {story.disputes.map((d) => (
-                  <div key={d.question} className="rounded-2xl border border-line bg-card px-5 py-5">
+                  <div key={d.question} className="border-t border-line pt-5">
                     <p className="m-0 text-body font-bold leading-[1.5] text-white">{d.question}</p>
                     {[d.claim, d.counter].map((side, i) => (
-                      <div key={i} className="mt-3 rounded-xl bg-canvas px-4 py-3">
+                      <div key={i} className="mt-3">
                         <p className="m-0 text-caption font-bold text-fg-3">{i === 0 ? "한쪽 주장" : "반론"}</p>
                         <p className="m-0 mt-1 text-body leading-[1.75] text-fg-2">{side.text}</p>
                         <p className="m-0 mt-1 text-caption text-fg-3">{side.source}</p>
@@ -384,7 +384,7 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
 
           {/* 한눈에 카드가 이미 결말을 말하면 같은 내용을 두 번 싣지 않는다 */}
           {story.outcome && !summary?.now && (
-            <section className="mt-12 rounded-2xl border border-line bg-card px-5 py-5">
+            <section className="mt-12">
               <Label>결말</Label>
               <p className="m-0 mt-2 text-title font-bold leading-[1.4] tracking-[-0.02em] text-white">
                 {story.outcome.label}
@@ -517,9 +517,9 @@ function StoryGlance({ story, summary, sidesLabel }: { story: Storyline; summary
       )}
 
       {story.figures.length > 0 && (
-        <div className="mt-5 grid grid-cols-3 gap-2">
+        <div className="mt-5 grid grid-cols-3 gap-4">
           {story.figures.slice(0, 3).map((f) => (
-            <div key={f.label} className="rounded-xl bg-card px-3 py-3">
+            <div key={f.label} className="py-1">
               <div className="text-title font-bold leading-none tracking-[-0.02em] tabular-nums text-white">
                 <CountUp value={f.value} />
               </div>
@@ -544,12 +544,11 @@ function StoryGlance({ story, summary, sidesLabel }: { story: Storyline; summary
       {sides.length > 0 && (
         <div className="mt-6">
           <Label>{sidesLabel}</Label>
-          <ul className="m-0 mt-2 grid list-none grid-cols-1 gap-2 p-0 sm:grid-cols-2">
+          <ul className="m-0 mt-1 list-none divide-y divide-line p-0">
             {sides.map((x, i) => (
               <li
                 key={x.who}
-                className="rounded-xl px-3.5 py-3"
-                style={{ backgroundColor: `color-mix(in srgb, ${partyColor(x.party)} 11%, var(--card))` }}
+                className="py-3"
               >
                 <p className="m-0 flex items-center gap-2 text-small font-bold text-white">
                   <Dot party={x.party} />
@@ -577,12 +576,12 @@ function StoryGlance({ story, summary, sidesLabel }: { story: Storyline; summary
       )}
 
       {(easy?.why || detailWhat) && (
-        <details className="group mt-6 rounded-xl border border-line">
-          <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-small text-fg-2 [&::-webkit-details-marker]:hidden">
+        <details className="group mt-6 border-y border-line">
+          <summary className="flex cursor-pointer list-none items-center gap-2 py-3 text-small text-fg-2 [&::-webkit-details-marker]:hidden">
             <span className="flex-1">{easy?.why ? "왜 중요한지 · 처음 경위" : "처음 경위"}</span>
             <span aria-hidden className="text-fg-3 transition-transform group-open:rotate-90">›</span>
           </summary>
-          <div className="flex flex-col gap-4 border-t border-line px-4 py-4">
+          <div className="flex flex-col gap-4 pb-4 pt-1">
             {easy?.why && (
               <div>
                 <p className="m-0 text-meta font-bold text-fg-3">왜 중요해?</p>
