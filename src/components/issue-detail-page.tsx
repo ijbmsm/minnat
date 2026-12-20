@@ -108,7 +108,7 @@ function FlowRow({ rel, side }: { rel: Relation<FlowItem>; side?: boolean }) {
     <Link
       href={`/issues/${it.id}`}
       onClick={() => track("issue_next_click", { issue_id: it.id, to: side ? "other_side" : rel.kind })}
-      className="block rounded-xl border border-line bg-card px-5 py-4 transition-[background-color,border-color,transform] duration-150 hover:translate-x-[3px] hover:border-line-strong hover:bg-card"
+      className="group block py-1"
     >
       <div className="mb-2 flex flex-wrap items-center gap-2.5">
         <span className="text-xs font-semibold tabular-nums text-fg-3">{shortDate(it.published_at)}</span>
@@ -120,7 +120,7 @@ function FlowRow({ rel, side }: { rel: Relation<FlowItem>; side?: boolean }) {
           </>
         )}
       </div>
-      <p className="m-0 text-base font-semibold leading-[1.45] tracking-[-0.01em] text-fg">{plainTitle(it.title)}</p>
+      <p className="m-0 text-base font-semibold leading-[1.45] tracking-[-0.01em] text-fg group-hover:underline">{plainTitle(it.title)}</p>
       <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-caption text-fg-3">
         {rel.judged && <span className="text-fg-3">이어진 근거</span>}
         {rel.judged ? (
@@ -180,31 +180,31 @@ function IssueFlowSection({ issue, flow, nextBranch }: { issue: Issue; flow: Iss
 
       {hasLine && (
         <ol className="relative mt-8 list-none pl-[34px]">
-          <span aria-hidden className="absolute left-[6px] top-[14px] bottom-[24px] w-[2px] bg-line-strong" />
+          <span aria-hidden className="absolute left-[6px] top-[12px] bottom-[30px] w-[2px] bg-line" />
           {earlier.map((r) => (
-            <li key={r.item.id} className="relative pb-3">
-              {dot(22, r.item.camp ? CAMP_TOKENS[r.item.camp].dot : "var(--fg-4)")}
+            <li key={r.item.id} className="relative pb-6">
+              {dot(6, r.item.camp ? CAMP_TOKENS[r.item.camp].dot : "var(--fg-4)")}
               <FlowRow rel={r} />
             </li>
           ))}
 
-          <li className="relative pb-3">
-            {dot(24, CAMP_TOKENS[issue.camp].dot, true)}
-            <div className="rounded-xl border border-line-strong bg-card px-5 py-4">
+          <li className="relative pb-6">
+            {dot(8, CAMP_TOKENS[issue.camp].dot, true)}
+            <div className="py-1">
               <div className="mb-2 flex flex-wrap items-center gap-2.5">
                 <span className="text-xs font-semibold tabular-nums text-fg-3">{shortDate(issue.published_at)}</span>
-                <span className="rounded-full bg-fg px-[9px] py-[3px] text-caption font-bold text-canvas">지금 보는 기사</span>
+                <span className="text-caption font-bold text-fg">지금 보는 기사</span>
                 {(flow?.sameReportCount ?? 0) > 0 && (
                   <span className="text-caption text-fg-3">같은 내용 보도 {(flow?.sameReportCount ?? 0) + 1}건</span>
                 )}
               </div>
-              <p className="m-0 text-xl font-bold leading-[1.45] tracking-[-0.01em] text-white">{plainTitle(issue.title)}</p>
+              <p className="m-0 text-lg font-bold leading-[1.45] tracking-[-0.01em] text-white">{plainTitle(issue.title)}</p>
             </div>
           </li>
 
           {later.map((r) => (
-            <li key={r.item.id} className="relative pb-3">
-              {dot(22, r.item.camp ? CAMP_TOKENS[r.item.camp].dot : "var(--fg-4)")}
+            <li key={r.item.id} className="relative pb-6">
+              {dot(6, r.item.camp ? CAMP_TOKENS[r.item.camp].dot : "var(--fg-4)")}
               <FlowRow rel={r} />
             </li>
           ))}
@@ -214,12 +214,12 @@ function IssueFlowSection({ issue, flow, nextBranch }: { issue: Issue; flow: Iss
             <li className="relative pb-3">
               <span
                 aria-hidden
-                className="absolute left-[-34px] top-[22px] h-[14px] w-[14px] rounded-full border-2 border-dashed border-line-strong bg-canvas"
+                className="absolute left-[-34px] top-[6px] h-[14px] w-[14px] rounded-full border-2 border-dashed border-line-strong bg-canvas"
               />
-              <div className="rounded-xl border border-dashed border-line-strong px-5 py-4">
+              <div className="py-1">
                 <div className="mb-2 flex flex-wrap items-center gap-2.5">
                   <span className="text-xs font-semibold tabular-nums text-fg-3">{shortDate(branch.date)}</span>
-                  <span className="rounded-full border border-accent/25 bg-accent-soft px-[9px] py-[3px] text-caption font-bold text-accent">
+                  <span className="text-caption font-bold text-accent">
                     다음 일정
                   </span>
                 </div>
@@ -236,7 +236,7 @@ function IssueFlowSection({ issue, flow, nextBranch }: { issue: Issue; flow: Iss
       {otherSide.length > 0 && (
         <div className="mt-10">
           <p className="mb-3 text-body font-bold text-fg">다른 쪽 반응</p>
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-4">
             {otherSide.map((r) => <FlowRow key={r.item.id} rel={r} side />)}
           </div>
         </div>
@@ -254,7 +254,7 @@ function FigureSection({ figures }: { figures: IssueFigure[] }) {
   return (
     <section className="pt-12">
       <SectionLabel>등장 정치인</SectionLabel>
-      <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+      <div className="divide-y divide-line border-y border-line">
         {figures.map((f) => {
           const token = CAMP_TOKENS[f.camp];
           const inner = (
@@ -282,12 +282,12 @@ function FigureSection({ figures }: { figures: IssueFigure[] }) {
             </>
           );
           const cls =
-            "flex items-center gap-3.5 rounded-xl border border-line bg-canvas px-5 py-5";
+            "flex items-center gap-3.5 py-4";
           return f.id ? (
             <Link
               key={f.name}
               href={`/politicians/${f.id}`}
-              className={cls + " transition-colors hover:border-line-strong hover:bg-card"}
+              className={cls + " group"}
             >
               {inner}
             </Link>
@@ -309,13 +309,13 @@ function AiAnalysisBlock({ issue, crossNames }: { issue: Issue; crossNames: stri
 
   return (
     <section className="pt-12">
-      <div className="overflow-hidden rounded-2xl border border-line bg-canvas">
+      <div className="border-y border-line">
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
           aria-controls="ai-analysis-body"
-          className="flex w-full items-center gap-3 px-5 py-5 text-left transition-colors hover:bg-card"
+          className="flex w-full items-center gap-3 py-4 text-left transition-colors hover:text-fg"
         >
           <span className="text-xs font-bold text-fg-2">AI 분석</span>
           <span className="text-xs text-fg-3">
@@ -325,7 +325,7 @@ function AiAnalysisBlock({ issue, crossNames }: { issue: Issue; crossNames: stri
         </button>
 
         {open && (
-          <div id="ai-analysis-body" className="border-t border-line px-5 pt-1 pb-6">
+          <div id="ai-analysis-body" className="pb-6">
             <div className="my-6 flex items-center gap-3.5">
               <span className="h-[3px] flex-1 overflow-hidden rounded-full bg-raised">
                 <span className="block h-full rounded-full bg-green-400" style={{ width: `${pct}%` }} />
@@ -345,7 +345,7 @@ function AiAnalysisBlock({ issue, crossNames }: { issue: Issue; crossNames: stri
             </div>
 
             {ai.evidence_sentence && (
-              <p className="mt-6 rounded-xl bg-card px-4 py-3 text-sm italic leading-[1.75] text-fg-3">
+              <p className="mt-6 text-sm italic leading-[1.75] text-fg-3">
                 &ldquo;{ai.evidence_sentence}&rdquo;
               </p>
             )}
@@ -575,14 +575,6 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
             </details>
           )}
 
-          {/* 공유 — 제목 바로 밑에 있으면 모바일에서 요약이 한 화면 아래로 밀렸다. 다 읽은 자리에 둔다 */}
-          <div className="mt-8">
-            <ShareBar url={`${SITE_URL}/issues/${issue.id}`} title={issue.title} />
-          </div>
-
-          {/* 반응 한 표 — 다 읽기 전에 나가는 사람이 많아서 본문 바로 다음에 둔다 */}
-          <ReactionPoll issueId={issue.id} />
-
           {/* 앞뒤 흐름 + 다른 쪽 반응 — 근거(겹치는 말)가 있는 연결만 */}
           <IssueFlowSection
             issue={issue}
@@ -590,8 +582,17 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
             nextBranch={event ? parseNextBranch((event as { next_branch?: unknown }).next_branch) : null}
           />
 
+          {/* 공유 — 제목 바로 밑에 있으면 모바일에서 요약이 한 화면 아래로 밀렸다. 다 읽은 자리에 둔다 */}
+          <div className="mt-8">
+            <ShareBar url={`${SITE_URL}/issues/${issue.id}`} title={issue.title} />
+          </div>
+
           {/* 등장 정치인 */}
           {figures.length > 1 && <FigureSection figures={figures} />}
+
+          {/* 반응 한 표·댓글 — 읽는 흐름(지금은 → 무슨 일 → 원문 → 앞뒤 기사)이 끝난 뒤 한 묶음으로.
+              본문 사이에 상자가 끼면 "카드, 카드, 카드"로 보여 순서를 잃었다 (2026-12-20 사용자) */}
+          <ReactionPoll issueId={issue.id} />
 
           {/* 댓글 — 예전엔 맨 아래(유사 사건 뒤)라 거의 아무도 닿지 못했다 */}
           <CommentsSection issueId={issue.id} />
@@ -600,7 +601,7 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
           {isScored && (
             <section className="pt-12">
               <SectionLabel>점수 근거</SectionLabel>
-              <div className="rounded-2xl border border-line bg-canvas px-5 py-5">
+              <div>
                 <p className="mb-2 text-meta leading-[1.7] text-fg-2">
                   얼마나 많은 매체가 다뤘는지, 공식 처리가 어디까지 갔는지, 며칠째 보도됐는지를 더하고
                   여러 성향 매체가 다뤘는지·직책·지난 시간에 따라 조정해요.
@@ -633,8 +634,8 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
 
           {/* 기록 안내 — 점수를 매기지 않는 카테고리의 편집 원칙 */}
           {isArchive && (
-            <section className="pt-12">
-              <p className="m-0 rounded-xl bg-[rgba(211,162,74,.08)] px-4 py-3 text-body leading-[1.75] text-fg-2">
+            <section className="pt-10">
+              <p className="m-0 text-caption leading-[1.7] text-fg-3">
                 공식 처분이 아닌 기록입니다. 점수를 매기지 않고 원문과 맥락만 보존하며, 판단은 읽는 사람의 몫입니다.
               </p>
             </section>
