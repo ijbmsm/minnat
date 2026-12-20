@@ -1,5 +1,6 @@
 "use client";
 
+import { SajuWelcomeBack } from "./saju-welcome-back";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
@@ -209,6 +210,9 @@ export function SajuCards({ children }: { children?: React.ReactNode }) {
           </p>
           <CreditBadge loggedIn={isLoggedIn} credits={credits} align="left" />
         </div>
+
+        {/* 이 기기에 생일을 기억해 둔 사람 — 오늘의 사주로 바로 (처음 온 사람에겐 안 보인다) */}
+        <SajuWelcomeBack />
 
         {/* 풀이 종류 — 그림이 주인공. 액자처럼 그림을 카드 가득 채우고 글은 그림 위에 얹는다 */}
         <section aria-labelledby="saju-types">
