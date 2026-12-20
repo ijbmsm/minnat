@@ -4,6 +4,8 @@ import Link from "next/link";
 import { track } from "@/lib/analytics";
 import { afterLabel, type AfterItem } from "@/lib/issue-after";
 import type { IssueStoryLink } from "@/lib/stories";
+import type { PersonNow } from "@/lib/person-now";
+import { plainTitle } from "@/lib/plain-title";
 
 /** "12월 1일" (한국 날짜) */
 function koDay(iso: string): string {
@@ -49,7 +51,7 @@ export function IssueAfter({ issueId, items, story }: { issueId: string; items: 
                     <span className="font-semibold text-fg-2"> · {afterLabel(it.days)}</span>
                   </span>
                   <span className="mt-1 block text-body font-semibold leading-[1.45] text-white group-hover:underline">
-                    {it.title}
+                    {plainTitle(it.title)}
                   </span>
                 </Link>
               </li>
@@ -72,6 +74,29 @@ export function IssueAfter({ issueId, items, story }: { issueId: string; items: 
           </Link>
         )}
       </div>
+    </section>
+  );
+}
+
+/**
+ * 옛 기사 맨 위 '지금은' — 이 기사 제목에 나온 사람이 지금 주인공인 진행 중 사안 (lib/person-now).
+ * 상자 대신 글자 라벨만 쓴다. 왼쪽 색 띠 카드는 쓰지 않는다 (디자인 규칙).
+ */
+export function IssueNow({ issueId, now }: { issueId: string; now: PersonNow }) {
+  return (
+    <section aria-labelledby="issue-now" className="pt-6">
+      <p id="issue-now" className="m-0 text-caption font-bold text-accent">
+        {now.name} 지금은
+        <span className="ml-2 font-normal text-fg-3">{koDay(now.updated_at)} 기준</span>
+      </p>
+      {now.line && <p className="prose-news m-0 mt-2 text-body leading-[1.65] text-fg">{now.line}</p>}
+      <Link
+        href={`/stories/${now.slug}`}
+        onClick={() => track("issue_next_click", { issue_id: issueId, to: "person_story", target: now.slug })}
+        className="mt-2 inline-block text-meta font-semibold text-accent underline-offset-2 hover:underline"
+      >
+        {now.title} 전체 흐름 →
+      </Link>
     </section>
   );
 }
