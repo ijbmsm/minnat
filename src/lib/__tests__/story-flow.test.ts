@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildStoryFlow, dayLabel, flowFromArticles, kstDate, notThisYear, outletLine, readingOrder } from "../story-flow";
+import { buildStoryFlow, dayLabel, flowFromArticles, kstDate, notThisYear, outletLine, reactsConfident, readingOrder } from "../story-flow";
 import type { StoryArticle } from "@/types";
 
 const art = (id: string, date: string, over: Partial<StoryArticle> = {}): StoryArticle => ({
@@ -61,7 +61,7 @@ describe("buildStoryFlow", () => {
     beats: [
       { date: "2026-09-24", kind: "발언", who: "장동혁", party: "국민의힘", text: "조사가 늦다고 비판했다", reacts_to: -1, issue_ids: ["u1"] },
       { date: "2026-09-25", kind: "절차", who: "국방부", party: "정부", text: "북한군 지뢰로 특정했다", reacts_to: -1, issue_ids: ["u2"] },
-      { date: "2026-09-26", kind: "반응", who: "박성준", party: "더불어민주당", text: "정쟁화라고 비판했다", reacts_to: 0, issue_ids: ["u3"] },
+      { date: "2026-09-26", kind: "반응", who: "박성준", party: "더불어민주당", text: "국민의힘이 정쟁화한다고 비판했다", reacts_to: 0, issue_ids: ["u3"] },
     ],
     off_topic: ["u4"],
   };
@@ -117,5 +117,24 @@ describe("notThisYear", () => {
   });
   it("KST 로 해가 바뀐 직후를 올해로 본다", () => {
     expect(notThisYear("2027-01-01", new Date("2026-12-31T16:00:00Z"))).toBe(false);
+  });
+});
+
+describe("reactsConfident", () => {
+  const jang = { who: "장동혁 국민의힘 대표", text: "페이스북에 \"국민에 대한 선전포고\"라고 적었다", party: "국민의힘" };
+  it("상대 이름이나 정당이 글에 나오면 반응으로 묶는다", () => {
+    expect(reactsConfident({ who: "박성준 수석대변인", text: "장동혁 대표의 선전포고 발언을 비판했다" }, jang)).toBe(true);
+    expect(reactsConfident({ who: "박성준 수석대변인", text: "국민의힘이 정쟁화한다고 비판했다" }, jang)).toBe(true);
+  });
+  it("근거 없이 가리킨 반응은 버린다", () => {
+    expect(reactsConfident({ who: "김영진 의원", text: "대통령 지지율 하락의 원인으로 한준호 임명을 꼽았다" }, jang)).toBe(false);
+  });
+  it("자기 말에 대한 반응은 묶지 않는다", () => {
+    expect(reactsConfident({ who: "장동혁 국민의힘 대표", text: "장동혁 대표가 거듭 비판했다" }, jang)).toBe(false);
+  });
+  it("이름 없는 줄은 말이 많이 겹칠 때만", () => {
+    const org = { who: "", text: "보고서 채택 4시간 만에 임명안을 재가했다" };
+    expect(reactsConfident({ who: "정점식", text: "임명안 재가가 너무 빨랐다고 비판했다" }, org)).toBe(true);
+    expect(reactsConfident({ who: "정점식", text: "의원총회를 열었다" }, org)).toBe(false);
   });
 });

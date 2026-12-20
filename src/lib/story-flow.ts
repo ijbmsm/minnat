@@ -1,4 +1,5 @@
 import type { FlowBeat, FlowDay, StoryArticle, StoryFlow } from "@/types";
+import { echoCoverage } from "./echo";
 
 /**
  * 사안 흐름 — "언제 누가 뭘 했고, 누가 어떻게 받았나".
@@ -225,10 +226,13 @@ export function buildStoryFlow(raw: RawFlow | null | undefined, articles: StoryA
         articles: arts.sort(byDate),
       };
     });
-    // 반응 대상은 앞선 줄만. 번호가 틀리면 버린다
+    // 반응 대상은 앞선 줄만. 번호가 틀리면 버린다.
+    // 근거가 약한 묶음도 버린다 — 김영진 의원의 지지율 발언이 '장동혁 대표 말에 대한 반응'으로 묶였다 (2026-12-20 UX 목록 개선 3)
     rawBeats.forEach((b, i) => {
       const t = b.reacts_to ?? -1;
-      if (t >= 0 && t < i) beats[i].reacts_to = { who: beats[t].who, text: beats[t].text, date: beats[t].date };
+      if (t >= 0 && t < i && reactsConfident(beats[i], beats[t])) {
+        beats[i].reacts_to = { who: beats[t].who, text: beats[t].text, date: beats[t].date };
+      }
     });
     const s = raw.summary;
     return {
@@ -292,4 +296,24 @@ export function readingOrder(
     }
   }
   return out;
+}
+
+
+/**
+ * 한 줄을 앞선 줄의 '반응'으로 보여 줄 만큼 확실한가.
+ * 같은 사람이 자기 말에 반응하는 건 묶지 않고, 반응하는 쪽 글에 상대 이름(첫 낱말)이나 상대 정당이
+ * 나올 때만 묶는다. 이름이 없는 줄(기관·익명)은 말 자체가 많이 겹칠 때만 묶는다.
+ */
+export function reactsConfident(
+  beat: { who: string; text: string },
+  target: { who: string; text: string; party?: string },
+): boolean {
+  const name = (s: string) => (s.trim().split(/\s+/)[0] ?? "").replace(/[^가-힣A-Za-z0-9]/g, "");
+  const me = name(beat.who);
+  const them = name(target.who);
+  if (them && me && them === me) return false;
+  const party = target.party && target.party !== "기타" ? target.party : "";
+  if (party && beat.text.includes(party)) return true;
+  if (them.length >= 2) return beat.text.includes(them);
+  return echoCoverage(target.text, beat.text) >= 0.3;
 }

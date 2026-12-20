@@ -110,7 +110,7 @@ export default async function Page({ params }: Props) {
         similarCasesSlot={
           event ? (
             <Suspense fallback={<SimilarCasesSkeleton />}>
-              <SimilarCasesLoader eventId={event.id} />
+              <SimilarCasesLoader eventId={event.id} actor={issue.actor_name} stage={issue.criminal_stage} />
             </Suspense>
           ) : null
         }
