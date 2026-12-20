@@ -351,7 +351,15 @@ export function SajuDogamPage() {
 
   const wrap: React.CSSProperties = { maxWidth: 880, margin: '0 auto', padding: m ? '20px 14px 60px' : '36px 24px 80px', display: 'flex', flexDirection: 'column', gap: m ? 14 : 18 };
 
-  if (!ready) return <div style={wrap} aria-busy="true" />;
+  // 저장된 사주를 읽기 전(서버 HTML 포함)에도 제목은 그린다 — 전엔 빈 div 라 크롤러가 h1 을 못 봤다
+  // (Bing 사이트 스캔 "H1 태그 누락", 2026-12-19). 다음 두 화면도 같은 h1 로 시작해 자리가 튀지 않는다
+  if (!ready) {
+    return (
+      <div style={wrap} aria-busy="true">
+        <h1 style={{ margin: 0, fontFamily: SERIF, fontSize: m ? 26 : 32, color: INK.ink }}>나의 운 도감</h1>
+      </div>
+    );
+  }
 
   if (!me || !calc) {
     return (
