@@ -35,6 +35,8 @@ export const SITE_EVENTS = [
   'saju_bokchae_copy',
   // 흐름 탭 "중요한 날" 미리 보기 (2026-12-18) — 날짜를 골라 봤는지
   'saju_day_pick',
+  // 흐름 탭 열두 달 위 '가장 좋은 달' 한 줄을 누름 (2026-12-20)
+  'saju_best_month_tap',
   'ilju_view',
   'ilju_cta_click',
   // 일주 페이지에서 카드 이미지를 스토리로 올리거나 저장 (2026-12-20) — via: shared|saved
