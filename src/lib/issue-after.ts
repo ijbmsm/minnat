@@ -13,6 +13,8 @@ export interface AfterItem {
   published_at: string;
   /** 지금 기사보다 며칠 뒤인지 (0 이상) */
   days: number;
+  /** 사안에 든 기사(story)인지, 겹치는 말로만 이은 흐름 기사(flow)인지 — 제목 문구를 정직하게 고르는 데 쓴다 */
+  from: "story" | "flow";
 }
 
 export interface AfterInput {
@@ -36,12 +38,16 @@ export function pickAfter({ issue, storyLater, flowLater }: AfterInput, rows = A
   const seen = new Set<string>([issue.id]);
   const out: AfterItem[] = [];
   const t0 = Date.parse(issue.published_at);
-  for (const it of [...(storyLater ?? []), ...(flowLater ?? [])]) {
+  const all = [
+    ...(storyLater ?? []).map((it) => ({ it, from: "story" as const })),
+    ...(flowLater ?? []).map((it) => ({ it, from: "flow" as const })),
+  ];
+  for (const { it, from } of all) {
     if (!it?.id || seen.has(it.id)) continue;
     const t = Date.parse(it.published_at);
     if (!Number.isFinite(t) || !(t > t0)) continue;
     seen.add(it.id);
-    out.push({ id: it.id, title: it.title, published_at: it.published_at, days: daysBetween(issue.published_at, it.published_at) });
+    out.push({ id: it.id, title: it.title, published_at: it.published_at, days: daysBetween(issue.published_at, it.published_at), from });
   }
   out.sort((a, b) => b.published_at.localeCompare(a.published_at));
   return out.slice(0, rows);

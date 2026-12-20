@@ -21,6 +21,8 @@ describe("pickAfter", () => {
     expect(out.map((x) => x.id)).toEqual(["b", "c"]);
     expect(out[0].title).toBe("B");
     expect(out[0].days).toBe(36);
+    expect(out[0].from).toBe("story");
+    expect(out[1].from).toBe("flow");
   });
 
   it("없으면 빈 배열", () => {

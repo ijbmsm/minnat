@@ -19,15 +19,20 @@ function koDay(iso: string): string {
 export function IssueAfter({ issueId, items, story }: { issueId: string; items: AfterItem[]; story: IssueStoryLink | null }) {
   if (items.length === 0 && !story) return null;
 
-  const storyHead = story
-    ? `${story.status === "closed" ? "끝난 사안" : "진행 중인 사안"}${story.status_label ? ` · ${story.status_label}` : ""}`
-    : "";
+  // status_label 이 "진행 중" 처럼 상태를 되풀이하면 붙이지 않는다
+  const kind = story?.status === "closed" ? "끝난 사안" : "진행 중인 사안";
+  const label = story?.status_label?.trim();
+  const storyHead = story ? (label && !kind.includes(label) ? `${kind} · ${label}` : kind) : "";
+  // 사안에 든 기사가 하나라도 있어야 "그 뒤 어떻게 됐나" — 겹치는 말로만 이은 기사는 같은 일의 결과라고 말하지 않는다
+  const title = items.length === 0
+    ? "이 일의 전체 흐름"
+    : items.some((it) => it.from === "story") ? "그 뒤 어떻게 됐나" : "이 기사 뒤에 나온 관련 기사";
 
   return (
     <section aria-labelledby="issue-after" className="pt-10">
       <div className="rounded-2xl border border-line-strong bg-card px-5 py-5">
         <h2 id="issue-after" className="m-0 text-caption font-bold tracking-[0.02em] text-accent">
-          {items.length > 0 ? "그 뒤 어떻게 됐나" : "이 일의 전체 흐름"}
+          {title}
         </h2>
 
         {items.length > 0 && (
