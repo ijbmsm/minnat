@@ -200,6 +200,8 @@ export async function buildSitemapParts(): Promise<{ core: MetadataRoute.Sitemap
     { url: `${baseUrl}/politics`,               lastModified: latestIssue, changeFrequency: "daily",   priority: 0.9 },
     { url: `${baseUrl}/issues`,                 lastModified: latestIssue, changeFrequency: "daily",   priority: 0.9 },
     { url: `${baseUrl}/stories`,                lastModified: latestStory, changeFrequency: "weekly",  priority: 0.9 },
+    // 오늘의 정치 퀴즈 — 날마다 문제가 바뀐다
+    { url: `${baseUrl}/politics/quiz`,         lastModified: latestStory, changeFrequency: "daily",   priority: 0.6 },
     { url: `${baseUrl}/stories/one-sided`,      lastModified: latestStory, changeFrequency: "daily",   priority: 0.6 },
     { url: `${baseUrl}/big`,                    lastModified: latestBig,   changeFrequency: "daily",   priority: 0.8 },
     { url: `${baseUrl}/now`,                    lastModified: latestRadar, changeFrequency: "hourly",  priority: 0.9 },
