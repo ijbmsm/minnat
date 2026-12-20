@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { StoryPage } from "@/components/story-page";
 import { ArticleJsonLd, BreadcrumbJsonLd } from "@/components/json-ld";
 import { pageMeta, ogImageUrl } from "@/lib/seo";
-import { findSuccessorSlug, getStory } from "@/lib/stories";
+import { findSuccessorSlug, getStory, resolveStoryAlias } from "@/lib/stories";
 import { getDebateForStory } from "@/lib/debate";
 import { getCommunityForStory } from "@/lib/community";
 import { glossaryForStory } from "@/lib/glossary-data";
@@ -45,6 +45,9 @@ export default async function Page({ params }: Props) {
   const { slug } = await params;
   const [story, debate, community] = await Promise.all([getStory(slug), getDebateForStory(slug), getCommunityForStory(slug)]);
   if (!story) {
+    // 주소를 고친 사안이면 새 주소로 (supabase/054 별칭)
+    const renamed = await resolveStoryAlias(slug).catch(() => null);
+    if (renamed && renamed !== slug) permanentRedirect(`/stories/${renamed}`);
     // 묶음이 바뀌어 내려간 사안이면 이어받은 사안으로 보낸다 (검색 유입 보존)
     const next = await findSuccessorSlug(slug);
     if (next && next !== slug) permanentRedirect(`/stories/${next}`);
