@@ -78,7 +78,7 @@ export function StoryVisitMark({ slug, title }: { slug: string; title: string })
       )}
       {note && (
         <p className="m-0 mt-1.5 text-caption leading-relaxed text-fg-3">
-          로그인 없이 이 브라우저에 적어 뒀어요. 다음에 첫 화면에 오면 새 기사가 맨 위에 떠요.
+          로그인 없이 이 브라우저에 적어 뒀어요. 다음에 오면 첫 화면과 사안 목록에 새 기사 수가 떠요.
         </p>
       )}
     </div>
