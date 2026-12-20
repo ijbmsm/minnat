@@ -124,6 +124,11 @@ export function iljuOgPath(stem: Stem, branch: Branch): string {
   return `/api/saju/og?${new URLSearchParams({ variant: 'me', stem, branch, style: ME_DEFAULT_STYLE, v: ME_CARD_VERSION }).toString()}`;
 }
 
+/** 스토리용 9:16 카드 (1080×1920) — 인스타·카톡 스토리에 꽉 차는 크기. 위아래 250px 은 앱이 덮어서 비워 둔다 */
+export function iljuStoryPath(stem: Stem, branch: Branch): string {
+  return `/api/saju/og?${new URLSearchParams({ variant: 'me', stem, branch, style: ME_DEFAULT_STYLE, fmt: 'tall', v: ME_CARD_VERSION }).toString()}`;
+}
+
 /** 저장용 세로 카드 (1080×1350) — 인스타·프로필에 올리기 좋은 크기 */
 export function iljuCardPath(stem: Stem, branch: Branch): string {
   return `/api/saju/og?${new URLSearchParams({ variant: 'me', stem, branch, style: ME_DEFAULT_STYLE, fmt: 'story', v: ME_CARD_VERSION }).toString()}`;

@@ -9,7 +9,8 @@
  *   variant=group  → 단톡방 궁합 미리보기 (group-card.tsx). t=방 이름, p=일주 목록(쉼표). 결과는 가린다.
  *   variant=wrapped → 2027 카드 3장 (wrapped-card.tsx). w=계산 끝난 숫자 코드, n=1|2|3, fmt=og|story.
  *   variant=me     → "나는 ○○ 일주" 카드. stem·branch 만 받고 문구는 서버가 만든다
- *                    (아무 글이나 이미지에 찍히지 않게). fmt=og 1200×630 · fmt=story 1080×1350,
+ *                    (아무 글이나 이미지에 찍히지 않게). fmt=og 1200×630 · fmt=story 1080×1350 ·
+ *                    fmt=tall 1080×1920 (인스타·카톡 스토리, 그림 카드만),
  *                    style=a|b|c 디자인 (me-card.tsx).
  */
 
@@ -19,7 +20,7 @@ import { iljuCard, parseIlju, ME_DEFAULT_STYLE } from '@/lib/saju/ilju';
 import { animalPath } from '@/lib/saju/animals';
 import type { Branch } from '@/lib/saju/constants';
 import { renderMeCard, meCardText, type MeFmt, type MeStyle } from './me-card';
-import { renderArtCard, artSerifText, artPath, type ArtStyle } from './art-card';
+import { renderArtCard, artSerifText, artPath, artSize, type ArtStyle, type ArtFmt } from './art-card';
 import { renderVsCard, vsCardText, vsSerifText } from './vs-card';
 import { renderGroupCard, groupCardText, groupSerifText } from './group-card';
 import { renderWrappedCard, wrappedCardText, wrappedSerifText } from './wrapped-card';
@@ -123,22 +124,25 @@ export async function GET(req: NextRequest) {
     if (!ilju) return new Response('bad pillar', { status: 400 });
     const c = iljuCard(ilju.stem, ilju.branch);
     const style = (['a', 'b', 'c', 'ink', 'hanji'].includes(s.get('style') ?? '') ? s.get('style') : ME_DEFAULT_STYLE) as MeStyle | ArtStyle;
-    const fmt: MeFmt = s.get('fmt') === 'story' ? 'story' : 'og';
+    const rawFmt = s.get('fmt');
+    // tall(9:16 스토리)은 그림 카드(ink·hanji)만 그린다. 옛 a·b·c 디자인은 세로 4:5 로 돌려준다.
+    const fmt: MeFmt = rawFmt === 'story' || rawFmt === 'tall' ? 'story' : 'og';
     if (style === 'ink' || style === 'hanji') {
+      const artFmt: ArtFmt = rawFmt === 'tall' ? 'tall' : fmt;
       const [body, serif, art] = await Promise.all([
         loadGoogleFont('Noto Sans KR', meCardText(c), 500),
         loadGoogleFont('Noto Serif KR', artSerifText(c), 600),
-        loadArt(req, artPath(style, c.cycleNo, fmt)),
+        loadArt(req, artPath(style, c.cycleNo, artFmt)),
       ]);
       const fonts = [
         ...fontConfig,
         ...(body ? [{ name: 'NotoSansKR', data: body, weight: 500 as const, style: 'normal' as const }] : []),
         ...(serif ? [{ name: 'NotoSerifKR', data: serif, weight: 600 as const, style: 'normal' as const }] : []),
       ];
-      const size = fmt === 'story' ? { width: 1080, height: 1350 } : { width: 1200, height: 630 };
+      const size = artSize(artFmt);
       return new ImageResponse(
         renderArtCard({
-          c, style, fmt, art,
+          c, style, fmt: artFmt, art,
           display: fontData ? 'ShillaKR, NotoSerifKR, serif' : 'NotoSerifKR, serif',
           body: body ? 'NotoSansKR, ShillaKR, sans-serif' : 'ShillaKR, sans-serif',
           serif: serif ? 'NotoSerifKR, NotoSansKR, serif' : 'NotoSansKR, sans-serif',

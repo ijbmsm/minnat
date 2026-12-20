@@ -44,7 +44,8 @@ import { StockCard } from "./saju-stock-card";
 import { CaptureMark } from "./saju-capture-mark";
 import { kakaoEnabled, shareToKakao } from "@/lib/kakao";
 import { SITE_URL } from "@/lib/seo";
-import { iljuCardPath, parseIlju } from "@/lib/saju/ilju";
+import { iljuCardPath, iljuStoryPath, parseIlju } from "@/lib/saju/ilju";
+import { canShareImageFile, shareImage } from "@/lib/share-image";
 import { buildRichData, sectionExtras, LuckyRow, OhaengStackBar, SinsalCards, type RichData } from "./saju-rich";
 import { yearFlow, SIPSHIN_PLAIN as SIPSHIN_PLAIN_TAB } from "@/lib/saju/plain-flow";
 import type { LuckyCard } from "@/lib/saju/lucky";
@@ -1397,17 +1398,19 @@ function ShareModal({ params, shareLink: savedLink, birth, onClose }: { params: 
         Object.fromEntries(Object.entries(params).filter(([, v]) => v))
       ).toString()}`;
 
+  // 휴대폰은 9:16 스토리 카드를 공유 창으로 바로 넘긴다(인스타·카톡 스토리가 목록에 뜬다). PC 는 4:5 카드를 저장.
+  const [canFile, setCanFile] = useState(false);
+  const hasPillar = !!pillar;
+  useEffect(() => { setCanFile(hasPillar && canShareImageFile()); }, [hasPillar]);
+
   async function download() {
-    track('saju_share_image', { pillar: `${params.stem}${params.branch}` });
     setDownloading(true);
     try {
-      const blob = await fetch(ogUrl).then(r => r.blob());
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url; a.download = `${params.stem}${params.branch}일주-카드.png`;
-      document.body.appendChild(a); a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      const name = `${params.stem}${params.branch}일주`;
+      const r = canFile && pillar
+        ? await shareImage(iljuStoryPath(pillar.stem, pillar.branch), `${name}-스토리.png`, `${name} 카드`)
+        : await shareImage(ogUrl, `${name}-카드.png`, `${name} 카드`);
+      if (r === 'shared' || r === 'saved') track('saju_share_image', { pillar: `${params.stem}${params.branch}`, via: r, fmt: canFile ? 'tall' : 'story' });
     } finally { setDownloading(false); }
   }
 
@@ -1475,7 +1478,7 @@ function ShareModal({ params, shareLink: savedLink, birth, onClose }: { params: 
           </button>
           <button onClick={download} disabled={downloading}
             style={{ ...btn, border: `1px solid ${INK.cardLine}`, background: 'transparent', color: INK.ink70, opacity: downloading ? 0.6 : 1 }}>
-            {downloading ? '저장하는 중…' : '카드 이미지로 저장'}
+            {downloading ? '카드 만드는 중…' : canFile ? '스토리에 카드 올리기' : '카드 이미지로 저장'}
           </button>
         </div>
         <p style={{ margin: '10px 0 0', textAlign: 'center', fontFamily: SANS, fontSize: 13, lineHeight: 1.6, color: INK.ink45, wordBreak: 'keep-all' }}>
