@@ -59,7 +59,7 @@ const SAMPLE = `{
   "eightCharacters": "庚寅 丙戌 丁卯 己卯",
   "pillars": { "day": { "ganji": "병술", "hanja": "丙戌", ... }, ... },
   "elements": { "목": 3, "화": 2, "토": 2, "금": 1, "수": 0 },
-  "daeun": [ { "startAge": 9, "ganji": "병인", ... }, ... ],
+  "daeun": [ { "startAge": 10, "startYear": 2008, "ganji": "병인", ... }, ... ],
   "attribution": {
     "text": "${ATTRIBUTION.text}",
     "url": "${ATTRIBUTION.url}",
