@@ -16,6 +16,8 @@ import { FollowButton, CommentsSection, ReactionPoll, IssueReadTracker } from ".
 import type { IssueStoryLink } from "@/lib/stories";
 import { track } from "@/lib/analytics";
 import { ShareBar } from "./share-bar";
+import { IssueAfter } from "./issue-after";
+import { ageLabel, type AfterItem } from "@/lib/issue-after";
 import { SITE_URL } from "@/lib/seo";
 
 interface IssueDetailPageProps {
@@ -30,6 +32,8 @@ interface IssueDetailPageProps {
   story?: IssueStoryLink | null;
   /** 쉽게 보기 (039) */
   easy?: EasyText | null;
+  /** 이 기사보다 늦게 나온 기사 (사안·흐름에서, 최신순) — '그 뒤 어떻게 됐나' 칸 */
+  after?: AfterItem[];
   /** 이 기사 글에 나오는 낱말 풀이 */
   glossary?: GlossaryEntry[];
 }
@@ -393,7 +397,7 @@ function LeadParagraphs({ paragraphs }: { paragraphs: string[] }) {
   );
 }
 
-function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [], similarCasesSlot, story = null, easy = null }: Omit<IssueDetailPageProps, "glossary">) {
+function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [], similarCasesSlot, story = null, easy = null, after = [] }: Omit<IssueDetailPageProps, "glossary">) {
   const [scoreMode, setScoreMode] = useState<"gross" | "net">("net");
 
   const config = CATEGORY_MAP[issue.category];
@@ -419,6 +423,9 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
     month: "long",
     day: "numeric",
   });
+
+  // 검색으로 옛 기사에 들어온 사람이 언제 기사인지 바로 알게 (1주 안이면 안 붙인다)
+  const age = ageLabel(issue.published_at, new Date().toISOString());
 
   const leadParagraphs = splitParagraphs(issue.summary, NEWS_SPLIT);
 
@@ -478,7 +485,10 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
             {/* 출처·교차검증은 접힌 블록에 숨기지 않는다 — 신뢰 정보라 제목 바로 아래 둔다 */}
             <div className="mt-6 flex flex-wrap items-center gap-4 text-meta text-fg-3">
               {issue.actor_name && <span className="font-semibold text-fg-2">{issue.actor_name}</span>}
-              <span>{publishedDate}</span>
+              <span suppressHydrationWarning>
+                {publishedDate}
+                {age && <span className="text-fg-2"> · {age}</span>}
+              </span>
               <span>
                 {issue.source_name} <span className="text-fg-3">({SOURCE_TIER_LABEL[issue.source_tier]})</span>
                 {crossNames.length > 0 && ` · 교차검증 ${crossNames.length}곳`}
@@ -540,6 +550,10 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
             </div>
           )}
 
+          {/* 그 뒤 어떻게 됐나 — 검색으로 옛 기사에 들어온 사람이 다음 화면으로 넘어갈 자리.
+              예전엔 사안 링크·이후 기사가 공유·투표 밑 세 화면 아래라 바깥 방문 2/2 가 한 화면만 보고 나갔다 (2026-12-20) */}
+          <IssueAfter issueId={issue.id} items={after} story={story} />
+
           {/* 기사 요약 — 본문과 아래 카드가 같은 폭(720px)을 쓴다. 글만 좁으면 왼쪽으로 쏠려 보인다 */}
           {leadParagraphs.length > 0 && (
             <section className="pb-2 pt-12">
@@ -554,21 +568,6 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
           <div className="mt-8">
             <ShareBar url={`${SITE_URL}/issues/${issue.id}`} title={issue.title} />
           </div>
-
-          {/* 사안으로 잇기 — 기사 한 건만 보고는 앞뒤 맥락을 몰라 나가기 쉽다 */}
-          {story && (
-            <Link
-              href={`/stories/${story.slug}`}
-              onClick={() => track("issue_next_click", { issue_id: issue.id, to: "story", slug: story.slug })}
-              className="mt-10 block rounded-2xl border border-line-strong bg-card px-5 py-4 transition-colors hover:border-line-strong"
-            >
-              <p className="m-0 text-caption font-semibold text-accent">
-                {story.status === "closed" ? "끝난 사안" : "진행 중인 사안"} · 처음부터 흐름 보기 →
-              </p>
-              <p className="m-0 mt-1.5 text-lead font-bold leading-snug text-white">{story.title}</p>
-              {story.blurb && <p className="m-0 mt-1 text-small leading-relaxed text-fg-3 line-clamp-2">{story.blurb}</p>}
-            </Link>
-          )}
 
           {/* 반응 한 표 — 다 읽기 전에 나가는 사람이 많아서 본문 바로 다음에 둔다 */}
           <ReactionPoll issueId={issue.id} />

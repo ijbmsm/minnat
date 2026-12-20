@@ -5,6 +5,7 @@ import { SimilarCasesLoader } from "@/components/similar-cases-loader";
 import { SimilarCasesSkeleton } from "@/components/similar-cases-section";
 import { getIssueById, getEventByIssueId, getCreditsForEvent, getIssueFlow, getIssueFigures } from "@/lib/data";
 import { getStoryForIssue } from "@/lib/stories";
+import { pickAfter } from "@/lib/issue-after";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { pageMeta, ogImageUrl } from "@/lib/seo";
@@ -54,10 +55,11 @@ export default async function Page({ params }: Props) {
     getEventByIssueId(id),
     issue.event_id ? getCreditsForEvent(issue.event_id) : Promise.resolve([]),
     getIssueFlow(issue).catch(() => null),
-    getStoryForIssue(id).catch(() => null),   // 027 미적용이어도 기사는 열려야 한다
+    getStoryForIssue(id, { after: issue.published_at }).catch(() => null),   // 027 미적용이어도 기사는 열려야 한다
   ]);
   // 등장 정치인은 흐름에 나온 사람에서 뽑으므로 그 다음
   const figures = await getIssueFigures(issue, flow);
+  const after = pickAfter({ issue, storyLater: story?.later, flowLater: flow?.later.map((r) => r.item) });
   const easy = cleanEasy(issue.easy);
   const glossary = await glossaryForTexts([issue.summary ?? "", easy?.one_line ?? "", easy?.why ?? "", easy?.next ?? ""]).catch(() => []);
 
@@ -93,6 +95,7 @@ export default async function Page({ params }: Props) {
         figures={figures}
         story={story}
         easy={easy}
+        after={after}
         glossary={glossary}
         similarCasesSlot={
           event ? (

@@ -249,9 +249,19 @@ export interface IssueStoryLink {
   title:  string;
   status: "ongoing" | "closed";
   blurb:  string | null;
+  /** 사안 상태 한 줄 ("진행 중", "1심 선고" 등). 없으면 null */
+  status_label?: string | null;
+  /** 사안에 든 기사 중 이 기사보다 늦게 나온 것, 최신순 (opts.after 를 줄 때만 채운다) */
+  later?: { id: string; title: string; published_at: string }[];
 }
 
-export async function getStoryForIssue(issueId: string): Promise<IssueStoryLink | null> {
+/** 기사 화면 '그 뒤' 칸에 쓰는 사안 속 이후 기사 수 */
+const STORY_LATER_ROWS = 3;
+
+export async function getStoryForIssue(
+  issueId: string,
+  opts: { after?: string } = {},
+): Promise<IssueStoryLink | null> {
   const supabase = createPublicClient();
   const { data: rows, error } = await supabase
     .from("storyline_articles")
@@ -264,20 +274,45 @@ export async function getStoryForIssue(issueId: string): Promise<IssueStoryLink 
   const ids = [...new Set(rows.map(r => r.storyline_id as string))];
   const { data: stories } = await supabase
     .from("storylines")
-    .select("slug, title, status, blurb, updated_at")
+    .select("id, slug, title, status, status_label, blurb, updated_at")
     .in("id", ids)
     .eq("hidden", false)
     .order("updated_at", { ascending: false })
     .limit(1);
   const s = stories?.[0];
   if (!s) return null;
-  return {
+  const link: IssueStoryLink = {
     slug: s.slug as string,
     title: s.title as string,
     status: s.status === "closed" ? "closed" : "ongoing",
     blurb: (s.blurb as string | null) ?? null,
+    status_label: (s.status_label as string | null) ?? null,
   };
+  if (opts.after) {
+    // 검색으로 옛 기사에 들어온 사람에게 "그 뒤" 를 보여 주려는 것 — 실패해도 기사는 열려야 한다
+    const { data: arts } = await supabase
+      .from("storyline_articles")
+      .select("issue_id, issues!inner(id, title, published_at)")
+      .eq("storyline_id", s.id as string)
+      .eq("hidden", false)
+      .not("chapter_id", "is", null)
+      .gt("issues.published_at", opts.after)
+      .limit(500);
+    const seen = new Set<string>([issueId]);
+    const later: { id: string; title: string; published_at: string }[] = [];
+    for (const row of (arts ?? []) as unknown as { issues?: IssueLite | IssueLite[] }[]) {
+      const it = Array.isArray(row.issues) ? row.issues[0] : row.issues;
+      if (!it || seen.has(it.id)) continue;
+      seen.add(it.id);
+      later.push({ id: it.id, title: it.title, published_at: it.published_at });
+    }
+    later.sort((a, b) => b.published_at.localeCompare(a.published_at));
+    link.later = later.slice(0, STORY_LATER_ROWS);
+  }
+  return link;
 }
+
+interface IssueLite { id: string; title: string; published_at: string }
 
 /**
  * 내려간 사안의 주소를 이어받은 사안.
