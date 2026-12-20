@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { SiteFooter } from "@/components/site-footer";
 import { Geist, Geist_Mono, Noto_Serif_KR, IBM_Plex_Mono } from "next/font/google";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import { OrganizationJsonLd, WebsiteJsonLd } from "@/components/json-ld";
@@ -120,6 +121,7 @@ export default function RootLayout({
         <WebsiteJsonLd />
         <PoliticsSubNav />
         {children}
+        <SiteFooter />
         <PageViewTracker />
         <ClarityScript />
       </body>

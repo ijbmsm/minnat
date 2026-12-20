@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { ViewTabs } from "./view-tabs";
 import { CampField } from "./camp-field";
@@ -244,10 +244,12 @@ export function CampBoard({
       <div
         className={
           full
-            ? "relative min-h-[520px] touch-pan-y select-none"
+            // 폰에서는 판을 화면 절반쯤으로 — 첫 화면 전체를 판이 차지해 사안 목록이 두 번째 화면부터 나왔다
+            // (2026-12-20 UX 점검, UX 기준 '고칠 순서' 1번). PC는 사용자 요청(12-16)대로 첫 화면 가득
+            ? "relative h-[max(340px,52svh)] touch-pan-y select-none md:h-[var(--board-h)] md:min-h-[520px]"
             : "relative h-[400px] touch-pan-y select-none sm:h-[440px] md:h-[500px]"
         }
-        style={full ? { height: `calc(100svh - ${chromeTop}px)` } : undefined}
+        style={full ? ({ "--board-h": `calc(100svh - ${chromeTop}px)` } as CSSProperties) : undefined}
       >
         {/* WebGL 이 없거나 셰이더가 뜨기 전에 보이는 바탕 — 같은 자리에서 나뉜 그라데이션 */}
         <div
@@ -292,7 +294,7 @@ export function CampBoard({
         >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <p className="m-0 text-[10px] font-semibold uppercase tracking-[0.28em] text-white/55">Official dispositions</p>
+              <p className="m-0 text-[11px] font-semibold tracking-[0.04em] text-white/60">공식 처분 기준</p>
               <h2 id="camp-board-title" className="m-0 mt-1.5 text-[18px] font-semibold tracking-[-0.01em] text-white md:text-[20px]">
                 진영별 처분 비율
               </h2>
@@ -327,8 +329,8 @@ export function CampBoard({
         </div>
       </div>
 
-      <div className={full ? `${inner} pb-8 pt-2 md:pb-10` : "px-5 pb-6 pt-5 md:px-9 md:pb-8"}>
-        <p className="m-0 text-caption text-fg-3">
+      <div className={full ? `${inner} pb-6 pt-2 md:pb-10` : "px-5 pb-6 pt-5 md:px-9 md:pb-8"}>
+        <p className={full ? "m-0 hidden text-caption text-fg-3 md:block" : "m-0 text-caption text-fg-3"}>
           기소·판결 같은 공식 처분을 사건 단위로 셉니다. 같은 사건은 단계가 바뀌어도 한 번만 세고, 무죄로 끝나면 뺍니다. 두 빛이 만나는 자리가{" "}
           {full ? (
             <>
@@ -343,11 +345,17 @@ export function CampBoard({
           {view !== "alltime" && data.undated > 0 && ` 결정 날짜를 확인 못 한 ${data.undated}건은 역대에만 넣었어요.`}
         </p>
 
-        <details className="group mt-4 border-t border-white/10 pt-4">
+        <details className={full ? "group mt-0 pt-2 md:mt-4 md:border-t md:border-white/10 md:pt-4" : "group mt-4 border-t border-white/10 pt-4"}>
           <summary className="flex cursor-pointer list-none items-center justify-between text-caption font-semibold text-fg-2 hover:text-white [&::-webkit-details-marker]:hidden">
-            어느 단계까지 갔나 · 달마다 보기
+            {full ? <><span className="md:hidden">읽는 법 · </span>어느 단계까지 갔나 · 달마다 보기</> : "어느 단계까지 갔나 · 달마다 보기"}
             <span aria-hidden className="text-[16px] font-light text-fg-3 transition-transform group-open:rotate-45">+</span>
           </summary>
+          {full && (
+            <p className="m-0 mt-4 text-caption text-fg-3 md:hidden">
+              기소·판결 같은 공식 처분을 사건 단위로 셉니다. 같은 사건은 단계가 바뀌어도 한 번만 세고, 무죄로 끝나면 뺍니다. 두 빛이 만나는 자리가 위로 갈수록 {BLUE.label} 쪽 사건이 많아요.
+              {n > 0 && n < 20 && ` 이 기간 사건은 ${n}건뿐이라 한 건만 늘어도 크게 움직여요.`}
+            </p>
+          )}
           <div className="mt-5 grid grid-cols-1 gap-7 md:grid-cols-2 md:gap-10">
             <Butterfly rows={rows} />
             <Months months={data.months} />

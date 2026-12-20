@@ -304,7 +304,7 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
           휴대폰: 본문(한눈에 → 토론·쟁점·인물) → 흐름(최근 며칠) → 퀴즈·남은 기사 순서.
         */}
         <div className="mx-auto flex w-full max-w-[680px] flex-col pt-28 lg:grid lg:max-w-[1120px] lg:grid-cols-[minmax(0,1fr)_264px] lg:grid-rows-[auto_auto_1fr] lg:gap-x-14 xl:grid-cols-[minmax(0,700px)_288px] xl:justify-between">
-          <div className="min-w-0 lg:col-start-1 lg:row-start-1">
+          <div className="order-1 min-w-0 lg:order-none lg:col-start-1 lg:row-start-1">
           <div>
             <Link href={variant.backHref} className="text-meta text-fg-3 transition-colors hover:text-white">
               ← {variant.backLabel}
@@ -320,7 +320,7 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
                 style={{ backgroundColor: story.status === "ongoing" ? "var(--accent)" : "var(--fg-3)" }}
               />
               {variant.kicker && <>{variant.kicker} · </>}
-              {story.status === "ongoing" ? `진행중 · ${duration.label}` : `${variant.closedLabel} · ${duration.label}`}
+              {story.status === "ongoing" ? `진행 중 · ${duration.label}` : `${variant.closedLabel} · ${duration.label}`}
             </p>
             <h1
               className="m-0 mt-3 font-extrabold leading-[1.3] tracking-[-0.03em] text-fg"
@@ -353,8 +353,9 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
 
           </div>
 
-          {/* 본문 아래쪽 — 토론·쟁점·결말·인물 */}
-          <div className="min-w-0 lg:col-start-1 lg:row-start-2">
+          {/* 본문 아래쪽 — 토론·쟁점·결말·인물. 휴대폰에서는 날짜별 흐름 다음 (2026-12-20 UX 점검:
+              흐름이 5번째 화면쯤이라 '1분 요약 + 시간순' 짝이 끊겼다) */}
+          <div className="order-3 min-w-0 lg:order-none lg:col-start-1 lg:row-start-2">
           {debate && <StoryDebate debate={debate} findArticle={findArticle} openArticle={openFromDebate} />}
           {/* 쟁점 — 우리는 판단하지 않는다 */}
           {story.disputes.length > 0 && (
@@ -412,7 +413,7 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
           {/* 날짜별 흐름 — 참고용. PC 에서는 오른쪽 끝 좁은 칸, 휴대폰에서는 본문 아래 */}
           <section
             aria-label="날짜별 흐름"
-            className="order-3 mt-12 lg:order-none lg:sticky lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:mt-0 lg:flex lg:max-h-[calc(100dvh_-_var(--rail-top)_-_20px)] lg:flex-col lg:self-start lg:top-[var(--rail-top)]"
+            className="order-2 mt-12 lg:order-none lg:sticky lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:mt-0 lg:flex lg:max-h-[calc(100dvh_-_var(--rail-top)_-_20px)] lg:flex-col lg:self-start lg:top-[var(--rail-top)]"
             style={{ "--rail-top": `${stickyTop + 16}px`, "--map-top": `${stickyTop}px` } as React.CSSProperties}
           >
             <h2 className="m-0 flex items-baseline gap-2 text-small font-bold text-fg-2">
@@ -686,9 +687,11 @@ function Day({
       />
       <p className="m-0 text-caption font-bold tabular-nums text-accent">{dayLabel(day.date, withYear)}</p>
       <ul className="m-0 mt-1 flex list-none flex-col p-0">
-        {day.beats.map((b) => (
+        {day.beats.map((b, i) => (
           <li key={b.id}>
-            <BeatRow beat={b} onOpen={onOpen} only={firsts.get(b.id)} />
+            {/* 같은 날 같은 말에 대한 반응이 이어지면 '↳ … 말에 대한 반응' 라벨은 처음 한 번만.
+                네 줄 연속 같은 라벨이 반복돼 읽을 글자만 늘었다 (2026-12-20 UX 점검) */}
+            <BeatRow beat={b} onOpen={onOpen} only={firsts.get(b.id)} showReacts={i === 0 || reactsKey(day.beats[i - 1]) !== reactsKey(b)} />
           </li>
         ))}
       </ul>
@@ -696,11 +699,17 @@ function Day({
   );
 }
 
-function BeatRow({ beat, onOpen, only }: { beat: FlowBeat; onOpen: (id: string) => void; only?: Set<string> }) {
+/** 같은 반응 라벨인지 가르는 열쇠 — 날짜와 대상(사람 또는 말) */
+function reactsKey(beat: FlowBeat): string {
+  const r = beat.reacts_to;
+  return r ? `${r.date}|${r.who ?? r.text ?? ""}` : "";
+}
+
+function BeatRow({ beat, onOpen, only, showReacts = true }: { beat: FlowBeat; onOpen: (id: string) => void; only?: Set<string>; showReacts?: boolean }) {
   const first = beat.articles[0];
   const body = (
     <>
-      {beat.reacts_to && (
+      {beat.reacts_to && showReacts && (
         <span className="mb-0.5 block truncate text-tiny text-fg-3">
           ↳ {beat.reacts_to.date !== beat.date && `${shortDate(beat.reacts_to.date).replace(".", "월 ")}일 `}
           {beat.reacts_to.who ? `${beat.reacts_to.who} 말에 대한 반응` : `"${beat.reacts_to.text}"에 대한 반응`}
