@@ -90,10 +90,6 @@ export default async function Page() {
         <PoliticsFeed events={latest} />
       </main>
 
-      <footer className="border-t border-line py-12 text-center">
-        <p className="text-xs tracking-[0.02em] text-fg-2">술자리 — 사회·제도의 반응을 측정합니다</p>
-        <p className="mt-2 text-caption text-fg-2">모든 점수의 근거는 투명하게 공개됩니다</p>
-      </footer>
     </>
   );
 }

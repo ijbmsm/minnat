@@ -292,7 +292,7 @@ export function CampBoard({
         >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <p className="m-0 text-[10px] font-semibold uppercase tracking-[0.28em] text-white/55">Official dispositions</p>
+              <p className="m-0 text-[11px] font-semibold tracking-[0.04em] text-white/60">공식 처분 기준</p>
               <h2 id="camp-board-title" className="m-0 mt-1.5 text-[18px] font-semibold tracking-[-0.01em] text-white md:text-[20px]">
                 진영별 처분 비율
               </h2>

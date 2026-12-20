@@ -137,9 +137,6 @@ export default async function LandingPage() {
         )}
       </main>
 
-      <footer className="border-t border-line py-8 text-center">
-        <p className="m-0 text-caption text-fg-3">공식 처분 기록 기준 · 출처 표기</p>
-      </footer>
     </>
   );
 }
