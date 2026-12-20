@@ -57,7 +57,7 @@ describe("labels", () => {
 
 describe("strongFlowLater", () => {
   it("같은 인물이거나 판정으로 이은 것만 남긴다", () => {
-    const rels = [
+    const rels: { item: { id: string; actor_name: string | null }; judged?: unknown }[] = [
       { item: { id: "same", actor_name: "김장겸" } },
       { item: { id: "other", actor_name: "주진우" } },
       { item: { id: "judged", actor_name: "한준호" }, judged: { quote: null, relatedQuote: null } },
