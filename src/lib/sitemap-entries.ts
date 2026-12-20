@@ -191,6 +191,8 @@ export async function buildSitemapParts(): Promise<{ core: MetadataRoute.Sitemap
     { url: `${baseUrl}/saju/compat`,            changeFrequency: "weekly",  priority: 0.8 },
     // 무료 만세력 — "만세력" 검색의 착지 페이지. 오늘의 간지가 날마다 바뀐다
     { url: `${baseUrl}/saju/manse`,             changeFrequency: "daily",   priority: 0.8 },
+    // 무료 만세력 API·MCP 문서 — 외부 서비스가 출처 링크를 남기는 곳
+    { url: `${baseUrl}/developers`,             changeFrequency: "monthly", priority: 0.6 },
     { url: `${baseUrl}/saju/group`,             changeFrequency: "monthly", priority: 0.6 },
     { url: `${baseUrl}/saju/2027`,              changeFrequency: "monthly", priority: 0.6 },
     // 60갑자 일주 카드 — "갑자일주" 같은 검색어의 착지 페이지이자 공유 링크

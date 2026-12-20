@@ -40,6 +40,14 @@ export interface Pillar {
 
 export type DayBoundaryRule = 'midnight' | 'zi_hour';
 
+/**
+ * 시각 보정 방식 (일·시주에만 영향).
+ *  · true_solar  — 진태양시: 경도 + 균시차. 이 사이트 기본값.
+ *  · local_mean  — 지역 평균태양시: 경도만 (서울 약 -32분). 포스텔러 기본값과 같다.
+ *  · standard    — 표준시(동경 135도) 시계 그대로. 보정 없음.
+ */
+export type TimeCorrection = 'true_solar' | 'local_mean' | 'standard';
+
 export interface BirthInput {
   /** UTC 인스턴트 (연·월주 판정 기준) */
   birthUTC: Date;
@@ -286,6 +294,7 @@ export function fromKST(
   kstMinute = 0,
   longitudeE = 127.0,
   dayBoundaryRule: DayBoundaryRule = 'midnight',
+  timeCorrection: TimeCorrection = 'true_solar',
 ): BirthInput {
   // 시계 시각 → UTC. 출생 당시의 표준시·서머타임 오프셋을 적용한다 (kst-offset.ts).
   // 시간 미상이면 정오로 두고 날짜만 쓴다 — 연·월주 판정에 정오 UTC 면 충분.
@@ -306,7 +315,8 @@ export function fromKST(
   // UTC 기준으로 진태양시 계산
   const utcH = birthUTC.getUTCHours();
   const utcM = birthUTC.getUTCMinutes();
-  const apparentMin = toApparentSolarMinutes(utcH, utcM, longitudeE, doy);
+  const lon = timeCorrection === 'standard' ? 135 : longitudeE;
+  const apparentMin = toApparentSolarMinutes(utcH, utcM, lon, doy, timeCorrection === 'true_solar');
   const { hour, minute, dayOffset } = apparentMinutesToTime(apparentMin);
 
   // 날짜 보정 (진태양시가 자정을 넘는 경우)

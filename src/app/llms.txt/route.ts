@@ -72,6 +72,7 @@ ${storyLines.length ? storyLines.join("\n") : "- (지금은 목록을 불러오�
 - [사주 홈](${SITE_URL}/saju): 생년월일시로 사주 원국을 계산하고 기능별 풀이를 제공
 ${SAJU_ORDER.map((k) => `- [${SAJU_PAGES[k].title}](${SITE_URL}/saju/${k}): ${SAJU_PAGES[k].description}`).join("\n")}
 - [무료 만세력](${SITE_URL}/saju/manse): 생년월일시로 사주팔자 여덟 글자와 십신·지장간·오행 개수, 신강·신약, 격국, 용신, 신살, 10년 대운과 세운을 표로 계산. 절기 시각(1880~2100)과 진태양시 기준, 음력·윤달 지원. AI 없이 브라우저에서 계산하고 로그인 없이 무료.
+- [무료 만세력 API·MCP](${SITE_URL}/developers): 같은 계산을 키 없이 JSON으로 돌려주는 REST API(/api/v1/manse, /api/v1/day, /api/v1/ilju)와 MCP 서버(${SITE_URL}/api/mcp). AI 없이 계산만 하고, 결과를 보여 줄 때 출처 링크를 남겨 달라고 부탁해요.
 - [내 2027 신년운세 카드](${SITE_URL}/saju/2027): 생일만 넣으면 2027 정미년 키워드 하나, 좋은 달 둘, 연애·재물·일이 카드 3장으로. 로그인 없이 무료.
 - [단톡방 궁합](${SITE_URL}/saju/group): 3명부터 8명까지 생일만 넣으면 단톡방 사람들 궁합을 한 번에. 제일 잘 맞는 둘과 부딪히는 조합. 로그인 없이 무료.
 
