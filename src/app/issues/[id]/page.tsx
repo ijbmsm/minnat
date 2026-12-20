@@ -5,7 +5,7 @@ import { SimilarCasesLoader } from "@/components/similar-cases-loader";
 import { SimilarCasesSkeleton } from "@/components/similar-cases-section";
 import { getIssueById, getEventByIssueId, getCreditsForEvent, getIssueFlow, getIssueFigures } from "@/lib/data";
 import { getStoryForIssue } from "@/lib/stories";
-import { pickAfter } from "@/lib/issue-after";
+import { pickAfter, strongFlowLater } from "@/lib/issue-after";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { pageMeta, ogImageUrl } from "@/lib/seo";
@@ -60,7 +60,7 @@ export default async function Page({ params }: Props) {
   ]);
   // 등장 정치인은 흐름에 나온 사람에서 뽑으므로 그 다음
   const figures = await getIssueFigures(issue, flow);
-  const after = pickAfter({ issue, storyLater: story?.later, flowLater: flow?.later.map((r) => r.item) });
+  const after = pickAfter({ issue, storyLater: story?.later, flowLater: strongFlowLater(flow?.later, issue.actor_name) });
   const easy = cleanEasy(issue.easy);
   const glossary = await glossaryForTexts([issue.summary ?? "", easy?.one_line ?? "", easy?.why ?? "", easy?.next ?? ""]).catch(() => []);
 

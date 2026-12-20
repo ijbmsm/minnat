@@ -25,6 +25,21 @@ export interface AfterInput {
 
 export const AFTER_ROWS = 2;
 
+/**
+ * 흐름(겹치는 말로 이은 기사) 중 '그 뒤' 칸에 올려도 되는 것만.
+ * 다른 사람 기사는 "사퇴하라" 같은 흔한 말 하나로도 이어져 엉뚱한 기사가 첫 화면에 떴다
+ * (김장겸→한준호 기사 밑에 주진우 기사, 2026-12-20 사용자 지적). 같은 인물이거나 판정으로 이은 것만 둔다.
+ */
+export function strongFlowLater<T extends { actor_name: string | null }>(
+  rels: { item: T; judged?: unknown }[] | null | undefined,
+  actor: string | null | undefined,
+): T[] {
+  const me = (actor ?? "").trim();
+  return (rels ?? [])
+    .filter((r) => !!r.judged || (!!me && (r.item.actor_name ?? "").trim() === me))
+    .map((r) => r.item);
+}
+
 const DAY = 86_400_000;
 
 /** 두 시각 사이 날짜 차이 (한국 날짜 기준, 음수면 0) */

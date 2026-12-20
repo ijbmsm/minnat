@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { pickAfter, afterLabel, ageLabel, daysBetween } from "../issue-after";
+import { pickAfter, afterLabel, ageLabel, daysBetween, strongFlowLater } from "../issue-after";
 
 const issue = { id: "cur", published_at: "2026-10-26T03:00:00Z" };
 
@@ -52,5 +52,19 @@ describe("labels", () => {
   it("daysBetween 은 한국 날짜로 센다", () => {
     // UTC 로는 같은 날이지만 한국 시간으로는 다음 날
     expect(daysBetween("2026-10-26T10:00:00Z", "2026-10-26T16:00:00Z")).toBe(1);
+  });
+});
+
+describe("strongFlowLater", () => {
+  it("같은 인물이거나 판정으로 이은 것만 남긴다", () => {
+    const rels = [
+      { item: { id: "same", actor_name: "김장겸" } },
+      { item: { id: "other", actor_name: "주진우" } },
+      { item: { id: "judged", actor_name: "한준호" }, judged: { quote: null, relatedQuote: null } },
+      { item: { id: "noactor", actor_name: null } },
+    ];
+    expect(strongFlowLater(rels, "김장겸").map((x) => x.id)).toEqual(["same", "judged"]);
+    expect(strongFlowLater(rels, null).map((x) => x.id)).toEqual(["judged"]);
+    expect(strongFlowLater(null, "김장겸")).toEqual([]);
   });
 });
