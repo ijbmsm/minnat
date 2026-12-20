@@ -138,7 +138,7 @@ function NextButton({ onClick, last }: { onClick: () => void; last: boolean }) {
   );
 }
 
-function OrderRound({ q, onAnswered, onNext, last }: { q: OrderQuestion; onAnswered: (ok: boolean, date: string) => void; onNext: () => void; last: boolean }) {
+export function OrderRound({ q, onAnswered, onNext, last }: { q: OrderQuestion; onAnswered: (ok: boolean, date: string) => void; onNext: () => void; last: boolean }) {
   const [picked, setPicked] = useState<string[]>([]);
   const reduce = useReducedMotion();
   const checked = picked.length === q.items.length;
@@ -217,7 +217,7 @@ function OrderRound({ q, onAnswered, onNext, last }: { q: OrderQuestion; onAnswe
   );
 }
 
-function WhoRound({ q, onAnswered, onNext, last }: { q: WhoQuestion; onAnswered: (ok: boolean, date: string) => void; onNext: () => void; last: boolean }) {
+export function WhoRound({ q, onAnswered, onNext, last }: { q: WhoQuestion; onAnswered: (ok: boolean, date: string) => void; onNext: () => void; last: boolean }) {
   const [choice, setChoice] = useState<string | null>(null);
   const answered = choice !== null;
   const choose = (o: string) => {

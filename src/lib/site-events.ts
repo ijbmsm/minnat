@@ -68,6 +68,11 @@ export const SITE_EVENTS = [
   'story_return_new',
   'story_continue_view',
   'story_continue_open',
+  // 오늘의 정치 퀴즈 /politics/quiz (2026-12-20) — 시작·끝(점수·연속 일수)·결과 공유·사안으로 넘어감
+  'quiz_start',
+  'quiz_done',
+  'quiz_share',
+  'quiz_story_open',
 ] as const;
 
 export type SiteEvent = (typeof SITE_EVENTS)[number];
