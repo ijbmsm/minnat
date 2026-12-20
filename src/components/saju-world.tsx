@@ -274,7 +274,7 @@ function WorldResult({ res }: { res: Result }) {
       </Row>
 
       <Row label="마야 달력 · 260일 촐킨" value={<>{MAYA_SIGN[world.maya.sign]} · {world.maya.number} <span style={{ fontSize: 16, color: INK.ink45 }}>{MAYA_SIGN_NATIVE[world.maya.sign]}</span></>}
-        sub={`${MAYA_LINE[world.maya.sign]} · 숫자 ${world.maya.number}은 13일 주기의 ${world.maya.number}번째 날`} />
+        sub={`${MAYA_LINE[world.maya.sign]} · 13일 주기 중 ${world.maya.number}번째 날`} />
 
       <Row label="수비학 · 생명수" value={<>{world.lifePath}</>}
         sub={`${LIFE_PATH_LINE[world.lifePath]} · 생년월일 숫자를 한 자리가 될 때까지 더해요${world.lifePath > 9 ? " (11·22·33은 그대로 둬요)" : ""}`} />
