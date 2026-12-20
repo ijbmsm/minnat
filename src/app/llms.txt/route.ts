@@ -55,6 +55,7 @@ export async function GET(): Promise<Response> {
 
 - [정치 사안](${SITE_URL}/politics): 맨 위 진영별 처분 비율(공식 처분만, 기간별), 진행 중인 사안, 최근 기록
 - [전체 사안](${SITE_URL}/stories): 하나의 사안이 처음 제기된 때부터 지금까지 국면별 정리
+- [한쪽 성향 매체만 다룬 사안](${SITE_URL}/stories/one-sided): 진보·보수 성향 매체 중 한쪽 기사만 모인 사안 목록(점수 아님, 매체 수만 셈)
 - [정치 기록](${SITE_URL}/issues): 공식 처분과 발언·정책 기록 타임라인 (RSS: ${SITE_URL}/rss.xml)
 - [정치인](${SITE_URL}/politicians): 현직·전직 정치인별 기록
 - [지금 뜨는 이슈](${SITE_URL}/now): 뉴스·검색 트렌드·커뮤니티에서 동시에 늘어나는 이야기를 기사로 확인해 정리
