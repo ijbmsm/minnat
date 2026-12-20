@@ -2560,31 +2560,17 @@ function ResultView({ result, defaultType = 'full', cachedSections, cachedOldVoi
                   내 사주도 보기
                 </button>
               )}
-              {[
-                { label: '카드로 공유', action: onShare },
-                ...(birth && onInvite ? [{ label: '친구와 궁합', action: onInvite }] : []),
-                ...(birth ? [{ label: '2027 카드', action: () => {
-                  // 규칙 엔진만 — 이 결과 화면의 원국(태어난 시간 포함)으로 바로 만든다
-                  const code = wrappedCode(wrappedOf(
-                    flowInputFromChart(analyzeChart(result.pillars, { applyHapHwa: birth.applyHapHwa ?? false }), birth.sex),
-                    result.pillars.day.branch));
-                  try { localStorage.setItem(WRAPPED_MINE_KEY, code); } catch { /* ignore */ }
-                  track('saju_wrapped_make', { via: 'result' });
-                  window.location.href = wrappedPagePath(code);
-                } }] : []),
-                ...(birth && onInvite ? [{ label: '단톡방 궁합', action: () => {
-                  try { sessionStorage.setItem(GROUP_ME_KEY, JSON.stringify({ year: birth.year, month: birth.month, day: birth.day, name: birth.name })); } catch { /* ignore */ }
-                  window.location.href = '/saju/group';
-                } }] : []),
-              ].map(({ label, action }) => (
-                <button key={label} onClick={action}
+              {/* 내 결과의 공유·궁합 버튼은 결과(일주·팩폭·주가) 아래로 옮겼다 — 결과보다 버튼 넷이 먼저 보였다
+                  (2026-12-20 UX 점검). 공유받은 화면은 버튼이 하나뿐이라 그대로 둔다 */}
+              {!birth && (
+                <button onClick={onShare}
                   style={{ flex: m ? 1 : '0 0 auto', textAlign: 'center',
                     fontFamily: SANS, fontSize: 14.5, fontWeight: 500, whiteSpace: 'nowrap', color: INK.ink,
                     border: `1px solid ${INK.cardLine}`, minHeight: 44, padding: '0 16px',
                     borderRadius: 10, background: INK.card, cursor: 'pointer' }}>
-                  {label}
+                  카드로 공유
                 </button>
-              ))}
+              )}
               {birth && (
                 <button onClick={onReset}
                   style={{ flex: '0 0 auto', fontFamily: SANS, fontSize: 13.5, color: INK.ink45,
@@ -2631,6 +2617,42 @@ function ResultView({ result, defaultType = 'full', cachedSections, cachedOldVoi
             <StockCard fp={result.pillars} sex={result.birth?.sex ?? null} applyHapHwa={result.birth?.applyHapHwa ?? false} m={m} />
             <WonGukCard result={result} compact />
           </div>
+
+          {/* 결과를 본 다음 할 일 — 공유 하나를 앞에, 나머지는 같은 줄 */}
+          {birth && (
+            <section aria-label="이 결과로 더 하기" style={{ marginTop: m ? 14 : 18 }}>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                {[
+                { label: '카드로 공유', action: onShare, primary: true },
+                ...(birth && onInvite ? [{ label: '친구와 궁합', action: onInvite }] : []),
+                ...(birth ? [{ label: '2027 카드', action: () => {
+                  // 규칙 엔진만 — 이 결과 화면의 원국(태어난 시간 포함)으로 바로 만든다
+                  const code = wrappedCode(wrappedOf(
+                    flowInputFromChart(analyzeChart(result.pillars, { applyHapHwa: birth.applyHapHwa ?? false }), birth.sex),
+                    result.pillars.day.branch));
+                  try { localStorage.setItem(WRAPPED_MINE_KEY, code); } catch { /* ignore */ }
+                  track('saju_wrapped_make', { via: 'result' });
+                  window.location.href = wrappedPagePath(code);
+                } }] : []),
+                ...(birth && onInvite ? [{ label: '단톡방 궁합', action: () => {
+                  try { sessionStorage.setItem(GROUP_ME_KEY, JSON.stringify({ year: birth.year, month: birth.month, day: birth.day, name: birth.name })); } catch { /* ignore */ }
+                  window.location.href = '/saju/group';
+                } }] : []),
+              ].map(({ label, action, primary }: { label: string; action: () => void; primary?: boolean }) => (
+                <button key={label} onClick={action}
+                  style={{ flex: m ? (primary ? '1 1 100%' : '1 1 0') : '0 0 auto', textAlign: 'center',
+                    fontFamily: SANS, fontSize: 14.5, fontWeight: primary ? 700 : 500, whiteSpace: 'nowrap',
+                    color: primary ? 'var(--sj-on-gold)' : INK.ink,
+                    border: primary ? 'none' : `1px solid ${INK.cardLine}`, minHeight: 44, padding: '0 16px',
+                    borderRadius: 10, background: primary ? INK.gold : INK.card, cursor: 'pointer' }}>
+                  {label}
+                </button>
+              ))}
+              </div>
+              {/* 매일 다시 올 이유 — 운 도감 오늘 카드. 예전엔 '오늘의 사주' 결과에만 있었다 (규칙 계산, API 비용 없음) */}
+              {defaultType !== 'today' && <div style={{ marginTop: 10 }}><DogamEntry compact /></div>}
+            </section>
+          )}
 
           {/* 탭 바 — 대표 카드보다 가볍게 */}
           <div style={{ display: 'flex', gap: 4, marginTop: m ? 18 : 26, padding: 4,
@@ -3389,7 +3411,7 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
                       <input
                         type="text" inputMode="numeric" pattern="[0-9]*"
                         id="sj-hour" aria-label="태어난 시"
-                        placeholder="7" value={form.hour} disabled={form.unknownHour}
+                        placeholder="" value={form.hour} disabled={form.unknownHour}
                         onChange={e => setNum('hour', e.target.value)}
                         style={{
                           ...inputBase, width: 110, paddingRight: 36,
@@ -3409,7 +3431,7 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
                       <input
                         type="text" inputMode="numeric" pattern="[0-9]*"
                         id="sj-minute" aria-label="태어난 분"
-                        placeholder="30" value={form.minute} disabled={form.unknownHour}
+                        placeholder="" value={form.minute} disabled={form.unknownHour}
                         onChange={e => setNum('minute', e.target.value)}
                         style={{
                           ...inputBase, width: 110, paddingRight: 36,
@@ -3454,6 +3476,12 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
                       ? '시간 없이도 풀이는 나와요. 시간이 들어가는 부분만 덜 구체적입니다.'
                       : '24시간으로 적어 주세요. 오후 3시면 15시예요. 모르면 \'모름\'에 체크해도 돼요.'}
                   </p>
+                  {/* 정확한 시각은 모르고 '새벽쯤'만 아는 사람이 많다. 예시값(7·30)이 이미 채운 칸처럼 보이기도 했다
+                      (2026-12-20 UX 점검). 시진 가운데 시각으로 채워 경도 보정(서울 약 -32분) 뒤에도 같은 시주가 나오게 한다 */}
+                  <SijinPicker
+                    hour={form.hour} minute={form.minute} unknown={form.unknownHour}
+                    onPick={(h, mi) => { set('unknownHour', false); set('hour', h); set('minute', mi); track('saju_sijin_pick', { hour: h }); }}
+                  />
                 </div>
 
                 {/* 성별 */}
@@ -3742,6 +3770,52 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
           </form>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** 시진(두 시간 단위) — 한국 시계 기준 창과 가운데 시각. 자시는 밤·새벽으로 나눠 날짜가 헷갈리지 않게 */
+const SIJIN: { name: string; range: string; h: string; m: string }[] = [
+  { name: '자시', range: '밤 11:30~12시', h: '23', m: '45' },
+  { name: '자시', range: '자정~새벽 1:30', h: '0', m: '45' },
+  { name: '축시', range: '1:30~3:30', h: '2', m: '30' },
+  { name: '인시', range: '3:30~5:30', h: '4', m: '30' },
+  { name: '묘시', range: '5:30~7:30', h: '6', m: '30' },
+  { name: '진시', range: '7:30~9:30', h: '8', m: '30' },
+  { name: '사시', range: '9:30~11:30', h: '10', m: '30' },
+  { name: '오시', range: '11:30~13:30', h: '12', m: '30' },
+  { name: '미시', range: '13:30~15:30', h: '14', m: '30' },
+  { name: '신시', range: '15:30~17:30', h: '16', m: '30' },
+  { name: '유시', range: '17:30~19:30', h: '18', m: '30' },
+  { name: '술시', range: '19:30~21:30', h: '20', m: '30' },
+  { name: '해시', range: '21:30~23:30', h: '22', m: '30' },
+];
+
+function SijinPicker({ hour, minute, unknown, onPick }: { hour: string; minute: string; unknown: boolean; onPick: (h: string, m: string) => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div style={{ marginTop: 8 }}>
+      <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open}
+        style={{ fontFamily: SANS, fontSize: 13, color: INK.gold, background: 'transparent', border: 'none',
+          padding: '6px 0', minHeight: 32, cursor: 'pointer', textDecoration: 'underline', textUnderlineOffset: 3 }}>
+        {open ? '시간대 닫기' : '정확한 시각은 몰라요 · 시간대로 고르기'}
+      </button>
+      {open && (
+        <div role="group" aria-label="태어난 시간대" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(118px, 1fr))', gap: 6, marginTop: 6 }}>
+          {SIJIN.map(z => {
+            const on = !unknown && hour === z.h && minute === z.m;
+            return (
+              <button key={z.range} type="button" aria-pressed={on} onClick={() => onPick(z.h, z.m)}
+                style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, minHeight: 44,
+                  padding: '7px 10px', borderRadius: 8, cursor: 'pointer', textAlign: 'left',
+                  border: `1px solid ${on ? INK.gold : INK.cardLine}`, background: on ? 'rgb(var(--sj-gold-rgb) / 0.10)' : INK.card }}>
+                <span style={{ fontFamily: SERIF, fontSize: 14, fontWeight: 600, color: INK.ink }}>{z.name}</span>
+                <span style={{ fontFamily: SANS, fontSize: 12, color: INK.ink45 }}>{z.range}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
