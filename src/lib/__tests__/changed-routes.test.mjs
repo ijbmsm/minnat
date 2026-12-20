@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { routesFromChangedFiles, pickUrls } from "../changed-routes.mjs";
+import { routesFromChangedFiles, pickUrls } from "../../../scripts/changed-routes.mjs";
 
 const B = "https://drinkplace.kr";
 const MAP = [
