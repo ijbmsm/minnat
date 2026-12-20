@@ -535,7 +535,7 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
           {/* 쉽게 보기 — 정치를 몰라도 이 기사가 무슨 말인지 */}
           {easy && (
             <div className="pt-6">
-              <EasyBlock easy={easy} />
+              <EasyBlock easy={easy} title={plainTitle(issue.title)} />
             </div>
           )}
 

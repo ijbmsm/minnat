@@ -336,7 +336,8 @@ export async function getSimilarEvents(eventId: string): Promise<SimilarCase[]> 
   const { data, error } = await supabase
     .rpc("match_similar_events", {
       query_event_id: eventId,
-      match_count: 5,
+      // 같은 사람·같은 단계를 먼저 고르려고 후보를 넉넉히 받는다 (similar-rank.ts)
+      match_count: 10,
       // 임베딩이 로컬 mpnet 으로 바뀌며(034) 바닥 유사도가 높아졌다. 관련 없는 사건 쌍의
       // 중앙값이 0.44~0.52 라 예전 0.5 로는 아무거나 걸린다. 0.65 ≈ 다른 사건 p90.
       similarity_threshold: 0.65,
