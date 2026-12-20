@@ -30,6 +30,26 @@ export interface DailyQuestion {
   story: { slug: string; title: string };
 }
 
+/** 언론사 이름처럼 보이는 주체 — '누가 그랬을까'의 답이 신문사면 정치 퀴즈가 아니다 */
+const MEDIA_WHO = /(일보|신문|뉴스|방송|타임스|저널|경제|미디어|매일|YTN|KBS|MBC|SBS|JTBC|TV조선|채널A|MBN|연합|사설|칼럼)$|^(YTN|KBS|MBC|SBS|JTBC|MBN)/;
+
+/**
+ * 문제로 쓸 줄만 남긴다: 기사 날짜로 기계적으로 만든 '보도' 줄, 언론사가 주체인 줄,
+ * 그 줄을 실은 언론사 이름이 주체인 줄은 뺀다 (보기에도 언론사가 섞이지 않게).
+ */
+export function quizDays(days: FlowDay[]): FlowDay[] {
+  return days
+    .map((d) => ({
+      ...d,
+      beats: d.beats.filter((b) => {
+        const who = b.who.trim();
+        if (b.kind === "보도" || MEDIA_WHO.test(who)) return false;
+        return !b.articles.some((a) => a.source_name && a.source_name.trim() === who);
+      }),
+    }))
+    .filter((d) => d.beats.length > 0);
+}
+
 /** 한국 시간 날짜 'YYYY-MM-DD' */
 export function kstDate(now: Date = new Date()): string {
   return new Date(now.getTime() + 9 * 3600_000).toISOString().slice(0, 10);
@@ -61,16 +81,17 @@ export function pickDailyQuiz(stories: readonly QuizStory[], date: string): Dail
     if (out.length >= DAILY_QUIZ_SIZE) break;
     const seed = `daily:${date}:${s.slug}`;
     const story = { slug: s.slug, title: s.title };
+    const days = quizDays(s.days);
     // 순서 문제는 두 번째 자리에 둔다 — 첫 문제는 가볍게 탭 한 번으로 시작
     if (orders < MAX_ORDER && out.length >= 1) {
-      const o = buildOrderQuestion(s.days, seed);
+      const o = buildOrderQuestion(days, seed);
       if (o) {
         out.push({ q: o, story });
         orders++;
         continue;
       }
     }
-    const [w] = buildWhoQuestions(s.days, seed, new Set(), 1);
+    const [w] = buildWhoQuestions(days, seed, new Set(), 1);
     if (w) out.push({ q: w, story });
   }
   return out.length >= DAILY_QUIZ_MIN ? out : [];

@@ -59,6 +59,24 @@ describe('오늘의 정치 퀴즈', () => {
   });
 });
 
+describe('언론사는 문제에 넣지 않는다', () => {
+  it('보도 줄·언론사 주체·그 기사를 실은 언론사 이름은 뺀다', async () => {
+    const { quizDays } = await import('../daily-quiz');
+    const media = beat('2026-11-02', '세계일보', '', '현안이 놓였다고 짚었다');
+    const report = { ...beat('2026-11-03', '연합뉴스', '', '보도했다'), kind: '보도' };
+    const self = beat('2026-11-04', '오마이', '', '단독 보도했다');
+    self.articles = [{ id: 'x', source_name: '오마이' }] as FlowBeat['articles'];
+    const keep = beat('2026-11-05', '한병도', '더불어민주당', '의원총회를 열겠다고 밝혔다');
+    const out = quizDays([
+      { date: '2026-11-02', beats: [media] },
+      { date: '2026-11-03', beats: [report] },
+      { date: '2026-11-04', beats: [self] },
+      { date: '2026-11-05', beats: [keep] },
+    ]);
+    expect(out.flatMap((d) => d.beats.map((b) => b.who))).toEqual(['한병도']);
+  });
+});
+
 describe('연속 기록', () => {
   it('오늘 아직 안 풀었어도 어제까지의 연속은 살아 있다', () => {
     let s = emptyState();

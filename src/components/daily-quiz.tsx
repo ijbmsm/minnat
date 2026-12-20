@@ -121,7 +121,7 @@ export function DailyQuiz({ date, questions }: { date: string; questions: DailyQ
               <Intro count={questions.length} run={run} loading={state === null} onStart={start} />
             ) : (
               <>
-                <p className="m-0 mt-3 text-meta text-fg-3">{questions[step].story.title}</p>
+                {/* 사안 제목은 문제 중에 보이지 않는다 — 제목에 정답(인물 이름)이 들어 있는 경우가 많다. 결과 화면에서 보여 준다 */}
                 {questions[step].q.kind === "order" ? (
                   <OrderRound key={step} q={questions[step].q as OrderQuestion} onAnswered={answered} onNext={next} last={step === questions.length - 1} />
                 ) : (
