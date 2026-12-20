@@ -22,7 +22,7 @@ export function StoryCard({ s, compact = false }: { s: StorylineSummary; compact
             className="h-1.5 w-1.5 rounded-full"
             style={{ backgroundColor: s.status === "ongoing" ? "var(--accent)" : "var(--fg-3)" }}
           />
-          {s.status === "ongoing" ? "진행중" : "종결"}
+          {s.status === "ongoing" ? "진행 중" : "종결"}
         </span>
         <span className="text-fg-4">·</span>
         <span className="tabular-nums text-fg-3">{storyDuration(s).label}</span>
