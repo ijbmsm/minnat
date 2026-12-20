@@ -105,7 +105,8 @@ export default function MansePage() {
             <Link href="/saju/full" style={{ color: INK.gold }}>AI 종합 풀이</Link> ·{" "}
             <Link href="/saju/today" style={{ color: INK.gold }}>오늘의 운세</Link> ·{" "}
             <Link href="/saju/compat" style={{ color: INK.gold }}>궁합</Link> ·{" "}
-            <Link href="/saju/2027" style={{ color: INK.gold }}>2027 신년운세</Link>
+            <Link href="/saju/2027" style={{ color: INK.gold }}>2027 신년운세</Link> ·{" "}
+            <Link href="/developers" style={{ color: INK.gold }}>만세력 API·MCP</Link>
           </nav>
         </div>
       </main>

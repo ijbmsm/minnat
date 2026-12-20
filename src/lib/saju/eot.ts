@@ -35,10 +35,12 @@ export function toApparentSolarMinutes(
   utcMinute: number,
   longitudeE: number,
   doy: number,
+  withEot = true,
 ): number {
   const utcMinutes = utcHour * 60 + utcMinute;
   const longitudeOffset = longitudeE * 4;          // 1°E = +4분
-  const eot = equationOfTimeMinutes(doy);
+  // withEot=false → 지역 평균태양시(경도 보정만). 포스텔러 기본값·갑술만세력 방식과 같다.
+  const eot = withEot ? equationOfTimeMinutes(doy) : 0;
   return utcMinutes + longitudeOffset + eot;
 }
 
