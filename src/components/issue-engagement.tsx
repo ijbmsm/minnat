@@ -95,7 +95,8 @@ export function FollowButton({ issueId }: { issueId: string }) {
 export function CommentsSection({ issueId }: { issueId: string }) {
   const router = useRouter();
   const [data, setData] = useState<CommentsResponse | null>(null);
-  const [sort, setSort] = useState<CommentSort>("top");
+  // 정치 댓글은 공감순 베스트를 맨 위에 두지 않는다 — UX 기준 원칙 4 (네이버도 다수 여론처럼 읽히는 문제로 접음)
+  const [sort, setSort] = useState<CommentSort>("new");
   const [draft, setDraft] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -186,7 +187,7 @@ export function CommentsSection({ issueId }: { issueId: string }) {
         <h2 className="section-title">댓글</h2>
         <span className="text-body font-semibold tabular-nums text-fg-2">{data.total}</span>
         <div className="ml-auto flex gap-1.5" role="tablist" aria-label="댓글 정렬">
-          {(["top", "new"] as const).map(s => (
+          {(["new", "top"] as const).map(s => (
             <button
               key={s}
               type="button"

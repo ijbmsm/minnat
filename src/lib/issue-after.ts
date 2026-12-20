@@ -84,3 +84,33 @@ export function ageLabel(publishedIso: string, nowIso: string): string | null {
   if (d < 365) return `${Math.round(d / 30)}달 전 기사`;
   return `${Math.round(d / 365)}년 전 기사`;
 }
+
+/**
+ * 앞뒤 흐름(겹치는 말로 이은 기사) 전체를 '사람으로 이어진 것'만 남긴다.
+ *
+ * 다른 사람 기사는 "허위사실 공표" 같은 말 하나로도 이어져, 이원택 기소 기사 밑에 윤석열 2심 기사가,
+ * 김장겸 기사 밑에 주진우 기사가 붙었다(2026-12-20 UX 점검). 사실 사이트에서 틀린 연결은 바로 신뢰를 깎는다.
+ * 남기는 것: 판정으로 이은 것, 같은 인물, 한쪽 제목에 다른 쪽 인물 이름이 나오는 것.
+ */
+export function personLinked(
+  issue: { title: string; actor_name: string | null },
+  rel: { item: { title: string; actor_name: string | null }; judged?: unknown },
+): boolean {
+  if (rel.judged) return true;
+  const me = (issue.actor_name ?? "").trim();
+  const them = (rel.item.actor_name ?? "").trim();
+  if (me && them === me) return true;
+  if (me.length >= 2 && rel.item.title.includes(me)) return true;
+  if (them.length >= 2 && issue.title.includes(them)) return true;
+  return false;
+}
+
+export function strongFlow<
+  R extends { item: { title: string; actor_name: string | null }; judged?: unknown },
+  F extends { earlier: R[]; later: R[]; otherSide: R[] },
+>(issue: { title: string; actor_name: string | null }, flow: F | null): F | null {
+  if (!flow) return null;
+  const keep = (rs: R[]) => rs.filter((r) => personLinked(issue, r));
+  const out = { ...flow, earlier: keep(flow.earlier), later: keep(flow.later), otherSide: keep(flow.otherSide) };
+  return out.earlier.length + out.later.length + out.otherSide.length === 0 ? null : out;
+}

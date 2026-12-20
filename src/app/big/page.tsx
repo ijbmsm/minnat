@@ -59,7 +59,7 @@ export default async function Page() {
                       className="h-1.5 w-1.5 rounded-full"
                       style={{ backgroundColor: s.status === "ongoing" ? "var(--accent)" : "var(--fg-3)" }}
                     />
-                    {s.status === "ongoing" ? "진행중" : "지난 일"}
+                    {s.status === "ongoing" ? "진행 중" : "지난 일"}
                   </span>
                   <span className="text-fg-4">·</span>
                   <span className="text-fg-3">{s.category}</span>

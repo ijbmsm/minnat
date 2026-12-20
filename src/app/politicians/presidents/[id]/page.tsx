@@ -45,7 +45,7 @@ const PROMISE_LABEL: Record<PromiseStatus, { label: string; color: string }> = {
   fulfilled: { label: "이행", color: "bg-green-500/15 text-green-400/70" },
   partial: { label: "부분이행", color: "bg-yellow-500/15 text-yellow-400/70" },
   broken: { label: "미이행", color: "bg-red-500/15 text-red-400/70" },
-  ongoing: { label: "진행중", color: "bg-blue-500/15 text-blue-400/70" },
+  ongoing: { label: "진행 중", color: "bg-blue-500/15 text-blue-400/70" },
   not_started: { label: "미착수", color: "bg-raised text-fg-2" },
   impossible: { label: "이행불가", color: "bg-raised text-fg-2" },
 };

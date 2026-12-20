@@ -320,7 +320,7 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
                 style={{ backgroundColor: story.status === "ongoing" ? "var(--accent)" : "var(--fg-3)" }}
               />
               {variant.kicker && <>{variant.kicker} · </>}
-              {story.status === "ongoing" ? `진행중 · ${duration.label}` : `${variant.closedLabel} · ${duration.label}`}
+              {story.status === "ongoing" ? `진행 중 · ${duration.label}` : `${variant.closedLabel} · ${duration.label}`}
             </p>
             <h1
               className="m-0 mt-3 font-extrabold leading-[1.3] tracking-[-0.03em] text-fg"
