@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Nav } from "@/components/nav";
 import { BreadcrumbJsonLd, ItemListJsonLd } from "@/components/json-ld";
 import { listStories } from "@/lib/stories";
@@ -73,6 +74,13 @@ export default async function Page() {
               건수는 어느 진영의 잘못이 많다는 뜻이 아니라, 우리가 어느 쪽을 덜 정리했는지를 보여주는 숫자입니다.
             </p>
           </div>
+
+          <p className="m-0 mt-3 text-meta text-fg-3">
+            <Link href="/stories/one-sided" className="text-fg-2 underline decoration-dotted underline-offset-2 hover:text-fg">
+              한쪽 성향 매체만 다룬 사안 보기
+            </Link>
+            <span> — 반대쪽 매체 보도가 아직 없는 이야기</span>
+          </p>
 
           <div className="mt-8 flex flex-col gap-3">
             {stories.slice(0, FIRST_PAGE).map((s) => (

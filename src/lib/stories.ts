@@ -7,6 +7,7 @@ import { CATEGORY_MAP } from "@/lib/constants";
 import { buildStoryFlow, kstDate, normParty, type RawFlow } from "@/lib/story-flow";
 import { outletName } from "@/lib/outlet-names";
 import { cleanEasy } from "@/lib/glossary";
+import { mediaCoverage, type Coverage } from "@/lib/media-coverage";
 
 export { deriveGrade, storyDuration, campBalance } from "@/lib/story-format";
 
@@ -318,4 +319,61 @@ export async function findSuccessorSlug(slug: string): Promise<string | null> {
       return Array.isArray(s) ? s[0]?.slug : s?.slug;
     }),
   );
+}
+
+/**
+ * 한쪽 성향 매체만 다룬 사안 (2026-12-19 요청, Ground News 의 Blindspot 과 같은 생각).
+ * 사안 화면의 '다룬 매체' 막대와 같은 기준으로 센다: 숨긴 기사·장 밖 기사·흐름에서 주제 밖으로 뺀 기사는 빼고,
+ * 같은 기사는 한 번만, 매체 이름은 outletName 으로 맞춘 뒤 mediaCoverage 로.
+ */
+export interface OneSidedStory {
+  story: StorylineSummary;
+  coverage: Coverage;
+}
+
+export async function listOneSidedStories(): Promise<OneSidedStory[]> {
+  const supabase = createPublicClient();
+  const [stories, offRes] = await Promise.all([
+    listStories(),
+    supabase.from("storylines").select("id, slug, off_topic:flow->off_topic").eq("hidden", false),
+  ]);
+  const offBy = new Map<string, Set<string>>();
+  const idBySlug = new Map<string, string>();
+  for (const r of (offRes.data ?? []) as { id: string; slug: string; off_topic: unknown }[]) {
+    offBy.set(r.id, new Set(Array.isArray(r.off_topic) ? r.off_topic.map(String) : []));
+    idBySlug.set(r.slug, r.id);
+  }
+
+  const PAGE = 1000;
+  const byStory = new Map<string, { id: string; source_name: string }[]>();
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await supabase
+      .from("storyline_articles")
+      .select("id, storyline_id, issue_id, chapter_id, issues(source_name)")
+      .eq("hidden", false)
+      .not("chapter_id", "is", null)
+      .order("id")
+      .range(from, from + PAGE - 1);
+    if (error || !data) break;
+    for (const row of data as unknown as {
+      id: string; storyline_id: string; issue_id: string | null;
+      issues?: { source_name: string | null } | { source_name: string | null }[];
+    }[]) {
+      const joined = Array.isArray(row.issues) ? row.issues[0] : row.issues;
+      const key = row.issue_id ?? row.id;
+      if (offBy.get(row.storyline_id)?.has(key)) continue;
+      const list = byStory.get(row.storyline_id) ?? [];
+      list.push({ id: key, source_name: outletName(joined?.source_name ?? null) ?? "" });
+      byStory.set(row.storyline_id, list);
+    }
+    if (data.length < PAGE) break;
+  }
+
+  const out: OneSidedStory[] = [];
+  for (const s of stories) {
+    const id = idBySlug.get(s.slug);
+    const c = id ? mediaCoverage(byStory.get(id) ?? []) : null;
+    if (c?.missing) out.push({ story: s, coverage: c });
+  }
+  return out;
 }

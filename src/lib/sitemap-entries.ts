@@ -198,6 +198,7 @@ export async function buildSitemapParts(): Promise<{ core: MetadataRoute.Sitemap
     { url: `${baseUrl}/politics`,               lastModified: latestIssue, changeFrequency: "daily",   priority: 0.9 },
     { url: `${baseUrl}/issues`,                 lastModified: latestIssue, changeFrequency: "daily",   priority: 0.9 },
     { url: `${baseUrl}/stories`,                lastModified: latestStory, changeFrequency: "weekly",  priority: 0.9 },
+    { url: `${baseUrl}/stories/one-sided`,      lastModified: latestStory, changeFrequency: "daily",   priority: 0.6 },
     { url: `${baseUrl}/big`,                    lastModified: latestBig,   changeFrequency: "daily",   priority: 0.8 },
     { url: `${baseUrl}/now`,                    lastModified: latestRadar, changeFrequency: "hourly",  priority: 0.9 },
     { url: `${baseUrl}/politicians`,            changeFrequency: "weekly",  priority: 0.8 },
