@@ -7,6 +7,7 @@ import { StoryCard } from "@/components/story-card";
 import { StoryMore } from "@/components/story-more";
 import { CAMP_COLORS } from "@/lib/constants";
 import { pageMeta } from "@/lib/seo";
+import { ContinueStories } from "@/components/story-memory";
 
 export const metadata = pageMeta({
   title: "정치 사안",
@@ -52,6 +53,9 @@ export default async function Page() {
             하나의 사안이 처음 제기된 시점부터 지금까지 어떻게 이어졌는지를 국면별로 정리합니다.
             확정된 사실과 수사기관의 혐의, 한쪽의 주장을 색으로 구분합니다.
           </p>
+
+          {/* 다시 온 사람에게만 — 이 브라우저에서 본 사안의 새 기사 */}
+          <ContinueStories where="stories" className="mt-8" />
 
           {/* 진영 균형 — 한쪽만 잘 정리돼 있으면 그 자체가 편향이다. 숨기지 않고 드러낸다 */}
           <div className="mt-6 rounded-xl border border-line bg-card px-4 py-3.5">

@@ -412,3 +412,74 @@ export async function listOneSidedStories(): Promise<OneSidedStory[]> {
   }
   return out;
 }
+
+/**
+ * 이어 보던 사안의 지금 상태 (2026-12-20) — 로그인 없이 "지난번 본 뒤 새 기사 N건" 을 보여 주려고.
+ * 기사 수는 storyline_articles(숨김 제외) 를 센 값 하나로만 비교한다(lib/story-memory).
+ * 내려간(hidden) 사안·없는 slug 는 결과에서 빠진다.
+ */
+export interface StoryUpdate {
+  slug: string;
+  title: string;
+  status: "ongoing" | "closed";
+  status_label: string;
+  article_count: number;
+  latest: { title: string; date: string } | null;
+}
+
+export async function getStoryUpdates(slugs: string[]): Promise<StoryUpdate[]> {
+  const list = [...new Set(slugs)].slice(0, 12);
+  if (list.length === 0) return [];
+  const supabase = createPublicClient();
+  const { data: rows, error } = await supabase
+    .from("storylines")
+    .select("id, slug, title, status, status_label")
+    .in("slug", list)
+    .eq("hidden", false);
+  if (error || !rows?.length) return [];
+
+  const ids = rows.map((r) => r.id as string);
+  const counts = new Map<string, number>();
+  const latest = new Map<string, { title: string; at: string }>();
+  const PAGE = 1000;
+  for (let from = 0; ; from += PAGE) {
+    const { data, error: e } = await supabase
+      .from("storyline_articles")
+      .select("id, storyline_id, issues(title, published_at)")
+      .in("storyline_id", ids)
+      .eq("hidden", false)
+      .order("id")
+      .range(from, from + PAGE - 1);
+    if (e || !data) break;
+    for (const r of data) {
+      const sid = r.storyline_id as string;
+      counts.set(sid, (counts.get(sid) ?? 0) + 1);
+      const iss = r.issues as unknown as { title: string; published_at: string } | { title: string; published_at: string }[] | null;
+      const one = Array.isArray(iss) ? iss[0] : iss;
+      if (one?.published_at) {
+        const cur = latest.get(sid);
+        if (!cur || one.published_at > cur.at) latest.set(sid, { title: one.title, at: one.published_at });
+      }
+    }
+    if (data.length < PAGE) break;
+  }
+
+  // 요청한 순서대로
+  const bySlug = new Map(rows.map((r) => [r.slug as string, r]));
+  const out: StoryUpdate[] = [];
+  for (const slug of list) {
+    const r = bySlug.get(slug);
+    if (!r) continue;
+    const id = r.id as string;
+    const l = latest.get(id);
+    out.push({
+      slug,
+      title: r.title as string,
+      status: r.status === "closed" ? "closed" : "ongoing",
+      status_label: (r.status_label as string | null) ?? "",
+      article_count: counts.get(id) ?? 0,
+      latest: l ? { title: l.title, date: kstDate(l.at) } : null,
+    });
+  }
+  return out;
+}
