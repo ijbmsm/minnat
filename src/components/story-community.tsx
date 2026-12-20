@@ -46,7 +46,7 @@ function StanceBar({ gov, opp, neutral, n }: { gov: number; opp: number; neutral
 function SourceCard({ r }: { r: CommunityReaction }) {
   const meta = COMMUNITY_SOURCES[r.source];
   return (
-    <div className="rounded-2xl border border-line bg-card px-5 py-4">
+    <div className="py-5">
       <div className="flex items-baseline justify-between gap-3">
         <p className="m-0 text-body font-bold text-white">
           {meta.name} <span className="font-normal text-fg-3">{meta.board}</span>
@@ -100,7 +100,7 @@ export function StoryCommunity({ block }: { block: CommunityBlock }) {
       <p className="m-0 mt-1 text-meta leading-[1.7] text-fg-3">
         공개 게시판 글 목록을 매시간 읽어 최근 30일 동안 이 사안을 다룬 글을 셉니다. 여론조사가 아니라 몇몇 게시판의 분위기입니다.
       </p>
-      <div className="mt-4 flex flex-col gap-3">
+      <div className="mt-2 flex flex-col divide-y divide-line border-y border-line">
         {block.reactions.map((r) => <SourceCard key={r.source} r={r} />)}
       </div>
       {quiet.length > 0 && (
@@ -110,7 +110,7 @@ export function StoryCommunity({ block }: { block: CommunityBlock }) {
       )}
 
       {block.leans.length > 0 && (
-        <details className="mt-4 rounded-xl border border-line px-4 py-3">
+        <details className="mt-4 border-b border-line pb-3">
           <summary className="cursor-pointer text-meta text-fg-2">게시판별 최근 30일 정치 글 경향</summary>
           <ul className="m-0 mt-1 list-none divide-y divide-line p-0">
             {block.leans.map((l) => <LeanRow key={l.source} l={l} />)}
@@ -121,7 +121,7 @@ export function StoryCommunity({ block }: { block: CommunityBlock }) {
         </details>
       )}
 
-      <details className="mt-2 rounded-xl border border-line px-4 py-3">
+      <details className="mt-3 border-b border-line pb-3">
         <summary className="cursor-pointer text-meta text-fg-2">어떻게 세나 · 빠진 곳</summary>
         <div className="mt-2 text-meta leading-[1.8] text-fg-3">
           <p className="m-0">
