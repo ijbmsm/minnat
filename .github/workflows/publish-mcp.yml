@@ -1,0 +1,51 @@
+name: MCP 레지스트리 등록
+
+# 공식 MCP 레지스트리(registry.modelcontextprotocol.io)에 무료 만세력 MCP 서버(server.json)를 올린다.
+# 레지스트리에 올리면 Glama·PulseMCP 같은 디렉토리가 가져가서 /developers 로 들어오는 링크가 생긴다.
+# 공개 등록이라 손으로만 돌린다(workflow_dispatch). 내용을 바꾸면 server.json 의 version 을 올리고 다시 돌릴 것.
+# 인증은 GitHub OIDC(io.github.ijbmsm/*) — 따로 키·비밀값이 필요 없다.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      MCP_PUBLISHER_VERSION: v1.8.28
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: cosign 설치
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+
+      - name: mcp-publisher 받고 서명 확인
+        run: |
+          set -euo pipefail
+          archive="mcp-publisher_linux_amd64.tar.gz"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar xzf "$archive" mcp-publisher
+          rm -f "$archive" "$archive.sigstore.json"
+
+      - name: server.json 검사
+        run: ./mcp-publisher validate
+
+      - name: 레지스트리 로그인 (GitHub OIDC)
+        run: ./mcp-publisher login github-oidc
+
+      - name: 등록
+        run: ./mcp-publisher publish

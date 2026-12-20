@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.ijbmsm/drinkplace-manse",
+  "title": "술자리 무료 만세력 (Korean Saju / Four Pillars)",
+  "description": "Free Korean Four Pillars (saju, manse-ryeok) calculator. No key. Pillars, ten gods, elements, daeun.",
+  "websiteUrl": "https://drinkplace.kr/developers",
+  "repository": {
+    "url": "https://github.com/ijbmsm/minnat",
+    "source": "github"
+  },
+  "version": "1.0.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://drinkplace.kr/api/mcp"
+    }
+  ]
+}
