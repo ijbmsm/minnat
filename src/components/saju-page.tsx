@@ -24,6 +24,7 @@ import { InkReveal, RevealRing } from "./saju-reveal";
 import { PillarTile, EL_VAR, AnimalBadge, AnimalIcon } from "./saju-visual";
 import { FlowTab } from "./saju-flow";
 import { rememberMyChart, DogamEntry } from "./saju-dogam";
+import { loadRemembered, rememberBirth, forgetBirth, rememberedLabel, type RememberedBirth } from "@/lib/saju/remember";
 import { flowInputFromChart, flowPeaks } from "@/lib/saju/flow";
 import { NATAL_FEATURES, type ResultTab } from "@/lib/saju/features";
 import { kstYear, kstDate } from "@/lib/saju/time";
@@ -2808,6 +2809,25 @@ const FORM_DEFAULTS = {
   applyHapHwa: false,
 };
 
+/** 기억해 둔 생일을 폼 값으로 — 양력으로 저장돼 있다. 출생지는 서울이 아니면 경도를 직접 넣은 칸으로 */
+function fillFromRemembered(f: typeof FORM_DEFAULTS, r: RememberedBirth): typeof FORM_DEFAULTS {
+  const seoul = Math.abs(r.longitudeE - 127.0) <= 0.5;
+  return {
+    ...f,
+    name: r.name ?? '',
+    year: String(r.year), month: String(r.month), day: String(r.day),
+    hour: r.hour != null ? String(r.hour) : '',
+    minute: r.hour != null && r.minute ? String(r.minute) : '',
+    unknownHour: r.hour == null,
+    sex: r.sex,
+    calType: 'solar', isLeapMonth: false,
+    city: seoul ? '서울' : '__custom__',
+    customLon: seoul ? '' : String(r.longitudeE),
+    dayBoundaryRule: r.dayBoundaryRule,
+    applyHapHwa: r.applyHapHwa,
+  };
+}
+
 // ── 메인 페이지 ──
 export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = false, loggedIn = true }: { fixedType?: ReadingType; readingId?: string; publicApi?: boolean; loggedIn?: boolean }) {
   const router = useRouter();
@@ -2832,6 +2852,8 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
   const [loading, setLoading] = useState(!!initialReadingId);
   const [showShare, setShowShare] = useState(false);
   const [showInvite, setShowInvite] = useState(false);
+  // 이 기기에 기억해 둔 생일 (로그인 안 한 사람용, src/lib/saju/remember.ts) — 있으면 폼 위에 '바로 보기'
+  const [remembered, setRemembered] = useState<RememberedBirth | null>(null);
   // 폼 레이아웃용 반응형 — 얼리 리턴 이전에 선언해야 훅 규칙 위반 없음
   const formIsMobile = useIsMobile(880);
   const formIsSmall  = useIsMobile(560);
@@ -2890,11 +2912,25 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
       const saved = sessionStorage.getItem('saju:form');
       if (saved) {
         setForm(f => ({ ...f, ...JSON.parse(saved) }));
+      } else if (!loggedIn) {
+        // 로그인 안 한 사람: 이 기기에 기억해 둔 생일로 채운다. 오늘의 사주는 바로 연다 (로그인한 사람과 같게)
+        const r = loadRemembered();
+        if (r) {
+          setRemembered(r);
+          setForm(f => fillFromRemembered(f, r));
+          track('saju_remembered_prefill', { type: fixedType ?? 'full', auto: fixedType === 'today' });
+          if (fixedType === 'today') void openRemembered(r);
+        }
       } else {
-        // 세션 폼 없으면 저장된 프로필로 pre-fill
+        // 세션 폼 없으면 저장된 프로필로 pre-fill. 프로필에 생일이 없으면 이 기기에 기억해 둔 생일로
         fetch('/api/user/profile')
           .then(r => r.ok ? r.json() : null)
           .then(async (d: ProfileBirthLike | null) => {
+            if (!(d?.birth_year && d.birth_month && d.birth_day)) {
+              const r = loadRemembered();
+              if (r) { setRemembered(r); setForm(f => fillFromRemembered(f, r)); }
+              return;
+            }
             if (d?.birth_year && d.birth_month && d.birth_day) {
               // 오늘의 사주: 프로필이 있으면 바로 계산 (랜딩 → 결과 2탭, P3-1)
               if (fixedType === 'today' && loggedIn) {
@@ -3065,6 +3101,8 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
       name: form.name.trim() || undefined, concern: form.concern.trim() || undefined,
     };
     try { sessionStorage.setItem(RESULT_KEY, JSON.stringify(birthParams)); } catch { /* ignore */ }
+    // 다음에 와도 다시 치지 않게 이 기기에 기억한다 (고민은 빼고). 로그인한 사람도 같이 — 로그아웃해도 남게
+    rememberBirth(birthParams);
 
     try {
       const index = await loadSeolgi();
@@ -3077,6 +3115,33 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
     } catch (err) {
       setError(`계산 오류: ${err instanceof Error ? err.message : '알 수 없는 오류'}`);
     } finally { setLoading(false); }
+  }
+
+  // 기억해 둔 생일로 바로 결과를 연다 — 폼 제출과 같은 길 (세션 저장 → 계산 → ?r=1)
+  async function openRemembered(r: RememberedBirth, via: 'auto' | 'button' = 'auto') {
+    const bp: BirthParams = {
+      year: r.year, month: r.month, day: r.day, hour: r.hour, minute: r.minute, sex: r.sex,
+      longitudeE: r.longitudeE, dayBoundaryRule: r.dayBoundaryRule, applyHapHwa: r.applyHapHwa, name: r.name,
+    };
+    setError(null); setLoading(true);
+    try { sessionStorage.setItem(RESULT_KEY, JSON.stringify(bp)); } catch { /* ignore */ }
+    try {
+      const index = await loadSeolgi();
+      const fp = computeFourPillars(index, fromKST(bp.year, bp.month, bp.day, bp.hour, bp.minute, bp.longitudeE, bp.dayBoundaryRule), bp.sex);
+      setResult(buildUIResult(fp, bp));
+      track('saju_result_view', { type: selectedType, logged_in: loggedIn, pillar: `${fp.day.stem}${fp.day.branch}`, remembered: via });
+      if (fixedType) router.push(`/saju/${fixedType}?r=1`, { scroll: false });
+    } catch (err) {
+      setError(`계산 오류: ${err instanceof Error ? err.message : '알 수 없는 오류'}`);
+    } finally { setLoading(false); }
+  }
+
+  function forgetRemembered() {
+    forgetBirth();
+    setRemembered(null);
+    setForm(FORM_DEFAULTS);
+    try { sessionStorage.removeItem('saju:form'); } catch { /* ignore */ }
+    track('saju_remember_forget', { type: selectedType });
   }
 
   // 비로그인 → 로그인 후 재입력 없이 이어가기: 출생정보를 pending-compute 에 넣고 로그인으로
@@ -3217,6 +3282,35 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
             {TYPE_META[selectedType]?.sub}
           </p>
         </div>
+
+        {/* 이 기기에 기억해 둔 생일 — 다시 치지 않고 바로 */}
+        {remembered && (
+          <div style={{
+            display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12,
+            border: `1px solid ${INK.cardLine}`, borderRadius: 14, background: INK.card,
+            padding: isMobile ? '16px 18px' : '18px 24px', marginBottom: 14,
+          }}>
+            <div style={{ minWidth: 0 }}>
+              <p style={{ margin: 0, fontFamily: SANS, fontSize: 12, fontWeight: 600, color: INK.gold }}>지난번에 넣은 생일</p>
+              <p style={{ margin: '3px 0 0', fontFamily: SERIF, fontSize: 16, fontWeight: 600, color: INK.ink, wordBreak: 'keep-all' }}>
+                {rememberedLabel(remembered)}
+              </p>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <button type="button" onClick={forgetRemembered}
+                style={{ minHeight: 44, padding: '0 12px', border: 'none', background: 'transparent', color: INK.ink45,
+                  fontFamily: SANS, fontSize: 13, cursor: 'pointer', textDecoration: 'underline', textUnderlineOffset: 3 }}>
+                이 기기에서 지우기
+              </button>
+              <button type="button" disabled={loading} onClick={() => { void openRemembered(remembered, 'button'); }}
+                style={{ minHeight: 44, padding: '0 18px', borderRadius: 10, border: 'none', background: INK.gold,
+                  color: 'var(--sj-on-gold)', fontFamily: SANS, fontSize: 15, fontWeight: 700, cursor: loading ? 'not-allowed' : 'pointer',
+                  opacity: loading ? 0.6 : 1 }}>
+                이 생일로 바로 보기
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Form card */}
         <div style={{
@@ -3642,6 +3736,9 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
                   : '사주 보기'
               )}
             </button>
+            <p style={{ fontFamily: SANS, fontSize: 12.5, lineHeight: 1.6, color: INK.ink45, textAlign: 'center', margin: '10px 0 0', wordBreak: 'keep-all' }}>
+              다음에 바로 볼 수 있게 생일은 이 기기에만 기억해요. 고민 내용은 남기지 않아요.
+            </p>
           </form>
         </div>
       </div>

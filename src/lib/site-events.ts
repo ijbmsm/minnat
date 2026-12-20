@@ -33,6 +33,10 @@ export const SITE_EVENTS = [
   'saju_manse_view',
   'saju_manse_to_reading',
   'saju_bokchae_copy',
+  // 이 기기에 기억해 둔 생일 (2026-12-20) — 폼을 채웠나·지웠나·/saju 첫 화면에서 오늘의 사주로 바로 갔나
+  'saju_remembered_prefill',
+  'saju_remember_forget',
+  'saju_welcome_back_click',
   // 흐름 탭 "중요한 날" 미리 보기 (2026-12-18) — 날짜를 골라 봤는지
   'saju_day_pick',
   'ilju_view',
