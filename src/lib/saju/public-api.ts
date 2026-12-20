@@ -180,9 +180,10 @@ export function computeManse(index: SeolgiIndex, input: ManseInput) {
     bodyStrength: STRENGTH_KO[facts.advanced.bodyStrength],
     yongsin: { element: ys.yongsin, label: ys.label, note: 'heuristic (억부법)' },
     sinsal: facts.sinsal.map(s => s.name),
+    // startAge = 대운수(절기까지 일수 ÷ 3, 반올림) — 다른 만세력 앱이 보여 주는 숫자. startYear = 실제로 바뀌는 해.
     daeun: input.sex
-      ? facts.daeun.map(d => ({
-          startAge: d.startAge, startYear: d.startYear,
+      ? facts.daeun.map((d, i) => ({
+          startAge: fp.daeun[i].startAge, startYear: d.startYear,
           ganji: `${d.stem}${d.branch}`, hanja: `${STEM_DATA[d.stem].hanja}${BRANCH_DATA[d.branch].hanja}`,
           tenGods: [d.sipshinStem, d.sipshinBranch],
         }))
