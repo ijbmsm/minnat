@@ -347,7 +347,7 @@ export function CampBoard({
 
         <details className={full ? "group mt-0 pt-2 md:mt-4 md:border-t md:border-white/10 md:pt-4" : "group mt-4 border-t border-white/10 pt-4"}>
           <summary className="flex cursor-pointer list-none items-center justify-between text-caption font-semibold text-fg-2 hover:text-white [&::-webkit-details-marker]:hidden">
-            {full ? <><span className="md:hidden">읽는 법 · </span>어느 단계까지 갔나 · 달마다 보기</> : "어느 단계까지 갔나 · 달마다 보기"}
+            <span>{full && <span className="md:hidden">읽는 법 · </span>}어느 단계까지 갔나 · 달마다 보기</span>
             <span aria-hidden className="text-[16px] font-light text-fg-3 transition-transform group-open:rotate-45">+</span>
           </summary>
           {full && (
