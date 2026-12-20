@@ -186,7 +186,7 @@ export function SajuCards({ children }: { children?: React.ReactNode }) {
         padding: isMobile ? '64px 20px 56px' : '96px 40px 80px',
       }}>
 
-        {/* HERO — 제목 · 한 줄 소개 · 무료 안내. 수량·진행도 표시는 두지 않는다 */}
+        {/* HERO — 제목 · 무료 안내. 수량·진행도 표시는 두지 않는다 */}
         <div style={{ marginBottom: isSmall ? 36 : 48 }}>
           <h1 style={{
             fontFamily: DISPLAY,
@@ -199,16 +199,9 @@ export function SajuCards({ children }: { children?: React.ReactNode }) {
           }}>
             사주팔자
           </h1>
-          <p style={{
-            fontFamily: SERIF,
-            fontSize: isSmall ? 16 : 18,
-            lineHeight: 1.6,
-            color: INK.ink70,
-            margin: '12px 0 10px',
-          }}>
-            나는 왜 이런가. 생년월일시로 풀어 봅니다.
-          </p>
-          <CreditBadge loggedIn={isLoggedIn} credits={credits} align="left" />
+          <div style={{ marginTop: 14 }}>
+            <CreditBadge loggedIn={isLoggedIn} credits={credits} align="left" />
+          </div>
         </div>
 
         {/* 이 기기에 생일을 기억해 둔 사람 — 오늘의 사주로 바로 (처음 온 사람에겐 안 보인다) */}
