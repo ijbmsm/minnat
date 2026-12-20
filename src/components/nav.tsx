@@ -92,17 +92,12 @@ export function Nav() {
               </Link>
               {/* 뉴스 두 갈래는 주 메뉴 뒤에 — 오늘 막 늘어나는 이야기 / 며칠째 많이 다뤄진 일 */}
               <div className="mx-2 h-3.5 w-px bg-white/15" />
-              <Link href="/now" title="오늘 여러 언론이 한꺼번에 다루기 시작한 일"
+              {/* '지금 뜨는'과 '큰 이슈'가 둘 다 '이슈'로 읽혀 하나로 묶었다. 두 갈래는 /now·/big 위 탭으로 (2026-12-20 UX 점검) */}
+              <Link href="/now" title="오늘 뜨는 일과 며칠째 크게 다뤄진 일"
                 className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-                  onNow ? "bg-white/10 text-white" : "text-fg-3 hover:text-white"
+                  onNow || onBig ? "bg-white/10 text-white" : "text-fg-3 hover:text-white"
                 }`}>
-                지금 뜨는
-              </Link>
-              <Link href="/big" title="정치 밖에서 며칠째 많이 보도된 일"
-                className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-                  onBig ? "bg-white/10 text-white" : "text-fg-3 hover:text-white"
-                }`}>
-                큰 이슈
+                이슈
               </Link>
             </div>
           </div>
@@ -173,25 +168,14 @@ export function Nav() {
                 </Link>
               </motion.div>
 
-              {/* 지금 뜨는 이슈 — 여러 곳에서 동시에 늘어나는 이야기 */}
+              {/* 이슈 — 오늘 뜨는 일 / 며칠째 큰 일 (두 갈래는 들어가서 탭으로) */}
               <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.025 }}>
                 <Link href="/now" onClick={() => setOpen(false)}
                   className={`flex items-center justify-between rounded-2xl px-5 py-4 text-lg font-medium transition-colors ${
-                    onNow ? "bg-white/10 text-white" : "text-fg-2 hover:text-white"
+                    onNow || onBig ? "bg-white/10 text-white" : "text-fg-2 hover:text-white"
                   }`}>
-                  <span>지금 뜨는 이슈</span>
-                  <span className="text-sm text-fg-3">오늘 막 늘어나는 이야기</span>
-                </Link>
-              </motion.div>
-
-              {/* 큰 이슈 — 정치가 아닌, 많이 보도된 일 */}
-              <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.075 }}>
-                <Link href="/big" onClick={() => setOpen(false)}
-                  className={`flex items-center justify-between rounded-2xl px-5 py-4 text-lg font-medium transition-colors ${
-                    onBig ? "bg-white/10 text-white" : "text-fg-2 hover:text-white"
-                  }`}>
-                  <span>큰 이슈</span>
-                  <span className="text-sm text-fg-3">며칠째 많이 다뤄진 일</span>
+                  <span>이슈</span>
+                  <span className="text-sm text-fg-3">오늘 뜨는 일 · 며칠째 큰 일</span>
                 </Link>
               </motion.div>
 
