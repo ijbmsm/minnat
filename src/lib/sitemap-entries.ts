@@ -195,6 +195,8 @@ export async function buildSitemapParts(): Promise<{ core: MetadataRoute.Sitemap
     { url: `${baseUrl}/developers`,             changeFrequency: "monthly", priority: 0.6 },
     { url: `${baseUrl}/saju/group`,             changeFrequency: "monthly", priority: 0.6 },
     { url: `${baseUrl}/saju/2027`,              changeFrequency: "monthly", priority: 0.6 },
+    // 세계 운세 — 서양 별자리·베딕·마야력·수비학, 다른 나라에서 태어났다면
+    { url: `${baseUrl}/saju/world`,             changeFrequency: "monthly", priority: 0.6 },
     // 60갑자 일주 카드 — "갑자일주" 같은 검색어의 착지 페이지이자 공유 링크
     ...ALL_ILJU.map((p) => ({ url: `${baseUrl}/saju/ilju/${encodeURIComponent(p)}`, changeFrequency: "monthly" as const, priority: 0.6 })),
     { url: `${baseUrl}/politics`,               lastModified: latestIssue, changeFrequency: "daily",   priority: 0.9 },
