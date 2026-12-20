@@ -115,7 +115,10 @@ export function DailyQuiz({ date, questions }: { date: string; questions: DailyQ
             exit={reduce ? { opacity: 0 } : { opacity: 0, x: -24 }}
             transition={{ duration: reduce ? 0 : 0.22, ease: "easeOut" }}
           >
-            {done ? (
+            {state === null ? (
+              // 이 기기에 저장된 결과를 읽기 전 — '오늘 퀴즈 풀기(비활성)'를 보였다가 결과로 바뀌며 깜빡였다 (2026-12-20 UX 점검)
+              <div className="mt-3 h-[168px] animate-pulse rounded-xl bg-raised" aria-hidden />
+            ) : done ? (
               <End date={date} marks={finalMarks} questions={questions} run={run} best={state ? bestStreak(state) : 0} />
             ) : !started ? (
               <Intro count={questions.length} run={run} loading={state === null} onStart={start} />
@@ -191,14 +194,10 @@ function End({ date, marks, questions, run, best }: { date: string; marks: boole
           <span className="text-title text-fg-3"> / {marks.length}</span>
         </p>
         <p className="m-0 mt-1 text-small text-fg-2">
-          {run >= 2 ? (
-            <>
-              <span className="font-bold tabular-nums text-accent">{run}일</span> 연속 참여
-              {best > run && <span className="text-fg-3"> · 최고 {best}일</span>}
-            </>
-          ) : (
-            "내일 새 문제가 나와요. 이어서 풀면 연속 기록이 쌓여요."
-          )}
+          {/* 연속 기록이 쌓인다고만 말하고 숫자를 안 보여 줬다 — 1일째부터 보인다 */}
+          <span className="font-bold tabular-nums text-accent">{Math.max(run, 1)}일</span> 연속 참여
+          {best > run && <span className="text-fg-3"> · 최고 {best}일</span>}
+          <span className="text-fg-3"> · 내일 새 문제가 나와요</span>
         </p>
       </div>
 
@@ -226,7 +225,13 @@ function End({ date, marks, questions, run, best }: { date: string; marks: boole
               >
                 {marks[i] ? "○" : "×"}
               </span>
-              <span className="min-w-0 flex-1 truncate text-small text-fg-2">{d.story.title}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-small text-fg-2">{d.story.title}</span>
+                {/* 틀린 문제는 정답 한 줄 — '누가' 문제만. 순서 문제는 사안 흐름에서 본다 */}
+                {!marks[i] && d.q.kind === "who" && (
+                  <span className="mt-0.5 block truncate text-caption text-fg-3">정답: {(d.q as WhoQuestion).answer}</span>
+                )}
+              </span>
               <span aria-hidden className="text-fg-3">›</span>
             </Link>
           </li>
