@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { pickAfter, afterLabel, ageLabel, daysBetween, strongFlowLater } from "../issue-after";
+import { pickAfter, afterLabel, ageLabel, daysBetween, strongFlowLater, strongFlow, personLinked } from "../issue-after";
 
 const issue = { id: "cur", published_at: "2026-10-26T03:00:00Z" };
 
@@ -66,5 +66,34 @@ describe("strongFlowLater", () => {
     expect(strongFlowLater(rels, "김장겸").map((x) => x.id)).toEqual(["same", "judged"]);
     expect(strongFlowLater(rels, null).map((x) => x.id)).toEqual(["judged"]);
     expect(strongFlowLater(null, "김장겸")).toEqual([]);
+  });
+});
+
+describe("strongFlow · personLinked", () => {
+  const cur = { title: "이원택 전북지사, 허위사실 공표 혐의로 기소", actor_name: "이원택" };
+  const rel = (title: string, actor: string | null, judged?: unknown) => ({ item: { title, actor_name: actor }, judged });
+
+  it("말 하나만 겹친 다른 사람 기사는 뺀다", () => {
+    expect(personLinked(cur, rel("대선 허위사실 공표 2심도 유죄", "윤석열"))).toBe(false);
+  });
+  it("같은 인물·이름이 나오는 기사·판정 연결은 남긴다", () => {
+    expect(personLinked(cur, rel("이원택 전북지사, 선거법 위반 15시간 조사", "이원택"))).toBe(true);
+    expect(personLinked(cur, rel("국민의힘 \"이원택 사퇴하라\"", "장동혁"))).toBe(true);
+    expect(personLinked({ title: "김장겸, 한준호에 사퇴 촉구", actor_name: "김장겸" }, rel("한준호 \"법적 대응\"", "한준호"))).toBe(true);
+    expect(personLinked(cur, rel("다른 일", "윤석열", { quote: "q", relatedQuote: null }))).toBe(true);
+  });
+  it("흐름 전체에 적용, 남는 게 없으면 null", () => {
+    const flow = {
+      earlier: [rel("대선 허위사실 공표 2심도 유죄", "윤석열")],
+      later: [rel("이원택 1심 첫 공판", "이원택")],
+      otherSide: [],
+      sameReportCount: 0,
+    };
+    const out = strongFlow(cur, flow);
+    expect(out?.earlier).toEqual([]);
+    expect(out?.later.map((r) => r.item.title)).toEqual(["이원택 1심 첫 공판"]);
+    expect(out?.sameReportCount).toBe(0);
+    expect(strongFlow(cur, { ...flow, later: [] })).toBeNull();
+    expect(strongFlow(cur, null)).toBeNull();
   });
 });

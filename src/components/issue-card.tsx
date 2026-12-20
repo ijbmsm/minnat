@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { plainTitle } from "@/lib/plain-title";
 import Link from "next/link";
 import type { Issue } from "@/types";
 import { CATEGORY_MAP, CAMP_COLORS, SOURCE_TIER_LABEL, CRIMINAL_STAGE_LABEL } from "@/lib/constants";
@@ -91,7 +92,7 @@ export function IssueCard({ issue, index }: IssueCardProps) {
 
         {/* 제목 */}
         <h3 className="mb-2 text-body font-medium leading-snug text-white transition-colors group-hover:text-white">
-          {issue.title}
+          {plainTitle(issue.title)}
         </h3>
 
         {/* 요약 */}

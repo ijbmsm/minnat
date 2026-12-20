@@ -17,7 +17,7 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 export function SimilarCasesSkeleton() {
   return (
     <div>
-      <SectionLabel>같은 종류의 기록</SectionLabel>
+      <SectionLabel>비슷한 기록</SectionLabel>
       <div>
         {[...Array(3)].map((_, i) => (
           <div key={i} className="animate-pulse border-b border-line py-4">
@@ -40,15 +40,12 @@ export function SimilarCasesContent({ cases }: { cases: SimilarCase[] }) {
 
   return (
     <div>
-      <SectionLabel>같은 종류의 기록</SectionLabel>
+      <SectionLabel>비슷한 기록</SectionLabel>
 
       <div>
-        {cases.map((c) => {
+        {/* '유사도 89%' 는 기술 용어라 뺐고, 관련이 옅은 뒤쪽은 세 개만 남긴다 (2026-12-20 UX 점검) */}
+        {cases.slice(0, 3).map((c) => {
           const config = CATEGORY_MAP[c.category];
-          // 임베딩이 비어 있으면 RPC 가 similarity 로 NaN 을 돌려준다 (Postgres 는 NaN 을
-          // 최대값으로 취급해 threshold 도 통과한다). 숫자가 아니면 아예 표시하지 않는다.
-          const sim = Number(c.similarity);
-          const similarityPct = Number.isFinite(sim) ? Math.round(sim * 100) : null;
           const dot = CAMP_DOT[c.camp] ?? "var(--fg-4)";
           const text = CAMP_TEXT[c.camp] ?? "var(--fg-2)";
 
@@ -71,9 +68,6 @@ export function SimilarCasesContent({ cases }: { cases: SimilarCase[] }) {
                   </span>
                 )}
                 {c.actor_name && <span className="text-xs text-fg-3">{c.actor_name}</span>}
-                {similarityPct !== null && (
-                  <span className="ml-auto shrink-0 text-xs tabular-nums text-fg-3">유사도 {similarityPct}%</span>
-                )}
               </div>
 
               <p className="m-0 line-clamp-2 text-body leading-[1.6] text-fg">
@@ -84,7 +78,7 @@ export function SimilarCasesContent({ cases }: { cases: SimilarCase[] }) {
         })}
       </div>
 
-      <p className="mt-4 text-xs text-fg-3">※ 기록마다 세부 맥락은 다를 수 있습니다</p>
+      <p className="mt-4 text-xs text-fg-3">기록마다 세부 맥락은 달라요</p>
     </div>
   );
 }

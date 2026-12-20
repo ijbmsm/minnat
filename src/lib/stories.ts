@@ -8,6 +8,7 @@ import { buildStoryFlow, kstDate, normParty, type RawFlow } from "@/lib/story-fl
 import { outletName } from "@/lib/outlet-names";
 import { cleanEasy } from "@/lib/glossary";
 import { mediaCoverage, type Coverage } from "@/lib/media-coverage";
+import { pickPersonStory, type PersonNow, type PersonStoryRow } from "@/lib/person-now";
 
 export { deriveGrade, storyDuration, campBalance } from "@/lib/story-format";
 
@@ -482,4 +483,27 @@ export async function getStoryUpdates(slugs: string[]): Promise<StoryUpdate[]> {
     });
   }
   return out;
+}
+
+
+/**
+ * 옛 기사 화면의 '지금은' — 제목에 나온 사람이 주인공인 진행 중 사안 (lib/person-now).
+ * 실패해도 기사는 열려야 하므로 null.
+ */
+export async function getPersonNowStory(
+  issue: { title: string; actor_name: string | null; published_at: string },
+  exclude?: string | null,
+): Promise<PersonNow | null> {
+  const supabase = createPublicClient();
+  const { data, error } = await supabase
+    .from("storylines")
+    .select("slug, title, status, updated_at, people, easy")
+    .eq("hidden", false)
+    .eq("status", "ongoing")
+    .order("updated_at", { ascending: false })
+    .limit(300);
+  if (error || !data) return null;
+  const rows: PersonStoryRow[] = (data as { slug: string; title: string; status: string; updated_at: string; people: { name: string }[] | null; easy: unknown }[])
+    .map((r) => ({ ...r, one_line: cleanEasy(r.easy)?.one_line ?? null }));
+  return pickPersonStory(rows, issue, exclude);
 }

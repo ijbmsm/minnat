@@ -16,7 +16,9 @@ import { FollowButton, CommentsSection, ReactionPoll, IssueReadTracker } from ".
 import type { IssueStoryLink } from "@/lib/stories";
 import { track } from "@/lib/analytics";
 import { ShareBar } from "./share-bar";
-import { IssueAfter } from "./issue-after";
+import { IssueAfter, IssueNow } from "./issue-after";
+import { plainTitle } from "@/lib/plain-title";
+import type { PersonNow } from "@/lib/person-now";
 import { ageLabel, type AfterItem } from "@/lib/issue-after";
 import { SITE_URL } from "@/lib/seo";
 import { outletName } from "@/lib/outlet-names";
@@ -37,6 +39,8 @@ interface IssueDetailPageProps {
   after?: AfterItem[];
   /** 이 기사 글에 나오는 낱말 풀이 */
   glossary?: GlossaryEntry[];
+  /** 사안에 안 든 옛 기사 — 제목에 나온 사람의 지금 진행 중 사안 (lib/person-now) */
+  personNow?: PersonNow | null;
 }
 
 /**
@@ -116,7 +120,7 @@ function FlowRow({ rel, side }: { rel: Relation<FlowItem>; side?: boolean }) {
           </>
         )}
       </div>
-      <p className="m-0 text-base font-semibold leading-[1.45] tracking-[-0.01em] text-fg">{it.title}</p>
+      <p className="m-0 text-base font-semibold leading-[1.45] tracking-[-0.01em] text-fg">{plainTitle(it.title)}</p>
       <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-caption text-fg-3">
         {rel.judged && <span className="text-fg-3">이어진 근거</span>}
         {rel.judged ? (
@@ -194,7 +198,7 @@ function IssueFlowSection({ issue, flow, nextBranch }: { issue: Issue; flow: Iss
                   <span className="text-caption text-fg-3">같은 내용 보도 {(flow?.sameReportCount ?? 0) + 1}건</span>
                 )}
               </div>
-              <p className="m-0 text-xl font-bold leading-[1.45] tracking-[-0.01em] text-white">{issue.title}</p>
+              <p className="m-0 text-xl font-bold leading-[1.45] tracking-[-0.01em] text-white">{plainTitle(issue.title)}</p>
             </div>
           </li>
 
@@ -384,7 +388,7 @@ function LeadParagraphs({ paragraphs }: { paragraphs: string[] }) {
   );
 }
 
-function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [], similarCasesSlot, story = null, easy = null, after = [] }: Omit<IssueDetailPageProps, "glossary">) {
+function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [], similarCasesSlot, story = null, easy = null, after = [], personNow = null }: Omit<IssueDetailPageProps, "glossary">) {
   const [scoreMode, setScoreMode] = useState<"gross" | "net">("net");
 
   const config = CATEGORY_MAP[issue.category];
@@ -435,7 +439,8 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
 
           {/* 뒤로 */}
           {/* 검색으로 처음 온 사람이 '여기가 뭐 하는 곳인지' 한 줄로 알게 (2026-12-20 사용자: 첫 화면이 스팸 사이트처럼 보임) */}
-          <div className="pt-20">
+          {/* 위에 고정된 메뉴 두 줄(56+40px) 아래로 — pt-20 이면 휴대폰에서 소개 줄이 메뉴에 반쯤 가렸다 */}
+          <div className="pt-28">
             <Link href="/issues" className="text-meta text-fg-3 transition-colors hover:text-white">
               ← 술자리 정치 기록
             </Link>
@@ -463,7 +468,7 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
               className="m-0 font-extrabold leading-[1.22] tracking-[-0.02em] text-white"
               style={{ fontSize: "clamp(26px, 3.2vw, 38px)", textWrap: "balance" }}
             >
-              {issue.title}
+              {plainTitle(issue.title)}
             </h1>
 
             {/* 출처·교차검증은 접힌 블록에 숨기지 않는다 — 신뢰 정보라 제목 바로 아래 둔다 */}
@@ -498,10 +503,8 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
               {isScored && score > 0 && (
                 <div>
                   <div className="flex items-baseline gap-1">
-                    <span
-                      className="text-headline font-bold tracking-[-0.02em] tabular-nums"
-                      style={{ color: CAMP_COLORS[issue.camp].glow }}
-                    >
+                    {/* 진영 색으로 칠하면 정당 표시처럼 읽혀 중립 글자색으로 둔다 (2026-12-20 UX 점검) */}
+                    <span className="text-headline font-bold tracking-[-0.02em] tabular-nums text-fg">
                       {score.toFixed(1)}
                     </span>
                     <span className="text-meta font-medium text-fg-3">/100</span>
@@ -526,6 +529,9 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
             )}
           </header>
 
+          {/* 지금은 — 사안에 안 든 옛 기사에 제목 속 사람의 진행 중 사안을 맨 먼저 (lib/person-now) */}
+          {personNow && <IssueNow issueId={issue.id} now={personNow} />}
+
           {/* 쉽게 보기 — 정치를 몰라도 이 기사가 무슨 말인지 */}
           {easy && (
             <div className="pt-6">
@@ -533,18 +539,40 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
             </div>
           )}
 
+          {/* 어떻게 만든 글인지 숨기지 않는다 — 완전히 AI가 만든 뉴스가 편하다는 사람은 12% (Reuters 2025).
+              밝혀 두면 '어디서 베낀 글'이 아니라 '도구'로 읽힌다 */}
+          {(easy || leadParagraphs.length > 0) && (
+            <p className="m-0 mt-3 text-caption text-fg-3">
+              요약은 AI가 원문 기사를 읽고 써요. 판단은 붙이지 않아요.{" "}
+              <Link href="/about#how" className="underline underline-offset-2 hover:text-fg">어떻게 만드나요</Link>
+            </p>
+          )}
+
           {/* 그 뒤 어떻게 됐나 — 검색으로 옛 기사에 들어온 사람이 다음 화면으로 넘어갈 자리.
               예전엔 사안 링크·이후 기사가 공유·투표 밑 세 화면 아래라 바깥 방문 2/2 가 한 화면만 보고 나갔다 (2026-12-20) */}
           <IssueAfter issueId={issue.id} items={after} story={story} />
 
           {/* 기사 요약 — 본문과 아래 카드가 같은 폭(720px)을 쓴다. 글만 좁으면 왼쪽으로 쏠려 보인다 */}
-          {leadParagraphs.length > 0 && (
+          {/* 쉽게 보기가 있으면 기사 요약은 접는다 — 제목·쉽게 보기·요약 첫 줄이 같은 말을 세 번 하면
+              자동으로 찍어 낸 페이지처럼 보인다 (2026-12-20 사용자: "스팸 같다") */}
+          {leadParagraphs.length > 0 && !easy && (
             <section className="pb-2 pt-12">
               <SectionLabel>기사 요약</SectionLabel>
               <div className="flex flex-col gap-8">
                 <LeadParagraphs paragraphs={leadParagraphs} />
               </div>
             </section>
+          )}
+          {leadParagraphs.length > 0 && easy && (
+            <details className="group mt-10 border-y border-line">
+              <summary className="flex cursor-pointer list-none items-center justify-between py-4 text-meta font-semibold text-fg-2 [&::-webkit-details-marker]:hidden">
+                기사 원문 요약 보기
+                <span aria-hidden className="text-fg-3 transition-transform group-open:rotate-45">+</span>
+              </summary>
+              <div className="flex flex-col gap-8 pb-6">
+                <LeadParagraphs paragraphs={leadParagraphs} />
+              </div>
+            </details>
           )}
 
           {/* 공유 — 제목 바로 밑에 있으면 모바일에서 요약이 한 화면 아래로 밀렸다. 다 읽은 자리에 둔다 */}
@@ -573,10 +601,18 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
             <section className="pt-12">
               <SectionLabel>점수 근거</SectionLabel>
               <div className="rounded-2xl border border-line bg-canvas px-5 py-5">
-                <p className="mb-5 text-meta leading-[1.7] text-fg-3">
-                  base = 보도량(×0.40) + 공식처리(×0.35) + 지속일수(×0.25) → ×다양도 ×직책 ×시간감쇠
-                  {event && event.issue_count > 1 && ` · ${event.issue_count}개 보도를 하나로 묶어 산출`}
+                <p className="mb-2 text-meta leading-[1.7] text-fg-2">
+                  얼마나 많은 매체가 다뤘는지, 공식 처리가 어디까지 갔는지, 며칠째 보도됐는지를 더하고
+                  여러 성향 매체가 다뤘는지·직책·지난 시간에 따라 조정해요.
+                  {event && event.issue_count > 1 && ` 같은 일을 다룬 보도 ${event.issue_count}건을 하나로 묶어 셌어요.`}
                 </p>
+                <details className="mb-5">
+                  <summary className="cursor-pointer text-caption text-fg-3">계산식 보기</summary>
+                  <p className="m-0 mt-2 text-caption leading-[1.7] text-fg-3">
+                    기본 = 보도량×0.40 + 공식 처리 단계×0.35 + 지속 일수×0.25, 여기에 매체 다양도·직책·시간 감쇠를 곱해요.{" "}
+                    <Link href="/about#score" className="underline underline-offset-2">자세히</Link>
+                  </p>
+                </details>
                 <dl className="grid gap-x-9 [grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))]">
                   {scoreRows.map(([k, v]) => (
                     <div key={k} className="flex justify-between border-b border-line py-3">
