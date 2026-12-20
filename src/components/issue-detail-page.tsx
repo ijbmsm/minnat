@@ -19,6 +19,7 @@ import { ShareBar } from "./share-bar";
 import { IssueAfter } from "./issue-after";
 import { ageLabel, type AfterItem } from "@/lib/issue-after";
 import { SITE_URL } from "@/lib/seo";
+import { outletName } from "@/lib/outlet-names";
 
 interface IssueDetailPageProps {
   issue: Issue;
@@ -61,20 +62,6 @@ function Chip({ children, color, bg, border }: { children: ReactNode; color: str
     >
       {children}
     </span>
-  );
-}
-
-function Metric({ value, unit, label, color }: { value: string; unit?: string; label: string; color?: string }) {
-  return (
-    <div>
-      <div className="flex items-baseline gap-1">
-        <span className="text-headline font-bold tracking-[-0.02em] tabular-nums" style={{ color: color ?? "var(--fg-max)" }}>
-          {value}
-        </span>
-        {unit && <span className="text-meta font-medium text-fg-3">{unit}</span>}
-      </div>
-      <p className="mt-[5px] text-xs text-fg-3">{label}</p>
-    </div>
   );
 }
 
@@ -447,15 +434,17 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
         <div className="mx-auto w-full max-w-[720px]">
 
           {/* 뒤로 */}
-          <div className="pt-28">
+          {/* 검색으로 처음 온 사람이 '여기가 뭐 하는 곳인지' 한 줄로 알게 (2026-12-20 사용자: 첫 화면이 스팸 사이트처럼 보임) */}
+          <div className="pt-20">
             <Link href="/issues" className="text-meta text-fg-3 transition-colors hover:text-white">
-              ← 타임라인
+              ← 술자리 정치 기록
             </Link>
+            <span className="text-meta text-fg-3"> · 정치 기사를 쉽게 풀고, 그 뒤까지 이어 봐요</span>
           </div>
 
           {/* 헤더 */}
-          <header className="border-b border-line pt-14 pb-11">
-            <div className="mb-6 flex flex-wrap gap-2">
+          <header className="border-b border-line pt-6 pb-7">
+            <div className="mb-4 flex flex-wrap gap-2">
               <Chip color={camp.text} bg={camp.bg} border={camp.border}>
                 <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: camp.dot }} />
                 {CAMP_COLORS[issue.camp].label}
@@ -463,11 +452,6 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
               <Chip color="var(--fg-2)" bg="var(--card)" border="var(--raised)">
                 {config?.label}
               </Chip>
-              {isArchive && (
-                <Chip color="var(--accent)" bg="var(--accent-soft)" border="rgba(211,162,74,.26)">
-                  점수 없음 · 기록
-                </Chip>
-              )}
               {criminalStage && (
                 <Chip color="var(--camp-red-text)" bg="rgba(239,68,68,.12)" border="rgba(239,68,68,.28)">
                   {CRIMINAL_STAGE_LABEL[criminalStage]}
@@ -477,21 +461,23 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
 
             <h1
               className="m-0 font-extrabold leading-[1.22] tracking-[-0.02em] text-white"
-              style={{ fontSize: "clamp(30px, 4.4vw, 50px)", textWrap: "balance" }}
+              style={{ fontSize: "clamp(26px, 3.2vw, 38px)", textWrap: "balance" }}
             >
               {issue.title}
             </h1>
 
             {/* 출처·교차검증은 접힌 블록에 숨기지 않는다 — 신뢰 정보라 제목 바로 아래 둔다 */}
-            <div className="mt-6 flex flex-wrap items-center gap-4 text-meta text-fg-3">
+            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-meta text-fg-3">
               {issue.actor_name && <span className="font-semibold text-fg-2">{issue.actor_name}</span>}
               <span suppressHydrationWarning>
                 {publishedDate}
                 {age && <span className="text-fg-2"> · {age}</span>}
               </span>
               <span>
-                {issue.source_name} <span className="text-fg-3">({SOURCE_TIER_LABEL[issue.source_tier]})</span>
-                {crossNames.length > 0 && ` · 교차검증 ${crossNames.length}곳`}
+                {/* 주소(www.mediatoday.co.kr) 대신 언론사 이름. '언론 보도' 는 기본이라 안 붙이고 공식 기관·팩트체크만 붙인다 */}
+                <span className="font-semibold text-fg-2">{outletName(issue.source_name) ?? issue.source_name}</span>
+                {issue.source_tier !== 3 && SOURCE_TIER_LABEL[issue.source_tier] && ` (${SOURCE_TIER_LABEL[issue.source_tier]})`}
+                {coverageCount > 1 && ` 외 ${coverageCount - 1}곳 보도`}
               </span>
               <a
                 href={issue.source_url}
@@ -506,13 +492,9 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
               </a>
             </div>
 
-            {/* 지표 */}
-            <div className="mt-8 flex flex-wrap gap-8">
-              <Metric value={String(coverageCount)} unit="개 매체" label="이 기사를 보도" />
-              <Metric value={String(headlineDays)} unit="일" label="보도 지속" />
-              {event && event.issue_count > 1 && (
-                <Metric value={String(event.issue_count)} unit="건" label="묶인 보도" />
-              )}
+            {/* 지표 — 큰 숫자 셋(매체·지속일·묶인 보도)은 처음 온 사람에게 뜻이 없어 출처 줄로 합쳤다. 점수 기록만 숫자로 */}
+            {isScored && score > 0 && (
+            <div className="mt-6 flex flex-wrap gap-8">
               {isScored && score > 0 && (
                 <div>
                   <div className="flex items-baseline gap-1">
@@ -535,6 +517,7 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
                 </div>
               )}
             </div>
+            )}
 
             {isScored && hasCredits && (
               <div className="mt-4">
@@ -545,7 +528,7 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
 
           {/* 쉽게 보기 — 정치를 몰라도 이 기사가 무슨 말인지 */}
           {easy && (
-            <div className="pt-10">
+            <div className="pt-6">
               <EasyBlock easy={easy} />
             </div>
           )}
