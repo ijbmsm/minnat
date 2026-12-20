@@ -4,8 +4,9 @@ import { ArticleJsonLd, BreadcrumbJsonLd } from "@/components/json-ld";
 import { SimilarCasesLoader } from "@/components/similar-cases-loader";
 import { SimilarCasesSkeleton } from "@/components/similar-cases-section";
 import { getIssueById, getEventByIssueId, getCreditsForEvent, getIssueFlow, getIssueFigures } from "@/lib/data";
-import { getStoryForIssue } from "@/lib/stories";
-import { pickAfter, strongFlowLater } from "@/lib/issue-after";
+import { getStoryForIssue, getPersonNowStory } from "@/lib/stories";
+import { pickAfter, strongFlowLater, strongFlow, daysBetween } from "@/lib/issue-after";
+import { PERSON_NOW_MIN_DAYS } from "@/lib/person-now";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { pageMeta, ogImageUrl } from "@/lib/seo";
@@ -52,12 +53,17 @@ export default async function Page({ params }: Props) {
   if (!issue) notFound();
 
   // 병렬 로딩: 이벤트 + 감경 + 앞뒤 흐름
-  const [event, credits, flow, story] = await Promise.all([
+  const [event, credits, rawFlow, story] = await Promise.all([
     getEventByIssueId(id),
     issue.event_id ? getCreditsForEvent(issue.event_id) : Promise.resolve([]),
     getIssueFlow(issue).catch(() => null),
     getStoryForIssue(id, { after: issue.published_at }).catch(() => null),   // 027 미적용이어도 기사는 열려야 한다
   ]);
+  // 말 하나만 겹친 다른 사람 기사는 흐름에서 뺀다 (lib/issue-after strongFlow, 2026-12-20 UX 점검)
+  const flow = strongFlow(issue, rawFlow);
+  // 사안에 안 든 옛 기사 — 제목에 나온 사람의 진행 중 사안을 '지금은'으로 (lib/person-now)
+  const old = daysBetween(issue.published_at, new Date().toISOString()) >= PERSON_NOW_MIN_DAYS;
+  const personNow = !story && old ? await getPersonNowStory(issue).catch(() => null) : null;
   // 등장 정치인은 흐름에 나온 사람에서 뽑으므로 그 다음
   const figures = await getIssueFigures(issue, flow);
   const after = pickAfter({ issue, storyLater: story?.later, flowLater: strongFlowLater(flow?.later, issue.actor_name) });
@@ -99,6 +105,7 @@ export default async function Page({ params }: Props) {
         story={story}
         easy={easy}
         after={after}
+        personNow={personNow}
         glossary={glossary}
         similarCasesSlot={
           event ? (

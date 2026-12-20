@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Nav } from "@/components/nav";
 import { DatasetJsonLd } from "@/components/json-ld";
 import { SCORED_CATEGORIES, ARCHIVE_CATEGORIES, CRIMINAL_STAGE_LABEL, CRIMINAL_STAGE_WEIGHT } from "@/lib/constants";
@@ -24,6 +25,18 @@ export default function AboutPage() {
         <p className="mb-12 text-sm text-fg-2">
           술자리의 모든 룰은 공개합니다. 시비 들어오면 룰로 답합니다.
         </p>
+
+        {/* 어떻게 만드나 — 기록 화면 'AI가 원문 기사를 읽고 써요 · 어떻게 만드나요' 가 여기로 온다.
+            누가 어떻게 만드는지 밝히는 게 신뢰의 첫 조건 (Stanford 웹 신뢰 지침 2·4번, Trust Project) */}
+        <section id="how" className="mb-12 scroll-mt-24">
+          <h2 className="mb-4 text-xl font-bold text-white">이렇게 만들어요</h2>
+          <div className="space-y-2 text-sm leading-[1.75] text-fg-2">
+            <p>술자리는 개인이 만들고 운영하는 독립 프로젝트예요. 정당·언론사와 관계가 없어요.</p>
+            <p>여러 언론사 기사와 국회·법원 같은 공식 자료를 프로그램이 모아요. 기사 분류와 요약, &lsquo;쉽게 보기&rsquo;는 AI(Anthropic Claude)가 원문 기사만 읽고 써요. 날짜는 기사에 적힌 것만 쓰고, 근거 없는 날짜가 나오면 그 글은 버려요.</p>
+            <p>사람이 기사마다 검토하지는 않아요. 그래서 모든 기록에 원문 링크를 붙이고, 누가 옳은지는 판단하지 않아요.</p>
+            <p>틀린 곳이 보이면 <Link href="/report" className="underline underline-offset-2 hover:text-white">정정 요청</Link>으로 알려 주세요.</p>
+          </div>
+        </section>
 
         {/* 핵심 철학 */}
         <section className="mb-12">
@@ -114,8 +127,8 @@ export default function AboutPage() {
           </div>
         </section>
 
-        {/* 사안 페이지의 기록별 점수 */}
-        <section className="mb-12">
+        {/* 사안 페이지의 기록별 점수 — 기록 화면 '점수 근거 · 자세히' 가 여기로 온다 */}
+        <section id="score" className="mb-12 scroll-mt-24">
           <h2 className="mb-4 text-xl font-bold text-white">기록별 점수 공식 (사안 페이지)</h2>
           <div className="rounded-xl border border-line bg-card p-5">
             <div className="space-y-2 font-mono text-sm text-fg-2">
