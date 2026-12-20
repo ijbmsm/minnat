@@ -432,12 +432,26 @@ export async function getStoryUpdates(slugs: string[]): Promise<StoryUpdate[]> {
   const list = [...new Set(slugs)].slice(0, 12);
   if (list.length === 0) return [];
   const supabase = createPublicClient();
-  const { data: rows, error } = await supabase
+  const { data: found, error } = await supabase
     .from("storylines")
     .select("id, slug, title, status, status_label")
     .in("slug", list)
     .eq("hidden", false);
-  if (error || !rows?.length) return [];
+  if (error) return [];
+  // 이 기기에 남은 옛 주소(별칭)도 지금 사안으로 읽는다 — 응답의 slug 는 요청한 그대로 둔다
+  const rows = [...(found ?? [])];
+  const missing = list.filter((s) => !rows.some((r) => r.slug === s));
+  if (missing.length > 0) {
+    const { data: al } = await supabase
+      .from("storyline_slug_aliases")
+      .select("alias, storylines!inner(id, slug, title, status, status_label, hidden)")
+      .in("alias", missing);
+    for (const a of (al ?? []) as unknown as { alias: string; storylines: { id: string; title: string; status: string; status_label: string | null; hidden: boolean } }[]) {
+      const st = Array.isArray(a.storylines) ? a.storylines[0] : a.storylines;
+      if (st && !st.hidden) rows.push({ ...st, slug: a.alias });
+    }
+  }
+  if (!rows.length) return [];
 
   const ids = rows.map((r) => r.id as string);
   const counts = new Map<string, number>();
@@ -506,4 +520,22 @@ export async function getPersonNowStory(
   const rows: PersonStoryRow[] = (data as { slug: string; title: string; status: string; updated_at: string; people: { name: string }[] | null; easy: unknown }[])
     .map((r) => ({ ...r, one_line: cleanEasy(r.easy)?.one_line ?? null }));
   return pickPersonStory(rows, issue, exclude);
+}
+
+
+/**
+ * 옛 사안 주소(별칭) → 지금 주소 (supabase/054). 크롤러가 같은 사안을 다른 일로 다시 쓰면서 주소만 남았던 것을
+ * 고칠 때 옛 주소를 별칭으로 남긴다. 테이블이 없거나 실패하면 null — 원래대로 404/후계 사안 찾기로 간다.
+ */
+export async function resolveStoryAlias(slug: string): Promise<string | null> {
+  const supabase = createPublicClient();
+  const { data, error } = await supabase
+    .from("storyline_slug_aliases")
+    .select("storylines!inner(slug, hidden)")
+    .eq("alias", slug)
+    .maybeSingle();
+  if (error || !data) return null;
+  const s = (data as unknown as { storylines: { slug: string; hidden: boolean } | { slug: string; hidden: boolean }[] }).storylines;
+  const one = Array.isArray(s) ? s[0] : s;
+  return one && !one.hidden ? one.slug : null;
 }
