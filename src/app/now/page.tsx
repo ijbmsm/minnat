@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { IssueTabs } from "@/components/issue-tabs";
 import { Nav } from "@/components/nav";
 import { BreadcrumbJsonLd, ItemListJsonLd } from "@/components/json-ld";
 import { STATUS_LABEL, ago, kstClock, kstDay, listRadarIssues, signalChips } from "@/lib/radar";
@@ -36,6 +37,7 @@ export default async function Page() {
       <Nav />
       <main className="min-h-screen bg-canvas px-5 pb-28 text-fg">
         <div className="mx-auto w-full max-w-[680px] pt-28">
+          <IssueTabs active="now" />
           <h1 className="m-0 text-[32px] font-extrabold tracking-[-0.025em] text-white">지금 뜨는 이슈</h1>
           <ol className="m-0 mt-6 flex list-none flex-col gap-3 p-0">
             {live.map((i, n) => (
