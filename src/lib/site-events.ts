@@ -39,6 +39,8 @@ export const SITE_EVENTS = [
   'saju_welcome_back_click',
   // 흐름 탭 "중요한 날" 미리 보기 (2026-12-18) — 날짜를 골라 봤는지
   'saju_day_pick',
+  // 태어난 시각 대신 시간대(시진)로 골랐는지 (2026-12-20)
+  'saju_sijin_pick',
   'ilju_view',
   'ilju_cta_click',
   // 일주 페이지에서 카드 이미지를 스토리로 올리거나 저장 (2026-12-20) — via: shared|saved
