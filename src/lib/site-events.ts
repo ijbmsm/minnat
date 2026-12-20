@@ -37,6 +37,8 @@ export const SITE_EVENTS = [
   'saju_day_pick',
   'ilju_view',
   'ilju_cta_click',
+  // 일주 페이지에서 카드 이미지를 스토리로 올리거나 저장 (2026-12-20) — via: shared|saved
+  'ilju_share',
   // 정치
   'issue_view',
   'issue_read_depth',

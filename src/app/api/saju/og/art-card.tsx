@@ -23,10 +23,13 @@ export function hanjaNumber(n: number): string {
   return `${t === 0 ? '' : t === 1 ? '十' : `${HAN_NUM[t]}十`}${HAN_NUM[o]}`;
 }
 
+/** og 1200×630 · story 1080×1350(4:5, 피드·저장) · tall 1080×1920(9:16, 인스타·카톡 스토리) */
+export type ArtFmt = MeFmt | 'tall';
+
 export interface ArtCardInput {
   c: IljuCard;
   style: ArtStyle;
-  fmt: MeFmt;
+  fmt: ArtFmt;
   art: string | null; // 바탕 그림 data URI
   display: string;    // 붓글씨 (신라문화체)
   body: string;       // 본문 (Noto Sans KR)
@@ -41,20 +44,38 @@ export function artSerifText(c: IljuCard): string {
 /** 바탕 그림을 다시 그리면 올린다 (서버·CDN이 옛 그림을 쥐고 있지 않게) */
 const ART_VERSION = '3';
 
-export function artPath(style: ArtStyle, cycleNo: number, fmt: MeFmt): string {
-  return `/saju/art/${style}/${cycleNo}-${fmt}.jpg?v=${ART_VERSION}`;
+/** 세로 9:16(tall)은 따로 그림을 그리지 않고 4:5 그림을 늘려 채운다 (먹물·한지 결이라 양옆이 잘려도 티가 안 난다) */
+export function artPath(style: ArtStyle, cycleNo: number, fmt: ArtFmt): string {
+  return `/saju/art/${style}/${cycleNo}-${fmt === 'tall' ? 'story' : fmt}.jpg?v=${ART_VERSION}`;
+}
+
+/** 카드 크기 */
+export function artSize(fmt: ArtFmt): { width: number; height: number } {
+  if (fmt === 'tall') return { width: 1080, height: 1920 };
+  if (fmt === 'story') return { width: 1080, height: 1350 };
+  return { width: 1200, height: 630 };
 }
 
 export function renderArtCard(p: ArtCardInput) {
-  if (p.style === 'hanji') return p.fmt === 'story' ? hanjiStory(p) : hanjiOg(p);
-  return p.fmt === 'story' ? inkStory(p) : inkOg(p);
+  if (p.style === 'hanji') return p.fmt === 'og' ? hanjiOg(p) : hanjiStory(p);
+  return p.fmt === 'og' ? inkOg(p) : inkStory(p);
+}
+
+/**
+ * 세로 카드 여백. 스토리 화면은 위(프로필·진행 막대)와 아래(답장 칸)를 앱이 덮으니
+ * 9:16 에서는 글자를 위아래 250px 넘게 안쪽으로 들인다.
+ */
+function frame(fmt: ArtFmt): { h: number; top: number; bottom: number } {
+  return fmt === 'tall' ? { h: 1920, top: 260, bottom: 330 } : { h: 1350, top: 78, bottom: 84 };
 }
 
 function Bg({ art, w, h, fallback }: { art: string | null; w: number; h: number; fallback: string }) {
-  return art
-    // eslint-disable-next-line @next/next/no-img-element
-    ? <img src={art} width={w} height={h} style={{ position: 'absolute', left: 0, top: 0, width: w, height: h }} />
-    : <div style={{ position: 'absolute', left: 0, top: 0, width: w, height: h, background: fallback }} />;
+  if (!art) return <div style={{ position: 'absolute', left: 0, top: 0, width: w, height: h, background: fallback }} />;
+  // 그림은 4:5(1080×1350)·가로(1200×630)뿐이다. 더 긴 카드면 높이에 맞춰 키우고 가운데를 쓴다.
+  const tall = h > 1350 && w === 1080;
+  const iw = tall ? Math.round((1080 * h) / 1350) : w;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={art} width={iw} height={h} style={{ position: 'absolute', left: Math.round((w - iw) / 2), top: 0, width: iw, height: h }} />;
 }
 
 function nick(c: IljuCard, base: number) {
@@ -66,12 +87,13 @@ function nick(c: IljuCard, base: number) {
 const INK_TEXT = '#f6efe2';
 const INK_MUTED = 'rgba(246,239,226,0.62)';
 
-function inkStory({ c, art, display, body, serif }: ArtCardInput) {
+function inkStory({ c, art, display, body, serif, fmt }: ArtCardInput) {
   const glow = GLOW[c.element];
+  const f = frame(fmt);
   return (
-    <div style={{ display: 'flex', position: 'relative', width: 1080, height: 1350, background: '#0a0807', fontFamily: body }}>
-      <Bg art={art} w={1080} h={1350} fallback="#0a0807" />
-      <div style={{ position: 'absolute', left: 84, top: 78, right: 84, display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontFamily: serif, color: INK_TEXT }}>
+    <div style={{ display: 'flex', position: 'relative', width: 1080, height: f.h, background: '#0a0807', fontFamily: body }}>
+      <Bg art={art} w={1080} h={f.h} fallback="#0a0807" />
+      <div style={{ position: 'absolute', left: 84, top: f.top, right: 84, display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontFamily: serif, color: INK_TEXT }}>
         <div style={{ display: 'flex', alignItems: 'center' }}>
           <span style={{ fontSize: 40, letterSpacing: 14 }}>{c.hanja}</span>
           <div style={{ width: 64, height: 1.5, background: INK_MUTED, margin: '0 22px' }} />
@@ -79,7 +101,7 @@ function inkStory({ c, art, display, body, serif }: ArtCardInput) {
         </div>
         <span style={{ fontSize: 24, letterSpacing: 2, color: INK_MUTED }}>{`No.${c.cycleNo}`}</span>
       </div>
-      <div style={{ position: 'absolute', left: 84, right: 84, bottom: 84, display: 'flex', flexDirection: 'column' }}>
+      <div style={{ position: 'absolute', left: 84, right: 84, bottom: f.bottom, display: 'flex', flexDirection: 'column' }}>
         <span style={{ fontFamily: serif, fontSize: 30, letterSpacing: 10, color: glow }}>{`${c.pillar} 일주`}</span>
         <span style={{
           fontFamily: display, fontSize: nick(c, 210), lineHeight: 1.05, color: INK_TEXT, marginTop: 6, whiteSpace: 'nowrap',
@@ -87,7 +109,8 @@ function inkStory({ c, art, display, body, serif }: ArtCardInput) {
         }}>{c.nickname}</span>
         <span style={{ fontSize: 46, lineHeight: 1.45, color: INK_TEXT, marginTop: 26, maxWidth: 900, wordBreak: 'keep-all' }}>{c.vibe}</span>
         <div style={{ height: 1.5, background: 'rgba(246,239,226,0.28)', marginTop: 56 }} />
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 22, fontSize: 24, color: INK_MUTED }}>
+        {/* 스토리(9:16)는 휴대폰 화면 전체로 보이니 아랫줄을 조금 키운다 — 주소가 읽혀야 친구가 찾아온다 */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 22, fontSize: fmt === 'tall' ? 30 : 24, color: INK_MUTED }}>
           <span style={{ fontFamily: serif }}>{`${ELEM_WORD[c.element]}의 기운 · 찰떡 궁합 ${c.match}`}</span>
           <span>drinkplace.kr</span>
         </div>
@@ -130,17 +153,18 @@ function Seal({ c, size, serif }: { c: IljuCard; size: number; serif: string }) 
   );
 }
 
-function hanjiStory({ c, art, display, body, serif }: ArtCardInput) {
+function hanjiStory({ c, art, display, body, serif, fmt }: ArtCardInput) {
+  const f = frame(fmt);
   return (
-    <div style={{ display: 'flex', position: 'relative', width: 1080, height: 1350, background: '#efe7d5', fontFamily: body }}>
-      <Bg art={art} w={1080} h={1350} fallback="#efe7d5" />
-      <div style={{ position: 'absolute', left: 84, top: 84, display: 'flex', flexDirection: 'column' }}>
+    <div style={{ display: 'flex', position: 'relative', width: 1080, height: f.h, background: '#efe7d5', fontFamily: body }}>
+      <Bg art={art} w={1080} h={f.h} fallback="#efe7d5" />
+      <div style={{ position: 'absolute', left: 84, top: fmt === 'tall' ? f.top : 84, display: 'flex', flexDirection: 'column' }}>
         <span style={{ fontFamily: serif, fontSize: 28, letterSpacing: 12, color: SUMI_MUTED }}>{`${c.hanja} 日柱`}</span>
         <div style={{ display: 'flex', alignItems: 'flex-end', marginTop: 10 }}>
           <span style={{ fontFamily: display, fontSize: nick(c, 200), lineHeight: 1.02, color: SUMI, whiteSpace: 'nowrap' }}>{c.nickname}</span>
         </div>
       </div>
-      <div style={{ position: 'absolute', left: 84, right: 84, bottom: 84, display: 'flex', flexDirection: 'column' }}>
+      <div style={{ position: 'absolute', left: 84, right: 84, bottom: f.bottom, display: 'flex', flexDirection: 'column' }}>
         <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between' }}>
           <span style={{ fontSize: 44, lineHeight: 1.5, color: SUMI, maxWidth: 700, wordBreak: 'keep-all' }}>{c.vibe}</span>
           <Seal c={c} size={92} serif={serif} />
