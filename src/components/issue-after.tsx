@@ -31,8 +31,8 @@ export function IssueAfter({ issueId, items, story }: { issueId: string; items: 
     : items.some((it) => it.from === "story") ? "그 뒤 어떻게 됐나" : "이 기사 뒤에 나온 관련 기사";
 
   return (
-    <section aria-labelledby="issue-after" className="pt-10">
-      <div className="rounded-2xl border border-line-strong bg-card px-5 py-5">
+    <section aria-labelledby="issue-after" className="mt-10 border-t border-line pt-8">
+      <div>
         <h2 id="issue-after" className="m-0 text-caption font-bold tracking-[0.02em] text-accent">
           {title}
         </h2>
