@@ -8,6 +8,7 @@ import { dayLabel } from "@/lib/story-flow";
 import { getBoardCases } from "@/lib/data";
 import { buildCampBoard } from "@/lib/camp-board";
 import { CAMP_COLORS } from "@/lib/constants";
+import { ContinueStories } from "@/components/story-memory";
 
 export const metadata = {
   // 루트 page 에는 layout 의 title.template 이 적용되지 않는다 — 여기서 완성된 제목을 준다
@@ -72,6 +73,8 @@ export default async function LandingPage() {
         <CampBoard data={board} variant="full" />
       </div>
       <main className="mx-auto max-w-6xl px-4 pb-16 pt-8 md:px-8 md:pt-12">
+        {/* 다시 온 사람에게만 — 이 브라우저에서 본 사안의 새 기사 (lib/story-memory). 처음 온 사람에게는 안 그린다 */}
+        <ContinueStories where="home" className="mb-10 md:mb-12" />
         {recent.length > 0 && (
           <section aria-labelledby="home-stories">
             <div className="flex items-baseline justify-between gap-4 px-1">

@@ -59,6 +59,11 @@ export const SITE_EVENTS = [
   'story_article_open',
   // 사안 머리의 '다룬 매체' 막대를 눌러 매체 목록을 펼침 (2026-12-19)
   'story_coverage_open',
+  // 로그인 없는 사안 이어 보기 (2026-12-20) — 누름 / 돌아와서 새 기사 표시를 봄 / 첫 화면 이어 보던 사안 블록 노출·클릭
+  'story_follow',
+  'story_return_new',
+  'story_continue_view',
+  'story_continue_open',
 ] as const;
 
 export type SiteEvent = (typeof SITE_EVENTS)[number];

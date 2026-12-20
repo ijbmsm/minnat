@@ -13,6 +13,7 @@ import { canonicalIssueId } from "@/lib/duplicates";
 import { isGoogleThin } from "@/lib/index-policy";
 import { cleanEasy } from "@/lib/glossary";
 import { glossaryForTexts } from "@/lib/glossary-data";
+import { StoryRemember } from "@/components/story-memory";
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -87,6 +88,8 @@ export default async function Page({ params }: Props) {
           { name: issue.title, url: `https://drinkplace.kr/issues/${id}` },
         ]}
       />
+      {/* 이 기사가 든 사안을 이 브라우저의 "본 사안"으로 적는다 — 다음에 오면 첫 화면에 새 기사 수가 뜬다 */}
+      {story && <StoryRemember slug={story.slug} title={story.title} />}
       <IssueDetailPage
         issue={issue}
         event={event}

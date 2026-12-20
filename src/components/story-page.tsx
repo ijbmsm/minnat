@@ -17,6 +17,7 @@ import { GlossaryProvider, GlossText, useFirsts } from "./glossary";
 import type { Debate } from "@/lib/debate-rules";
 import { storyDuration } from "@/lib/story-format";
 import { track } from "@/lib/analytics";
+import { StoryVisitMark } from "@/components/story-memory";
 import { dayLabel, notThisYear, outletLine, partyColor, readingOrder, shortDate } from "@/lib/story-flow";
 import type { FlowBeat, FlowDay, GlossaryEntry, StoryArticle, Storyline } from "@/types";
 
@@ -330,6 +331,7 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
             <p className="m-0 mt-3 text-meta tabular-nums text-fg-3">
               {range && <>{range} · </>}기사 {stats.articles}건 · 언론사 {stats.outlets}곳
             </p>
+            <StoryVisitMark slug={story.slug} title={story.title} />
             <StoryCoverage articles={coverageArticles} slug={story.slug} />
             {variant.evidence && (
               <p className="m-0 mt-1 text-meta leading-[1.6] text-fg-3">{variant.evidence}</p>
