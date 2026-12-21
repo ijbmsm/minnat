@@ -254,7 +254,7 @@ export function SajuGroupPage({ group, example }: { group: GroupView | null; isN
   if (!group) {
     return (
       <Shell>
-        <Head title="단톡방 궁합" sub={`${GROUP_MIN}명부터 ${GROUP_MAX}명까지. 제일 잘 맞는 둘, 지뢰 조합, 오늘 술값 낼 사람, 각자 술자리 역할이 나와요.`} />
+        <Head title="단톡방 궁합" sub={`${GROUP_MIN}명부터 ${GROUP_MAX}명까지. 제일 잘 맞는 둘, 인도식 36점 궁합, 지뢰 조합, 오늘 술값 낼 사람, 각자 동물 유형이 나와요.`} />
         <MemberForm withTitle button="방 만들기" busy={busy} err={err} onSubmit={create} />
         {example && example.length >= GROUP_MIN && (
           <>

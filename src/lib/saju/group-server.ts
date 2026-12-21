@@ -95,12 +95,13 @@ export async function hashKey(key: string): Promise<string> {
   return Array.from(new Uint8Array(buf), (x) => x.toString(16).padStart(2, '0')).join('');
 }
 
-/** 방 만들기 화면의 예시 방 — 지어낸 이름·생일 4명. 계산은 진짜 방과 똑같다 (저장 안 함) */
+/** 방 만들기 화면의 예시 방 — 지어낸 이름·생일 4명. 계산은 진짜 방과 똑같다 (저장 안 함).
+ *  역할·동물이 겹치지 않고 1등·지뢰·인도식 1등이 다 갈리는 조합으로 골랐다 */
 const EXAMPLE: Array<[string, number, number, number, number | null]> = [
-  ['지수', 1995, 4, 12, null],
-  ['민호', 1994, 10, 3, 14],
-  ['서연', 1996, 1, 27, null],
-  ['태현', 1993, 7, 19, 8],
+  ['지수', 1992, 2, 17, 0],
+  ['민호', 1993, 7, 21, 8],
+  ['서연', 1994, 11, 9, 17],
+  ['태현', 1991, 10, 24, 16],
 ];
 export function exampleGroup(): GroupMember[] {
   return EXAMPLE.map(([name, year, month, day, hour], i) => {
