@@ -101,6 +101,12 @@ export function GlossText({ text, only }: { text: string; only?: Set<string> }) 
   );
 }
 
+/** 서버 화면에서 쓰는 GlossText — Set 은 서버에서 넘길 수 없어 낱말 목록으로 받는다 */
+export function GlossTextFirst({ text, only }: { text: string; only: string[] }) {
+  const set = useMemo(() => new Set(only), [only]);
+  return <GlossText text={text} only={set} />;
+}
+
 function GlossarySheet({ entry, onClose }: { entry: GlossaryEntry | null; onClose: () => void }) {
   const close = useCallback(() => onClose(), [onClose]);
   useEffect(() => {
