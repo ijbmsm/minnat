@@ -14,7 +14,7 @@ import { STEM_DATA, BRANCH_DATA } from "@/lib/saju/constants";
 import type { Lang } from "@/lib/saju/intl/locale";
 import { intlPath } from "@/lib/saju/intl/locale";
 import { COPY } from "@/lib/saju/intl/copy";
-import { STEM_INTL, BRANCH_INTL, ELEMENT_INTL, TEN_GOD_INTL, STRENGTH_INTL, PALACE_INTL, STEM_SLUG, EL_COLOR } from "@/lib/saju/intl/names";
+import { STEM_INTL, BRANCH_INTL, ELEMENT_INTL, TEN_GOD_INTL, STRENGTH_INTL, PALACE_INTL, STEM_SLUG, EL_COLOR, shortName } from "@/lib/saju/intl/names";
 import { DAY_MASTER_INTL } from "@/lib/saju/intl/day-master";
 import { buildIntlReading, type IntlReading } from "@/lib/saju/intl/reading";
 import {
@@ -94,7 +94,9 @@ export function IntlBirthForm({ lang, initial, onDone }: { lang: Lang; initial: 
   }, [initial, lang]);
 
   const cities = useMemo(
-    () => [...INTL_CITIES].sort((a, b) => a.name[lang].localeCompare(b.name[lang], lang)),
+    // 일본어는 일본 도시를 먼저 (출생지 대부분이 일본)
+    () => [...INTL_CITIES].sort((a, b) =>
+      (lang === "ja" ? Number(b.tz === "Asia/Tokyo") - Number(a.tz === "Asia/Tokyo") : 0) || a.name[lang].localeCompare(b.name[lang], lang)),
     [lang],
   );
 
@@ -194,12 +196,12 @@ function PillarTable({ lang, r }: { lang: Lang; r: IntlReading }) {
                   <div style={{ fontFamily: INTL_SERIF, fontSize: 30, fontWeight: 600, lineHeight: 1.2, color: EL_COLOR[STEM_DATA[p.stem].element] }}>
                     {STEM_DATA[p.stem].hanja}
                   </div>
-                  <div style={{ fontSize: 12, color: INK.ink70 }}>{STEM_INTL[p.stem].name[lang]}</div>
+                  <div style={{ fontSize: 12, color: INK.ink70 }}>{shortName(STEM_INTL[p.stem].name[lang], lang)}</div>
                   <div style={{ fontFamily: INTL_SERIF, fontSize: 30, fontWeight: 600, lineHeight: 1.2, marginTop: 6, color: EL_COLOR[BRANCH_DATA[p.branch].element] }}>
                     {BRANCH_DATA[p.branch].hanja}
                   </div>
                   <div style={{ fontSize: 12, color: INK.ink70 }}>
-                    {BRANCH_INTL[p.branch].name[lang]}{lang === "en" ? ` · ${ELEMENT_INTL[BRANCH_DATA[p.branch].element].name.en}` : ""}
+                    {shortName(BRANCH_INTL[p.branch].name[lang], lang)}{lang === "en" ? ` · ${ELEMENT_INTL[BRANCH_DATA[p.branch].element].name.en}` : ""}
                   </div>
                   <div style={{ fontSize: 11.5, color: INK.ink45, marginTop: 4 }}>
                     {row.tenGodBranch ? TEN_GOD_INTL[row.tenGodBranch].name[lang] : ""}

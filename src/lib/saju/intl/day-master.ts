@@ -27,17 +27,17 @@ export const DAY_MASTER_INTL: Record<Stem, Record<Lang, DayMasterText>> = {
       watchOut: 'You can be stubborn. Bending a little is not the same as breaking.',
       work: 'Natural team lead, founder or the person who builds the long-term plan.',
       love: 'Protective and loyal. You show love by showing up, not by saying it.',
-      kdrama: 'In a K-drama, you are the eldest son who quietly carries the whole family business.',
+      kdrama: 'In a K-drama, you are the eldest child who quietly carries the whole family business.',
     },
     ja: {
-      title: '甲（きのえ）— 大樹',
+      title: 'きのえ — 大樹',
       oneLine: 'まっすぐで揺るがず、いつも上へ伸びていく人。',
       nature: '大きな木のように、ひとつの方向へまっすぐ伸びていきます。一度決めたら折れません。周りが揺れるときも動じないので、自然と頼られる存在です。',
       strengths: '推進力・誠実さ・義理堅さ。目標を決めたら一直線。',
       watchOut: '頑固になりがち。少ししなることは、折れることとは違います。',
       work: 'リーダー、創業者、長期計画を描く役に向きます。',
       love: '守ってくれる誠実なタイプ。言葉より行動で愛を示します。',
-      kdrama: '韓国ドラマなら、家業を黙って背負う長男役。',
+      kdrama: '韓国ドラマなら、家業を黙って背負う跡取り役。',
     },
   },
   을: {
@@ -52,7 +52,7 @@ export const DAY_MASTER_INTL: Record<Stem, Record<Lang, DayMasterText>> = {
       kdrama: 'In a K-drama, you are the second lead who everyone ends up rooting for.',
     },
     ja: {
-      title: '乙（きのと）— 草花・つる',
+      title: 'きのと — 草花・つる',
       oneLine: '外はやわらかく、内側は誰にも止められない人。',
       nature: 'つるのように、どんな壁も回り込んで伸びていきます。空気を読むのが早く、柔軟に合わせながら、実は先の先まで考えています。',
       strengths: '社交性・共感力・生き抜く力。どこでもなじめます。',
@@ -74,7 +74,7 @@ export const DAY_MASTER_INTL: Record<Stem, Record<Lang, DayMasterText>> = {
       kdrama: 'In a K-drama, you are the idol trainee who wins over the whole dorm by episode two.',
     },
     ja: {
-      title: '丙（ひのえ）— 太陽',
+      title: 'ひのえ — 太陽',
       oneLine: 'その人が入ると、部屋がぱっと明るくなる。',
       nature: '太陽のように、みんなを一度に照らします。オープンで温かく、つい目が行く存在。あなたの気分がその場の空気を決めます。',
       strengths: '活力・前向きさ・存在感。人を輪に入れるのが上手です。',
@@ -96,7 +96,7 @@ export const DAY_MASTER_INTL: Record<Stem, Record<Lang, DayMasterText>> = {
       kdrama: 'In a K-drama, you are the quiet writer whose diary turns out to be the whole plot.',
     },
     ja: {
-      title: '丁（ひのと）— ともしび',
+      title: 'ひのと — ともしび',
       oneLine: '小さな光、深い集中、長い記憶。',
       nature: 'ろうそくの火のように、静かに、でも強く燃えます。ひとつのことを深く掘り下げ、きちんと仕上げたい人。頭の中の考えの多さに気づく人はわずかです。',
       strengths: '集中力・職人気質・真心。信じた相手はとことん信じます。',
@@ -118,7 +118,7 @@ export const DAY_MASTER_INTL: Record<Stem, Record<Lang, DayMasterText>> = {
       kdrama: 'In a K-drama, you are the café owner everyone in the neighborhood confides in.',
     },
     ja: {
-      title: '戊（つちのえ）— 山',
+      title: 'つちのえ — 山',
       oneLine: '落ち着いていて揺るがない、誰もが信頼する人。',
       nature: '山のように、簡単には動かず、多くを受け止めます。冷静で約束を守るので、人は悩みをあなたに持ってきます。',
       strengths: '信頼感・忍耐・包容力。長く続く関係を築きます。',
@@ -140,7 +140,7 @@ export const DAY_MASTER_INTL: Record<Stem, Record<Lang, DayMasterText>> = {
       kdrama: 'In a K-drama, you are the friend who always has side dishes ready when someone shows up crying.',
     },
     ja: {
-      title: '己（つちのと）— 田畑の土',
+      title: 'つちのと — 田畑の土',
       oneLine: '現実的で思いやり深く、そっと何でも育てる人。',
       nature: '肥えた土のように、周りのものを育てます。頼まれる前に必要なものに気づき、さりげなく準備しておく人です。',
       strengths: '現実感覚・気配り・勤勉さ。物事を回し続ける力があります。',
@@ -162,7 +162,7 @@ export const DAY_MASTER_INTL: Record<Stem, Record<Lang, DayMasterText>> = {
       kdrama: 'In a K-drama, you are the prosecutor who will not drop the case, no matter who calls.',
     },
     ja: {
-      title: '庚（かのえ）— 鉄・原石',
+      title: 'かのえ — 鉄・原石',
       oneLine: 'まっすぐで公正、決して曲がらない人。',
       nature: '原石のように強く、少し荒削り。思ったことを言い、損をしても正しいことのために立ち上がります。',
       strengths: '決断力・正義感・やり抜く力。',
@@ -184,7 +184,7 @@ export const DAY_MASTER_INTL: Record<Stem, Record<Lang, DayMasterText>> = {
       kdrama: 'In a K-drama, you are the top stylist who never shows when they are hurt.',
     },
     ja: {
-      title: '辛（かのと）— 宝石',
+      title: 'かのと — 宝石',
       oneLine: '洗練されていて繊細、基準が高い人。',
       nature: '宝石のように、鋭く磨かれていて、少し繊細。美意識が強く、何事にも自分なりの基準があります。',
       strengths: 'センス・完成度・自己管理。細部へのこだわりが別格です。',
@@ -206,7 +206,7 @@ export const DAY_MASTER_INTL: Record<Stem, Record<Lang, DayMasterText>> = {
       kdrama: 'In a K-drama, you are the free-spirited traveler who shows up and changes everyone\'s plans.',
     },
     ja: {
-      title: '壬（みずのえ）— 大海',
+      title: 'みずのえ — 大海',
       oneLine: '大きな発想、広い視野、いつも動いている人。',
       nature: '大海のように広く自由。考えの幅が広く、新しいことをすぐに吸収します。',
       strengths: '創造性・企画力・適応力。全体像が見えています。',
@@ -228,7 +228,7 @@ export const DAY_MASTER_INTL: Record<Stem, Record<Lang, DayMasterText>> = {
       kdrama: 'In a K-drama, you are the one with the secret that makes the final episode make sense.',
     },
     ja: {
-      title: '癸（みずのと）— 雨・露',
+      title: 'みずのと — 雨・露',
       oneLine: 'やさしく直感的で、すべてを感じとる人。',
       nature: '小雨のように静かでも、どこまでも染みわたります。言われなくても人の気持ちがわかり、内面の世界がとても豊かです。',
       strengths: '共感力・直感・感受性。人の心が読めます。',

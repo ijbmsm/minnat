@@ -245,3 +245,9 @@ export const PALACE_INTL: Record<'시' | '일' | '월' | '년', { name: L; gist:
 export const EL_COLOR: Record<Element, string> = {
   목: 'var(--sj-el-wood)', 화: 'var(--sj-el-fire)', 토: 'var(--sj-el-earth)', 금: 'var(--sj-el-metal)', 수: 'var(--sj-el-water)',
 };
+
+/** 표 아래 작은 글자용 — 일본어는 큰 한자 바로 아래라 읽기(괄호 안)만 */
+export function shortName(name: string, lang: Lang): string {
+  if (lang !== 'ja') return name;
+  return /（(.+)）/.exec(name)?.[1] ?? name;
+}
