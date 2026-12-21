@@ -27,7 +27,10 @@ export async function GET(req: NextRequest) {
   const kicker = (s.get("kicker") ?? "").slice(0, 20);
   // 해외용 사주 화면은 한글 "술자리" 대신 영문 이름을 단다 (2026-12-21)
   const brand = (s.get("brand") ?? "술자리").slice(0, 24);
-  const fontData = await loadFont(req);
+  // 신라문화체에는 일본어 가나 자리에 빈 글자가 들어 있어 가나가 통째로 안 보였다 (2026-12-21 운영 확인).
+  // 한글 없이 가나·한자만 있는 제목은 기본 글꼴로 그린다 — 기본 글꼴은 가나·한자를 다 그린다.
+  const japanese = /[\u3040-\u30ff\u4e00-\u9fff]/.test(title + kicker) && !/[\uac00-\ud7a3]/.test(title + kicker);
+  const fontData = japanese ? null : await loadFont(req);
   // 긴 제목은 글자를 줄여 두세 줄에 담는다
   const size = title.length > 40 ? 52 : title.length > 22 ? 64 : 76;
 
