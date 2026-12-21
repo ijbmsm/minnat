@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
   const asked = cleanKeywords(req.nextUrl.searchParams.get("k") ?? "");
   const keywords = asked.length ? asked.slice(0, 5) : DEFAULT;
   const brief = await buildBrief(createPublicClient(), keywords);
-  const html = renderBriefHtml(brief, { baseUrl: baseUrl() });
+  const html = renderBriefHtml(brief, { baseUrl: baseUrl(), framed: true });
   return new NextResponse(html, {
     headers: {
       "Content-Type": "text/html; charset=utf-8",

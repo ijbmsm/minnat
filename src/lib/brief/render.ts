@@ -11,6 +11,8 @@ export interface RenderOpts {
   sendId?: string;
   /** 있으면 키워드 수정·그만 받기·결제 의사 링크를 붙인다 */
   token?: string;
+  /** 사이트 안 iframe 미리보기: 링크를 바깥 창에서 연다 */
+  framed?: boolean;
 }
 
 export function esc(s: string): string {
@@ -78,7 +80,7 @@ export function renderBriefHtml(brief: Brief, opts: RenderOpts): string {
     ? `<img src="${esc(`${baseUrl}/api/brief/o/${encodeURIComponent(sendId)}`)}" width="1" height="1" alt="" style="display:block;border:0;width:1px;height:1px" />`
     : "";
 
-  return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(briefSubject(brief))}</title></head>
+  return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(briefSubject(brief))}</title>${opts.framed ? '<base target="_top">' : ""}</head>
 <body style="margin:0;padding:0;background:${C.bg}">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.bg}"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:12px;font-family:-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif">
