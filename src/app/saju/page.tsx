@@ -15,6 +15,7 @@ const FREE_TOOLS: { href: string; name: string; desc: string }[] = [
   { href: "/saju/2027", name: "2027 신년운세", desc: "생일만 넣으면 카드 3장" },
   { href: "/saju/group", name: "단톡방 궁합", desc: "3~8명 궁합을 한 번에" },
   { href: "/saju/dogam", name: "오늘의 운 도감", desc: "하루 한 장 일진 카드" },
+  { href: "/saju/world", name: "나라마다 다른 나", desc: "별자리·베딕·마야력, 다른 나라에서 태어났다면" },
 ];
 
 export const metadata = pageMeta({

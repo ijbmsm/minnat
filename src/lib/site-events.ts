@@ -41,6 +41,10 @@ export const SITE_EVENTS = [
   'saju_day_pick',
   // 태어난 시각 대신 시간대(시진)로 골랐는지 (2026-12-20)
   'saju_sijin_pick',
+  // 세계 운세 /saju/world (2026-12-21) — 결과를 봄(기억한 생일로 바로 열렸나) · 도시 비교 방식 바꿈 · 스토리 카드 공유
+  'saju_world_view',
+  'saju_world_mode',
+  'saju_world_share',
   'ilju_view',
   'ilju_cta_click',
   // 일주 페이지에서 카드 이미지를 스토리로 올리거나 저장 (2026-12-20) — via: shared|saved
