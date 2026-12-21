@@ -229,6 +229,8 @@ export function SajuGroupPage({ group, example }: { group: GroupView | null; isN
   example?: GroupMember[] }) {
   const router = useRouter();
   const [showExample, setShowExample] = useState(false);
+  /** 방금 뺀 자리 — 새로고침 응답이 한 박자 늦게 와도 바로 안 보이게 */
+  const [gone, setGone] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [mine, setMine] = useState<Mine>({});
@@ -277,6 +279,7 @@ export function SajuGroupPage({ group, example }: { group: GroupView | null; isN
   }
 
   const token = group.token;
+  group = { ...group, members: group.members.filter(m => !gone.has(m.id)) };
   const me = mine[token];
   const isMember = !!me?.memberId && group.members.some(m => m.id === me.memberId);
   const addedIds = new Set((me?.added ?? []).map(a => a.memberId));
@@ -323,6 +326,7 @@ export function SajuGroupPage({ group, example }: { group: GroupView | null; isN
     const res = await fetch(`/api/saju/group/${token}`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify(seat) });
     if (res.ok) {
       const done = await res.json().catch(() => ({})) as { closed?: boolean };
+      setGone(prev => new Set(prev).add(seat.memberId));
       if (mineSeat) saveMine(token, null);
       else updateMine(token, (cur) => ({ ...cur, added: (cur.added ?? []).filter(a => a.memberId !== seat.memberId) }));
       setMine(readMine());
@@ -342,10 +346,10 @@ export function SajuGroupPage({ group, example }: { group: GroupView | null; isN
       <div style={{ ...card, display: "flex", flexWrap: "wrap", gap: 12, marginBottom: 12 }}>
         <div style={{ width: "100%", fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.ink70 }}>들어온 사람 · 동물 유형</div>
         {group.members.map(m => (
-          <div key={m.id} style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 64 }}>
+          <div key={m.id} style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 76 }}>
             <Face m={m} size={48} />
             <span style={{ marginTop: 6, fontFamily: SANS, fontSize: 13, fontWeight: 600, color: INK.ink, maxWidth: 64, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{m.name}</span>
-            <span style={{ fontFamily: SANS, fontSize: 11, color: INK.ink45, whiteSpace: "nowrap" }}>{isMember && m.id === me!.memberId ? "나" : iljuCard(m.stem, m.branch).nickname}</span>
+            <span style={{ fontFamily: SANS, fontSize: 11, color: INK.ink45, whiteSpace: "nowrap", maxWidth: 76, overflow: "hidden", textOverflow: "ellipsis" }}>{isMember && m.id === me!.memberId ? `나 · ${iljuCard(m.stem, m.branch).nickname}` : iljuCard(m.stem, m.branch).nickname}</span>
             {addedIds.has(m.id) && (
               <button onClick={() => remove(me!.added!.find(a => a.memberId === m.id)!, false, m.name)} style={{ marginTop: 2, padding: "2px 4px", border: "none", background: "none", cursor: "pointer", fontFamily: SANS, fontSize: 11, color: INK.ink45, textDecoration: "underline" }}>빼기</button>
             )}
