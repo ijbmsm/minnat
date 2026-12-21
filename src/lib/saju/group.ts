@@ -10,6 +10,7 @@ import { chemiOf, cleanName } from './chemi';
 import type { Branch, Element, Stem } from './constants';
 import type { FourPillars } from './engine';
 import type { ChartFacts } from './chart';
+import { ashtakoota, type KundaliMatch, type MoonFacts } from './kundali';
 
 export const GROUP_MIN = 3;
 export const GROUP_MAX = 8;
@@ -29,6 +30,8 @@ export interface GroupMember {
   money: number;
   /** 비겁(비견·겁재) 글자 수 — 친구 몫까지 챙기는 자리 */
   pals: number;
+  /** 인도 쿤달리용 달자리. 이 칸이 생기기 전에 들어온 사람은 null */
+  moon: MoonFacts | null;
 }
 
 /** 원국 분석에서 저장할 몇 가지만 뽑는다 (서버가 계산 직후 부른다) */
@@ -49,6 +52,8 @@ export interface GroupPair {
   pct: number;
   level: CompatLevel;
   line: string;
+  /** 인도 쿤달리 36점. 둘 중 한 명이라도 달자리가 없으면 null */
+  kundali: KundaliMatch | null;
 }
 
 export interface GroupResult {
@@ -59,6 +64,8 @@ export interface GroupResult {
   /** 지뢰라고 불러도 될 만큼 낮은가 (45 미만) */
   landmine: boolean;
   payer: { idx: number; why: string };
+  /** 인도 쿤달리 36점이 제일 높은 둘 (점수가 있는 짝이 없으면 null) */
+  kundaliBest: GroupPair | null;
 }
 
 /** compareCharts 는 친구 궁합에서 일주와 오행 비율만 본다 — 나머지 원국은 필요 없다 */
@@ -68,7 +75,7 @@ function asPillars(m: GroupMember): FourPillars {
 
 export function pairChemi(x: GroupMember, y: GroupMember): Omit<GroupPair, 'a' | 'b'> {
   const an = compareCharts(asPillars(x), asPillars(y), x.ratios, y.ratios, { relation: 'friend' });
-  return chemiOf(an, 'friend');
+  return { ...chemiOf(an, 'friend'), kundali: x.moon && y.moon ? ashtakoota(x.moon, y.moon) : null };
 }
 
 const LANDMINE_LINE: Record<CompatLevel, string> = {
@@ -112,7 +119,11 @@ export function groupResult(members: GroupMember[]): GroupResult | null {
   const best = pairs[0];
   const low = pairs[pairs.length - 1];
   const worst = { ...low, line: LANDMINE_LINE[low.level] };
-  return { pairs, best, worst, landmine: low.pct < 45, payer: pickPayer(ms) };
+  let kundaliBest: GroupPair | null = null;
+  for (const p of pairs) {
+    if (p.kundali && (!kundaliBest || p.kundali.total > kundaliBest.kundali!.total)) kundaliBest = p;
+  }
+  return { pairs, best, worst, landmine: low.pct < 45, payer: pickPayer(ms), kundaliBest };
 }
 
 /** 방 이름 — 비우면 "우리 단톡방" */

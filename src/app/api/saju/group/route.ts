@@ -10,7 +10,7 @@ import { ipHashFrom } from '@/lib/saju/credits';
 import { PersonSchema, newInviteToken } from '@/lib/saju/compat-server';
 import { cleanName } from '@/lib/saju/chemi';
 import { GROUP_TTL_DAYS } from '@/lib/saju/group';
-import { computeMember, hashKey, newMemberKey } from '@/lib/saju/group-server';
+import { computeMember, hashKey, insertMember, newMemberKey } from '@/lib/saju/group-server';
 
 const Body = z.object({
   title: z.string().max(40).optional(),
@@ -43,6 +43,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   catch { return NextResponse.json({ error: '생일을 다시 확인해 주세요.' }, { status: 400 }); }
 
   const svc = createServiceClient();
+  // 보관 기간 — 끝난 지 하루 지난 방은 여기서 지운다 (멤버는 CASCADE). 실패해도 방 만들기는 계속
+  await svc.from('saju_groups').delete().lt('expires_at', new Date(Date.now() - 86400 * 1000).toISOString());
   const token = newInviteToken();
   const expiresAt = new Date(Date.now() + GROUP_TTL_DAYS * 86400 * 1000).toISOString();
   const title = cleanName(body.title) || null;
@@ -50,8 +52,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   if (error || !g) return NextResponse.json({ error: '방을 못 만들었어요. 다시 해 주세요.' }, { status: 500 });
 
   const memberKey = newMemberKey();
-  const { data: m, error: mErr } = await svc.from('saju_group_members')
-    .insert({ ...row, group_id: g.id, member_key: await hashKey(memberKey) }).select('id').single();
+  const { data: m, error: mErr } = await insertMember(svc, { ...row, group_id: g.id, member_key: await hashKey(memberKey) });
   if (mErr || !m) {
     await svc.from('saju_groups').delete().eq('id', g.id);
     return NextResponse.json({ error: '방을 못 만들었어요. 다시 해 주세요.' }, { status: 500 });

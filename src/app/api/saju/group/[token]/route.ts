@@ -11,7 +11,7 @@ import { ipHashFrom } from '@/lib/saju/credits';
 import { PersonSchema } from '@/lib/saju/compat-server';
 import { cleanName } from '@/lib/saju/chemi';
 import { GROUP_MAX } from '@/lib/saju/group';
-import { computeMember, hashKey, newMemberKey } from '@/lib/saju/group-server';
+import { computeMember, hashKey, insertMember, newMemberKey } from '@/lib/saju/group-server';
 
 const JoinBody = z.object({ name: z.string().min(1).max(30), person: PersonSchema });
 const LeaveBody = z.object({ memberId: z.string().uuid(), memberKey: z.string().min(16).max(64) });
@@ -51,8 +51,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
   catch { return NextResponse.json({ error: '생일을 다시 확인해 주세요.' }, { status: 400 }); }
 
   const memberKey = newMemberKey();
-  const { data: m, error } = await svc.from('saju_group_members')
-    .insert({ ...row, group_id: g.id, member_key: await hashKey(memberKey) }).select('id').single();
+  const { data: m, error } = await insertMember(svc, { ...row, group_id: g.id, member_key: await hashKey(memberKey) });
   if (error || !m) return NextResponse.json({ error: '못 들어갔어요. 다시 해 주세요.' }, { status: 500 });
 
   const res: GroupJoinResponse = { memberId: m.id, memberKey };
