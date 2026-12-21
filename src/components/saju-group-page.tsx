@@ -17,7 +17,7 @@ import type { GroupCreateResponse } from "@/app/api/saju/group/route";
 import type { GroupJoinResponse } from "@/app/api/saju/group/[token]/route";
 import { kundaliLine } from "@/lib/saju/kundali";
 
-/** 내가 들어간 방들 — 방 토큰 → 내 자리 id·열쇠, 내가 대신 넣은 친구 자리들. 자리를 뺄 때만 쓴다 */
+/** 내가 들어간 방들 — 방 토큰 → 내 자리 id·열쇠. added 는 예전 "친구 대신 넣기"로 넣은 자리 (지금은 빼기만 된다) */
 const MINE_KEY = "saju:groups";
 
 interface Seat { memberId: string; memberKey: string }
@@ -56,22 +56,22 @@ const field = {
 const card = { border: `1px solid ${INK.cardLine}`, borderRadius: 14, background: INK.card, padding: "18px 16px" };
 const label = { display: "block", fontFamily: SANS, fontSize: 14, fontWeight: 700, color: INK.ink, margin: "0 0 8px" };
 
-function MemberForm({ withTitle, friend, button, busy, err, onSubmit }: {
-  withTitle?: boolean; friend?: boolean; button: string; busy: boolean; err: string | null;
+/** 각자 자기 이름·생일만 넣는다. 남의 생일을 대신 넣는 흐름은 두지 않는다 (2026-12-21) */
+function MemberForm({ withTitle, button, busy, err, onSubmit }: {
+  withTitle?: boolean; button: string; busy: boolean; err: string | null;
   onSubmit: (f: Form, title: string) => void;
 }) {
   const [f, setF] = useState<Form>(EMPTY);
   const [title, setTitle] = useState("");
   const [tried, setTried] = useState(false);
   useEffect(() => {
-    if (friend) return;
     try {
       const raw = sessionStorage.getItem(GROUP_ME_KEY);
       if (!raw) return;
       const b = JSON.parse(raw) as { year: number; month: number; day: number; name?: string };
       setF({ name: (b.name ?? "").slice(0, 10), year: String(b.year), month: String(b.month), day: String(b.day), hour: "" });
     } catch { /* ignore */ }
-  }, [friend]);
+  }, []);
   const ready = f.name.trim() !== "" && !!toPerson(f);
   return (
     <div style={card}>
@@ -81,26 +81,26 @@ function MemberForm({ withTitle, friend, button, busy, err, onSubmit }: {
           <input id="g-title" value={title} maxLength={10} placeholder="예) 고딩 동기들" onChange={e => setTitle(e.target.value)} style={field} />
         </div>
       )}
-      <label htmlFor={friend ? "g-fname" : "g-name"} style={label}>{friend ? "친구 이름" : "내 이름"}</label>
-      <input id={friend ? "g-fname" : "g-name"} value={f.name} maxLength={10} placeholder="단톡방에서 부르는 이름" onChange={e => setF({ ...f, name: e.target.value })} style={field} />
-      <label htmlFor={friend ? "g-fbirth" : "g-birth"} style={{ ...label, marginTop: 14 }}>{friend ? "친구 생일 8자리" : "내 생일 8자리"}</label>
-      <BirthDateInput id={friend ? "g-fbirth" : "g-birth"} year={f.year} month={f.month} day={f.day} minYear={1900} forceShowError={tried}
+      <label htmlFor="g-name" style={label}>내 이름</label>
+      <input id="g-name" value={f.name} maxLength={10} placeholder="단톡방에서 부르는 이름" onChange={e => setF({ ...f, name: e.target.value })} style={field} />
+      <label htmlFor="g-birth" style={{ ...label, marginTop: 14 }}>내 생일 8자리</label>
+      <BirthDateInput id="g-birth" year={f.year} month={f.month} day={f.day} minYear={1900} forceShowError={tried}
         inputStyle={{ ...field, fontSize: 18, padding: "14px 12px" }}
         onChange={p => setF(prev => ({ ...prev, ...p }))} />
-      <label htmlFor={friend ? "g-fhour" : "g-hour"} style={{ ...label, marginTop: 14 }}>
+      <label htmlFor="g-hour" style={{ ...label, marginTop: 14 }}>
         태어난 시각 <span style={{ fontWeight: 400, color: INK.ink45 }}>(몰라도 돼요)</span>
       </label>
-      <select id={friend ? "g-fhour" : "g-hour"} value={f.hour} onChange={e => setF({ ...f, hour: e.target.value })} style={{ ...field, appearance: "auto" }}>
+      <select id="g-hour" value={f.hour} onChange={e => setF({ ...f, hour: e.target.value })} style={{ ...field, appearance: "auto" }}>
         <option value="">모름</option>
         {Array.from({ length: 24 }, (_, h) => <option key={h} value={String(h)}>{h}시 무렵</option>)}
       </select>
       <div style={{ marginTop: 16 }}>
-        <GoldButton disabled={busy} onClick={() => { setTried(true); if (ready) { onSubmit(f, title); if (friend) { setF(EMPTY); setTried(false); } } }}>{busy ? "잠깐만요…" : button}</GoldButton>
+        <GoldButton disabled={busy} onClick={() => { setTried(true); if (ready) { onSubmit(f, title); } }}>{busy ? "잠깐만요…" : button}</GoldButton>
       </div>
       {tried && !f.name.trim() && <p role="alert" style={{ margin: "10px 0 0", textAlign: "center", fontFamily: SANS, fontSize: 14, color: "#c0453a" }}>이름을 적어 주세요.</p>}
       {err && <p role="alert" style={{ margin: "10px 0 0", textAlign: "center", fontFamily: SANS, fontSize: 14, color: "#c0453a" }}>{err}</p>}
       <p style={{ margin: "10px 0 0", textAlign: "center", fontFamily: SANS, fontSize: 13, color: INK.ink45, wordBreak: "keep-all" }}>
-        {friend ? "친구 생일도 계산에만 쓰고 저장 안 해요." : "로그인 없이 돼요. 생일은 계산에만 쓰고 저장 안 해요."}
+        로그인 없이 돼요. 각자 자기 생일만 넣어요. 생일은 계산에만 쓰고 저장 안 해요.
       </p>
     </div>
   );
@@ -234,7 +234,6 @@ export function SajuGroupPage({ group, example }: { group: GroupView | null; isN
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [mine, setMine] = useState<Mine>({});
-  const [adding, setAdding] = useState(false);
   useEffect(() => { setMine(readMine()); }, []);
 
   async function create(f: Form, title: string) {
@@ -303,24 +302,6 @@ export function SajuGroupPage({ group, example }: { group: GroupView | null; isN
     finally { setBusy(false); }
   }
 
-  /** 단톡방에 생일을 안 넣는 친구 몫을 대신 넣는다 — 열쇠는 내 브라우저에 둬서 나중에 뺄 수 있게 */
-  async function addFriend(f: Form) {
-    const person = toPerson(f);
-    if (!person) return;
-    setBusy(true); setErr(null);
-    try {
-      const res = await fetch(`/api/saju/group/${token}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: f.name.trim(), person }) });
-      const data = await res.json() as GroupJoinResponse & { error?: string };
-      if (!res.ok) { setErr(data.error ?? "다시 해 주세요."); return; }
-      updateMine(token, (cur) => ({ ...cur, added: [...(cur.added ?? []), { memberId: data.memberId, memberKey: data.memberKey }] }));
-      setMine(readMine());
-      track("saju_group_join", { n: group!.members.length + 1, by: "friend" });
-      setAdding(false);
-      router.refresh();
-    } catch { setErr("네트워크가 끊겼어요. 다시 해 주세요."); }
-    finally { setBusy(false); }
-  }
-
   async function remove(seat: Seat, mineSeat: boolean, who: string) {
     if (!confirm(mineSeat ? "이 방에서 내 자리를 뺄까요?" : `${who} 자리를 뺄까요?`)) return;
     const res = await fetch(`/api/saju/group/${token}`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify(seat) });
@@ -361,14 +342,6 @@ export function SajuGroupPage({ group, example }: { group: GroupView | null; isN
         <div style={{ marginBottom: 12 }}>
           <MemberForm button="나도 들어가기" busy={busy} err={err} onSubmit={(f) => join(f)} />
         </div>
-      )}
-
-      {isMember && !full && !group.expired && (
-        adding
-          ? <div style={{ marginBottom: 12 }}><MemberForm friend button="친구 넣기" busy={busy} err={err} onSubmit={(f) => addFriend(f)} /></div>
-          : <button onClick={() => setAdding(true)} style={{ display: "block", width: "100%", margin: "0 0 12px", padding: "12px 0", borderRadius: 12, border: `1px dashed ${INK.cardLine}`, background: "none", cursor: "pointer", fontFamily: SANS, fontSize: 14, color: INK.ink70 }}>
-              친구 생일 대신 넣기
-            </button>
       )}
 
       {group.members.length < GROUP_MIN
