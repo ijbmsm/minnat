@@ -15,6 +15,7 @@ import { drinkRoleTitle } from "@/lib/saju/situations";
 import { CaptureMark } from "./saju-capture-mark";
 import type { GroupCreateResponse } from "@/app/api/saju/group/route";
 import type { GroupJoinResponse } from "@/app/api/saju/group/[token]/route";
+import { kundaliLine } from "@/lib/saju/kundali";
 
 /** 내가 들어간 방들 — 방 토큰 → 내 자리 id·열쇠, 내가 대신 넣은 친구 자리들. 자리를 뺄 때만 쓴다 */
 const MINE_KEY = "saju:groups";
@@ -36,14 +37,16 @@ function saveMine(token: string, v: Seat | null) {
   updateMine(token, (cur) => (v ? { ...cur, ...v } : { added: cur.added }));
 }
 
-interface Form { name: string; year: string; month: string; day: string }
-const EMPTY: Form = { name: "", year: "", month: "", day: "" };
+/** hour "" = 모름 */
+interface Form { name: string; year: string; month: string; day: string; hour: string }
+const EMPTY: Form = { name: "", year: "", month: "", day: "", hour: "" };
 
 function toPerson(f: Form) {
   const y = parseInt(f.year, 10), m = parseInt(f.month, 10), d = parseInt(f.day, 10);
   if (!y || !m || !d) return null;
-  // 친구 궁합은 성별·시간을 안 본다 — 계산용 기본값
-  return { year: y, month: m, day: d, hour: null, minute: 0, sex: "male" as const, longitudeE: 127.0, dayBoundaryRule: "midnight" as const };
+  // 친구 궁합은 성별을 안 본다 — 계산용 기본값. 시각은 인도식 36점(달자리)에만 크게 쓰이고, 몰라도 된다
+  const hour = f.hour === "" ? null : parseInt(f.hour, 10);
+  return { year: y, month: m, day: d, hour, minute: 0, sex: "male" as const, longitudeE: 127.0, dayBoundaryRule: "midnight" as const };
 }
 
 const field = {
@@ -66,7 +69,7 @@ function MemberForm({ withTitle, friend, button, busy, err, onSubmit }: {
       const raw = sessionStorage.getItem(GROUP_ME_KEY);
       if (!raw) return;
       const b = JSON.parse(raw) as { year: number; month: number; day: number; name?: string };
-      setF({ name: (b.name ?? "").slice(0, 10), year: String(b.year), month: String(b.month), day: String(b.day) });
+      setF({ name: (b.name ?? "").slice(0, 10), year: String(b.year), month: String(b.month), day: String(b.day), hour: "" });
     } catch { /* ignore */ }
   }, [friend]);
   const ready = f.name.trim() !== "" && !!toPerson(f);
@@ -84,6 +87,13 @@ function MemberForm({ withTitle, friend, button, busy, err, onSubmit }: {
       <BirthDateInput id={friend ? "g-fbirth" : "g-birth"} year={f.year} month={f.month} day={f.day} minYear={1900} forceShowError={tried}
         inputStyle={{ ...field, fontSize: 18, padding: "14px 12px" }}
         onChange={p => setF(prev => ({ ...prev, ...p }))} />
+      <label htmlFor={friend ? "g-fhour" : "g-hour"} style={{ ...label, marginTop: 14 }}>
+        태어난 시각 <span style={{ fontWeight: 400, color: INK.ink45 }}>(몰라도 돼요)</span>
+      </label>
+      <select id={friend ? "g-fhour" : "g-hour"} value={f.hour} onChange={e => setF({ ...f, hour: e.target.value })} style={{ ...field, appearance: "auto" }}>
+        <option value="">모름</option>
+        {Array.from({ length: 24 }, (_, h) => <option key={h} value={String(h)}>{h}시 무렵</option>)}
+      </select>
       <div style={{ marginTop: 16 }}>
         <GoldButton disabled={busy} onClick={() => { setTried(true); if (ready) { onSubmit(f, title); if (friend) { setF(EMPTY); setTried(false); } } }}>{busy ? "잠깐만요…" : button}</GoldButton>
       </div>
@@ -108,8 +118,15 @@ function Face({ m, size = 44 }: { m: GroupMember; size?: number }) {
 }
 const ELKEY: Record<string, string> = { 목: "wood", 화: "fire", 토: "earth", 금: "metal", 수: "water" };
 
-function PairCard({ kicker, pair, ms, tone }: { kicker: string; pair: GroupPair; ms: GroupMember[]; tone: string }) {
+/** 36점 표시 — 달자리가 확실하지 않으면 "약" */
+function k36(p: GroupPair): string | null {
+  if (!p.kundali) return null;
+  return `${p.kundali.unsure ? "약 " : ""}${p.kundali.total}점`;
+}
+
+function PairCard({ kicker, pair, ms, tone, extra }: { kicker: string; pair: GroupPair; ms: GroupMember[]; tone: string; extra?: React.ReactNode }) {
   const a = ms[pair.a], b = ms[pair.b];
+  const k = k36(pair);
   return (
     <div style={{ ...card, padding: "18px 16px 16px" }}>
       <div style={{ display: "flex", alignItems: "baseline" }}>
@@ -122,7 +139,28 @@ function PairCard({ kicker, pair, ms, tone }: { kicker: string; pair: GroupPair;
         <span style={{ marginLeft: "auto", fontFamily: SANS, fontSize: 26, fontWeight: 800, color: tone, fontVariantNumeric: "tabular-nums" }}>{pair.pct}%</span>
       </div>
       <p style={{ margin: "10px 0 0", fontFamily: SERIF, fontSize: 17, fontWeight: 600, lineHeight: 1.5, color: INK.ink, wordBreak: "keep-all" }}>{pair.line}</p>
+      {k && (
+        <p style={{ margin: "8px 0 0", fontFamily: SANS, fontSize: 14, color: INK.ink70 }}>
+          인도식 궁합 <b style={{ color: INK.ink, fontVariantNumeric: "tabular-nums" }}>{k}</b> <span style={{ color: INK.ink45 }}>/ 36</span>
+        </p>
+      )}
+      {extra}
     </div>
+  );
+}
+
+/** 제일 잘 맞는 둘 카드 안의 한 줄 — 인도식 1등이 같으면 같다고, 다르면 누군지 */
+function IndiaBest({ r, ms }: { r: NonNullable<ReturnType<typeof groupResult>>; ms: GroupMember[] }) {
+  const kb = r.kundaliBest;
+  if (!kb?.kundali) return null;
+  const same = kb.a === r.best.a && kb.b === r.best.b;
+  return (
+    <p style={{ margin: "6px 0 0", fontFamily: SANS, fontSize: 14, lineHeight: 1.55, color: INK.ink70, wordBreak: "keep-all" }}>
+      {same
+        ? "인도식으로 봐도 이 둘이 1등이에요. "
+        : <>인도식 1등은 <b style={{ color: INK.ink }}>{ms[kb.a].name} · {ms[kb.b].name}</b> ({k36(kb)}). </>}
+      {kundaliLine(kb.kundali.total)}
+    </p>
   );
 }
 
@@ -133,7 +171,7 @@ function Results({ ms }: { ms: GroupMember[] }) {
   const payer = ms[r.payer.idx];
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-      <PairCard kicker="제일 잘 맞는 둘" pair={r.best} ms={ms} tone="var(--sj-gold)" />
+      <PairCard kicker="제일 잘 맞는 둘" pair={r.best} ms={ms} tone="var(--sj-gold)" extra={<IndiaBest r={r} ms={ms} />} />
       <PairCard kicker={r.landmine ? "지뢰 조합" : "제일 덜 맞는 둘"} pair={r.worst} ms={ms} tone={r.landmine ? "var(--sj-el-fire)" : "var(--sj-el-water)"} />
       <div style={card}>
         <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 700, color: "var(--sj-el-earth)" }}>오늘 술값</div>
@@ -145,7 +183,7 @@ function Results({ ms }: { ms: GroupMember[] }) {
       </div>
       <div style={{ ...card, padding: "16px 16px 6px" }}>
         <div style={{ display: "flex", alignItems: "baseline" }}>
-          <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 700, color: "var(--sj-el-wood)" }}>술자리 역할</div>
+          <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 700, color: "var(--sj-el-wood)" }}>동물 유형 · 술자리 역할</div>
           <CaptureMark style={{ marginLeft: "auto" }} />
         </div>
         {ms.map((m, i) => {
@@ -170,20 +208,27 @@ function Results({ ms }: { ms: GroupMember[] }) {
           {r.pairs.map((p, i) => (
             <div key={i} style={{ display: "flex", alignItems: "center", padding: "10px 0", borderTop: i ? `1px solid ${INK.cardLine}` : "none", fontFamily: SANS }}>
               <span style={{ fontSize: 15, color: INK.ink }}>{ms[p.a].name} · {ms[p.b].name}</span>
-              <span style={{ marginLeft: "auto", fontSize: 15, fontWeight: 700, color: INK.ink, fontVariantNumeric: "tabular-nums" }}>{p.pct}%</span>
+              {k36(p) && <span style={{ marginLeft: "auto", fontSize: 13.5, color: INK.ink70, fontVariantNumeric: "tabular-nums" }}>{k36(p)}</span>}
+              <span style={{ marginLeft: k36(p) ? 14 : "auto", minWidth: 44, textAlign: "right", fontSize: 15, fontWeight: 700, color: INK.ink, fontVariantNumeric: "tabular-nums" }}>{p.pct}%</span>
             </div>
           ))}
         </div>
       )}
-      <p style={{ margin: 0, textAlign: "center", fontFamily: SANS, fontSize: 12.5, color: INK.ink45, wordBreak: "keep-all" }}>
-        일주랑 오행으로 계산한 재미용 숫자예요. 1:1 케미 링크랑 같은 계산이에요.
+      <p style={{ margin: 0, textAlign: "center", fontFamily: SANS, fontSize: 12.5, lineHeight: 1.6, color: INK.ink45, wordBreak: "keep-all" }}>
+        %는 일주랑 오행으로 계산한 재미용 숫자예요. 1:1 케미 링크랑 같은 계산이에요.
+        {r.pairs.some(p => p.kundali) && <><br />36점은 인도 쿤달리(아쉬타 쿠타) 방식이에요. 태어난 순간 달이 있던 자리로 8가지를 봐요. 원래 결혼 궁합이라 친구 사이엔 재미로 보면 돼요.</>}
+        {r.pairs.some(p => p.kundali?.unsure) && <><br />&quot;약&quot;이 붙은 건 시각을 몰라서 정오로 계산한 점수예요. 달은 하루에 한 칸쯤 움직여서, 태어난 시각에 따라 점수가 바뀔 수 있어요. 시각을 넣고 들어오면 더 정확해요.</>}
+        {r.pairs.some(p => !p.kundali) && <><br />36점이 없는 짝은 인도식 계산이 생기기 전에 들어온 사람이 있어서예요. 다시 들어오면 나와요.</>}
       </p>
     </div>
   );
 }
 
-export function SajuGroupPage({ group }: { group: GroupView | null; isNew?: boolean }) {
+export function SajuGroupPage({ group, example }: { group: GroupView | null; isNew?: boolean;
+  /** 방 만들기 화면에서 보여 줄 예시 방 (지어낸 4명) */
+  example?: GroupMember[] }) {
   const router = useRouter();
+  const [showExample, setShowExample] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [mine, setMine] = useState<Mine>({});
@@ -211,6 +256,22 @@ export function SajuGroupPage({ group }: { group: GroupView | null; isNew?: bool
       <Shell>
         <Head title="단톡방 궁합" sub={`${GROUP_MIN}명부터 ${GROUP_MAX}명까지. 제일 잘 맞는 둘, 지뢰 조합, 오늘 술값 낼 사람, 각자 술자리 역할이 나와요.`} />
         <MemberForm withTitle button="방 만들기" busy={busy} err={err} onSubmit={create} />
+        {example && example.length >= GROUP_MIN && (
+          <>
+            <button onClick={() => { setShowExample(!showExample); if (!showExample) track("saju_group_example", {}); }}
+              style={{ display: "block", margin: "14px auto 0", padding: "8px 0", border: "none", background: "none", cursor: "pointer", fontFamily: SANS, fontSize: 14, color: INK.ink70, textDecoration: "underline" }}>
+              {showExample ? "예시 접기" : "결과가 어떻게 나오는지 예시 보기"}
+            </button>
+            {showExample && (
+              <div style={{ marginTop: 8 }}>
+                <p style={{ margin: "0 0 10px", textAlign: "center", fontFamily: SANS, fontSize: 13, color: INK.ink45 }}>
+                  지어낸 4명으로 만든 예시예요: {example.map(m => m.name).join(", ")}
+                </p>
+                <Results ms={example} />
+              </div>
+            )}
+          </>
+        )}
       </Shell>
     );
   }
@@ -221,7 +282,7 @@ export function SajuGroupPage({ group }: { group: GroupView | null; isNew?: bool
   const addedIds = new Set((me?.added ?? []).map(a => a.memberId));
   const full = group.members.length >= GROUP_MAX;
   const title = groupTitle(group.title);
-  const shareText = `${title} 케미 보러 와. 이름이랑 생일만 넣으면 돼`;
+  const shareText = `${title} 케미 보러 와. 생일만 넣으면 사주 궁합이랑 인도식 36점 궁합이 같이 나와`;
 
   async function join(f: Form) {
     const person = toPerson(f);
@@ -279,6 +340,7 @@ export function SajuGroupPage({ group }: { group: GroupView | null; isNew?: bool
       ) : null}
 
       <div style={{ ...card, display: "flex", flexWrap: "wrap", gap: 12, marginBottom: 12 }}>
+        <div style={{ width: "100%", fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.ink70 }}>들어온 사람 · 동물 유형</div>
         {group.members.map(m => (
           <div key={m.id} style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 64 }}>
             <Face m={m} size={48} />
