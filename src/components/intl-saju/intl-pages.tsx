@@ -20,7 +20,7 @@ import { IntlTodayApp } from "./intl-today";
 const OG_BRAND = "K-SAJU";
 const OG_TITLE: Record<Lang, Record<"landing" | "today" | "dm", string>> = {
   en: { landing: "Free Korean Saju Reading", today: "Today's Korean Saju Fortune", dm: "The 10 Day Masters" },
-  ja: { landing: "サジュ ー かんこくしき しちゅうすいめい", today: "きょうの サジュ うんせい", dm: "Day Master 10 タイプ" },
+  ja: { landing: "サジュ — かんこくの うらない", today: "きょうの サジュ うんせい", dm: "Day Master 10 タイプ" },
 };
 const og = (title: string, kicker?: string) => ({ url: ogImageUrl(title, kicker, OG_BRAND), width: 1200, height: 630 });
 
