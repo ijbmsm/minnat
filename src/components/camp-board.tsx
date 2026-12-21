@@ -246,7 +246,9 @@ export function CampBoard({
           full
             // 폰에서는 판을 화면 절반쯤으로 — 첫 화면 전체를 판이 차지해 사안 목록이 두 번째 화면부터 나왔다
             // (2026-12-20 UX 점검, UX 기준 '고칠 순서' 1번). PC는 사용자 요청(12-16)대로 첫 화면 가득
-            ? "relative h-[max(340px,52svh)] touch-pan-y select-none md:h-[var(--board-h)] md:min-h-[520px]"
+            // 폰에서는 높이를 '최소'로만 준다. 고정 높이면 큰 숫자 둘과 한 줄 요약이 판보다 길 때
+            // 요약 문장이 판 밖으로 흘러 아래 '읽는 법' 줄과 겹쳤다 (2026-12-21 사용자 제보)
+            ? "relative flex min-h-[max(340px,52svh)] touch-pan-y select-none flex-col md:block md:h-[var(--board-h)] md:min-h-[520px]"
             : "relative h-[400px] touch-pan-y select-none sm:h-[440px] md:h-[500px]"
         }
         style={full ? ({ "--board-h": `calc(100svh - ${chromeTop}px)` } as CSSProperties) : undefined}
@@ -288,7 +290,7 @@ export function CampBoard({
         <div
           className={
             full
-              ? `pointer-events-none absolute inset-0 flex flex-col justify-between py-6 md:py-10 ${inner}`
+              ? `pointer-events-none relative flex flex-1 flex-col justify-between py-6 md:absolute md:inset-0 md:py-10 ${inner}`
               : "pointer-events-none absolute inset-0 flex flex-col justify-between p-5 md:p-9"
           }
         >
