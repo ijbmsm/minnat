@@ -119,3 +119,25 @@ describe('번역 빈칸 없음', () => {
     for (const s of STEMS) expect(SLUG_STEM[STEM_SLUG[s]]).toBe(s);
   });
 });
+
+describe('단톡방 궁합 번역', () => {
+  it('단계·역할·문구가 두 언어 다 있고, 한글이 섞이지 않는다', async () => {
+    const g = await import('../intl/group-copy');
+    const levels = ['천생연분', '좋음', '보통', '노력 필요', '주의'] as const;
+    for (const lang of INTL_LANGS) {
+      for (const lv of levels) {
+        expect(g.LEVEL_INTL[lv][lang]).toBeTruthy();
+        expect(g.PAIR_LINE[lv][lang]).toBeTruthy();
+        expect(g.LOW_LINE[lv][lang]).toBeTruthy();
+      }
+      for (const r of ['mood', 'treasurer', 'second', 'taxi'] as const) expect(g.ROLE_INTL[r].label[lang]).toBeTruthy();
+      expect(g.EXAMPLE_NAMES[lang]).toHaveLength(4);
+      for (const t of [0, 18, 25, 32]) expect(g.kundaliLineIntl(t, lang)).toBeTruthy();
+      for (const m of [{ money: 2, pals: 0 }, { money: 0, pals: 1 }, { money: 0, pals: 0 }]) expect(g.payerWhy(m, lang)).toBeTruthy();
+    }
+    const all = JSON.stringify([g.GROUP_COPY, ...[g.LEVEL_INTL, g.PAIR_LINE, g.LOW_LINE, g.ROLE_INTL].map((x) => Object.values(x)), g.EXAMPLE_NAMES]); // 열쇠(한국어 단계 이름)는 빼고 값만
+    expect(all.match(/[가-힣]+/g) ?? []).toEqual([]);
+    expect(g.nicknameIntl('계', '사', 'en')).toBe('Black Snake');
+    expect(g.nicknameIntl('계', '사', 'ja')).toBe('黒い蛇');
+  });
+});

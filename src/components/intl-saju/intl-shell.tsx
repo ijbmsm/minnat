@@ -22,6 +22,7 @@ export function IntlShell({ lang, links, children }: { lang: Lang; links: LangLi
   const nav = [
     { href: intlPath(lang), label: c.nav.reading },
     { href: intlPath(lang, "today"), label: c.nav.today },
+    { href: intlPath(lang, "group"), label: c.nav.group },
     { href: intlPath(lang, "day-master"), label: c.nav.dayMasters },
   ];
   const langs: { code: string; label: string; href: string }[] = [

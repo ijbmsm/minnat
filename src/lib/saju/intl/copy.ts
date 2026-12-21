@@ -6,7 +6,7 @@ import type { Lang } from './locale';
 
 export interface IntlCopy {
   brand: string;
-  nav: { reading: string; today: string; dayMasters: string };
+  nav: { reading: string; today: string; group: string; dayMasters: string };
   landing: {
     title: string;
     metaTitle: string;
@@ -86,7 +86,7 @@ export interface IntlCopy {
 export const COPY: Record<Lang, IntlCopy> = {
   en: {
     brand: 'K-Saju',
-    nav: { reading: 'Free reading', today: 'Today', dayMasters: 'Day masters' },
+    nav: { reading: 'Free reading', today: 'Today', group: 'Group chemistry', dayMasters: 'Day masters' },
     landing: {
       title: 'Free Korean Saju Reading',
       metaTitle: 'Free Korean Saju Reading — Four Pillars of Destiny (K-Saju)',
@@ -184,7 +184,7 @@ export const COPY: Record<Lang, IntlCopy> = {
   },
   ja: {
     brand: 'K-サジュ',
-    nav: { reading: '無料鑑定', today: '今日の運勢', dayMasters: '日干10タイプ' },
+    nav: { reading: '無料鑑定', today: '今日の運勢', group: 'グループ相性', dayMasters: '日干10タイプ' },
     landing: {
       title: '無料 韓国式四柱推命（サジュ）',
       metaTitle: '無料 韓国式四柱推命（サジュ）占い｜命式・日干・五行がすぐわかる',

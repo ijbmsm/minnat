@@ -15,6 +15,11 @@ import { DAY_MASTER_INTL } from "@/lib/saju/intl/day-master";
 import { IntlShell, IntlProse, IntlFaq, INTL_SERIF } from "./intl-shell";
 import { IntlSajuApp } from "./intl-saju-app";
 import { IntlTodayApp } from "./intl-today";
+import { IntlGroupCreate, IntlGroupRoom } from "./intl-group";
+import { notFound } from "next/navigation";
+import { exampleGroup, loadGroup } from "@/lib/saju/group-server";
+import { GROUP_MAX } from "@/lib/saju/group";
+import { GROUP_COPY, EXAMPLE_NAMES } from "@/lib/saju/intl/group-copy";
 
 /** 일본어 카드는 og 라우트가 기본 글꼴로 그린다 (신라문화체에 가나가 비어 있다) */
 const OG_BRAND = "K-SAJU";
@@ -60,6 +65,10 @@ export function IntlLandingPage({ lang }: { lang: Lang }) {
       <h1 style={h1}>{c.landing.h1}</h1>
       <p style={lead}>{c.landing.lead}</p>
       <IntlSajuApp lang={lang} />
+      <p style={{ marginTop: 28, fontSize: 15.5, lineHeight: 1.7, color: INK.ink70 }}>
+        <Link href={intlPath(lang, "group")} style={{ color: INK.gold, fontWeight: 600 }}>{c.nav.group} →</Link>{" "}
+        {GROUP_COPY[lang].description}
+      </p>
       <IntlProse id="intl-why" title={c.landing.whyTitle} paragraphs={c.landing.why} />
       <DayMasterList lang={lang} heading={c.dm.indexTitle} />
       <IntlProse id="intl-how" title={c.landing.howTitle} paragraphs={c.landing.how} />
@@ -198,6 +207,56 @@ export function IntlDayMasterPage({ lang, stem }: { lang: Lang; stem: Stem }) {
       </p>
       <p style={{ marginTop: 28 }}><Link href={intlPath(lang)} style={{ color: INK.gold, fontSize: 16 }}>{c.cta} →</Link></p>
       <DayMasterList lang={lang} heading={c.others} exclude={stem} />
+    </IntlShell>
+  );
+}
+
+/* ── 단톡방 궁합 (Group chemistry) ── */
+
+export function groupMetadata(lang: Lang): Metadata {
+  const c = GROUP_COPY[lang];
+  return pageMeta({
+    title: c.metaTitle, description: c.description, path: intlPath(lang, "group"),
+    languages: hreflang("group", "/saju/group"), locale: LANG_META[lang].og, titleAbsolute: true,
+    image: og(lang === "en" ? "Group Chemistry for Friends" : "グループ相性", lang === "en" ? "Korean Saju" : "日本語"),
+  });
+}
+
+export function IntlGroupPage({ lang }: { lang: Lang }) {
+  const c = GROUP_COPY[lang];
+  const names = EXAMPLE_NAMES[lang];
+  const example = exampleGroup().map((m, i) => ({ ...m, name: names[i] ?? m.name }));
+  return (
+    <IntlShell lang={lang} links={{ en: intlPath("en", "group"), ja: intlPath("ja", "group"), ko: "/saju/group" }}>
+      <h1 style={h1}>{c.title}</h1>
+      <p style={lead}>{c.lead}</p>
+      <IntlGroupCreate lang={lang} example={example} />
+      <IntlProse id="intl-group-about" title={c.title} paragraphs={c.about} />
+    </IntlShell>
+  );
+}
+
+export async function groupRoomMetadata(lang: Lang, token: string): Promise<Metadata> {
+  const c = GROUP_COPY[lang];
+  const g = await loadGroup(token);
+  const title = g ? c.roomTitle(g.title?.trim() || c.defaultRoom) : c.title;
+  const description = g ? `${c.members(g.members.length, GROUP_MAX)} · ${c.description}` : c.description;
+  const url = `${SITE_URL}${intlPath(lang, `group/${token}`)}`;
+  const image = og(lang === "en" ? "Who matches best? ██%" : "いちばん相性がいい二人は？", lang === "en" ? "Group Chemistry" : "日本語");
+  return {
+    title: { absolute: title }, description, robots: { index: false, follow: false },
+    alternates: { canonical: url },
+    openGraph: { title, description, url, locale: LANG_META[lang].og, images: [{ ...image, alt: title }] },
+    twitter: { card: "summary_large_image", title, description, images: [image.url] },
+  };
+}
+
+export async function IntlGroupRoomPage({ lang, token }: { lang: Lang; token: string }) {
+  const g = await loadGroup(token);
+  if (!g) notFound();
+  return (
+    <IntlShell lang={lang} links={{ en: intlPath("en", `group/${token}`), ja: intlPath("ja", `group/${token}`), ko: `/saju/group/${token}` }}>
+      <IntlGroupRoom lang={lang} group={g} />
     </IntlShell>
   );
 }
