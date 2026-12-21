@@ -6,7 +6,7 @@ import { situationsOf, bestSituation, drinkRoleOf, drinkRoleTitle, DRINK_ROLE, S
 
 function member(y: number, m: number, d: number, sex: 'male' | 'female', id = `${y}${m}${d}`): GroupMember {
   const fp = calcSajuServer(y, m, d, null, sex);
-  return { id, name: id, ...memberFacts(analyzeChart(fp)) };
+  return { id, name: id, ...memberFacts(analyzeChart(fp)), moon: null };
 }
 
 describe('상황별 궁합', () => {

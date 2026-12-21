@@ -27,6 +27,8 @@ export const SITE_EVENTS = [
   'saju_group_create',
   'saju_group_join',
   'saju_group_share',
+  // 단톡방 궁합 방 만들기 화면에서 예시 결과를 펼쳤나 (2026-12-21)
+  'saju_group_example',
   'saju_wrapped_make',
   'saju_wrapped_share',
   'saju_wrapped_save',
