@@ -101,8 +101,9 @@ export function IntlTodayPage({ lang }: { lang: Lang }) {
           {STEM_DATA[p.stem].hanja}{BRANCH_DATA[p.branch].hanja}
         </p>
         <p style={{ color: INK.ink70, fontSize: 15.5, lineHeight: 1.7, margin: "4px 0 0" }}>
-          {STEM_INTL[p.stem].name[lang]} · {BRANCH_INTL[p.branch].animal[lang]}. {c.today.general}{" "}
-          {lang === "en" ? `${ELEMENT_INTL[el].name.en.toLowerCase()}: ${ELEMENT_INTL[el].gist.en}.` : `「${ELEMENT_INTL[el].gist.ja}」。`}
+          {lang === "en"
+            ? `${STEM_INTL[p.stem].name.en} · ${BRANCH_INTL[p.branch].animal.en}. ${c.today.general} ${ELEMENT_INTL[el].name.en.toLowerCase()}: ${ELEMENT_INTL[el].gist.en}.`
+            : `${STEM_INTL[p.stem].name.ja}・${BRANCH_INTL[p.branch].animal.ja}。${c.today.general}：${ELEMENT_INTL[el].gist.ja}。`}
         </p>
       </section>
       <IntlTodayApp lang={lang} />

@@ -12,7 +12,7 @@ import { STEM_DATA, BRANCH_DATA } from "@/lib/saju/constants";
 import type { Lang } from "@/lib/saju/intl/locale";
 import { intlPath } from "@/lib/saju/intl/locale";
 import { COPY } from "@/lib/saju/intl/copy";
-import { STEM_INTL, BRANCH_INTL, TEN_GOD_INTL, STEM_SLUG, EL_COLOR } from "@/lib/saju/intl/names";
+import { STEM_INTL, BRANCH_INTL, TEN_GOD_INTL, STEM_SLUG, EL_COLOR, shortName } from "@/lib/saju/intl/names";
 import { DAY_MASTER_INTL } from "@/lib/saju/intl/day-master";
 import { intlToday, RELATION_TEXT, type IntlToday } from "@/lib/saju/intl/reading";
 import { calcIntlSaju, INTL_REMEMBER_KEY, type IntlBirth } from "@/lib/saju/intl/birth";
@@ -62,10 +62,10 @@ export function IntlTodayApp({ lang }: { lang: Lang }) {
         {c.yourDay} · {t.date.year}-{String(t.date.month).padStart(2, "0")}-{String(t.date.day).padStart(2, "0")}
       </h2>
       <p style={{ fontSize: 14, color: INK.ink45, margin: "0 0 12px" }}>
-        <span style={{ color: EL_COLOR[STEM_DATA[dm].element], fontWeight: 600 }}>{STEM_DATA[dm].hanja} {STEM_INTL[dm].name[lang]}</span>
+        <span style={{ color: EL_COLOR[STEM_DATA[dm].element], fontWeight: 600 }}>{STEM_DATA[dm].hanja} {shortName(STEM_INTL[dm].name[lang], lang)}</span>
         {" × "}
         <span style={{ fontFamily: INTL_SERIF, color: INK.ink }}>{STEM_DATA[t.pillar.stem].hanja}{BRANCH_DATA[t.pillar.branch].hanja}</span>
-        {" "}({STEM_INTL[t.pillar.stem].name[lang]} · {BRANCH_INTL[t.pillar.branch].animal[lang]})
+        {" "}({shortName(STEM_INTL[t.pillar.stem].name[lang], lang)} · {BRANCH_INTL[t.pillar.branch].animal[lang]})
       </p>
       <p style={{ fontFamily: INTL_SERIF, fontSize: 22, fontWeight: 600, margin: "0 0 6px" }}>
         {god.name[lang]} <span style={{ fontSize: 14, fontWeight: 400, color: INK.ink45 }}>{god.classic[lang]}</span>
