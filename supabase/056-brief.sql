@@ -13,6 +13,7 @@ create table if not exists public.brief_subscribers (
   source        text,                         -- ?src= 값 (1:1 연락 구분용)
   wants_pay     boolean not null default false,
   wants_pay_at  timestamptz,
+  consent_at    timestamptz not null,           -- 개인정보 수집·이용 동의 시각 (신청 화면 체크)
   created_at    timestamptz not null default now(),
   confirmed_at  timestamptz,
   unsubscribed_at timestamptz,
@@ -35,5 +36,5 @@ create table if not exists public.brief_sends (
 );
 alter table public.brief_sends enable row level security;
 
-comment on table public.brief_subscribers is '정치 브리핑 체험 신청자. 서비스 키 전용. 수익 실험 1 (2026-12-21)';
+comment on table public.brief_subscribers is '정치 브리핑 체험 신청자. 서비스 키 전용. 수익 실험 1 (2026-12-21). 그만 받은 지 30일, 확인 안 한 지 30일 지나면 /api/brief/send 가 지운다';
 comment on table public.brief_sends is '정치 브리핑 보낸 기록·열람·클릭. 서비스 키 전용';

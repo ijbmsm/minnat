@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { cleanKeywords, MAX_KEYWORDS, ROLES } from "@/lib/brief/keywords";
+import { cleanKeywords, MAX_KEYWORDS, PRIVACY_NOTICE, ROLES } from "@/lib/brief/keywords";
 
 const input = {
   width: "100%", boxSizing: "border-box" as const, fontSize: 16, padding: "11px 12px", borderRadius: 10,
@@ -17,6 +17,7 @@ export function BriefSignup({ suggestions }: { suggestions: string[] }) {
   const [draft, setDraft] = useState("");
   const [role, setRole] = useState("");
   const [website, setWebsite] = useState("");
+  const [consent, setConsent] = useState(false);
   const [state, setState] = useState<"idle" | "sending" | "done" | "pending">("idle");
   const [error, setError] = useState<string | null>(null);
 
@@ -32,12 +33,13 @@ export function BriefSignup({ suggestions }: { suggestions: string[] }) {
     setError(null);
     const all = cleanKeywords([...keywords, ...draft.split(/[,\n]/)]);
     if (all.length === 0) { setError("키워드를 하나 이상 넣어 주세요."); return; }
+    if (!consent) { setError("개인정보 수집·이용에 동의해 주세요."); return; }
     setState("sending");
     try {
       const res = await fetch("/api/brief/subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, keywords: all, role: role || null, src: params.get("src"), website }),
+        body: JSON.stringify({ email, keywords: all, role: role || null, src: params.get("src"), website, consent }),
       });
       const body = (await res.json().catch(() => ({}))) as { ok?: boolean; pending?: boolean; error?: string };
       if (!res.ok || !body.ok) { setError(body.error ?? "신청하지 못했어요."); setState("idle"); return; }
@@ -102,6 +104,23 @@ export function BriefSignup({ suggestions }: { suggestions: string[] }) {
       {/* 봇 함정: 사람에게는 안 보인다 */}
       <input type="text" name="website" value={website} onChange={(e) => setWebsite(e.target.value)} tabIndex={-1} autoComplete="off" aria-hidden="true"
         style={{ position: "absolute", left: -9999, width: 1, height: 1, opacity: 0 }} />
+
+      <fieldset style={{ margin: "18px 0 0", padding: "12px", border: "1px solid var(--line)", borderRadius: 10 }}>
+        <legend style={{ fontSize: 14, fontWeight: 600, padding: "0 4px" }}>개인정보 수집·이용 (필수)</legend>
+        <dl style={{ margin: 0, fontSize: 13, lineHeight: 1.7, color: "var(--fg-2)" }}>
+          {PRIVACY_NOTICE.map(([k, v]) => (
+            <div key={k} style={{ display: "flex", gap: 8 }}>
+              <dt style={{ flex: "0 0 64px", color: "var(--fg-3)" }}>{k}</dt>
+              <dd style={{ margin: 0 }}>{v}</dd>
+            </div>
+          ))}
+        </dl>
+        <p style={{ margin: "6px 0 0", fontSize: 13, color: "var(--fg-3)" }}>동의하지 않으면 체험을 신청할 수 없어요. 모든 메일 아래에 그만 받기 링크가 있어요.</p>
+        <label style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10, fontSize: 15, cursor: "pointer" }}>
+          <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} style={{ width: 18, height: 18 }} />
+          위 내용에 동의해요
+        </label>
+      </fieldset>
 
       {error && <p role="alert" style={{ color: "var(--danger)", fontSize: 14, margin: "12px 0 0" }}>{error}</p>}
       <button type="submit" disabled={state === "sending"}

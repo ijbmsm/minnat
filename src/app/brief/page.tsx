@@ -61,7 +61,7 @@ export default async function BriefPage() {
             loading="lazy"
           />
           <p style={{ fontSize: 13, color: "var(--fg-4)", margin: "16px 0 0", lineHeight: 1.7 }}>
-            이메일 주소와 키워드만 받아요. 메일 아래 링크로 언제든 키워드를 바꾸거나 그만 받을 수 있어요.
+            이메일 주소와 키워드만 받아요. 메일마다 아래에 키워드 바꾸기·그만 받기 링크가 있어요.
           </p>
         </div>
       </main>

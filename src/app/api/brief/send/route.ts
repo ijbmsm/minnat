@@ -9,6 +9,7 @@ import { buildBrief, briefWindow } from "@/lib/brief/build";
 import { briefSubject, renderBriefHtml, renderBriefText } from "@/lib/brief/render";
 import { mailConfigured, sendMail } from "@/lib/brief/mail";
 import { baseUrl } from "@/lib/brief/server";
+import { PRIVACY_RETENTION_DAYS } from "@/lib/brief/keywords";
 
 export const maxDuration = 300;
 
@@ -17,9 +18,14 @@ export async function GET(req: NextRequest) {
   if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
+  const db = createServiceClient();
+  // 보관 기간 지난 신청 지우기 (신청 화면 안내와 같은 기준). 메일 계정이 없어도 돈다
+  const cutoff = new Date(Date.now() - PRIVACY_RETENTION_DAYS * 24 * 3600 * 1000).toISOString();
+  await db.from("brief_subscribers").delete().eq("status", "unsubscribed").lt("unsubscribed_at", cutoff);
+  await db.from("brief_subscribers").delete().eq("status", "pending").lt("created_at", cutoff);
+
   if (!mailConfigured()) return NextResponse.json({ ok: false, reason: "mail_not_configured" });
 
-  const db = createServiceClient();
   const { day } = briefWindow();
   const { data: subs, error } = await db
     .from("brief_subscribers")

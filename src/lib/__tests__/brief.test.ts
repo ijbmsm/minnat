@@ -89,3 +89,10 @@ describe("safePath", () => {
     expect(safePath(null)).toBe("/politics");
   });
 });
+
+describe("privacy notice", () => {
+  it("수집 항목·목적·보관 기간이 다 있다", async () => {
+    const { PRIVACY_NOTICE } = await import("@/lib/brief/keywords");
+    expect(PRIVACY_NOTICE.map(([k]) => k)).toEqual(["수집 항목", "목적", "보관 기간"]);
+  });
+});

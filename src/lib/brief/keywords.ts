@@ -59,3 +59,11 @@ export function cleanSource(raw: unknown): string | null {
   const s = raw.toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 40);
   return s || null;
 }
+
+/** 신청 화면 개인정보 수집·이용 안내. 바꾸면 화면과 기록이 같이 바뀐다 */
+export const PRIVACY_RETENTION_DAYS = 30;
+export const PRIVACY_NOTICE = [
+  ["수집 항목", "이메일 주소, 고른 키워드, 하는 일(선택)"],
+  ["목적", "정치 브리핑 메일 발송, 체험 뒤 유료 전환 안내"],
+  ["보관 기간", `그만 받기를 누르거나 확인 메일을 ${PRIVACY_RETENTION_DAYS}일 안에 누르지 않으면 ${PRIVACY_RETENTION_DAYS}일 뒤 지워요`],
+] as const;

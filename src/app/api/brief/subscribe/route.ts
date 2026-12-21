@@ -27,6 +27,8 @@ export async function POST(req: NextRequest) {
   // 봇 함정 칸: 사람에게는 안 보이는 칸이 채워져 있으면 조용히 성공처럼 답한다
   if (typeof body.website === "string" && body.website.length > 0) return NextResponse.json({ ok: true });
 
+  if (body.consent !== true) return NextResponse.json({ error: "개인정보 수집·이용에 동의해 주세요." }, { status: 400 });
+
   const email = cleanEmail(body.email);
   const keywords = cleanKeywords(body.keywords);
   if (!email) return NextResponse.json({ error: "이메일 주소를 확인해 주세요." }, { status: 400 });
@@ -40,7 +42,7 @@ export async function POST(req: NextRequest) {
     token = existing.token as string;
     await db
       .from("brief_subscribers")
-      .update({ keywords, role: cleanRole(body.role), status: existing.status === "trial" ? "trial" : "pending", unsubscribed_at: null })
+      .update({ keywords, role: cleanRole(body.role), status: existing.status === "trial" ? "trial" : "pending", unsubscribed_at: null, consent_at: new Date().toISOString() })
       .eq("id", existing.id);
   } else {
     token = newToken();
@@ -51,6 +53,7 @@ export async function POST(req: NextRequest) {
       source: cleanSource(body.src),
       token,
       status: "pending",
+      consent_at: new Date().toISOString(),
     });
     if (error) {
       console.warn("[brief/subscribe] insert 실패", error.message);
