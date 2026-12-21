@@ -16,11 +16,11 @@ import { IntlShell, IntlProse, IntlFaq, INTL_SERIF } from "./intl-shell";
 import { IntlSajuApp } from "./intl-saju-app";
 import { IntlTodayApp } from "./intl-today";
 
-/** 제목 카드 글꼴에 한자가 없다(가나·라틴만) — 일본어 카드는 가나·라틴으로 따로 쓴다 */
+/** 일본어 카드는 og 라우트가 기본 글꼴로 그린다 (신라문화체에 가나가 비어 있다) */
 const OG_BRAND = "K-SAJU";
 const OG_TITLE: Record<Lang, Record<"landing" | "today" | "dm", string>> = {
   en: { landing: "Free Korean Saju Reading", today: "Today's Korean Saju Fortune", dm: "The 10 Day Masters" },
-  ja: { landing: "サジュ — かんこくの うらない", today: "きょうの サジュ うんせい", dm: "Day Master 10 タイプ" },
+  ja: { landing: "無料 韓国式四柱推命（サジュ）", today: "今日のサジュ運勢", dm: "日干10タイプ" },
 };
 const og = (title: string, kicker?: string) => ({ url: ogImageUrl(title, kicker, OG_BRAND), width: 1200, height: 630 });
 
@@ -163,7 +163,7 @@ export function dayMasterMetadata(lang: Lang, stem: Stem): Metadata {
   return pageMeta({
     title: c.metaTitle(name), description: c.description(name, d.oneLine), path: intlPath(lang, sub),
     languages: hreflang(sub), locale: LANG_META[lang].og, titleAbsolute: true, type: "article",
-    image: og(lang === "en" ? `${STEM_INTL[stem].name.en} Day Master` : `Day Master ${STEM_INTL[stem].roman}`, lang === "en" ? "Korean Saju" : "日本語"),
+    image: og(lang === "en" ? `${STEM_INTL[stem].name.en} Day Master` : `日干 ${STEM_INTL[stem].name.ja}`, lang === "en" ? "Korean Saju" : "日本語"),
   });
 }
 
