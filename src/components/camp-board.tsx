@@ -6,7 +6,7 @@ import { ViewTabs } from "./view-tabs";
 import { CampField } from "./camp-field";
 import { CAMP_COLORS } from "@/lib/constants";
 import { SCORE_VIEW_LABELS, type ScoreView } from "@/lib/score";
-import type { CampBoardData, BoardMonth } from "@/lib/camp-board";
+import { boardHeadline, type CampBoardData, type BoardMonth } from "@/lib/camp-board";
 
 /**
  * 정치 첫 화면 맨 위 — 진영별 처분 비율.
@@ -63,15 +63,6 @@ function useRolling(value: number, decimals = 0): string {
 function kstDay(iso: string): string {
   const d = new Date(new Date(iso).getTime() + 9 * 3600_000);
   return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`;
-}
-
-function headline(view: ScoreView, bluePct: number, redPct: number, n: number): string {
-  const period = SCORE_VIEW_LABELS[view];
-  if (n === 0) return `${period} 동안 결정이 난 처분 사건이 없어요.`;
-  const gap = Math.abs(bluePct - redPct);
-  if (gap <= 2) return `${period} 처분 사건은 두 진영이 거의 같아요.`;
-  const more = bluePct > redPct ? BLUE.label : RED.label;
-  return `${period} 처분 사건은 ${more} 쪽이 ${gap}%p 더 많아요.`;
 }
 
 function Side({
@@ -325,7 +316,7 @@ export function CampBoard({
               </div>
             )}
             <p className="m-0 mt-4 text-center text-[12px] text-white/70 md:text-[13px]" aria-live="polite">
-              {headline(view, v.bluePct, v.redPct, n)}
+              {boardHeadline(SCORE_VIEW_LABELS[view], v.blue, v.red, { blue: BLUE.label, red: RED.label })}
             </p>
           </div>
         </div>
