@@ -77,6 +77,14 @@ ${SAJU_ORDER.map((k) => `- [${SAJU_PAGES[k].title}](${SITE_URL}/saju/${k}): ${SA
 - [나라마다 다른 나](${SITE_URL}/saju/world): 같은 생년월일을 서양 별자리(태양·달·상승궁), 인도 베딕 점성술(라시·낙샤트라), 마야 촐킨, 수비학 생명수, 나라별 띠(한국 입춘·중국 설날·일본 1월 1일·베트남)로 비교하고, 15개 도시에서 태어났다면 사주 여덟 글자가 어떻게 바뀌는지 계산. AI 없이 브라우저에서 계산하고 로그인 없이 무료.
 - [단톡방 궁합](${SITE_URL}/saju/group): 3명부터 8명까지 생일만 넣으면 단톡방 사람들 궁합을 한 번에. 제일 잘 맞는 둘과 부딪히는 조합. 로그인 없이 무료.
 
+## Korean saju in English · 韓国式四柱推命（日本語）
+
+- [Free Korean Saju Reading (English)](${SITE_URL}/en/saju): Four Pillars, Day Master, five elements, chart strength, helpful element, current 10-year luck and this year, for births anywhere in the world (city time zone and longitude). Calculated in the browser, no AI, no sign-up.
+- [Today's Korean Saju Fortune (English)](${SITE_URL}/en/saju/today): today's day pillar and how it meets your Day Master.
+- [The 10 Day Masters (English)](${SITE_URL}/en/saju/day-master): Yang Wood to Yin Water, personality, work and love.
+- [無料 韓国式四柱推命（サジュ）](${SITE_URL}/ja/saju): 命式・日干・五行・身強身弱・用神・大運・今年の運勢。出生地の時差と経度で補正。登録不要。
+- [今日の運勢（日本語）](${SITE_URL}/ja/saju/today) · [日干10タイプ](${SITE_URL}/ja/saju/day-master)
+
 ## 60갑자 일주
 
 ${iljuLines.join("\n")}

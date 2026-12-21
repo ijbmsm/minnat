@@ -23,6 +23,10 @@ export function pageMeta({
   noindex,
   canonicalPath,
   googleNoindex,
+  languages,
+  locale = "ko_KR",
+  ogBrand,
+  titleAbsolute,
 }: {
   /** layout 의 template("%s — 술자리")이 붙기 전 제목 */
   title: string;
@@ -43,10 +47,18 @@ export function pageMeta({
   canonicalPath?: string;
   /** 구글 검색에서만 빼고 다른 검색엔진(네이버 등)에는 그대로 둔다 — lib/index-policy */
   googleNoindex?: boolean;
+  /** hreflang — { ko: "/saju", en: "/en/saju", "x-default": … } 처럼 사이트 안 경로 */
+  languages?: Record<string, string>;
+  /** og:locale (기본 ko_KR) */
+  locale?: string;
+  /** 제목 카드 위쪽 사이트 이름 (기본 "술자리"). 해외용 화면은 한글 이름 대신 쓴다 */
+  ogBrand?: string;
+  /** layout 의 "— 술자리" 꼬리를 붙이지 않는다 (해외용 화면: 제목에 자기 이름이 이미 있다) */
+  titleAbsolute?: boolean;
 }): Metadata {
   const url = path === "/" ? SITE_URL : `${SITE_URL}${path}`;
   const img = image ?? {
-    url: ogImageUrl(title, kicker),
+    url: ogImageUrl(title, kicker, ogBrand),
     width: 1200,
     height: 630,
   };
@@ -55,14 +67,19 @@ export function pageMeta({
     description,
     url,
     siteName: SITE_NAME,
-    locale: "ko_KR",
+    locale,
     images: [{ ...img, alt: title }],
   };
   return {
-    title,
+    title: titleAbsolute ? { absolute: title } : title,
     description,
     ...(keywords ? { keywords } : {}),
-    alternates: { canonical: canonicalPath ? `${SITE_URL}${canonicalPath}` : url },
+    alternates: {
+      canonical: canonicalPath ? `${SITE_URL}${canonicalPath}` : url,
+      ...(languages
+        ? { languages: Object.fromEntries(Object.entries(languages).map(([k, v]) => [k, `${SITE_URL}${v}`])) }
+        : {}),
+    },
     openGraph:
       type === "article"
         ? {
@@ -86,9 +103,10 @@ export function pageMeta({
   };
 }
 
-export function ogImageUrl(title: string, kicker?: string): string {
+export function ogImageUrl(title: string, kicker?: string, brand?: string): string {
   const q = new URLSearchParams({ title: title.slice(0, 80) });
   if (kicker) q.set("kicker", kicker.slice(0, 20));
+  if (brand) q.set("brand", brand.slice(0, 24));
   return `${SITE_URL}/api/og/card?${q.toString()}`;
 }
 

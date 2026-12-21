@@ -25,6 +25,8 @@ export async function GET(req: NextRequest) {
   const s = req.nextUrl.searchParams;
   const title = (s.get("title") ?? "술자리").slice(0, 80);
   const kicker = (s.get("kicker") ?? "").slice(0, 20);
+  // 해외용 사주 화면은 한글 "술자리" 대신 영문 이름을 단다 (2026-12-21)
+  const brand = (s.get("brand") ?? "술자리").slice(0, 24);
   const fontData = await loadFont(req);
   // 긴 제목은 글자를 줄여 두세 줄에 담는다
   const size = title.length > 40 ? 52 : title.length > 22 ? 64 : 76;
@@ -45,7 +47,7 @@ export async function GET(req: NextRequest) {
         }}
       >
         <div style={{ display: "flex", fontSize: 28, color: "rgba(255,255,255,0.4)", letterSpacing: "0.12em" }}>
-          {kicker ? `술자리 · ${kicker}` : "술자리"}
+          {kicker ? `${brand} · ${kicker}` : brand}
         </div>
         <div style={{ display: "flex", fontSize: size, lineHeight: 1.3, maxWidth: 1024 }}>{title}</div>
         <div style={{ display: "flex", fontSize: 24, color: "rgba(255,255,255,0.3)" }}>drinkplace.kr</div>
