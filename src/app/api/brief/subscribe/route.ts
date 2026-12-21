@@ -35,7 +35,7 @@ export async function POST(req: NextRequest) {
   if (keywords.length < MIN_KEYWORDS) return NextResponse.json({ error: "키워드를 하나 이상 넣어 주세요. (2~20자)" }, { status: 400 });
 
   const db = createServiceClient();
-  const { data: existing } = await db.from("brief_subscribers").select("id, token, status").ilike("email", email).maybeSingle();
+  const { data: existing } = await db.from("brief_subscribers").select("id, token, status").eq("email", email).maybeSingle(); // 저장할 때 소문자로 맞춘다
 
   let token: string;
   if (existing) {
