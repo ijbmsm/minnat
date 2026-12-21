@@ -45,6 +45,10 @@ export const SITE_EVENTS = [
   'saju_world_view',
   'saju_world_mode',
   'saju_world_share',
+  // 영어·일본어 사주 /en/saju, /ja/saju (2026-12-21) — lang 파라미터로 언어를 나눈다
+  'saju_intl_reading',
+  'saju_intl_share',
+  'saju_intl_today',
   'ilju_view',
   'ilju_cta_click',
   // 일주 페이지에서 카드 이미지를 스토리로 올리거나 저장 (2026-12-20) — via: shared|saved

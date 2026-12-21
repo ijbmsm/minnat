@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { pageMeta } from "@/lib/seo";
 import { SAJU_PAGES, type SajuPageKey } from "@/lib/saju-pages";
 import { SajuGuide } from "@/components/saju-guide";
+import { hreflang } from "@/lib/saju/intl/locale";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +22,8 @@ export async function generateMetadata({ params }: { params: Promise<{ type: str
     keywords: meta.keywords,
     path: `/saju/${type}`,
     kicker: "사주",
+    // 오늘의 운은 영어·일본어판이 있다
+    ...(type === "today" ? { languages: hreflang("today", "/saju/today") } : {}),
   });
 }
 

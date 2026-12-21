@@ -4,6 +4,7 @@ import { SajuCards } from "@/components/saju-cards";
 import { WebApplicationJsonLd, FaqPageJsonLd } from "@/components/json-ld";
 import { pageMeta } from "@/lib/seo";
 import { SAJU_FAQ } from "@/lib/saju-pages";
+import { hreflang } from "@/lib/saju/intl/locale";
 
 // 검색 결과 설명으로 그대로 쓰일 문장. 짧고 기호가 섞이면 구글이 버리고 카드 글자(命. 종합…)를 대신 붙인다 (2026-12-18 확인)
 const DESCRIPTION =
@@ -24,6 +25,7 @@ export const metadata = pageMeta({
   keywords: ["무료 사주", "사주팔자", "사주 풀이", "만세력", "오늘의 운세", "AI 사주", "연애운 사주", "직업운", "궁합", "2027 신년운세"],
   path: "/saju",
   kicker: "사주",
+  languages: hreflang("", "/saju"),
 });
 
 const INK = "rgb(var(--sj-ink-rgb) / 0.94)";

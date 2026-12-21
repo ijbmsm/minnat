@@ -1,4 +1,5 @@
 import { ALL_ILJU } from "@/lib/saju/ilju";
+import { intlSitemapEntries, koAlternates } from "@/lib/saju/intl/sitemap";
 import type { MetadataRoute } from "next";
 import { getPoliticians, getPresidents } from "@/lib/data";
 import { listStories } from "@/lib/stories";
@@ -182,10 +183,10 @@ export async function buildSitemapParts(): Promise<{ core: MetadataRoute.Sitemap
 
   const core: MetadataRoute.Sitemap = [
     { url: baseUrl,                              lastModified: latestIssue, changeFrequency: "daily",   priority: 1.0 },
-    { url: `${baseUrl}/saju`,                   changeFrequency: "daily",   priority: 0.9 },
+    { url: `${baseUrl}/saju`,                   changeFrequency: "daily",   priority: 0.9, alternates: koAlternates(baseUrl, "/saju") },
     // 사주 풀이 5종 — 검색 유입의 실제 착지 페이지다. /saju 만 넣으면 이 키워드들이 잡히지 않는다.
     { url: `${baseUrl}/saju/full`,              changeFrequency: "weekly",  priority: 0.9 },
-    { url: `${baseUrl}/saju/today`,             changeFrequency: "daily",   priority: 0.9 },
+    { url: `${baseUrl}/saju/today`,             changeFrequency: "daily",   priority: 0.9, alternates: koAlternates(baseUrl, "/saju/today") },
     { url: `${baseUrl}/saju/love`,              changeFrequency: "weekly",  priority: 0.9 },
     { url: `${baseUrl}/saju/career`,            changeFrequency: "weekly",  priority: 0.8 },
     { url: `${baseUrl}/saju/compat`,            changeFrequency: "weekly",  priority: 0.8 },
@@ -199,6 +200,8 @@ export async function buildSitemapParts(): Promise<{ core: MetadataRoute.Sitemap
     { url: `${baseUrl}/saju/world`,             changeFrequency: "monthly", priority: 0.6 },
     // 60갑자 일주 카드 — "갑자일주" 같은 검색어의 착지 페이지이자 공유 링크
     ...ALL_ILJU.map((p) => ({ url: `${baseUrl}/saju/ilju/${encodeURIComponent(p)}`, changeFrequency: "monthly" as const, priority: 0.6 })),
+    // 영어·일본어 사주 (2026-12-21) — 해외에서 "korean saju", "韓国 四柱推命" 으로 들어오는 입구
+    ...intlSitemapEntries(baseUrl),
     { url: `${baseUrl}/politics`,               lastModified: latestIssue, changeFrequency: "daily",   priority: 0.9 },
     { url: `${baseUrl}/issues`,                 lastModified: latestIssue, changeFrequency: "daily",   priority: 0.9 },
     { url: `${baseUrl}/stories`,                lastModified: latestStory, changeFrequency: "weekly",  priority: 0.9 },
