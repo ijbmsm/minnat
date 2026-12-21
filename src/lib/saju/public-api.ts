@@ -7,7 +7,7 @@
  */
 import { SITE_URL } from '../seo';
 import type { SeolgiIndex } from './seolgi-loader';
-import { computeFourPillars, fromKST, type FourPillars, type Pillar, type TimeCorrection, type DayBoundaryRule } from './engine';
+import { computeFourPillars, fromKST, DEFAULT_TIME_CORRECTION, type FourPillars, type Pillar, type TimeCorrection, type DayBoundaryRule } from './engine';
 import { analyzeChart, dayPillarOn, seyunPillar } from './chart';
 import { JIJANGGAN } from './advanced';
 import { STEM_DATA, BRANCH_DATA, STEMS, BRANCHES, type Stem, type Branch, type Element } from './constants';
@@ -90,7 +90,7 @@ export function parseManseInput(raw: Raw): ParseResult<ManseInput> {
   const longitude = lonRaw === undefined ? 127.0 : Number(lonRaw);
   if (!Number.isFinite(longitude) || longitude < -180 || longitude > 180) return { ok: false, error: 'longitude 는 -180~180 숫자예요' };
 
-  const corr = (str(raw.correction) ?? 'true_solar').toLowerCase();
+  const corr = (str(raw.correction) ?? DEFAULT_TIME_CORRECTION).toLowerCase();
   if (corr !== 'true_solar' && corr !== 'local_mean' && corr !== 'standard') {
     return { ok: false, error: 'correction 은 true_solar, local_mean, standard 중 하나예요' };
   }
@@ -145,7 +145,7 @@ function iljuOut(stem: Stem, branch: Branch) {
 
 const STRENGTH_KO = { strong: '신강', neutral: '중화', weak: '신약' } as const;
 
-/** 원국 계산. 사이트 /saju/manse 와 같은 엔진·같은 기본값(서울 경도, 진태양시, 자정 기준). */
+/** 원국 계산. 사이트 /saju/manse 와 같은 엔진·같은 기본값(서울 경도, 지역시 local_mean, 자정 기준). */
 export function computeManse(index: SeolgiIndex, input: ManseInput) {
   const solar = input.calendar === 'lunar'
     ? lunarToSolar(input.year, input.month, input.day, input.leapMonth)
@@ -182,8 +182,8 @@ export function computeManse(index: SeolgiIndex, input: ManseInput) {
     sinsal: facts.sinsal.map(s => s.name),
     // startAge = 대운수(절기까지 일수 ÷ 3, 반올림) — 다른 만세력 앱이 보여 주는 숫자. startYear = 실제로 바뀌는 해.
     daeun: input.sex
-      ? facts.daeun.map((d, i) => ({
-          startAge: fp.daeun[i].startAge, startYear: d.startYear,
+      ? facts.daeun.map(d => ({
+          startAge: d.daeunSu, startYear: d.startYear,
           ganji: `${d.stem}${d.branch}`, hanja: `${STEM_DATA[d.stem].hanja}${BRANCH_DATA[d.branch].hanja}`,
           tenGods: [d.sipshinStem, d.sipshinBranch],
         }))

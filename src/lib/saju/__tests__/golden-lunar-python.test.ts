@@ -34,7 +34,7 @@ describe(`독립 만세력 대조 (${golden.cases.length}건, lunar_python)`, ()
   it.each(golden.cases.map((c) => [`${c.input.year}-${c.input.month}-${c.input.day} ${c.input.hour}:${String(c.input.minute).padStart(2, '0')}${c.note ? ` (${c.note})` : ''}`, c] as const))(
     '%s',
     (_label, c) => {
-      const r = calcSajuServer(c.input.year, c.input.month, c.input.day, c.input.hour, 'male', 127, c.input.minute);
+      const r = calcSajuServer(c.input.year, c.input.month, c.input.day, c.input.hour, 'male', 127, c.input.minute, 'midnight', 'true_solar');
       expect({ year: gz(r.year), month: gz(r.month), day: gz(r.day), hour: gz(r.hour) }).toEqual(c.expected);
     },
   );

@@ -43,6 +43,8 @@ function calc(
     opts.minute ?? 0,
     opts.longitude ?? 127.0,
     opts.rule ?? 'midnight',
+    // 이 골든셋은 진태양시(균시차 포함) 계산을 손으로 검산한 케이스다. 사이트 기본값(local_mean)과 별개로 고정한다.
+    'true_solar',
   );
   return computeFourPillars(INDEX, birth, sex);
 }

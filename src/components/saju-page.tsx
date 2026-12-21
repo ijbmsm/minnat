@@ -3654,8 +3654,8 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
                 {expandedInfo === 'zi_hour' && (
                   <div style={{ marginTop: 10, marginLeft: 48, display: 'flex', flexDirection: 'column', gap: 8 }}>
                     <p style={{ fontFamily: SERIF, fontSize: 12, color: INK.ink45, lineHeight: 1.7, margin: 0 }}>사주에서 하루가 언제 바뀌는지에 대한 두 가지 관법이 있어요.</p>
-                    <p style={{ fontFamily: SERIF, fontSize: 12, color: INK.ink45, lineHeight: 1.7, margin: 0 }}><span style={{ color: INK.ink70 }}>기본 (진태양시 자정 기준)</span> — 태양이 정확히 자정을 넘는 순간 날짜가 바뀝니다.</p>
-                    <p style={{ fontFamily: SERIF, fontSize: 12, color: INK.ink45, lineHeight: 1.7, margin: 0 }}><span style={{ color: INK.ink70 }}>이 옵션 ON (자시설)</span> — 자시(23:00~01:00 진태양시) 전체를 다음날로 봅니다.</p>
+                    <p style={{ fontFamily: SERIF, fontSize: 12, color: INK.ink45, lineHeight: 1.7, margin: 0 }}><span style={{ color: INK.ink70 }}>기본 (지역시 자정 기준)</span> — 출생지 경도로 보정한 시각이 자정을 넘는 순간 날짜가 바뀝니다.</p>
+                    <p style={{ fontFamily: SERIF, fontSize: 12, color: INK.ink45, lineHeight: 1.7, margin: 0 }}><span style={{ color: INK.ink70 }}>이 옵션 ON (자시설)</span> — 자시(보정한 시각 23:00~01:00) 전체를 다음날로 봅니다.</p>
                     <p style={{ fontFamily: SERIF, fontSize: 12, color: INK.ink28, lineHeight: 1.7, margin: 0 }}>모르겠으면 그냥 꺼두세요. 자정 전후 출생이 아니면 결과가 같아요.</p>
                   </div>
                 )}

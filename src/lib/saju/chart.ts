@@ -247,7 +247,10 @@ export interface PillarFact {
 
 
 export interface DaeunFact {
+  /** 그해 만 나이 (시작 연도 − 달력 출생 연도). 연도와 같이 쓰는 구간 표기용 */
   startAge:      number;
+  /** 대운수 — 절기까지 일수 ÷ 3 반올림. 다른 만세력 앱이 '8대운'처럼 보여 주는 숫자 */
+  daeunSu:       number;
   startYear:     number;
   stem:          Stem;
   branch:        Branch;
@@ -367,6 +370,7 @@ export function analyzeChart(fp: FourPillars, opts: { applyHapHwa?: boolean } = 
   const daeun: DaeunFact[] = fp.daeun.map(d => ({
     // 나이는 화면과 같은 기준: 그해 만 나이 (시작 연도 − 달력 출생 연도)
     startAge:      d.startYear - (fp.trace.birthYear ?? fp.trace.sajuYear),
+    daeunSu:       d.startAge,
     startYear:     d.startYear,
     stem:          d.pillar.stem,
     branch:        d.pillar.branch,

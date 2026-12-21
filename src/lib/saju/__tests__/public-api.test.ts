@@ -25,7 +25,9 @@ describe('공개 만세력 API', () => {
     expect(local.eightCharacters).toBe('乙卯 戊戌 丙戌 乙亥');
     expect(local.daeun?.[0].ganji).toBe('을유');
     expect(local.daeun?.[0].startAge).toBe(8); // 대운수 — 갑술만세력과 같은 숫자
-    const trueSolar = manse({ date: '1995-11-03', time: '07:28', sex: 'male' });
+    const byDefault = manse({ date: '1995-11-03', time: '07:28', sex: 'male' });
+    expect(byDefault.eightCharacters).toBe(local.eightCharacters); // 기본값 = local_mean (2026-12-21)
+    const trueSolar = manse({ date: '1995-11-03', time: '07:28', sex: 'male', correction: 'true_solar' });
     expect(trueSolar.eightCharacters).toBe('丙辰 戊戌 丙戌 乙亥'); // 11월 초 균시차 +16분 → 07:12 진태양시 → 辰시
   });
 

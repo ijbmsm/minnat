@@ -273,19 +273,20 @@ function ManseResult({ res, onReading }: { res: Result; onReading: () => void })
       {/* 대운 */}
       {daeun.length > 0 && (
         <div style={{ ...card, marginTop: 12 }}>
-          <h3 style={{ fontFamily: SANS, fontSize: 15, fontWeight: 700, margin: "0 0 10px" }}>대운 <span style={{ fontWeight: 400, color: INK.ink45, fontSize: 13 }}>10년 단위 · 올해 만 {age}세</span></h3>
+          <h3 style={{ fontFamily: SANS, fontSize: 15, fontWeight: 700, margin: "0 0 10px" }}>대운 <span style={{ fontWeight: 400, color: INK.ink45, fontSize: 13 }}>숫자는 대운수 · 올해 만 {age}세</span></h3>
           <div style={{ display: "flex", gap: 6, overflowX: "auto", paddingBottom: 4, scrollbarWidth: "thin" }}>
             {daeun.map(dd => {
               const now = currentDaeun?.startYear === dd.startYear;
               return (
                 <div key={dd.startYear} style={{ flex: "0 0 64px", textAlign: "center", borderRadius: 10, padding: "8px 2px",
                   border: `1px solid ${now ? INK.gold : INK.hair}`, background: now ? "rgb(var(--sj-gold-rgb) / 0.08)" : "transparent" }}>
-                  <div style={{ fontFamily: SANS, fontSize: 12, color: now ? INK.gold : INK.ink45, fontWeight: now ? 700 : 500 }}>{dd.startAge}세</div>
+                  <div style={{ fontFamily: SANS, fontSize: 12, color: now ? INK.gold : INK.ink45, fontWeight: now ? 700 : 500 }}>{dd.daeunSu}</div>
                   <div style={{ fontFamily: SERIF, fontSize: 20, fontWeight: 600, lineHeight: 1.2, margin: "4px 0" }}>
                     <ElText el={STEM_DATA[dd.stem].element}>{STEM_DATA[dd.stem].hanja}</ElText><br />
                     <ElText el={BRANCH_DATA[dd.branch].element}>{BRANCH_DATA[dd.branch].hanja}</ElText>
                   </div>
                   <div style={{ fontFamily: SANS, fontSize: 11, color: INK.ink70, lineHeight: 1.4 }}>{dd.sipshinStem}<br />{dd.sipshinBranch}</div>
+                  <div style={{ fontFamily: SANS, fontSize: 10.5, color: INK.ink45, marginTop: 4 }}>{dd.startYear}</div>
                 </div>
               );
             })}
