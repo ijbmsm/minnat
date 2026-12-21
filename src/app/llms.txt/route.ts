@@ -83,6 +83,7 @@ ${SAJU_ORDER.map((k) => `- [${SAJU_PAGES[k].title}](${SITE_URL}/saju/${k}): ${SA
 - [Today's Korean Saju Fortune (English)](${SITE_URL}/en/saju/today): today's day pillar and how it meets your Day Master.
 - [The 10 Day Masters (English)](${SITE_URL}/en/saju/day-master): Yang Wood to Yin Water, personality, work and love.
 - [無料 韓国式四柱推命（サジュ）](${SITE_URL}/ja/saju): 命式・日干・五行・身強身弱・用神・大運・今年の運勢。出生地の時差と経度で補正。登録不要。
+- [Group Chemistry (English)](${SITE_URL}/en/saju/group): a room for 3 to 8 friends. Best pair, landmine pair, who pays tonight, animal types, plus the Indian 36-point match. · [グループ相性（日本語）](${SITE_URL}/ja/saju/group)
 - [今日の運勢（日本語）](${SITE_URL}/ja/saju/today) · [日干10タイプ](${SITE_URL}/ja/saju/day-master)
 
 ## 60갑자 일주

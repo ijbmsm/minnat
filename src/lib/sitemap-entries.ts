@@ -194,7 +194,7 @@ export async function buildSitemapParts(): Promise<{ core: MetadataRoute.Sitemap
     { url: `${baseUrl}/saju/manse`,             changeFrequency: "daily",   priority: 0.8 },
     // 무료 만세력 API·MCP 문서 — 외부 서비스가 출처 링크를 남기는 곳
     { url: `${baseUrl}/developers`,             changeFrequency: "monthly", priority: 0.6 },
-    { url: `${baseUrl}/saju/group`,             changeFrequency: "monthly", priority: 0.6 },
+    { url: `${baseUrl}/saju/group`,             changeFrequency: "monthly", priority: 0.6, alternates: koAlternates(baseUrl, "/saju/group") },
     { url: `${baseUrl}/saju/2027`,              changeFrequency: "monthly", priority: 0.6 },
     // 세계 운세 — 서양 별자리·베딕·마야력·수비학, 다른 나라에서 태어났다면
     { url: `${baseUrl}/saju/world`,             changeFrequency: "monthly", priority: 0.6 },
