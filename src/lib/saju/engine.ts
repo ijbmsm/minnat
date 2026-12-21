@@ -3,7 +3,7 @@
  *
  * 설계 원칙:
  *  · 연·월주: UTC 절기 인스턴트로 판정 (진태양시 보정 적용 X — 흔한 버그 방지)
- *  · 일·시주: 출생지 진태양시(경도+균시차 보정)로 판정
+ *  · 일·시주: 출생지 지역시(경도 보정, 서울 약 -32분)로 판정. 균시차까지 넣는 진태양시는 선택 (TimeCorrection)
  *  · 일주 기준점: 1999-04-04 = 丙戌(gz=22), offset=49 (복수 플랫폼 교차검증)
  *  · 출력에 계산 트레이스 포함 → 재현 가능
  */
@@ -42,11 +42,15 @@ export type DayBoundaryRule = 'midnight' | 'zi_hour';
 
 /**
  * 시각 보정 방식 (일·시주에만 영향).
- *  · true_solar  — 진태양시: 경도 + 균시차. 이 사이트 기본값.
- *  · local_mean  — 지역 평균태양시: 경도만 (서울 약 -32분). 포스텔러 기본값과 같다.
+ *  · true_solar  — 진태양시: 경도 + 균시차(계절마다 ±16분).
+ *  · local_mean  — 지역 평균태양시: 경도만 (서울 약 -32분). 이 사이트 기본값 — 포스텔러·갑술만세력과 같은 방식.
+ *    2026-12-21 사용자 결정으로 기본값을 true_solar 에서 바꿨다. 균시차만으로 출생 약 6% 의 시주가 다른 만세력과 갈렸다.
  *  · standard    — 표준시(동경 135도) 시계 그대로. 보정 없음.
  */
 export type TimeCorrection = 'true_solar' | 'local_mean' | 'standard';
+
+/** 사이트 전체 기본 시각 보정 */
+export const DEFAULT_TIME_CORRECTION: TimeCorrection = 'local_mean';
 
 export interface BirthInput {
   /** UTC 인스턴트 (연·월주 판정 기준) */
@@ -294,7 +298,7 @@ export function fromKST(
   kstMinute = 0,
   longitudeE = 127.0,
   dayBoundaryRule: DayBoundaryRule = 'midnight',
-  timeCorrection: TimeCorrection = 'true_solar',
+  timeCorrection: TimeCorrection = DEFAULT_TIME_CORRECTION,
 ): BirthInput {
   // 시계 시각 → UTC. 출생 당시의 표준시·서머타임 오프셋을 적용한다 (kst-offset.ts).
   // 시간 미상이면 정오로 두고 날짜만 쓴다 — 연·월주 판정에 정오 UTC 면 충분.

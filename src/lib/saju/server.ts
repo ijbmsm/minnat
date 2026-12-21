@@ -6,7 +6,7 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { buildSeolgiIndex, type SeolgiIndex, type SeolgiRow } from './seolgi-loader';
-import { computeFourPillars, fromKST, type FourPillars } from './engine';
+import { computeFourPillars, fromKST, DEFAULT_TIME_CORRECTION, type FourPillars, type TimeCorrection } from './engine';
 
 let _index: SeolgiIndex | null = null;
 
@@ -28,8 +28,9 @@ export function calcSajuServer(
   longitudeE = 127.0,
   minute = 0,
   dayBoundaryRule: 'midnight' | 'zi_hour' = 'midnight',
+  timeCorrection: TimeCorrection = DEFAULT_TIME_CORRECTION,
 ): FourPillars {
   const index = getSeolgiIndex();
-  const birth = fromKST(year, month, day, hour, minute, longitudeE, dayBoundaryRule);
+  const birth = fromKST(year, month, day, hour, minute, longitudeE, dayBoundaryRule, timeCorrection);
   return computeFourPillars(index, birth, sex);
 }

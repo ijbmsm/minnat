@@ -35,8 +35,8 @@ const manseProps = {
   leap_month: { type: 'boolean', default: false, description: '음력 윤달이면 true' },
   longitude: { type: 'number', default: 127.0, description: '출생지 경도 (서울 127.0, 부산 129.0)' },
   correction: {
-    type: 'string', enum: ['true_solar', 'local_mean', 'standard'], default: 'true_solar',
-    description: '시각 보정: true_solar 진태양시(경도+균시차, 기본) / local_mean 경도만(포스텔러 기본값과 같음) / standard 보정 없음',
+    type: 'string', enum: ['local_mean', 'true_solar', 'standard'], default: 'local_mean',
+    description: '시각 보정: local_mean 경도만(기본, 포스텔러·갑술만세력과 같음) / true_solar 진태양시(경도+균시차) / standard 보정 없음',
   },
   day_boundary: {
     type: 'string', enum: ['midnight', 'zi_hour'], default: 'midnight',
