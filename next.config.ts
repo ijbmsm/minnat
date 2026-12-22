@@ -25,15 +25,6 @@ const securityHeaders = [
   },
 ];
 
-/** /brief 신청 화면이 같은 사이트 안에서 메일 예시(/api/brief/preview)를 iframe 으로 띄운다. 그 주소만 같은 출처 액자를 허용 */
-const sameOriginFrameHeaders = securityHeaders.map((h) =>
-  h.key === "X-Frame-Options"
-    ? { key: h.key, value: "SAMEORIGIN" }
-    : h.key === "Content-Security-Policy"
-      ? { key: h.key, value: h.value.replace("frame-ancestors 'none'", "frame-ancestors 'self'") }
-      : h,
-);
-
 const nextConfig: NextConfig = {
   // www 는 정본(drinkplace.kr)으로 영구 이동. 둘 다 200 이면 같은 문서가 두 주소로 잡힌다.
   async redirects() {
@@ -51,6 +42,12 @@ const nextConfig: NextConfig = {
         destination: "/issues",
         permanent: true,
       },
+      {
+        // 정치 브리핑 메일 실험은 2026-12-22 에 접었다 (메일 발송 계정 준비가 어려워 사용자 결정)
+        source: "/brief/:path*",
+        destination: "/politics",
+        permanent: false,
+      },
     ];
   },
   async headers() {
@@ -58,10 +55,6 @@ const nextConfig: NextConfig = {
       {
         source: "/(.*)",
         headers: securityHeaders,
-      },
-      {
-        source: "/api/brief/preview",
-        headers: sameOriginFrameHeaders,
       },
       {
         // Pretendard 서브셋은 파일명이 버전에 묶여 있어 내용이 바뀌지 않는다
