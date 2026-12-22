@@ -88,6 +88,8 @@ export interface Politician {
   active: boolean;
   position_weight: number;
   created_at: string;
+  /** 실제 소속 정당명(057). 화면 표기는 partyLabel() 로 */
+  party_name?: string | null;
   party?: Party;
 }
 

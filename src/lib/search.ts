@@ -1,3 +1,4 @@
+import { partyLabel } from "@/lib/party-label";
 import { createPublicClient } from "@/lib/supabase/public";
 import { CATEGORY_MAP } from "@/lib/constants";
 import type { IssueCategory } from "@/types";
@@ -116,7 +117,7 @@ export async function searchSite(raw: unknown): Promise<SearchResult> {
   const [pol, sto, rec] = await Promise.all([
     supabase
       .from("politicians")
-      .select("id, name, position, active, party:parties(name, camp)")
+      .select("id, name, position, active, party_name, party:parties(name, camp)")
       .ilike("name", like)
       .limit(30),
     supabase
@@ -138,10 +139,10 @@ export async function searchSite(raw: unknown): Promise<SearchResult> {
     if (r.error) console.error(`[search] ${label} error:`, r.error.message);
   }
 
-  type PolRow = { id: string; name: string; position: string | null; active: boolean; party: { name: string; camp: string } | { name: string; camp: string }[] | null };
+  type PolRow = { id: string; name: string; position: string | null; active: boolean; party_name?: string | null; party: { name: string; camp: string } | { name: string; camp: string }[] | null };
   const politicians = ((pol.data ?? []) as PolRow[]).map((p) => {
     const party = Array.isArray(p.party) ? p.party[0] : p.party;
-    return { id: p.id, name: p.name, position: p.position, active: p.active, party: party?.name ?? null, camp: party?.camp ?? null };
+    return { id: p.id, name: p.name, position: p.position, active: p.active, party: partyLabel(p), camp: party?.camp ?? null };
   });
 
   return {

@@ -1,3 +1,4 @@
+import { partyLabel } from "@/lib/party-label";
 import { createPublicClient } from "@/lib/supabase/public";
 import { queryWithRetry } from "@/lib/db-retry";
 import { SCORED_CATEGORIES } from "@/lib/constants";
@@ -563,11 +564,11 @@ export async function getIssueFigures(issue: Issue, flow: IssueFlow | null): Pro
   const supabase = createPublicClient();
 
   const [{ data: profiles }, { data: counts }] = await Promise.all([
-    supabase.from("politicians").select("id, name, position, party:parties(name)").in("name", names),
+    supabase.from("politicians").select("id, name, position, party_name, party:parties(name)").in("name", names),
     supabase.from("issues").select("actor_name").in("actor_name", names),
   ]);
 
-  type ProfileRow = { id: string; name: string; position: string | null; party: { name: string } | { name: string }[] | null };
+  type ProfileRow = { id: string; name: string; position: string | null; party_name?: string | null; party: { name: string } | { name: string }[] | null };
   const byName = new Map<string, ProfileRow>();
   for (const p of (profiles ?? []) as ProfileRow[]) byName.set(p.name, p);
 
@@ -584,7 +585,7 @@ export async function getIssueFigures(issue: Issue, flow: IssueFlow | null): Pro
       name: o.name,
       camp: o.camp,
       position: p?.position ?? null,
-      partyName: party?.name ?? null,
+      partyName: partyLabel(p) ?? party?.name ?? null,
       roleLine: o.roleLine,
       totalRecords: countByName.get(o.name) ?? 0,
       isSubject: o.isSubject,
