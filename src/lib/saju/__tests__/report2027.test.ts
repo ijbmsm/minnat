@@ -4,7 +4,8 @@ import { analyzeChart } from '../chart';
 import { flowInputFromChart } from '../flow';
 import { findJargon } from '../barnum';
 import { factIndex, report2027Of, teaserOf } from '../report2027';
-import { fallbackMonth, lineProblem, reportQuality, validateReport } from '../report2027-prompt';
+import { fallbackMonth, isCommand, lineProblem, reportQuality, reportUserMessage, validateReport } from '../report2027-prompt';
+import { shareAtLeast, topPercentOf } from '../report2027-percentile';
 import { SAMPLE_BIRTH, SAMPLE_TEXT } from '../report2027-sample';
 import { checkFeedback, payappState } from '../paywall/payapp';
 
@@ -35,16 +36,44 @@ describe('2027 정밀 풀이 계산', () => {
     expect(t.lockedTitles.length).toBeGreaterThanOrEqual(5);
     expect(JSON.stringify(t)).not.toMatch(/해볼 것/);
   });
+
+  it('맛보기는 분야별 좋은 달·바뀌는 달 숫자를 내보내지 않는다 (무료가 결론을 다 주지 않게)', () => {
+    const d = sample();
+    const t = teaserOf(d);
+    for (const lt of t.lockedTitles) expect(lt.title, lt.title).not.toMatch(/\d+\s*월/);
+    expect(t.taste.month).toBe([...d.months].sort((a, b) => b.scores.total - a.scores.total || a.month - b.month)[0].month);
+    expect(t.taste.scores.money).toBe(d.months[t.taste.month - 1].scores.money);
+  });
+
+  it('상위 % 는 엔진 분포표에서 — 높을수록 작고, 가운데 아래면 숫자를 안 붙인다', () => {
+    expect(shareAtLeast(59)).toBeGreaterThan(shareAtLeast(65));
+    expect(topPercentOf(59)).toBe(24);
+    expect(topPercentOf(40)).toBeNull();
+    expect(topPercentOf(99)).toBe(1);
+  });
 });
 
 describe('근거 검사기', () => {
   const d = sample();
+
+  it('할 것은 권하는 말이어야 한다', () => {
+    expect(isCommand('6월에 몰아 잡아.')).toBe(true);
+    expect(isCommand('손대지 마.')).toBe(true);
+    expect(isCommand('6월에 몰아 잡는 게 좋아.')).toBe(false);
+    expect(isCommand('먼저 손 들어 봐.')).toBe(false);
+  });
+
+  it('고른 상황은 프롬프트에 들어가고, 안 고르면 빠진다', () => {
+    expect(reportUserMessage(d, 'student')).toMatch(/<reader>.*학생/);
+    expect(reportUserMessage(d, null)).not.toMatch(/<reader>/);
+  });
 
   it('샘플 풀이는 한 문장도 지워지지 않는다', () => {
     const { dropped, text } = validateReport(SAMPLE_TEXT, d);
     expect(dropped).toEqual([]);
     const q = reportQuality(text, dropped);
     expect(q.jargon).toBe(0);
+    expect(q.commandTodos).toBe(0);
     expect(q.universalAvg).toBeLessThanOrEqual(0.5);
   });
 

@@ -5,7 +5,8 @@ import { INK } from "@/lib/saju-ink";
 import { pageMeta } from "@/lib/seo";
 import { reportDataFor } from "@/lib/saju/report2027-server";
 import { validateReport } from "@/lib/saju/report2027-prompt";
-import { SAMPLE_BIRTH, SAMPLE_TEXT } from "@/lib/saju/report2027-sample";
+import { SAMPLE_BIRTH, SAMPLE_SITUATION, SAMPLE_TEXT } from "@/lib/saju/report2027-sample";
+import { SITUATION_LABEL } from "@/lib/saju/report2027-prompt";
 
 export const metadata = pageMeta({
   title: "2027 정밀 풀이 샘플 — 이렇게 나와요",
@@ -23,7 +24,8 @@ export default function SamplePage() {
       <main style={{ minHeight: "100dvh", background: INK.bg, color: INK.ink, paddingTop: 56, paddingBottom: 56 }}>
         <div style={{ maxWidth: 980, margin: "0 auto", padding: "0 16px" }}>
           <p style={{ margin: "20px 0 18px", padding: "12px 14px", borderRadius: 10, background: INK.panel, fontSize: 14, lineHeight: 1.6, color: INK.ink70, wordBreak: "keep-all" }}>
-            샘플이에요. 1995년 3월 14일 오전 9시에 태어난 여성의 2027 정밀 풀이 전체예요.{" "}
+            다른 사람 샘플이에요. 1995년 3월 14일 오전 9시에 태어난 여성, 지금 상황 &apos;{SITUATION_LABEL[SAMPLE_SITUATION]}&apos;로 쓴 2027 정밀 풀이 전체예요.
+            내 풀이는 내 생일과 내가 고른 상황으로 새로 써요.{" "}
             <Link href="/saju/2027/report" style={{ color: INK.gold, fontWeight: 700 }}>내 것 보기 ›</Link>
           </p>
           <Report2027Full data={data} text={text} />

@@ -12,7 +12,7 @@ import { callSajuLLM } from './llm';
 import { reserveLLMCall, releaseLLMCall } from './spend';
 import { escapeRawControlChars } from './json-repair';
 import { report2027Of, type Report2027Data } from './report2027';
-import { REPORT_SYSTEM, reportUserMessage, validateReport, reportQuality, type Report2027Text, type Dropped } from './report2027-prompt';
+import { REPORT_SYSTEM, reportUserMessage, validateReport, reportQuality, type Report2027Text, type Dropped, type Situation } from './report2027-prompt';
 
 export interface ReportPerson {
   year: number; month: number; day: number; hour: number | null; minute: number;
@@ -24,13 +24,13 @@ export function reportDataFor(p: ReportPerson): Report2027Data {
   return report2027Of(flowInputFromChart(analyzeChart(fp), p.sex), { hourKnown: p.hour !== null });
 }
 
-export async function generateReport2027(p: ReportPerson, userId: string | null): Promise<{
+export async function generateReport2027(p: ReportPerson, userId: string | null, situation: Situation | null = null): Promise<{
   data: Report2027Data; text: Report2027Text; dropped: Dropped[]; quality: ReturnType<typeof reportQuality>;
 }> {
   const data = reportDataFor(p);
   await reserveLLMCall(userId);
   try {
-    const res = await callSajuLLM({ label: 'report:2027', system: REPORT_SYSTEM, user: reportUserMessage(data), maxTokens: 9000 });
+    const res = await callSajuLLM({ label: 'report:2027', system: REPORT_SYSTEM, user: reportUserMessage(data, situation), maxTokens: 9000 });
     const raw = parseReportJson(res.text);
     const { text, dropped } = validateReport(raw, data);
     return { data, text, dropped, quality: reportQuality(text, dropped) };

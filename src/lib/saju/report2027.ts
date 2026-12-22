@@ -18,6 +18,7 @@ import {
 } from './flow';
 import { DAEUN_PLAIN, SEUN_PHRASE } from './plain-flow';
 import { WRAPPED_KEYWORD } from './wrapped';
+import { topPercentOf } from './report2027-percentile';
 
 export const REPORT_YEAR = 2027;
 export const REPORT_VERSION = '1.0.0';
@@ -180,36 +181,43 @@ export function factIndex(r: Report2027Data): Map<string, ReportFact> {
   return m;
 }
 
-/** 무료로 보여 주는 맛보기 — 계산값만, AI 없음. 결과 화면과 결제 화면이 쓴다. */
+/** 무료로 보여 주는 맛보기 — 계산값만, AI 없음. 결과 화면과 결제 화면이 쓴다.
+ *  2026-12-22 토론(GPT·Gemini) 반영: 분야별 좋은 달·바뀌는 달은 숫자를 보내지 않는다 (무료가 결론을 다 주면 살 이유가 없다).
+ *  대신 "내 최고의 달" 하나를 분야별 점수와 근거 한 줄까지 보여 준다 — 남의 샘플보다 내 값이 끌린다. */
 export interface Report2027Teaser {
   keyword: string;
   phrase: string;
   score: number;
+  /** 같은 계산 1만 건 중 상위 몇 % (가운데보다 아래면 null) */
+  topPercent: number | null;
   tone: FlowTone;
   hourKnown: boolean;
   /** 열두 달 전체 점수 (그래프용) */
   totals: number[];
   best: number[];
   worst: number;
-  /** 잠긴 편 제목 — 이 사람 계산에서 나온 한 줄 (본문은 결제 뒤) */
+  /** 내 최고의 달 맛보기 — 분야별 점수와 그 달 가장 큰 이유 한 줄 */
+  taste: { month: number; scores: Record<FlowDomain, number>; reason: string | null };
+  /** 잠긴 편 제목 — 달 숫자는 가린다 (본문은 결제 뒤) */
   lockedTitles: { label: string; title: string }[];
 }
 
 export function teaserOf(r: Report2027Data): Report2027Teaser {
-  const dl = (d: ReportDomain) => {
-    const p = r.domains[d];
-    return { label: REPORT_DOMAIN_LABEL[d], title: `${p.best[0]}월·${p.best[1]}월이 가장 좋고, ${p.worst}월은 조심` };
-  };
+  const top = [...r.months].sort((a, b) => b.scores.total - a.scores.total || a.month - b.month)[0];
+  const reasons = FLOW_DOMAINS.flatMap(d => top.facts[d]).filter(f => f.delta > 0).sort((a, b) => b.delta - a.delta);
+  const dl = (d: ReportDomain) => ({ label: REPORT_DOMAIN_LABEL[d], title: '가장 좋은 달 ?월·?월, 조심할 달 ?월과 그 달에 할 것' });
   return {
-    keyword: r.keyword, phrase: r.phrase, score: r.year1.score, tone: r.year1.tone, hourKnown: r.hourKnown,
+    keyword: r.keyword, phrase: r.phrase, score: r.year1.score, topPercent: topPercentOf(r.year1.score),
+    tone: r.year1.tone, hourKnown: r.hourKnown,
     totals: r.months.map(m => m.scores.total),
     best: r.total.best,
     worst: r.total.worst,
+    taste: { month: top.month, scores: top.scores, reason: reasons[0]?.text ?? null },
     lockedTitles: [
       { label: '열두 달', title: '달마다 일·돈·연애 점수와 그 달에 할 것' },
       dl('career'), dl('money'), dl('love'),
-      { label: '바뀌는 때', title: `${r.turns.up}월에 오르고 ${r.turns.down}월에 꺾여요 — 왜 그런지` },
-      ...(r.decade ? [{ label: '10년 흐름', title: `지금 10년 중 ${r.decade.nth}번째 해 — 2027이 어디쯤인지` }] : []),
+      { label: '바뀌는 때', title: '흐름이 ?월에 오르고 ?월에 꺾여요, 왜 그런지까지' },
+      ...(r.decade ? [{ label: '10년 흐름', title: '지금 10년 중 2027이 어디쯤인지' }] : []),
     ],
   };
 }

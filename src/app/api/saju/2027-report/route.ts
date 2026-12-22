@@ -1,7 +1,7 @@
 /**
  * POST /api/saju/2027-report
  *   { person }            → 무료 맛보기 (열두 달 전체 점수·좋은 달·잠긴 편 제목). AI 없음, 저장 없음.
- *   { person, orderId }   → 결제 확인된 주문이면 정밀 풀이. 처음이면 AI 로 만들고 주문에 저장, 다음부터는 저장분.
+ *   { person, orderId, situation? } → 결제 확인된 주문이면 정밀 풀이 (situation 은 할 것을 생활에 맞추는 데만 쓴다). 처음이면 AI 로 만들고 주문에 저장, 다음부터는 저장분.
  * 생일은 계산에만 쓰고 저장하지 않는다 — 주문에는 생일의 해시만 있다 (같은 사람인지 맞춰 보는 용도).
  */
 import { NextRequest, NextResponse } from 'next/server';
@@ -11,12 +11,12 @@ import { ipHashFrom } from '@/lib/saju/credits';
 import { PersonSchema } from '@/lib/saju/compat-server';
 import { MonthlyCapError } from '@/lib/saju/spend';
 import { teaserOf } from '@/lib/saju/report2027';
-import { REPORT_PROMPT_VERSION } from '@/lib/saju/report2027-prompt';
+import { REPORT_PROMPT_VERSION, SITUATIONS } from '@/lib/saju/report2027-prompt';
 import { generateReport2027, reportDataFor } from '@/lib/saju/report2027-server';
 import { subjectHash } from '@/lib/saju/paywall/payapp';
 import { createServiceClient } from '@/lib/supabase/service';
 
-const Body = z.object({ person: PersonSchema, orderId: z.string().max(80).optional() });
+const Body = z.object({ person: PersonSchema, orderId: z.string().max(80).optional(), situation: z.enum(SITUATIONS).nullable().optional() });
 const limiter = createLimiter('saju-2027-report', 60, '1 d');
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
@@ -46,7 +46,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   if (order.report && order.report_version === REPORT_PROMPT_VERSION) return NextResponse.json({ data, text: order.report });
 
   try {
-    const out = await generateReport2027(p, null);
+    const out = await generateReport2027(p, null, body.situation ?? null);
     await db.from('saju_purchases').update({ report: out.text, report_version: REPORT_PROMPT_VERSION }).eq('order_id', order.order_id);
     console.info(`[report2027] ${order.order_id} quality=${JSON.stringify(out.quality)} dropped=${out.dropped.length}`);
     return NextResponse.json({ data, text: out.text });

@@ -20,7 +20,20 @@ import {
   type Report2027Data, type ReportDomain,
 } from './report2027';
 
-export const REPORT_PROMPT_VERSION = '1.0.0';
+export const REPORT_PROMPT_VERSION = '1.1.0';
+
+/** 결제 직전에 고르는 "지금 상황" — 할 것(todo)을 이 사람 생활에 맞춘다 (2026-12-22 토론: 직장인 말만 나온다는 지적) */
+export const SITUATIONS = ['office', 'self', 'student', 'rest'] as const;
+export type Situation = typeof SITUATIONS[number];
+export const SITUATION_LABEL: Record<Situation, string> = {
+  office: '회사 다니는 중', self: '자영업·프리랜서', student: '학생·취업 준비', rest: '쉬는 중',
+};
+const SITUATION_HINT: Record<Situation, string> = {
+  office: '회사원이야. 할 것은 회의·보고·연봉·부서 이동·동료 관계 같은 장면으로 써.',
+  self: '자영업자나 프리랜서야. 할 것은 손님·거래처·단가·새 상품·정산·쉬는 날 같은 장면으로 써.',
+  student: '학생이거나 취업 준비 중이야. 할 것은 시험·지원서·면접·공부 계획·용돈·친구 관계 같은 장면으로 써. 연봉·단가 얘기는 쓰지 마.',
+  rest: '지금 일을 쉬고 있어. 할 것은 다음 일 찾기·배우기·생활비·사람 만나기·몸 돌보기 같은 장면으로 써. 회사 일 전제로 쓰지 마.',
+};
 
 /** 한 문장 + 그 문장이 기댄 근거 id */
 export interface Line { t: string; b: string[] }
@@ -52,6 +65,8 @@ export const REPORT_SYSTEM = `너는 사주 계산 결과를 2027년 계획표�
 - 번역투를 쓰지 마. "~라고 치고", "~하는 것은 ~이다", "~를 가지고 있다" 대신 "~면", "~야", "~있어".
 - 누구한테나 맞는 말("생각이 많아", "혼자 있는 시간이 필요해", "좋은 기회가 와")로 칸을 채우지 마. 그 칸의 fact 가 말하는 장면을 하나 골라서 써.
 - todo 는 그 달·그 분야에 실제로 할 수 있는 일 하나. 날짜나 횟수처럼 손에 잡히게. 건강·법률·투자 결정을 대신 내리지는 마.
+  <reader> 에 읽는 사람 상황이 있으면 todo 를 그 생활 장면으로 써. 학생한테 연봉 얘기를 하면 남의 풀이처럼 읽혀서야.
+- todo 는 권하는 말로 끝내: "~해 봐", "~하는 게 좋아", "~해 두면 편해". "~해.", "~하지 마." 처럼 시키는 말로 끝내지 마. 정하는 건 읽는 사람이라서야.
 - 겁주지 마. 조심할 달도 "무엇을 미루면 되는지" 로 써. "반드시", "불행", "망한다" 같은 단정은 쓰지 마.
 </rules>
 
@@ -73,21 +88,25 @@ JSON 하나만 써. 앞뒤 설명 없이. 모양:
 
 <examples>
 <example>
-(다른 사람 — 큰 강 바탕, 돈 점수가 높은 해)
+(다른 사람 — 큰 강 바탕, 돈 점수가 높은 해, 회사원)
 {"month": 6, "title": "돈 들어오는 문이 열려", "line": {"t": "6월은 꾸준히 들어오는 돈 기운에 필요한 쇠 기운까지 겹쳐서 돈 점수가 1년 중 제일 높아.", "b": ["M06.money.0", "M06.money.1", "M06.money.score"]}, "todo": {"t": "미뤄 둔 연봉 얘기나 단가 인상은 6월 첫 주에 꺼내 봐.", "b": ["M06.money.0"]}}
 </example>
 <example>
 (다른 사람 — 등불 바탕, 연애가 흔들리는 달)
-{"month": 10, "title": "말끝이 날카로워지는 달", "line": {"t": "10월엔 가까운 사이 자리와 부딪히는 기운이 들어와서 말 한마디가 크게 번지기 쉬워.", "b": ["M10.love.0"]}, "todo": {"t": "10월에 할 중요한 얘기는 카톡 말고 만나서, 낮에 해.", "b": ["M10.love.0"]}}
+{"month": 10, "title": "말끝이 날카로워지는 달", "line": {"t": "10월엔 가까운 사이 자리와 부딪히는 기운이 들어와서 말 한마디가 크게 번지기 쉬워.", "b": ["M10.love.0"]}, "todo": {"t": "10월에 할 중요한 얘기는 카톡 말고 만나서, 낮에 하는 게 좋아.", "b": ["M10.love.0"]}}
 </example>
 <example>
-(다른 사람 — 큰 산 바탕, 일 분야)
-{"title": "자리가 생기는 해", "lines": [{"t": "올해는 자리와 인정을 뜻하는 기운이 들어와서 맡는 일에 이름이 붙기 쉬워.", "b": ["Y.career.0"]}, {"t": "4월·9월이 일 점수가 가장 높고, 1월은 숨 고르는 달이야.", "b": ["M04.career.score", "M09.career.score", "M01.career.score"]}], "todo": {"t": "4월 전에 하고 싶은 역할을 윗사람한테 한 줄로 먼저 말해 둬.", "b": ["Y.career.0", "M04.career.score"]}}
+(다른 사람 — 큰 산 바탕, 일 분야, 회사원)
+{"title": "자리가 생기는 해", "lines": [{"t": "올해는 자리와 인정을 뜻하는 기운이 들어와서 맡는 일에 이름이 붙기 쉬워.", "b": ["Y.career.0"]}, {"t": "4월·9월이 일 점수가 가장 높고, 1월은 숨 고르는 달이야.", "b": ["M04.career.score", "M09.career.score", "M01.career.score"]}], "todo": {"t": "4월 전에 하고 싶은 역할을 윗사람한테 한 줄로 먼저 말해 두면 편해.", "b": ["Y.career.0", "M04.career.score"]}}
+</example>
+<example>
+(다른 사람 — 이슬비 바탕, 일 점수가 높은 달, 학생·취업 준비)
+{"month": 3, "title": "이름이 알려지는 달", "line": {"t": "3월은 자리와 인정을 뜻하는 기운이 들어와서 일 점수가 그해 가장 높아.", "b": ["M03.career.0", "M03.career.score"]}, "todo": {"t": "지원서나 포트폴리오는 3월 안에 한 번 내 보는 게 좋아.", "b": ["M03.career.0"]}}
 </example>
 </examples>`;
 
 /** 사용자 메시지 — 근거를 위에, 할 일을 맨 아래에 (긴 자료는 위, 질문은 끝) */
-export function reportUserMessage(r: Report2027Data): string {
+export function reportUserMessage(r: Report2027Data, situation: Situation | null = null): string {
   const idx = factIndex(r);
   const pick = (prefix: string) => [...idx.values()].filter(f => f.id.startsWith(prefix)).map(f => `  ${f.id}: ${f.text}`);
   const lines: string[] = ['<facts>'];
@@ -102,6 +121,7 @@ export function reportUserMessage(r: Report2027Data): string {
     lines.push(`<month n="${m.month}">`, ...pick(`M${mm}.`), `</month>`);
   }
   lines.push('</facts>');
+  if (situation) lines.push(`<reader>${SITUATION_HINT[situation]}</reader>`);
   lines.push(`<context>바탕 이미지: ${r.image}. 태어난 시간 ${r.hourKnown ? '반영' : '모름 — 시간까지 넣으면 달이 바뀔 수 있다는 말은 화면이 따로 한다'}.</context>`);
   lines.push('위 facts 로 2027 정밀 풀이 JSON 을 써. 12달을 빠짐없이, 문장마다 b 를 넣어.');
   return lines.join('\n');
@@ -217,6 +237,13 @@ export function validateReport(raw: unknown, r: Report2027Data): { text: Report2
   return { text: { headline, summary, domains, months, turns, decade }, dropped };
 }
 
+/** "~해." "~하지 마." 처럼 시키는 말로 끝나는 할 것 — 권하는 말("~해 봐", "~게 좋아")이 아니면 센다 */
+export function isCommand(t: string): boolean {
+  const e = t.trim().replace(/[.!]+$/, '');
+  if (/(봐|보자|좋아|편해|나아|괜찮아|돼|된다|거야|어때)$/.test(e)) return false;
+  return /(해|둬|마|잡아|줘|내|써|골라|만나|미뤄|답해|정해|말해)$/.test(e);
+}
+
 /** 품질 숫자 — 근거 있는 문장 비율은 검사 뒤 늘 100% 라서, 지운 비율과 보편 문장을 본다 */
 export function reportQuality(t: Report2027Text, dropped: Dropped[]) {
   const sections = [
@@ -233,6 +260,7 @@ export function reportQuality(t: Report2027Text, dropped: Dropped[]) {
     universalAvg: Math.round(verdict.average * 100) / 100,
     jargon: findJargon(allText).length,
     todoCount: REPORT_DOMAINS.length + t.months.length,
+    commandTodos: [...REPORT_DOMAINS.map(d => t.domains[d].todo), ...t.months.map(m => m.todo)].filter(l => isCommand(l.t)).length,
     domainsCovered: FLOW_DOMAINS.length - 1,
   };
 }

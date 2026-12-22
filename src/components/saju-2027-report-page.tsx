@@ -21,10 +21,12 @@ import { PAYAPP_SCRIPT } from "@/lib/saju/paywall/payapp";
 import type { PayResult } from "@/lib/saju/paywall/adapter";
 import { REMEMBER_KEY, parseRemembered } from "@/lib/saju/remember";
 import type { Report2027Data, Report2027Teaser } from "@/lib/saju/report2027";
-import type { Report2027Text } from "@/lib/saju/report2027-prompt";
+import { SITUATIONS, SITUATION_LABEL, type Report2027Text, type Situation } from "@/lib/saju/report2027-prompt";
 
 interface Person { year: number; month: number; day: number; hour: number | null; minute: number; sex: "male" | "female"; longitudeE: number; dayBoundaryRule: "midnight" }
 const PENDING_KEY = "saju:report2027:pending";
+const PENDING_SIT_KEY = "saju:report2027:situation";
+const DOMAIN_ROWS = [["career", "일"], ["money", "돈"], ["love", "연애·관계"]] as const;
 
 const field = {
   width: "100%", boxSizing: "border-box" as const, border: `1px solid ${INK.cardLine}`, borderRadius: 10,
@@ -67,6 +69,7 @@ export function Saju2027ReportPage() {
   const [sheet, setSheet] = useState(false);
   const [paid, setPaid] = useState<{ data: Report2027Data; text: Report2027Text } | null>(null);
   const [waiting, setWaiting] = useState<string | null>(null);
+  const [situation, setSituation] = useState<Situation | null>(null);
   const resultRef = useRef<HTMLDivElement>(null);
 
   // 이 기기에 기억한 생일로 채운다 (사주 다른 화면에서 넣었던 것)
@@ -84,13 +87,15 @@ export function Saju2027ReportPage() {
     let p: Person | null = null;
     try { p = JSON.parse(window.sessionStorage.getItem(PENDING_KEY) ?? "null") as Person | null; } catch { /* ignore */ }
     if (!p) { setErr("결제한 생일을 이 기기에서 찾지 못했어요. 생일을 다시 넣어 주시면 열어 드려요."); return; }
+    let sit: Situation | null = null;
+    try { const v = window.sessionStorage.getItem(PENDING_SIT_KEY); sit = (SITUATIONS as readonly string[]).includes(v ?? "") ? v as Situation : null; } catch { /* ignore */ }
     setPerson(p);
     setWaiting("결제를 확인하고 풀이를 만드는 중이에요. 30초쯤 걸려요.");
     let tries = 0, stop = false;
     const tick = async () => {
       if (stop) return;
       tries++;
-      const res = await fetch("/api/saju/2027-report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ person: p, orderId: order }) });
+      const res = await fetch("/api/saju/2027-report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ person: p, orderId: order, situation: sit }) });
       if (res.status === 402 && tries < 20) { setTimeout(tick, 3000); return; }
       const d = await res.json() as { data?: Report2027Data; text?: Report2027Text; error?: string };
       if (res.ok && d.data && d.text) { setPaid({ data: d.data, text: d.text }); setWaiting(null); track("saju_pay_success", ev(pw, "report2027", { reading: "page", via: "payapp" })); return; }
@@ -127,7 +132,10 @@ export function Saju2027ReportPage() {
     if (res.status === 503) return { kind: "fake" };
     if (!res.ok) return { kind: "failed", reason: "order" };
     const { params } = await res.json() as { orderId: string; params: Record<string, string> };
-    try { window.sessionStorage.setItem(PENDING_KEY, JSON.stringify(person)); } catch { /* ignore */ }
+    try {
+      window.sessionStorage.setItem(PENDING_KEY, JSON.stringify(person));
+      if (situation) window.sessionStorage.setItem(PENDING_SIT_KEY, situation); else window.sessionStorage.removeItem(PENDING_SIT_KEY);
+    } catch { /* ignore */ }
     const sdk = await loadPayApp().catch(() => null);
     if (!sdk) return { kind: "failed", reason: "sdk_load" };
     sdk.setDefault("userid", params.userid);
@@ -192,6 +200,11 @@ export function Saju2027ReportPage() {
             <p style={{ margin: "4px 0 0", fontFamily: SERIF, fontSize: 22, fontWeight: 700, lineHeight: 1.4, wordBreak: "keep-all" }}>
               {teaser.score}점, {teaser.phrase}
             </p>
+            <p style={{ margin: "6px 0 0", fontFamily: SANS, fontSize: 14, color: INK.ink70, lineHeight: 1.6, wordBreak: "keep-all" }}>
+              {teaser.topPercent !== null
+                ? <>같은 계산 1만 건 중 <b style={{ color: INK.gold }}>상위 {teaser.topPercent}%</b>예요. 50점이 보통이에요.</>
+                : teaser.score >= 50 ? <>50점이 보통이에요.</> : <>50점이 보통이라 조금 아래예요. 벌이기보다 지키는 쪽으로 가면 되는 해예요.</>}
+            </p>
             <p style={{ margin: "6px 0 0", fontFamily: SANS, fontSize: 15, color: INK.ink70, lineHeight: 1.6 }}>
               좋은 달은 <b style={{ color: INK.gold }}>{teaser.best.join("월·")}월</b>, 가장 낮은 달은 <b style={{ color: INK.ink }}>{teaser.worst}월</b>이에요.
             </p>
@@ -204,6 +217,8 @@ export function Saju2027ReportPage() {
               태어난 시간 없이 계산했어요. 시간을 알면 다시 넣어 보세요. 열 명 중 네 명쯤은 좋은 달이 바뀌어요.
             </p>
           )}
+
+          <Taste taste={teaser.taste} />
 
           <div style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 14, background: INK.card, padding: "18px 16px" }}>
             <p style={{ margin: 0, fontFamily: SERIF, fontSize: 19, fontWeight: 700, lineHeight: 1.45, wordBreak: "keep-all" }}>
@@ -220,9 +235,27 @@ export function Saju2027ReportPage() {
             <p style={{ margin: "12px 0 0", fontFamily: SANS, fontSize: 13.5, color: INK.ink70, lineHeight: 1.6, wordBreak: "keep-all" }}>
               글은 결제한 뒤 내 계산값으로 새로 써요. 근거 없는 문장은 자동으로 지워요.
             </p>
+            {pw.on && (
+              <div style={{ marginTop: 16 }}>
+                <p style={{ margin: "0 0 8px", fontFamily: SANS, fontSize: 14, fontWeight: 700, color: INK.ink }}>
+                  지금 상황 <span style={{ fontWeight: 400, color: INK.ink45 }}>(고르면 달마다 할 것을 여기에 맞춰 써요)</span>
+                </p>
+                <div role="radiogroup" aria-label="지금 상황" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                  {SITUATIONS.map(v => {
+                    const on = situation === v;
+                    return (
+                      <button key={v} type="button" role="radio" aria-checked={on} onClick={() => setSituation(on ? null : v)}
+                        style={{ minHeight: 44, borderRadius: 10, cursor: "pointer", fontFamily: SANS, fontSize: 14.5, fontWeight: 700,
+                          border: `1px solid ${on ? INK.gold : INK.cardLine}`, background: on ? "rgb(var(--sj-gold-rgb) / 0.12)" : INK.bg,
+                          color: on ? INK.gold : INK.ink70 }}>{SITUATION_LABEL[v]}</button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
             <div style={{ marginTop: 14 }}>
               {pw.on ? (
-                <GoldButton onClick={() => { setSheet(true); track("saju_unlock_click", ev(pw, "report2027", { reading: "page", place: "report" })); }}>
+                <GoldButton onClick={() => { setSheet(true); track("saju_unlock_click", ev(pw, "report2027", { reading: "page", place: "report", situation: situation ?? "none" })); }}>
                   {`2027 정밀 풀이 ${won(price)}`}
                 </GoldButton>
               ) : (
@@ -231,8 +264,8 @@ export function Saju2027ReportPage() {
             </div>
             <p style={{ margin: "10px 0 0", textAlign: "center" }}>
               <Link href="/saju/2027/report/sample" onClick={() => track("saju_report_sample_click", ev(pw, "report2027", { place: "report" }))}
-                style={{ fontFamily: SANS, fontSize: 14, color: INK.ink70, textDecoration: "underline", textUnderlineOffset: 3 }}>
-                다른 사람 샘플 전체 먼저 보기
+                style={{ fontFamily: SANS, fontSize: 13, color: INK.ink45, textDecoration: "underline", textUnderlineOffset: 3 }}>
+                어떤 문장이 나오는지 다른 사람 샘플로 보기
               </Link>
             </p>
           </div>
@@ -248,6 +281,35 @@ export function Saju2027ReportPage() {
           onUnlocked={() => { setSheet(false); window.location.href = "/saju/2027/report/sample"; }} />
       )}
     </Shell>
+  );
+}
+
+/** 내 최고의 달 맛보기 — 계산값만 (AI 없음). 분야별 점수 셋과 그 달 가장 큰 이유 한 줄 */
+function Taste({ taste }: { taste: Report2027Teaser["taste"] }) {
+  const top = Math.max(...DOMAIN_ROWS.map(([d]) => taste.scores[d]));
+  return (
+    <div style={{ background: INK.panel, borderRadius: 14, padding: "16px 16px 14px" }}>
+      <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.ink45 }}>내 최고의 달 맛보기</p>
+      <p style={{ margin: "4px 0 0", fontFamily: SERIF, fontSize: 19, fontWeight: 700, lineHeight: 1.45, wordBreak: "keep-all" }}>
+        {taste.month}월은 1년 중 전체 점수가 가장 높아요
+      </p>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, marginTop: 12 }}>
+        {DOMAIN_ROWS.map(([d, label]) => (
+          <div key={d} style={{ textAlign: "center" }}>
+            <div style={{ fontFamily: SANS, fontSize: 26, fontWeight: 800, lineHeight: 1.1, color: taste.scores[d] === top ? INK.gold : INK.ink }}>{taste.scores[d]}</div>
+            <div style={{ marginTop: 2, fontFamily: SANS, fontSize: 13, color: INK.ink70 }}>{label}</div>
+          </div>
+        ))}
+      </div>
+      {taste.reason && (
+        <p style={{ margin: "12px 0 0", fontFamily: SANS, fontSize: 14.5, color: INK.ink, lineHeight: 1.6, wordBreak: "keep-all" }}>
+          <span style={{ color: INK.ink45, fontWeight: 700 }}>계산 근거 </span>{taste.reason}
+        </p>
+      )}
+      <p style={{ margin: "8px 0 0", fontFamily: SANS, fontSize: 13.5, color: INK.ink70, lineHeight: 1.6, wordBreak: "keep-all" }}>
+        이 달에 뭘 하면 좋은지, 나머지 열한 달은 어떤지는 정밀 풀이에서 같은 식으로 봐요.
+      </p>
+    </div>
   );
 }
 
