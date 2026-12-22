@@ -11,7 +11,7 @@
 import type { SeolgiIndex } from './seolgi-loader';
 import { computeFourPillars, fromKST, type DayBoundaryRule, type FourPillars, type Pillar } from './engine';
 import { kstWallToUTC } from './kst-offset';
-import { julianDay, ascendantLongitude, sunLongitude, signOf, type SignPos } from './world';
+import { julianDay, ascendantLongitude, sunLongitude, lahiriAyanamsa, signOf, type SignPos } from './world';
 
 export interface WorldCity {
   id: string;
@@ -28,12 +28,12 @@ export interface WorldCity {
 export const WORLD_CITIES: readonly WorldCity[] = [
   { id: 'tokyo', name: '도쿄', country: '일본', tz: 'Asia/Tokyo', lat: 35.69, lon: 139.69 },
   { id: 'beijing', name: '베이징', country: '중국', tz: 'Asia/Shanghai', lat: 39.9, lon: 116.4 },
-  { id: 'kashgar', name: '카슈가르', country: '중국 서쪽 끝', tz: 'Asia/Shanghai', lat: 39.47, lon: 75.99, note: '시계는 베이징, 해는 세 시간 늦게 뜸' },
+  { id: 'kashgar', name: '카슈가르', country: '중국 서쪽 끝', tz: 'Asia/Shanghai', lat: 39.47, lon: 75.99, note: '베이징과 같은 시간을 쓰지만 해는 세 시간 늦게 떠요' },
   { id: 'bangkok', name: '방콕', country: '태국', tz: 'Asia/Bangkok', lat: 13.75, lon: 100.5 },
-  { id: 'delhi', name: '뉴델리', country: '인도', tz: 'Asia/Kolkata', lat: 28.61, lon: 77.21, note: '시차가 30분 단위' },
+  { id: 'delhi', name: '뉴델리', country: '인도', tz: 'Asia/Kolkata', lat: 28.61, lon: 77.21, note: '시차가 30분 단위예요' },
   { id: 'dubai', name: '두바이', country: '아랍에미리트', tz: 'Asia/Dubai', lat: 25.2, lon: 55.27 },
   { id: 'paris', name: '파리', country: '프랑스', tz: 'Europe/Paris', lat: 48.86, lon: 2.35 },
-  { id: 'madrid', name: '마드리드', country: '스페인', tz: 'Europe/Madrid', lat: 40.42, lon: -3.7, note: '시계가 해보다 한두 시간 빠름' },
+  { id: 'madrid', name: '마드리드', country: '스페인', tz: 'Europe/Madrid', lat: 40.42, lon: -3.7, note: '시간이 해보다 한두 시간 앞서 가요' },
   { id: 'london', name: '런던', country: '영국', tz: 'Europe/London', lat: 51.51, lon: -0.13 },
   { id: 'reykjavik', name: '레이캬비크', country: '아이슬란드', tz: 'Atlantic/Reykjavik', lat: 64.15, lon: -21.94 },
   { id: 'newyork', name: '뉴욕', country: '미국', tz: 'America/New_York', lat: 40.71, lon: -74.01 },
@@ -117,6 +117,8 @@ export interface WorldBirthRow {
   changed: PillarDiff;
   rising: SignPos;
   sun: SignPos;
+  /** 인도(베딕) 태양 별자리 — 서양 황경에서 라히리 세차를 뺀 자리 */
+  vedicSun: SignPos;
 }
 
 export interface PillarDiff {
@@ -172,6 +174,7 @@ export function simulateWorldBirth(index: SeolgiIndex, inp: WorldBirthInput, mod
       changed: pillarDiff(homeFp, fp),
       rising: signOf(ascendantLongitude(jd, city.lat, city.lon)),
       sun: signOf(sunLongitude(jd)),
+      vedicSun: signOf(sunLongitude(jd) - lahiriAyanamsa(jd)),
     };
   });
 
