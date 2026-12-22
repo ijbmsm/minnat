@@ -65,6 +65,7 @@ export const SITE_EVENTS = [
   // 잠금 구간을 봄 → 열기 누름 → 결제 화면 봄 → 결제 버튼 → 성공/실패, 결제 화면에서 그냥 나감 → 안 산 이유 한 번
   'saju_lock_view',
   'saju_unlock_click',
+  'saju_report_sample_click',
   'saju_checkout_view',
   'saju_pay_click',
   'saju_pay_success',

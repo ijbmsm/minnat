@@ -97,7 +97,7 @@ export function useOwned(subject: string): { owned: Set<ProductId>; add: (p: Pro
 
 type Primitive = string | number | boolean;
 
-function ev(pw: PaywallState, product: ProductId, extra: Record<string, Primitive> = {}): Record<string, Primitive> {
+export function ev(pw: PaywallState, product: ProductId, extra: Record<string, Primitive> = {}): Record<string, Primitive> {
   return {
     product,
     price: priceOf(product, pw.variant),
@@ -268,10 +268,16 @@ function markAsked(product: ProductId) {
 
 type Stage = "checkout" | "paying" | "fake_done" | "failed" | "ask";
 
-export function CheckoutSheet({ product, pw, reading, lockedTitles, onClose, onUnlocked }: {
+export function CheckoutSheet({ product, pw, reading, lockedTitles, onClose, onUnlocked, payWith, fakeDone, subjectNote }: {
   product: ProductId; pw: PaywallState; reading: GatedReading | "page";
   lockedTitles: { label: string; title: string }[];
   onClose: () => void; onUnlocked: () => void;
+  /** 상품마다 다른 결제 경로 (예: 2027 정밀 풀이 → 페이앱). 없으면 모드에 맞는 기본 어댑터 */
+  payWith?: (req: { product: ProductId; name: string; amount: number; orderId: string }) => Promise<import("@/lib/saju/paywall/adapter").PayResult>;
+  /** fake door 뒤 문구 — 생성에 AI 가 드는 상품은 무료로 열지 않고 샘플을 보여 준다 */
+  fakeDone?: { title: string; body: string; button: string };
+  /** "이 생일로 계속 다시 볼 수 있어요" 자리 */
+  subjectNote?: string;
 }) {
   const p = PRODUCTS[product];
   const price = priceOf(product, pw.variant);
@@ -315,7 +321,7 @@ export function CheckoutSheet({ product, pw, reading, lockedTitles, onClose, onU
     clicked.current = true;
     track("saju_pay_click", ev(pw, product, { reading }));
     setStage("paying");
-    const adapter = adapterFor(pw.mode);
+    const adapter = payWith ? { id: "custom", pay: payWith } : adapterFor(pw.mode);
     try {
       const res = await adapter.pay({ product, name: p.name, amount: price, orderId: newOrderId(product) });
       if (res.kind === "fake") { setStage("fake_done"); return; }
@@ -380,15 +386,15 @@ export function CheckoutSheet({ product, pw, reading, lockedTitles, onClose, onU
         ) : stage === "fake_done" ? (
           <>
             <p style={{ margin: 0, fontFamily: SERIF, fontSize: 19, fontWeight: 700, lineHeight: 1.45, wordBreak: "keep-all" }}>
-              아직 결제는 받지 않고 있어요
+              {fakeDone?.title ?? "아직 결제는 받지 않고 있어요"}
             </p>
             <p style={{ margin: 0, fontFamily: SANS, fontSize: 15, color: INK.ink70, lineHeight: 1.65, wordBreak: "keep-all" }}>
-              눌러 주셔서 고마워요. 결제를 준비하는 중이라 돈은 나가지 않았어요. 이번 풀이는 무료로 열어 드릴게요.
+              {fakeDone?.body ?? "눌러 주셔서 고마워요. 결제를 준비하는 중이라 돈은 나가지 않았어요. 이번 풀이는 무료로 열어 드릴게요."}
             </p>
             <button type="button" onClick={onUnlocked}
               style={{ width: "100%", minHeight: 52, borderRadius: 10, border: "none", cursor: "pointer",
                 background: INK.gold, color: INK.onGold, fontFamily: SANS, fontSize: 16.5, fontWeight: 700 }}>
-              무료로 풀이 보기
+              {fakeDone?.button ?? "무료로 풀이 보기"}
             </button>
           </>
         ) : (
@@ -417,7 +423,7 @@ export function CheckoutSheet({ product, pw, reading, lockedTitles, onClose, onU
                 </ul>
               )}
               <p style={{ margin: "10px 0 0", fontFamily: SANS, fontSize: 13.5, color: INK.ink70, lineHeight: 1.6 }}>
-                {reading === "compat" ? "이 두 사람 궁합" : "이 생일"}로 계속 다시 볼 수 있어요.
+                {subjectNote ?? `${reading === "compat" ? "이 두 사람 궁합" : "이 생일"}로 계속 다시 볼 수 있어요.`}
               </p>
             </div>
 
@@ -478,20 +484,20 @@ export function NewYearOffer() {
   useEffect(() => {
     if (!pw.on || logged.current) return;
     logged.current = true;
-    track("saju_lock_view", ev(pw, "newyear", { reading: "page", place: "2027" }));
+    track("saju_lock_view", ev(pw, "report2027", { reading: "page", place: "2027" }));
   }, [pw]);
   if (!pw.on) return null;
   return (
     <div style={{ background: INK.bg, padding: "0 16px 24px", display: "flex", justifyContent: "center" }}>
-      <Link href="/saju/full?from=2027"
-        onClick={() => track("saju_unlock_click", ev(pw, "newyear", { reading: "page", place: "2027" }))}
+      <Link href="/saju/2027/report"
+        onClick={() => track("saju_unlock_click", ev(pw, "report2027", { reading: "page", place: "2027" }))}
         style={{ width: "100%", maxWidth: 520, textDecoration: "none", color: INK.ink, padding: "18px 18px", borderRadius: 12,
           border: `1px solid ${INK.cardLine}`, background: INK.card, display: "flex", flexDirection: "column", gap: 6 }}>
         <span style={{ fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.gold }}>더 자세한 2027</span>
         <span style={{ fontFamily: SERIF, fontSize: 17, fontWeight: 700, lineHeight: 1.45, wordBreak: "keep-all" }}>
-          월별 흐름과 미리 알아둘 것까지, 2027 신년운세 {won(priceOf("newyear", pw.variant))}
+          열두 달마다 일·돈·연애와 그 달에 할 일, 2027 정밀 풀이 {won(priceOf("report2027", pw.variant))}
         </span>
-        <span style={{ fontFamily: SANS, fontSize: 13.5, color: INK.ink70 }}>성격·기질 풀이 3편은 먼저 무료로 볼 수 있어요 ›</span>
+        <span style={{ fontFamily: SANS, fontSize: 13.5, color: INK.ink70 }}>내 열두 달 그래프는 무료로 먼저 볼 수 있어요 ›</span>
       </Link>
     </div>
   );
