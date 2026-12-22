@@ -48,7 +48,7 @@ export async function generateMetadata({
   const head = secs.length && !reading.has_concern ? readingCardText(secs, "og").headline : "";
   const image = head
     ? `https://drinkplace.kr${readingCardPath(id, "og", sectionsVersion(secs))}`
-    : `https://drinkplace.kr${iljuOgPath(dm, reading.chart.day.branch)}`;
+    : `https://drinkplace.kr${iljuOgPath(dm, reading.chart.day.branch, chartTraitsOf(reading.chart).group)}`;
 
   return {
     title: `${dayPillar} ${typeLabel}`,

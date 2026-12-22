@@ -24,7 +24,7 @@ export interface CompatFeatureSpec {
 export const COMPAT_FEATURE: CompatFeatureSpec = {
   type: 'compat',
   ui: { title: '궁합', sub: '두 사람의 일간·일지·오행으로 보는 관계' },
-  promptVersion: '1.6', // 1.6 (2026-12-16): 공감 문장 섹션당 한두 개, 나머지는 이 차트에 묶기 (voice.ts). 1.5 (2026-12-15): 시기는 20년 안쪽·비유 앞뒤 확인 규칙 추가. 1.4: voice.ts 공통 말투로
+  promptVersion: '1.7', // 1.7 (2026-12-22): 성향은 일간 이미지 하나로 단정하지 않기 (voice.ts ③). 1.6: 1.6 (2026-12-16): 공감 문장 섹션당 한두 개, 나머지는 이 차트에 묶기 (voice.ts). 1.5 (2026-12-15): 시기는 20년 안쪽·비유 앞뒤 확인 규칙 추가. 1.4: voice.ts 공통 말투로
   maxTokens: 4400,
   relations: {
     lover:    { label: '연인', persona: '두 사람의 사주 데이터를 보고 연애·결혼 궁합을 분석해줘.' },

@@ -22,6 +22,7 @@ import { birthDigitsError, partsToDigits, type BirthParts } from "@/lib/saju/bir
 import { CompatPersonInput, CompatPlainPanel, CompatPair, GoldButton, COMPAT_PERSON_DEFAULTS, compatFormError, type CompatPersonForm } from "./saju-compat-ui";
 import { PillarTile, EL_VAR, AnimalBadge, AnimalIcon } from "./saju-visual";
 import { chartTraits } from "@/lib/saju/chart-traits";
+import type { RoastGroup } from "@/lib/saju/roast";
 import { FlowTab, ImportantDayCard } from "./saju-flow";
 import { rememberMyChart, DogamEntry, TodayLuckCard } from "./saju-dogam";
 import { loadRemembered, rememberBirth, forgetBirth, rememberedLabel, type RememberedBirth } from "@/lib/saju/remember";
@@ -1362,6 +1363,8 @@ function PreviewGate({ type, onLogin }: { type: ReadingType; onLogin: () => void
 interface ShareParams {
   stem: string; branch: string; hanja: string; element: string;
   image: string; name: string; keywords: string; core: string;
+  /** 여덟 글자 전체에서 가장 센 묶음 — 일주 카드 한 줄을 이 사람 것으로 (chart-traits) */
+  group?: RoastGroup | null;
 }
 
 /**
@@ -1416,7 +1419,7 @@ function ShareModal({ params, shareLink: savedLink, birth, onClose }: { params: 
   // 미리보기·저장은 세로 "내 일주 카드"(1080×1350). 카톡·링크 미리보기는 같은 디자인의 가로판(iljuOgPath).
   const pillar = parseIlju(`${params.stem}${params.branch}`);
   const ogUrl = pillar
-    ? iljuCardPath(pillar.stem, pillar.branch)
+    ? iljuCardPath(pillar.stem, pillar.branch, params.group)
     : `/api/saju/og?${new URLSearchParams(
         Object.fromEntries(Object.entries(params).filter(([, v]) => v))
       ).toString()}`;
@@ -1431,7 +1434,7 @@ function ShareModal({ params, shareLink: savedLink, birth, onClose }: { params: 
     try {
       const name = `${params.stem}${params.branch}일주`;
       const r = canFile && pillar
-        ? await shareImage(iljuStoryPath(pillar.stem, pillar.branch), `${name}-스토리.png`, `${name} 카드`)
+        ? await shareImage(iljuStoryPath(pillar.stem, pillar.branch, params.group), `${name}-스토리.png`, `${name} 카드`)
         : await shareImage(ogUrl, `${name}-카드.png`, `${name} 카드`);
       if (r === 'shared' || r === 'saved') track('saju_share_image', { pillar: `${params.stem}${params.branch}`, via: r, fmt: canFile ? 'tall' : 'story' });
     } finally { setDownloading(false); }
@@ -3268,7 +3271,8 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
       element:  result.dayMaster.element,
       image:    result.dayMaster.image,
       name:     result.birth?.name ?? '',
-      keywords: result.dayMaster.profile.keyword.join(','),
+      keywords: chartTraits(result.dayMaster.stem, result.advanced.strengths.ratios, result.advanced.bodyStrength).keywords.join(','),
+      group:    chartTraits(result.dayMaster.stem, result.advanced.strengths.ratios, result.advanced.bodyStrength).group,
       core:     buildCoreDesc(
         result.dayMaster.stem,
         result.pillars.day.branch,
