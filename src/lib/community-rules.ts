@@ -6,31 +6,48 @@
  * 한 커뮤니티를 "어느 쪽" 이라고 못박는 말은 쓰지 않는다.
  */
 
-export type CommunitySource = "ruliweb" | "bobaedream" | "ppomppu" | "clien";
+export type CommunitySource =
+  | "ruliweb"
+  | "bobaedream"
+  | "82cook"
+  | "inven"
+  | "ilbe"
+  | "ppomppu"
+  | "clien"
+  | "instiz";
 
 export interface CommunitySourceMeta {
   name: string;
   board: string;
-  /** AI 로 성향·요약을 내는 곳. 클리앙은 robots 가 AI 봇을 막아 두어 글 수만 센다 */
+  /** AI 로 성향·요약을 내는 곳. 클리앙·인스티즈는 robots 가 AI 봇을 막아 두어 글 수만 센다 */
   ai: boolean;
 }
 
 export const COMMUNITY_SOURCES: Record<CommunitySource, CommunitySourceMeta> = {
   ruliweb: { name: "루리웹", board: "정치유머", ai: true },
   bobaedream: { name: "보배드림", board: "정치", ai: true },
+  "82cook": { name: "82쿡", board: "자유게시판", ai: true },
+  inven: { name: "인벤", board: "오픈이슈갤러리", ai: true },
+  ilbe: { name: "일베저장소", board: "정치", ai: true },
   ppomppu: { name: "뽐뿌", board: "정치자유", ai: true },
   clien: { name: "클리앙", board: "모두의공원", ai: false },
+  instiz: { name: "인스티즈", board: "이슈", ai: false },
 };
 
-// 뽐뿌는 정치자유게시판에 2026년 2월 이후 새 글이 없어 쉰다 (수집기도 끔). 살아나면 여기 다시 넣는다
-export const COMMUNITY_ORDER: CommunitySource[] = ["ruliweb", "bobaedream", "clien"];
+// 크롤러 SOURCE_ORDER 와 같게 둔다. 뽐뿌는 정치자유게시판에 2026년 2월 이후 새 글이 없어 쉬고,
+// 일베는 수집기에서 꺼 두었다(켤지 운영자 판단). 켜면 여기에도 넣는다
+export const COMMUNITY_ORDER: CommunitySource[] = ["ruliweb", "bobaedream", "82cook", "inven", "clien", "instiz"];
 
+// 2026-12-22 다시 점검 (크롤러 EXCLUDED 와 같게)
 export const COMMUNITY_EXCLUDED: { name: string; why: string }[] = [
-  { name: "뽐뿌", why: "정치 게시판에 2026년 2월 이후 새 글이 없음" },
   { name: "에펨코리아", why: "robots.txt 가 수집을 막고 해외 접속을 거절" },
   { name: "엠엘비파크", why: "robots.txt 가 모든 수집을 막음" },
-  { name: "디시인사이드", why: "AI 처리를 막고, 맞는 정치 게시판을 찾지 못함" },
-  { name: "더쿠", why: "AI 처리를 막고, 정치 게시판이 따로 없음" },
+  { name: "오늘의유머", why: "해외 접속을 막아 robots.txt 도 읽을 수 없음" },
+  { name: "딴지일보·가생이·네이트판", why: "robots.txt 가 수집을 막음" },
+  { name: "다모앙·아카라이브·더쿠", why: "자동 접속에 사람 확인 화면이 뜸" },
+  { name: "디시인사이드", why: "AI 처리를 막고, 정당 지지자 갤러리 말고 두루 쓰는 정치 게시판이 없음" },
+  { name: "SLR클럽", why: "해외에서 접속이 되지 않음" },
+  { name: "뽐뿌", why: "정치 게시판에 2026년 2월 이후 새 글이 없음" },
   { name: "네이버·다음 댓글", why: "공식 API 가 없고 대량 수집을 금지" },
   { name: "X(트위터)", why: "글 읽기가 유료 API" },
   { name: "유튜브 댓글", why: "준비 중" },
@@ -104,8 +121,12 @@ const isSource = (s: unknown): s is CommunitySource =>
 const LINK_HOSTS: Record<CommunitySource, string> = {
   ruliweb: "bbs.ruliweb.com",
   bobaedream: "www.bobaedream.co.kr",
+  "82cook": "www.82cook.com",
+  inven: "www.inven.co.kr",
+  ilbe: "www.ilbe.com",
   ppomppu: "www.ppomppu.co.kr",
   clien: "www.clien.net",
+  instiz: "www.instiz.net",
 };
 
 export function safeLinks(source: CommunitySource, raw: unknown): CommunityLink[] {

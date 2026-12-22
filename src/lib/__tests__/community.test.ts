@@ -64,3 +64,29 @@ describe("쉬는 소스", () => {
     expect(COMMUNITY_EXCLUDED.some((e) => e.name === "뽐뿌")).toBe(true);
   });
 });
+
+describe("늘어난 소스 (2026-12-22)", () => {
+  it("82쿡·인벤·인스티즈는 보이고 정해진 순서로 선다, 일베는 켜기 전엔 숨는다", () => {
+    const out = normalizeReactions([
+      row({ source: "instiz", links: [{ url: "https://www.instiz.net/pt/1" }] }),
+      row({ source: "ilbe" }),
+      row({ source: "inven" }),
+      row({ source: "82cook" }),
+      row(),
+    ]);
+    expect(out.map((r) => r.source)).toEqual(["ruliweb", "82cook", "inven", "instiz"]);
+    // 인스티즈는 AI 처리를 막아 두어 성향·요약이 없다
+    const instiz = out.find((r) => r.source === "instiz")!;
+    expect(instiz.show_stance).toBe(false);
+    expect(instiz.summary).toBeNull();
+    expect(instiz.links.map((l) => l.url)).toEqual(["https://www.instiz.net/pt/1"]);
+  });
+
+  it("원문 링크는 그 사이트 주소만", () => {
+    expect(safeLinks("82cook", [
+      { url: "https://www.82cook.com/entiz/read.php?bn=15&num=1" },
+      { url: "https://evil.example/www.82cook.com" },
+    ]).map((l) => l.url)).toEqual(["https://www.82cook.com/entiz/read.php?bn=15&num=1"]);
+    expect(safeLinks("inven", [{ url: "https://www.inven.co.kr/board/webzine/2097/1" }])).toHaveLength(1);
+  });
+});
