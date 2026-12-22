@@ -10,7 +10,6 @@ import { StoryDebate } from "./story-debate";
 import { StoryCommunity } from "./story-community";
 import { FlowMap } from "./flow-map";
 import { CountUp } from "./count-up";
-import { StoryQuiz } from "./story-quiz";
 import { StoryCoverage } from "./story-coverage";
 import type { CommunityBlock } from "@/lib/community-rules";
 import { GlossaryProvider, GlossText, useFirsts } from "./glossary";
@@ -441,9 +440,8 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
             </div>
           </section>
 
-          {/* 퀴즈·남은 기사 — 흐름을 본 뒤에 */}
+          {/* 남은 기사 — 흐름을 본 뒤에. 흐름 퀴즈는 2026-12-22 사용자 요청으로 뺐다 */}
           <div className="order-4 min-w-0 lg:order-none lg:col-start-1 lg:row-start-3">
-          <StoryQuiz days={flow.days} seed={story.slug} onJump={jumpToDay} />
 
           {/* 흐름에 안 쓴 기사·딴 얘기 기사 — 버리지 않고 접어 둔다 */}
           {(flow.rest.length > 0 || flow.off_topic.length > 0) && (
