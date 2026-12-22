@@ -130,9 +130,9 @@ function LifeGraph({ points, domain, birthYear, thisYear, m }: {
     <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img"
       aria-label={`10년 단위 ${FLOW_DOMAIN_LABEL[domain]} 흐름. 가장 높은 칸은 만 ${points[best].year - birthYear}세부터`}>
       <line x1={padX} x2={W - padX} y1={y(50)} y2={y(50)} stroke="var(--sj-hair)" strokeDasharray="3 4" />
-      <motion.path d={area} fill={mix('var(--sj-ink)', 0.05)}
+      <motion.path d={area} fill={mix(INK.accent, 0.1)}
         initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6 }} />
-      <motion.path d={path} fill="none" stroke="var(--sj-ink70)" strokeWidth={2} strokeLinejoin="round"
+      <motion.path d={path} fill="none" stroke={INK.accent} strokeWidth={2} strokeLinejoin="round"
         initial={reduce ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.1, ease: 'easeInOut' }} />
       {points.map((p, i) => {
         const age = p.year - birthYear;
@@ -247,7 +247,7 @@ export function ImportantDayCard({ fp, sex: sexIn, applyHapHwa = false, m }: {
       style={{ padding: m ? '20px 18px' : '26px 30px', borderRadius: 14, background: 'var(--sj-bg-raise)', border: `1px solid ${INK.cardLine}` }}>
       <div style={{ display: 'flex', flexDirection: m ? 'column' : 'row', justifyContent: 'space-between', gap: m ? 12 : 20, alignItems: m ? 'stretch' : 'flex-end' }}>
         <div>
-          <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.ink70 }}>중요한 날 미리 보기</p>
+          <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.accent }}>중요한 날 미리 보기</p>
           <h3 id="important-day-title" style={{ margin: '4px 0 0', fontFamily: SERIF, fontSize: m ? 20 : 22, fontWeight: 700, color: INK.ink, lineHeight: 1.4, wordBreak: 'keep-all' }}>
             큰일 있는 날, 나랑 얼마나 맞을까
           </h3>
@@ -304,7 +304,7 @@ export function ImportantDayCard({ fp, sex: sexIn, applyHapHwa = false, m }: {
                     border: `1px solid ${top ? INK.ink45 : INK.cardLine}`, background: top ? INK.panel : 'transparent' }}>
                   <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 600, color: INK.ink70 }}>{it.label}</div>
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
-                    <span style={{ fontFamily: MONO, fontSize: m ? 24 : 26, fontWeight: 700, color: INK.ink, lineHeight: 1 }}>{it.score}</span>
+                    <span style={{ fontFamily: MONO, fontSize: m ? 24 : 26, fontWeight: 700, color: top ? INK.accent : INK.ink, lineHeight: 1 }}>{it.score}</span>
                     <span style={{ fontFamily: SANS, fontSize: 12, color: INK.ink45 }}>점</span>
                     <ToneBadge tone={it.tone} />
                   </div>
