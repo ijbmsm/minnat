@@ -29,7 +29,7 @@ const SEAL = "#b8322a";
 const HANJA = 'var(--font-noto-serif-kr), serif';
 
 function Art({ id }: { id: FreeToolId }) {
-  const common = { fill: "none", stroke: GOLD, strokeWidth: 1.4, strokeLinejoin: "round" as const };
+  const common = { stroke: GOLD, strokeWidth: 1.4, strokeLinejoin: "round" as const };
   switch (id) {
     case "manse": {
       // 네 기둥 여덟 칸 — 만세력 표 그대로
@@ -96,10 +96,10 @@ function Art({ id }: { id: FreeToolId }) {
       // 지구 경선·위선과 별 하나
       return (
         <g>
-          <circle cx={48} cy={54} r={28} {...common} />
-          <ellipse cx={48} cy={54} rx={12} ry={28} {...common} strokeWidth={1} opacity={0.8} />
+          <circle cx={48} cy={54} r={28} fill="none" {...common} />
+          <ellipse cx={48} cy={54} rx={12} ry={28} fill="none" {...common} strokeWidth={1} opacity={0.8} />
           <line x1={48} y1={26} x2={48} y2={82} stroke={GOLD} strokeWidth={1} opacity={0.8} />
-          <path d="M22 44 Q48 50 74 44 M20 54 L76 54 M22 64 Q48 58 74 64" {...common} strokeWidth={1} opacity={0.8} />
+          <path d="M22 44 Q48 50 74 44 M20 54 L76 54 M22 64 Q48 58 74 64" fill="none" {...common} strokeWidth={1} opacity={0.8} />
           <path d="M78 14 L80.5 21.5 L88 24 L80.5 26.5 L78 34 L75.5 26.5 L68 24 L75.5 21.5 Z" fill={GOLD} />
           <circle cx={66} cy={12} r={1.6} fill={CREAM} />
         </g>
