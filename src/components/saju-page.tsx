@@ -202,14 +202,15 @@ function Hair({ style }: { style?: React.CSSProperties }) {
 }
 
 // ── TapChar ──
-// 2026-12-22: 글자를 오행 색으로 칠하던 것을 먹 글자로. 오행은 글자 아래 작은 글씨가 이미 알려 준다.
-// el 은 호출부 호환을 위해 받기만 한다.
-function TapChar({ char, size, onTap }: { char: string; el: string; size: number; onTap: () => void }) {
+// 원국 글자 — 오행 색을 한 톤 눌러서 쓴다.
+function TapChar({ char, el, size, onTap }: { char: string; el: string; size: number; onTap: () => void }) {
+  // 오행 색은 먹에 섞어 한 톤 눌러서 — 다섯 색이 같이 서도 원색처럼 튀지 않게 (2026-12-22)
+  const c = OH[el]?.color;
   return (
     <span
       onClick={(e) => { e.stopPropagation(); onTap(); }}
       style={{ display: 'inline-block', cursor: 'pointer', fontSize: size, fontWeight: 500,
-        fontFamily: SERIF, lineHeight: 1.15, color: INK.ink, borderRadius: 4 }}
+        fontFamily: SERIF, lineHeight: 1.15, color: c ? `color-mix(in srgb, ${c} 82%, var(--sj-ink))` : INK.ink, borderRadius: 4 }}
     >
       {char}
     </span>
@@ -864,7 +865,7 @@ function ReadingSectionCard({ section, index, rich = null }: { section: ReadingS
         background: 'var(--sj-bg-raise)', border: `1px solid ${INK.cardLine}` }}>
       {/* 꼬리표: 번호 · 이 칸이 무엇을 다루는지 */}
       <p style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8,
-        fontFamily: SANS, fontSize: 13, fontWeight: 600, color: INK.ink70 }}>
+        fontFamily: SANS, fontSize: 13, fontWeight: 600, color: INK.accent }}>
         <span style={{ fontWeight: 500, color: INK.ink45 }}>
           {String(index + 1).padStart(2, '0')}
         </span>
@@ -948,7 +949,7 @@ function ReadingSummary({ sections, type, lucky = null, titleInHero = false, fre
   return (
     <div style={{ padding: m ? '22px 18px' : '28px 32px', borderRadius: 12,
       background: 'var(--sj-bg-raise)', border: `1px solid ${INK.cardLine}` }}>
-      <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.ink70 }}>한눈에 보기</p>
+      <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.accent }}>한눈에 보기</p>
       {showTitle && (
         <p style={{ margin: '8px 0 0', fontFamily: SERIF, fontSize: m ? 21 : 24, fontWeight: 700, color: INK.ink,
           lineHeight: 1.4, letterSpacing: -0.3, wordBreak: 'keep-all' }}>
@@ -1188,7 +1189,7 @@ function TimingTimeline({ result, type }: { result: SajuUIResult; type: ReadingT
               <div style={{ position: 'absolute', left: 0, right: 0, top: 6, height: 1, background: INK.hair }} />
               <div style={{ position: 'absolute', left: '50%', top: x.tag ? 2 : 4, transform: 'translateX(-50%)',
                 width: x.tag ? 10 : 6, height: x.tag ? 10 : 6, borderRadius: '50%',
-                background: x.current ? INK.gold : x.tag ? INK.ink70 : INK.ink28 }} />
+                background: x.tag || x.current ? INK.accent : INK.ink28 }} />
             </div>
             <div
               style={{ fontFamily: MONO, fontSize: 11, color: x.current ? INK.gold : INK.ink45, marginTop: 6, whiteSpace: 'nowrap' }}>
@@ -1197,9 +1198,9 @@ function TimingTimeline({ result, type }: { result: SajuUIResult; type: ReadingT
             <div title={`${x.gz} 대운`} style={{ fontFamily: SANS, fontSize: 12.5, color: INK.ink70 }}>{x.startAge}~{x.startAge + 9}세</div>
             <div style={{ display: 'flex', gap: 3, justifyContent: 'center', flexWrap: 'wrap', marginTop: 2, minHeight: 12 }}>
               {x.current && (
-                <span style={{ fontFamily: SANS, fontSize: 11, fontWeight: 700, color: INK.gold }}>지금</span>
+                <span style={{ fontFamily: SANS, fontSize: 11, fontWeight: 700, color: INK.ink }}>지금</span>
               )}
-              {x.tag && <span style={{ fontFamily: SANS, fontSize: 11, color: INK.ink70 }}>{x.tag}</span>}
+              {x.tag && <span style={{ fontFamily: SANS, fontSize: 11, color: INK.accent }}>{x.tag}</span>}
             </div>
           </div>
         ))}
@@ -1710,7 +1711,7 @@ function IlganCard({ result, title = null, aside }: { result: SajuUIResult; titl
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 14, position: 'relative' }}>
           {/* 2026-12-22 사용자 의견: 들어올 때 효과·오행 색 없이 먹 글자 그대로 */}
           {/* 일간 (大) */}
-          <span style={{ fontSize: m ? 68 : 82, lineHeight: 0.85, fontWeight: 500, color: INK.ink, fontFamily: SERIF }}>
+          <span style={{ fontSize: m ? 68 : 82, lineHeight: 0.85, fontWeight: 500, color: INK.accent, fontFamily: SERIF }}>
             {dm}
           </span>
           {/* 일지 (中) */}
@@ -1735,13 +1736,13 @@ function IlganCard({ result, title = null, aside }: { result: SajuUIResult; titl
             color: INK.ink, wordBreak: 'keep-all' }}>{sub}</p>
         )}
         {/* 해시태그 알약 대신 한 줄 글자로 — 색 칸이 늘수록 AI 티가 난다 (2026-12-22) */}
-        <p style={{ margin: sub ? 0 : '16px 0 0', fontFamily: SANS, fontSize: 14, color: INK.ink45, wordBreak: 'keep-all' }}>
+        <p style={{ margin: sub ? 0 : '16px 0 0', fontFamily: SANS, fontSize: 14, fontWeight: 600, color: INK.accent, wordBreak: 'keep-all' }}>
           {keywords.join(' · ')}
         </p>
         {/* 총평 한 줄 → 강점 → 전문 용어(작게) — 예전 오른쪽 칸 */}
         {title && (
           <>
-            <p style={{ margin: '18px 0 0', fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.ink45 }}>총평</p>
+            <p style={{ margin: '18px 0 0', fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.accent }}>총평</p>
             <p style={{ margin: '6px 0 0', fontFamily: SERIF, fontSize: m ? 20 : 22, fontWeight: 700, color: INK.ink,
               lineHeight: 1.4, letterSpacing: -0.3, wordBreak: 'keep-all' }}>
               {title}
@@ -1867,14 +1868,14 @@ function WonGukCard({ result, compact = false }: { result: SajuUIResult; compact
           const branchEl = BRANCH_DATA[pillar.branch].element;
           return (
             <div key={label} style={{ borderRadius: 6, overflow: 'hidden',
-              border: `1px solid ${isSelf ? INK.ink28 : INK.hair}` }}>
+              border: `1px solid ${isSelf ? mix(INK.accent, 0.55) : INK.hair}` }}>
               <div style={{ textAlign: 'center', padding: '9px 0',
                 background: isSelf ? 'rgb(var(--sj-ink-rgb) / 0.06)' : 'rgb(var(--sj-ink-rgb) / 0.02)' }}>
-                <KoLabel style={{ fontSize: 11, letterSpacing: 1.5, color: isSelf ? INK.ink : INK.ink45, fontWeight: isSelf ? 700 : undefined }}>{label}</KoLabel>
+                <KoLabel style={{ fontSize: 11, letterSpacing: 1.5, color: isSelf ? INK.accent : INK.ink45, fontWeight: isSelf ? 700 : undefined }}>{label}</KoLabel>
                 {!m && <div style={{ fontSize: 11, color: INK.ink28, marginTop: 2 }}>{role}</div>}
               </div>
               <div style={{ textAlign: 'center', padding: m ? '8px 0 9px' : '10px 0 12px',
-                background: isSelf ? 'rgb(var(--sj-ink-rgb) / 0.025)' : 'transparent' }}>
+                background: OH[stemEl]?.soft ? `color-mix(in srgb, ${OH[stemEl].color} 7%, transparent)` : 'transparent' }}>
                 <div style={{ fontSize: 11, color: INK.ink45 }}>{sipGan}</div>
                 <TapChar char={pillar.stem} el={stemEl} size={cs}
                   onTap={() => openDetail(buildGanPayload(label, pillar, sipGan))} />
@@ -1882,7 +1883,7 @@ function WonGukCard({ result, compact = false }: { result: SajuUIResult; compact
               </div>
               <Hair />
               <div style={{ textAlign: 'center', padding: m ? '9px 0 8px' : '12px 0 11px',
-                background: isSelf ? 'rgb(var(--sj-ink-rgb) / 0.025)' : 'transparent' }}>
+                background: OH[branchEl]?.soft ? `color-mix(in srgb, ${OH[branchEl].color} 7%, transparent)` : 'transparent' }}>
                 <TapChar char={pillar.branch} el={branchEl} size={cs}
                   onTap={() => openDetail(buildJiPayload(label, pillar, sipJi))} />
                 <div style={{ fontSize: 11, color: INK.ink28, marginTop: 2, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 3 }}>
@@ -2554,7 +2555,9 @@ function ResultView({ result, defaultType = 'full', cachedSections, cachedOldVoi
 
   return (
     <SajuUICtx.Provider value={ctx}>
-      <div style={{ background: INK.bg, fontFamily: SERIF, color: INK.ink, minHeight: '100vh' }}>
+      {/* 강조색 하나 = 이 사람 일간 오행 색 (INK.accent). 2026-12-22: 색이 너무 많다 → 너무 없다 → 한 가지만 */}
+      <div style={{ background: INK.bg, fontFamily: SERIF, color: INK.ink, minHeight: '100vh',
+        ['--sj-accent' as string]: EL_VAR[STEM_DATA[result.dayMaster.stem as Stem].element] } as React.CSSProperties}>
         <div style={{ maxWidth: 1180, margin: '0 auto', padding: m ? '76px 15px 48px' : '96px 44px 64px', boxSizing: 'border-box' }}>
 
           {/* 상단 바 — 무슨 풀이인지 · 누구의 사주인지 · 할 수 있는 일 */}

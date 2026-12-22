@@ -107,7 +107,7 @@ export function LuckyCardView({ lucky, m }: { lucky: LuckyCard; m: boolean }) {
     <div style={{ marginTop: 18, padding: m ? "16px 16px" : "18px 20px", borderRadius: 12,
       border: `1px solid ${INK.cardLine}`, background: INK.panel }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-        <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.ink70 }}>행운 카드</p>
+        <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.accent }}>행운 카드</p>
         <span style={{ fontFamily: SANS, fontSize: 12, color: INK.ink45 }}>
           기준 · <b style={{ color: INK.ink, fontWeight: 700 }}>{lucky.element}</b>({OH_WORD[lucky.element]}) 기운
         </span>
