@@ -20,16 +20,13 @@ describe("stanceSplit", () => {
 
 describe("normalizeReactions", () => {
   it("정해진 순서, 모르는 소스와 글 0개는 버린다", () => {
-    const out = normalizeReactions([row({ source: "clien", pro_gov: 0, pro_opp: 0, neutral: 0 }), row(), row({ source: "fmkorea" }), row({ source: "ppomppu", post_count: 0 })]);
-    expect(out.map((r) => r.source)).toEqual(["ruliweb", "clien"]);
+    const out = normalizeReactions([row({ source: "bobaedream", pro_gov: 0, pro_opp: 0, neutral: 0 }), row(), row({ source: "fmkorea" }), row({ source: "ppomppu", post_count: 0 })]);
+    expect(out.map((r) => r.source)).toEqual(["ruliweb", "bobaedream"]);
     expect(out[0].summary).toBe("임명을 두고 비판이 많다.");
   });
 
-  it("AI 를 쓰지 않는 소스는 성향·요약을 보이지 않는다", () => {
-    const [c] = normalizeReactions([row({ source: "clien", links: [{ url: "https://www.clien.net/service/board/park/1" }] })]);
-    expect(c.show_stance).toBe(false);
-    expect(c.summary).toBeNull();
-    expect(c.links).toHaveLength(1);
+  it("글 수만 세던 클리앙 행은 DB 에 남아 있어도 보이지 않는다 (2026-12-22 끔)", () => {
+    expect(normalizeReactions([row({ source: "clien", links: [{ url: "https://www.clien.net/service/board/park/1" }] })])).toEqual([]);
   });
 
   it("판정 글이 적으면 DB 가 보이라고 해도 숨긴다", () => {
@@ -66,20 +63,17 @@ describe("쉬는 소스", () => {
 });
 
 describe("늘어난 소스 (2026-12-22)", () => {
-  it("82쿡·인벤·인스티즈는 보이고 정해진 순서로 선다, 일베는 켜기 전엔 숨는다", () => {
+  it("82쿡·인벤·팍스넷은 보이고 정해진 순서로 선다, 일베·클리앙은 숨는다", () => {
     const out = normalizeReactions([
-      row({ source: "instiz", links: [{ url: "https://www.instiz.net/pt/1" }] }),
+      row({ source: "paxnet", links: [{ url: "https://www.paxnet.co.kr/tbbs/view?id=N00802&seq=1" }] }),
       row({ source: "ilbe" }),
+      row({ source: "clien" }),
       row({ source: "inven" }),
       row({ source: "82cook" }),
       row(),
     ]);
-    expect(out.map((r) => r.source)).toEqual(["ruliweb", "82cook", "inven", "instiz"]);
-    // 인스티즈는 AI 처리를 막아 두어 성향·요약이 없다
-    const instiz = out.find((r) => r.source === "instiz")!;
-    expect(instiz.show_stance).toBe(false);
-    expect(instiz.summary).toBeNull();
-    expect(instiz.links.map((l) => l.url)).toEqual(["https://www.instiz.net/pt/1"]);
+    expect(out.map((r) => r.source)).toEqual(["ruliweb", "82cook", "inven", "paxnet"]);
+    expect(out.find((r) => r.source === "paxnet")!.links).toHaveLength(1);
   });
 
   it("원문 링크는 그 사이트 주소만", () => {
