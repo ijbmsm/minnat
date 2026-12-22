@@ -23,7 +23,7 @@ import { CompatPersonInput, CompatPlainPanel, CompatPair, GoldButton, COMPAT_PER
 import { InkReveal, RevealRing } from "./saju-reveal";
 import { PillarTile, EL_VAR, AnimalBadge, AnimalIcon } from "./saju-visual";
 import { FlowTab } from "./saju-flow";
-import { rememberMyChart, DogamEntry } from "./saju-dogam";
+import { rememberMyChart, DogamEntry, TodayLuckCard } from "./saju-dogam";
 import { loadRemembered, rememberBirth, forgetBirth, rememberedLabel, type RememberedBirth } from "@/lib/saju/remember";
 import { flowInputFromChart, flowPeaks } from "@/lib/saju/flow";
 import { NATAL_FEATURES, type ResultTab } from "@/lib/saju/features";
@@ -742,7 +742,7 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
       )}
       {reading && !loading && (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-          style={{ display: 'flex', flexDirection: 'column', gap: 12, width: '100%', maxWidth: 760, margin: '0 auto' }}>
+          style={{ display: 'flex', flexDirection: 'column', gap: 12, width: '100%' }}>
           {cachedOldVoice && birth && reading.sections === cachedSections && (
             <div style={{ padding: '14px 16px', borderRadius: 10, border: `1px solid ${mix(INK.gold, 0x55)}`,
               background: mix(INK.gold, 0x12), display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'flex-start' }}>
@@ -1038,7 +1038,8 @@ function TodayCards({ sections, todayPillar, streak, streakReward }: {
                 </span>
               )}
             </div>
-            <div style={{ background: ACCENT[i], padding: '14px 16px', borderRadius: 8 }}>
+            {/* 안쪽 글 상자가 카드 바닥까지 차게 — 글 길이가 달라도 세 장이 한 모양으로 선다 (2026-12-22) */}
+            <div style={{ background: ACCENT[i], padding: '14px 16px', borderRadius: 8, flex: 1 }}>
               {(() => {
                 const used = new Set<string>();
                 return splitParagraphs(i === 0 ? firstBody : sec.body).map((para, k, all) => (
@@ -2510,6 +2511,13 @@ function ResultView({ result, defaultType = 'full', cachedSections, cachedOldVoi
   // 원국은 탭 위에 늘 보이니, 탭은 처음부터 풀이로 연다. 생성 중에도 진행 막대와 나올 목록이 보인다.
   const [tab, setTab] = useState<TabId>('ai');
   const [detail, setDetail] = useState<DetailPayload | null>(null);
+  // 오늘의 사주 — 가벼운 오늘의 운 카드를 먼저, 자세한 풀이는 '오늘의 사주 풀이 보기'를 누르면 (2026-12-22 사용자 의견).
+  // 카드를 뒤집으면 풀이를 뒤에서 미리 받아 둔다(예전엔 화면을 열자마자 받았다). 출생정보가 없는 공유 화면은 예전처럼 바로 풀이.
+  const todayFirst = defaultType === 'today' && !!result.birth;
+  const [todayOpen, setTodayOpen] = useState(false);
+  const [todayPrefetch, setTodayPrefetch] = useState(false);
+  const showReading = !todayFirst || todayOpen;
+  const mountReading = showReading || todayPrefetch;
   // 운 도감(/saju/dogam)이 기준으로 삼을 사주 — 출생정보가 있는 결과(공개 공유 화면 제외)만 이 기기에 남긴다
   useEffect(() => {
     const b = result.birth;
@@ -2683,9 +2691,42 @@ function ResultView({ result, defaultType = 'full', cachedSections, cachedOldVoi
           <div style={{ marginTop: m ? 16 : 24 }}>
             {/* 풀이는 탭 선택과 무관하게 항상 마운트한다 — 만세력을 보는 동안 뒤에서 미리 생성된다.
                 탭을 눌러야 그때 부르면 사용자가 로딩을 처음부터 기다리게 된다. */}
-            <div style={{ display: tab === 'ai' ? 'flex' : 'none', flexDirection: 'column', gap: 10 }}>
+            {/* 겉 카드와 안의 풀이가 한 폭으로 붙게 — 예전엔 풀이만 760px 로 가운데 놓여 겉 카드 안에서 따로 놀았다 (2026-12-22).
+                오늘의 사주는 카드 3장이 가로로 서니 넓게, 긴 글 풀이는 읽기 좋은 폭으로 칸 전체를 줄인다 */}
+            <div style={{ display: tab === 'ai' ? 'flex' : 'none', flexDirection: 'column', gap: 10,
+              width: '100%', maxWidth: defaultType === 'today' ? undefined : 860, margin: '0 auto' }}>
               {(defaultType === 'love' || defaultType === 'career') && <TimingTimeline result={result} type={defaultType} />}
-              {defaultType === 'today' && result.birth && <DogamEntry />}
+              {todayFirst && result.birth && (
+                <Panel style={{ padding: m ? '20px 16px' : 28 }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: m ? '1fr' : '300px minmax(0, 1fr)', gap: m ? 18 : 32, alignItems: 'center' }}>
+                    <TodayLuckCard
+                      me={{ fp: result.pillars, sex: result.birth.sex, applyHapHwa: result.birth.applyHapHwa, label: '' }}
+                      onFlip={() => { setTodayPrefetch(true); track('saju_today_card_flip', { via: 'today' }); }} />
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 12, alignItems: m ? 'stretch' : 'flex-start', textAlign: m ? 'center' : 'left' }}>
+                      <p style={{ margin: 0, fontFamily: SERIF, fontSize: m ? 20 : 22, fontWeight: 700, color: INK.ink, lineHeight: 1.45, wordBreak: 'keep-all' }}>
+                        오늘의 운 카드부터 한 장
+                      </p>
+                      <p style={{ margin: 0, fontFamily: SANS, fontSize: 15, color: INK.ink70, lineHeight: 1.7, wordBreak: 'keep-all' }}>
+                        카드를 뒤집어 오늘 점수와 행운 색을 먼저 보고, 더 궁금하면 에너지·집중·주의 세 장으로 자세히 풀어 드려요.
+                      </p>
+                      {!todayOpen && (
+                        <button type="button"
+                          onClick={() => {
+                            setTodayOpen(true);
+                            track('saju_today_reading_open', { prefetched: todayPrefetch });
+                            setTimeout(() => document.getElementById('saju-today-reading')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+                          }}
+                          style={{ minHeight: 48, padding: '0 22px', borderRadius: 10, border: 'none', cursor: 'pointer',
+                            background: INK.gold, color: 'var(--sj-on-gold)', fontFamily: SANS, fontSize: 16, fontWeight: 700 }}>
+                          오늘의 사주 풀이 보기
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </Panel>
+              )}
+              {mountReading && (
+              <div id="saju-today-reading" style={{ display: showReading ? 'block' : 'none', scrollMarginTop: m ? 80 : 100 }}>
               <Panel style={{ padding: m ? '16px 10px' : 28 }}>
                 {!loggedIn && result.birth
                   ? <PreviewGate type={defaultType ?? 'full'} onLogin={() => onLogin?.()} />
@@ -2694,6 +2735,8 @@ function ResultView({ result, defaultType = 'full', cachedSections, cachedOldVoi
                       result={result} onSections={onSections} titleInHero />}
                 {loggedIn && result.birth && <NextReadings type={defaultType ?? 'full'} />}
               </Panel>
+              </div>
+              )}
             </div>
             {/* exit 를 기다리지 않는다 — 탭을 누르면 바로 바뀌어야 한다 */}
             {tab !== 'ai' && (
