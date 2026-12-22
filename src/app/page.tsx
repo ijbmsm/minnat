@@ -9,13 +9,15 @@ import { getBoardCases } from "@/lib/data";
 import { buildCampBoard } from "@/lib/camp-board";
 import { CAMP_COLORS } from "@/lib/constants";
 import { ContinueStories } from "@/components/story-memory";
+import { SajuCards } from "@/components/saju-cards";
+import { ClarityMask } from "@/components/clarity-mask";
 
 export const metadata = {
   // 루트 page 에는 layout 의 title.template 이 적용되지 않는다 — 여기서 완성된 제목을 준다
   ...pageMeta({
-    title: "술자리 — 정치 팩트체크 · 무료 사주팔자",
+    title: "술자리 — 무료 사주팔자 풀이 · 정치 팩트체크",
     description:
-      "공식 처분(기소·판결·징계) 기록과 정치 사안의 흐름, 전통 명리학 계산 기반 무료 사주 풀이.",
+      "생년월일시로 계산한 사주팔자와 AI 풀이를 무료로 보고, 결과를 카드·PDF로 공유해요. 정치 사안의 공식 처분 기록도 함께.",
     path: "/",
   }),
 };
@@ -46,9 +48,9 @@ function when(iso: string): string {
 }
 
 /**
- * 첫 화면은 기록 그 자체다 (사용자 결정 2026-12-16).
- * 소개 문구·슬로건·권유 버튼 없이 진영별 처분 비율 → 최근 사안 → 지금 뜨는 이슈.
- * 글자는 제목·숫자·날짜·출처만. 사주는 위 메뉴의 탭 하나로만 들어간다.
+ * 첫 화면은 사주가 먼저다 (사용자 요청 2026-12-22 — 사주 풀이 유료화 준비).
+ * 맨 위 /saju 첫 화면과 같은 풀이 종류 카드, 그 아래 정치 기록(처분 비율 판 → 최근 사안 → 지금 뜨는 이슈).
+ * 정치는 위 메뉴 '정치' 로도 그대로 들어간다. (2026-12-16 결정: 정치 기록이 첫 화면 → 이 요청으로 바뀜)
  */
 export default async function LandingPage() {
   const [cases, stories, issues] = await Promise.all([
@@ -67,12 +69,15 @@ export default async function LandingPage() {
   return (
     <>
       <Nav />
-      {/* 맨 위 판은 가장자리까지, 첫 화면 높이 가득 (사용자 요청 2026-12-16) */}
-      <div className="pt-14">
-        <h1 className="sr-only">술자리 — 진영별 처분 비율과 최근 정치 사안</h1>
-        <CampBoard data={board} variant="full" />
-      </div>
-      <main className="mx-auto max-w-6xl px-4 pb-16 pt-8 md:px-8 md:pt-12">
+      {/* 기억해 둔 생일·최근 본 풀이가 보이는 칸이라 /saju 처럼 Clarity 녹화에서 가린다 */}
+      <ClarityMask><SajuCards variant="home" /></ClarityMask>
+      <main className="mx-auto max-w-6xl px-4 pb-16 pt-10 md:px-8 md:pt-14">
+        <div className="mb-4 flex items-baseline justify-between gap-4 px-1">
+          <h2 className="m-0 text-xl font-bold tracking-[-0.01em] text-white">정치 기록</h2>
+          <Link href="/politics" className="shrink-0 text-meta text-fg-2 hover:text-white">전체 보기 →</Link>
+        </div>
+        <CampBoard data={board} />
+        <div className="mb-10 md:mb-12" />
         {/* 다시 온 사람에게만 — 이 브라우저에서 본 사안의 새 기사 (lib/story-memory). 처음 온 사람에게는 안 그린다 */}
         <ContinueStories where="home" className="mb-10 md:mb-12" />
         {recent.length > 0 && (

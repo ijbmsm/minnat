@@ -54,3 +54,37 @@ export async function shareImage(path: string, filename: string, title: string):
   download(blob, filename);
   return 'saved';
 }
+
+/**
+ * 이미 받아 둔 파일을 공유 창으로 넘기고, 안 되면 내려받는다 (2026-12-22).
+ * 휴대폰은 누른 직후에만 공유 창을 열어 준다 — 몇 초 걸리는 파일(PDF·스토리 카드)을 누른 뒤에 받으면
+ * 공유 창이 거절돼 내려받기로 떨어진다. 그래서 시트를 열 때 미리 받아 두고(받은 Blob), 누르면 바로 이걸 부른다.
+ */
+export async function shareBlob(blob: Blob, filename: string, title: string, type: string): Promise<ShareImageResult> {
+  const file = new File([blob], filename, { type: blob.type || type });
+  if (typeof navigator !== 'undefined' && typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title });
+      return 'shared';
+    } catch (e) {
+      if (e instanceof DOMException && e.name === 'AbortError') return 'cancelled';
+    }
+  }
+  download(blob, filename);
+  return 'saved';
+}
+
+/** 파일 공유도 내려받기도 막힌 앱 안 브라우저(카톡·인스타 등) — 주소를 새 창으로 여는 수밖에 없다 */
+export function isInAppBrowser(): boolean {
+  return typeof navigator !== 'undefined' && /KAKAOTALK|Instagram|FBAN|FBAV|Line\//i.test(navigator.userAgent);
+}
+
+/** 주소의 파일을 받는다. 실패하면 null */
+export async function fetchBlob(path: string): Promise<Blob | null> {
+  try {
+    const r = await fetch(path);
+    return r.ok ? await r.blob() : null;
+  } catch {
+    return null;
+  }
+}

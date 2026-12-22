@@ -47,6 +47,8 @@ import { kakaoEnabled, shareToKakao } from "@/lib/kakao";
 import { SITE_URL } from "@/lib/seo";
 import { iljuCardPath, iljuStoryPath, parseIlju } from "@/lib/saju/ilju";
 import { canShareImageFile, shareImage } from "@/lib/share-image";
+import { ReadingShareSheet } from "./saju-reading-share";
+import { sectionsVersion } from "@/lib/saju/reading-share";
 import { buildRichData, sectionExtras, LuckyRow, OhaengStackBar, SinsalCards, type RichData } from "./saju-rich";
 import { yearFlow, SIPSHIN_PLAIN as SIPSHIN_PLAIN_TAB } from "@/lib/saju/plain-flow";
 import type { LuckyCard } from "@/lib/saju/lucky";
@@ -508,7 +510,7 @@ const ACTION_BTN: React.CSSProperties = {
 };
 
 // ── AI 해석 컴포넌트 ──
-function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoice = false, onReadingId, onShare, result = null, onSections, titleInHero = false }: {
+function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoice = false, onReadingId, onShare, onShareReading, result = null, onSections, titleInHero = false }: {
   birth: BirthParams | null;
   initialType?: ReadingType;
   cachedSections?: ReadingSection[] | null;
@@ -516,6 +518,8 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
   cachedOldVoice?: boolean;
   onReadingId?: (id: string) => void;
   onShare?: () => void;
+  /** 저장된 풀이가 있을 때 — 풀이 자체(링크·카드·PDF) 공유 시트를 연다 */
+  onShareReading?: () => void;
   /** 원국 — 풀이 카드 옆에 근거 그림(오행 막대·올해 간지·신살·대운·행운 카드)을 붙이는 데 쓴다 */
   result?: SajuUIResult | null;
   /** 풀이가 바뀔 때마다 — 맨 위 대표 카드가 총평 제목을 보여 준다 */
@@ -786,7 +790,11 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
                   ↑ 처음으로
                 </button>
               )}
-              {onShare && (
+              {onShareReading ? (
+                <button onClick={onShareReading} style={{ ...ACTION_BTN, color: INK.ink, borderColor: mix(INK.gold, 0x88) }}>
+                  풀이 공유 · PDF
+                </button>
+              ) : onShare && (
                 <button onClick={onShare} style={ACTION_BTN}>
                   카드 공유
                 </button>
@@ -799,6 +807,12 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
               사주 원국은 같고 해석 문장만 새로 씁니다{refreshCosts ? ' (크레딧 1개 소모)' : ''}
             </span>
           </div>}
+          {/* 공유받은 화면 — 이 풀이를 카드·PDF 로 간직 */}
+          {!birth && onShareReading && (
+            <div style={{ display: 'flex', justifyContent: 'center', marginTop: 12 }}>
+              <button onClick={onShareReading} style={ACTION_BTN}>이 풀이 카드·PDF로 저장</button>
+            </div>
+          )}
           <Bokchae type={initialType} />
         </motion.div>
       )}
@@ -2488,7 +2502,7 @@ const TABS: { id: TabId; ko: string; mark?: string }[] = [
   { id: 'gunghap', ko: '궁합' },
 ];
 
-function ResultView({ result, defaultType = 'full', cachedSections, cachedOldVoice = false, onReadingId, currentReadingId, onReset, onShare, onInvite, engineChanged = false, loggedIn = true, onLogin }: {
+function ResultView({ result, defaultType = 'full', cachedSections, cachedOldVoice = false, onReadingId, currentReadingId, onReset, onShare, onShareReading, onInvite, engineChanged = false, loggedIn = true, onLogin }: {
   result: SajuUIResult;
   defaultType?: ReadingType;
   cachedSections?: ReadingSection[] | null;
@@ -2497,6 +2511,8 @@ function ResultView({ result, defaultType = 'full', cachedSections, cachedOldVoi
   currentReadingId?: string | null;
   onReset: () => void;
   onShare: () => void;
+  /** 풀이 공유 시트 — 저장된 풀이 id 와 지금 풀이 글의 표식(카드 캐시용)을 넘긴다 */
+  onShareReading?: (version: string) => void;
   /** 내 결과일 때만 — 친구 궁합 링크 시트 열기 */
   onInvite?: () => void;
   /** 저장된 원국 스냅샷이 현재 엔진 계산과 다를 때 true — 배너 표시 */
@@ -2531,7 +2547,10 @@ function ResultView({ result, defaultType = 'full', cachedSections, cachedOldVoi
   // 대표 카드에 띄울 총평 제목 — 저장된 풀이면 바로, 새 풀이면 다 쓴 뒤에 채워진다
   const totalTitle = (secs: ReadingSection[] | null | undefined) => secs?.find(x => x.label === '총평')?.title ?? null;
   const [heroTitle, setHeroTitle] = useState<string | null>(() => totalTitle(cachedSections));
-  const onSections = useCallback((secs: ReadingSection[]) => setHeroTitle(totalTitle(secs)), []);
+  const [secsVersion, setSecsVersion] = useState<string | null>(() => cachedSections?.length ? sectionsVersion(cachedSections) : null);
+  const onSections = useCallback((secs: ReadingSection[]) => { setHeroTitle(totalTitle(secs)); setSecsVersion(secs.length ? sectionsVersion(secs) : null); }, []);
+  // 풀이가 저장돼 있어야(id) 풀이 링크·카드·PDF 를 만들 수 있다. 아직이면 일주 카드 공유만
+  const shareReading = currentReadingId && secsVersion && onShareReading ? () => onShareReading(secsVersion) : undefined;
 
   const ctx = useMemo(() => ({ m, openDetail: setDetail }), [m]);
 
@@ -2665,7 +2684,9 @@ function ResultView({ result, defaultType = 'full', cachedSections, cachedOldVoi
             <section aria-label="이 결과로 더 하기" style={{ marginTop: m ? 14 : 18 }}>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 {[
-                { label: '카드로 공유', action: onShare, primary: true },
+                ...(shareReading
+                  ? [{ label: '풀이 공유 · PDF', action: shareReading, primary: true }, { label: '일주 카드', action: onShare }]
+                  : [{ label: '카드로 공유', action: onShare, primary: true }]),
                 ...(birth && onInvite ? [{ label: '친구와 궁합', action: onInvite }] : []),
                 ...(birth ? [{ label: '2027 카드', action: () => {
                   // 규칙 엔진만 — 이 결과 화면의 원국(태어난 시간 포함)으로 바로 만든다
@@ -2736,7 +2757,7 @@ function ResultView({ result, defaultType = 'full', cachedSections, cachedOldVoi
                 {!loggedIn && result.birth
                   ? <PreviewGate type={defaultType ?? 'full'} onLogin={() => onLogin?.()} />
                   : <ReadingTab birth={result.birth} initialType={defaultType ?? 'full'}
-                      cachedSections={cachedSections} cachedOldVoice={cachedOldVoice} onReadingId={onReadingId} onShare={onShare}
+                      cachedSections={cachedSections} cachedOldVoice={cachedOldVoice} onReadingId={onReadingId} onShare={onShare} onShareReading={shareReading}
                       result={result} onSections={onSections} titleInHero />}
                 {loggedIn && result.birth && <NextReadings type={defaultType ?? 'full'} />}
               </Panel>
@@ -2784,6 +2805,7 @@ interface ProfileBirthLike {
 // ── 저장 리딩 응답 (own / public 공통 최소 형태) ──
 interface SavedReadingLike {
   ai_sections?: ReadingSection[] | null;
+  type?: string;
   chart?: FourPillars | null;
   engine_version?: string | null;
   birth_year?: number; birth_month?: number; birth_day?: number;
@@ -2921,6 +2943,10 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
   // readingId로 직접 진입 시 첫 렌더부터 loading=true — 폼 flash 방지
   const [loading, setLoading] = useState(!!initialReadingId);
   const [showShare, setShowShare] = useState(false);
+  /** 풀이 공유 시트 — 열려 있으면 풀이 글 표식 */
+  const [shareReadingV, setShareReadingV] = useState<string | null>(null);
+  /** 불러온 저장 풀이의 종류 — 공유 화면은 fixedType 이 없어 selectedType 이 늘 'full' 이다 */
+  const [savedType, setSavedType] = useState<string | null>(null);
   const [showInvite, setShowInvite] = useState(false);
   // 이 기기에 기억해 둔 생일 (로그인 안 한 사람용, src/lib/saju/remember.ts) — 있으면 폼 위에 '바로 보기'
   const [remembered, setRemembered] = useState<RememberedBirth | null>(null);
@@ -2946,6 +2972,7 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
       .then(async (d: SavedReadingLike | null) => {
         if (!d) { setLoading(false); return; }
         if (d.ai_sections) { setCachedSections(d.ai_sections); setCachedOldVoice(isOldVoice(d.engine_version)); }
+        if (d.type) setSavedType(d.type);
 
         // 공개 뷰: 출생정보 없이 chart 스냅샷만으로 렌더
         if (publicApi || !d.birth_year) {
@@ -3271,10 +3298,13 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
           onReset={() => {
             if (publicApi) { router.push('/saju'); return; }
             setResult(null); setCachedSections(null); setEngineChanged(false);
+            // 새로 볼 사주에 앞 풀이의 id 가 남으면 공유 시트가 앞 풀이를 연다
+            setCurrentReadingId(null);
             try { sessionStorage.removeItem(RESULT_KEY); } catch { /* ignore */ }
             if (fixedType) router.replace(`/saju/${fixedType}`, { scroll: false });
           }}
           onShare={() => { track('saju_share_click', { type: selectedType }); setShowShare(true); }}
+          onShareReading={(v) => { track('saju_share_click', { type: selectedType, to: 'reading', mine: !publicApi }); setShareReadingV(v); }}
           onInvite={() => { track('saju_share_click', { type: selectedType, to: 'invite' }); setShowInvite(true); }}
           engineChanged={engineChanged}
           loggedIn={publicApi ? true : loggedIn}
@@ -3287,6 +3317,17 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
               shareLink={currentReadingId ? `/saju/view/${currentReadingId}` : undefined}
               birth={publicApi ? undefined : result.birth ?? undefined}
               onClose={() => setShowShare(false)}
+            />
+          )}
+          {shareReadingV !== null && currentReadingId && (
+            <ReadingShareSheet
+              readingId={currentReadingId}
+              type={savedType ?? selectedType}
+              pillar={`${result.dayMaster.stem}${result.pillars.day.branch}`}
+              version={shareReadingV}
+              mine={!publicApi}
+              hasConcern={!!result.birth?.concern}
+              onClose={() => setShareReadingV(null)}
             />
           )}
           {showInvite && result.birth && (

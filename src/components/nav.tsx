@@ -75,20 +75,21 @@ export function Nav() {
               술자리
             </Link>
 
-            {/* 데스크탑: 주 메뉴(정치·사주) | 뉴스(지금 뜨는·큰 이슈) */}
+            {/* 데스크탑: 주 메뉴(사주·정치) | 뉴스(지금 뜨는·큰 이슈) */}
             <div className="hidden md:flex items-center gap-0.5 ml-1">
               <div className="h-3.5 w-px bg-white/15 mr-2" />
-              <Link href="/politics" title="진행 중인 사안과 기소·판결·징계 기록"
-                className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-                  onPolitics ? "bg-white/10 text-white" : "text-fg-3 hover:text-white"
-                }`}>
-                정치
-              </Link>
+              {/* 사주를 앞에 (2026-12-22 사용자 요청) */}
               <Link href="/saju" title="생년월일시로 계산한 원국과 풀이"
                 className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
                   onSaju ? "bg-white/10 text-white" : "text-fg-3 hover:text-white"
                 }`}>
                 사주
+              </Link>
+              <Link href="/politics" title="진행 중인 사안과 기소·판결·징계 기록"
+                className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+                  onPolitics ? "bg-white/10 text-white" : "text-fg-3 hover:text-white"
+                }`}>
+                정치
               </Link>
               {/* 뉴스 두 갈래는 주 메뉴 뒤에 — 오늘 막 늘어나는 이야기 / 며칠째 많이 다뤄진 일 */}
               <div className="mx-2 h-3.5 w-px bg-white/15" />
@@ -148,25 +149,25 @@ export function Nav() {
             className="fixed inset-0 z-40 bg-canvas/96 backdrop-blur-2xl pt-14 md:hidden">
             <div className="flex flex-col px-6 pt-8 pb-8 gap-2 h-full">
 
-              {/* 정치 섹션 */}
-              <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}>
-                <Link href="/politics" onClick={() => setOpen(false)}
-                  className={`flex items-center justify-between rounded-2xl px-5 py-4 text-lg font-medium transition-colors ${
-                    onPolitics ? "bg-white/10 text-white" : "text-fg-2 hover:text-white"
-                  }`}>
-                  <span>정치</span>
-                  <span className="text-sm text-fg-3">사안 · 기록 · 정치인</span>
-                </Link>
-              </motion.div>
-
               {/* 사주 섹션 */}
-              <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
+              <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}>
                 <Link href="/saju" onClick={() => setOpen(false)}
                   className={`flex items-center justify-between rounded-2xl px-5 py-4 text-lg font-medium transition-colors ${
                     onSaju ? "bg-white/10 text-white" : "text-fg-2 hover:text-white"
                   }`}>
                   <span>사주</span>
                   <span className="text-sm text-fg-3">종합 · 연애운 · 직업운</span>
+                </Link>
+              </motion.div>
+
+              {/* 정치 섹션 */}
+              <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
+                <Link href="/politics" onClick={() => setOpen(false)}
+                  className={`flex items-center justify-between rounded-2xl px-5 py-4 text-lg font-medium transition-colors ${
+                    onPolitics ? "bg-white/10 text-white" : "text-fg-2 hover:text-white"
+                  }`}>
+                  <span>정치</span>
+                  <span className="text-sm text-fg-3">사안 · 기록 · 정치인</span>
                 </Link>
               </motion.div>
 
