@@ -9,6 +9,7 @@ import { SajuFreeTools } from "@/components/saju-free-tools";
 import type { CreditsResponse } from "@/app/api/saju/credits/route";
 import { INK, mix } from "@/lib/saju-ink";
 import { SajuArt, type SajuArtKind } from "@/components/saju-visual";
+import { track } from "@/lib/analytics";
 
 // ── Design tokens ──
 const SERIF   = 'var(--font-noto-serif-kr), serif';
@@ -151,7 +152,15 @@ function CreditBadge({ loggedIn, credits, align = 'right' }: {
  * 제목·안내 → 종합 사주(첫 클릭) → 나머지 풀이 넷 → 최근 본 풀이(있을 때만) | 로그인 없이 바로 → 자주 묻는 질문(접힘).
  * children 은 서버가 그리는 아래쪽 안내(자주 묻는 질문)다 — 같은 폭 안에 둔다.
  */
-export function SajuCards({ children }: { children?: React.ReactNode }) {
+export function SajuCards({ children, variant = 'page' }: {
+  children?: React.ReactNode;
+  /**
+   * home — 사이트 첫 화면(/) 맨 위에 얹을 때 (2026-12-22 사용자 요청: 사주가 먼저).
+   * 높이를 화면 가득 잡지 않고, 제목은 첫 화면 h1 로, 누른 칸은 saju_home_click 으로 센다.
+   */
+  variant?: 'page' | 'home';
+}) {
+  const home = variant === 'home';
   const isMobile = useBp(940);
   const isSmall = useBp(760);
   const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
@@ -174,7 +183,7 @@ export function SajuCards({ children }: { children?: React.ReactNode }) {
   return (
     <div style={{
       background: INK.bg,
-      minHeight: '100dvh',
+      minHeight: home ? undefined : '100dvh',
       display: 'flex',
       flexDirection: 'column',
       color: INK.ink,
@@ -185,7 +194,9 @@ export function SajuCards({ children }: { children?: React.ReactNode }) {
         maxWidth: 1080,
         margin: '0 auto',
         boxSizing: 'border-box',
-        padding: isMobile ? '64px 20px 56px' : '96px 40px 80px',
+        padding: home
+          ? (isMobile ? '84px 20px 40px' : '112px 40px 56px')
+          : (isMobile ? '64px 20px 56px' : '96px 40px 80px'),
       }}>
 
         {/* HERO — 제목 · 무료 안내. 수량·진행도 표시는 두지 않는다 */}
@@ -229,6 +240,7 @@ export function SajuCards({ children }: { children?: React.ReactNode }) {
                 <Link
                   key={t.id}
                   href={t.href}
+                  onClick={home ? () => track('saju_home_click', { to: t.id }) : undefined}
                   className="sj-type-card"
                   style={{
                     gridColumn: featured ? '1 / -1' : undefined,

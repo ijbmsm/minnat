@@ -8,6 +8,7 @@ import { loadPublicReading as loadPublicReadingRaw } from "@/lib/saju/reading-pu
 import { readingLead } from "@/lib/saju/reading-body";
 import { DAY_MASTER_PROFILE } from "@/lib/saju/interpret";
 import type { Metadata } from "next";
+import { readingCardPath, readingCardText, sectionsVersion } from "@/lib/saju/reading-share";
 
 export const dynamic = "force-dynamic";
 
@@ -40,19 +41,25 @@ export async function generateMetadata({
   const dm = reading.chart.day.stem;
   const dayPillar = `${dm}${reading.chart.day.branch}`;
 
-  // 미리보기 카드는 출생정보 없이 일주만으로 그린다 — 카톡·링크 미리보기용 가로 카드 (variant=me)
+  // 미리보기 카드는 출생정보 없이 그린다. 풀이 글이 있으면 그 풀이 카드(총평 제목·첫 문단), 없으면 일주 카드
   const card = iljuCard(dm, reading.chart.day.branch);
+  const secs = reading.ai_sections ?? [];
+  // 고민을 적고 받은 풀이는 첫 섹션이 고민에 답하며 시작한다 — 링크만 붙여도 펼쳐지는 미리보기엔 일주 카드를 쓴다
+  const head = secs.length && !reading.has_concern ? readingCardText(secs, "og").headline : "";
+  const image = head
+    ? `https://drinkplace.kr${readingCardPath(id, "og", sectionsVersion(secs))}`
+    : `https://drinkplace.kr${iljuOgPath(dm, reading.chart.day.branch)}`;
 
   return {
     title: `${dayPillar} ${typeLabel}`,
     description: `${dayPillar} 일주의 ${typeLabel}. 전통 명리학 계산 + AI 풀이.`,
     alternates: { canonical: `https://drinkplace.kr/saju/view/${id}` },
     openGraph: {
-      title: `나는 ${dayPillar} 일주, ${card.nickname}`,
-      description: `${card.vibe} · ${typeLabel}`,
+      title: head ? `${head} · ${dayPillar} 일주 ${typeLabel}` : `나는 ${dayPillar} 일주, ${card.nickname}`,
+      description: head ? `${card.nickname} 일주의 ${typeLabel} 풀이. 내 사주도 무료로 볼 수 있어요.` : `${card.vibe} · ${typeLabel}`,
       url: `https://drinkplace.kr/saju/view/${id}`,
       images: [{
-        url: `https://drinkplace.kr${iljuOgPath(dm, reading.chart.day.branch)}`,
+        url: image,
         width: 1200,
         height: 630,
       }],

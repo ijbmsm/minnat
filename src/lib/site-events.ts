@@ -18,6 +18,10 @@ export const SITE_EVENTS = [
   'saju_share_kakao',
   'saju_share_link',
   'saju_share_image',
+  // 풀이 한 편을 PDF 로 저장·공유 (2026-12-22) — via: shared|saved
+  'saju_share_pdf',
+  // 첫 화면(/)의 사주 칸에서 어느 풀이로 들어갔나 (2026-12-22) — to: full|today|love|career|compat|welcome
+  'saju_home_click',
   'saju_credit_zero',
   'saju_voice_upgrade',
   'saju_reading_resume',

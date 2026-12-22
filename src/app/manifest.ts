@@ -7,9 +7,9 @@ import type { MetadataRoute } from "next";
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "술자리 — 정치 팩트 · 사주",
+    name: "술자리 — 사주 · 정치 팩트",
     short_name: "술자리",
-    description: "공식 처분 기록과 정치 사안의 흐름, 무료 사주.",
+    description: "무료 사주 풀이와 공유 카드, 공식 처분 기록과 정치 사안의 흐름.",
     start_url: "/?from=homescreen",
     scope: "/",
     display: "standalone",
