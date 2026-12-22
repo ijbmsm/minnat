@@ -7,6 +7,7 @@ import { track } from "@/lib/analytics";
 import { BirthDateInput } from "./saju-birth-input";
 import { GoldButton, SANS, SERIF } from "./saju-compat-ui";
 import { InviteShareActions } from "./saju-invite-share";
+import { NewYearOffer } from "./saju-paywall";
 import { parseWrappedCode, wrappedLines, wrappedOgPath, wrappedPagePath, WRAPPED_MINE_KEY } from "@/lib/saju/wrapped";
 import type { WrappedResponse } from "@/app/api/saju/wrapped/route";
 
@@ -197,6 +198,9 @@ export function SajuWrappedPage({ code }: { code: string | null }) {
               background: active === i ? INK.gold : INK.cardLine }} />
         ))}
       </div>
+
+      {/* 결제 모드가 켜졌을 때만 보인다 — 카드 바로 아래가 "더 알고 싶다" 가 생기는 자리 (2026-12-22, 이전엔 첫 화면 폼 아래에만 있었다) */}
+      {isMine && <div style={{ margin: "16px -16px 0" }}><NewYearOffer /></div>}
 
       {isMine ? (
         <div style={{ marginTop: 18 }}>

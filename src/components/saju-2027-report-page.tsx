@@ -1,0 +1,260 @@
+"use client";
+
+/**
+ * /saju/2027/report — 2027 정밀 풀이 입구.
+ *
+ * 과업 4단계 (UX 체크리스트): ① 생일·시간 넣기 → ② 내 2027 핵심(점수·열두 달 막대·좋은 달) 무료로 보기
+ *   → ③ 결제하면 뭘 더 받는지 (잠긴 편 제목 + 샘플 전체) → ④ 결제.
+ * 무료 맛보기는 계산값만 써서 AI 비용이 0 이다. 글은 결제가 확인된 주문에만 만든다.
+ * 페이앱 계정 값이 없으면(지금) 결제 버튼은 fake door — 돈은 받지 않고, 무료로 열지도 않고 샘플을 보여 준다.
+ */
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { INK } from "@/lib/saju-ink";
+import { track } from "@/lib/analytics";
+import { BirthDateInput } from "./saju-birth-input";
+import { GoldButton } from "./saju-compat-ui";
+import { CheckoutSheet, ev, usePaywall } from "./saju-paywall";
+import { MonthBars, Report2027Full, SANS, SERIF } from "./saju-2027-report";
+import { priceOf, won } from "@/lib/saju/paywall/catalog";
+import { PAYAPP_SCRIPT } from "@/lib/saju/paywall/payapp";
+import type { PayResult } from "@/lib/saju/paywall/adapter";
+import { REMEMBER_KEY, parseRemembered } from "@/lib/saju/remember";
+import type { Report2027Data, Report2027Teaser } from "@/lib/saju/report2027";
+import type { Report2027Text } from "@/lib/saju/report2027-prompt";
+
+interface Person { year: number; month: number; day: number; hour: number | null; minute: number; sex: "male" | "female"; longitudeE: number; dayBoundaryRule: "midnight" }
+const PENDING_KEY = "saju:report2027:pending";
+
+const field = {
+  width: "100%", boxSizing: "border-box" as const, border: `1px solid ${INK.cardLine}`, borderRadius: 10,
+  background: INK.bg, outline: "none", color: INK.ink, fontFamily: SANS, fontSize: 18, padding: "14px 12px",
+};
+const labelS = { display: "block", fontFamily: SANS, fontSize: 14, fontWeight: 700, color: INK.ink, margin: "0 0 8px" };
+
+function hourLabel(h: number): string {
+  if (h === 0) return "0시 (밤 12시)";
+  if (h < 12) return `${h}시 (오전 ${h}시)`;
+  if (h === 12) return "12시 (낮 12시)";
+  return `${h}시 (오후 ${h - 12}시)`;
+}
+
+function payappConfiguredInBrowser(): boolean {
+  return !!(process.env.NEXT_PUBLIC_PAYAPP_USERID ?? "").trim();
+}
+
+type PayAppLite = { setDefault(k: string, v: string): void; setParam(k: string, v: string): void; call(): void };
+
+async function loadPayApp(): Promise<PayAppLite | null> {
+  const w = window as unknown as { PayApp?: PayAppLite };
+  if (w.PayApp) return w.PayApp;
+  await new Promise<void>((ok, no) => {
+    const s = document.createElement("script");
+    s.src = PAYAPP_SCRIPT; s.async = true; s.onload = () => ok(); s.onerror = () => no(new Error("sdk"));
+    document.head.appendChild(s);
+  });
+  return w.PayApp ?? null;
+}
+
+export function Saju2027ReportPage() {
+  const pw = usePaywall();
+  const [f, setF] = useState({ year: "", month: "", day: "", hour: "" as string, sex: "" as "" | "male" | "female" });
+  const [tried, setTried] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [person, setPerson] = useState<Person | null>(null);
+  const [teaser, setTeaser] = useState<Report2027Teaser | null>(null);
+  const [sheet, setSheet] = useState(false);
+  const [paid, setPaid] = useState<{ data: Report2027Data; text: Report2027Text } | null>(null);
+  const [waiting, setWaiting] = useState<string | null>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
+
+  // 이 기기에 기억한 생일로 채운다 (사주 다른 화면에서 넣었던 것)
+  useEffect(() => {
+    try {
+      const r = parseRemembered(window.localStorage.getItem(REMEMBER_KEY));
+      if (r) setF({ year: String(r.year), month: String(r.month), day: String(r.day), hour: r.hour === null ? "x" : String(r.hour), sex: r.sex });
+    } catch { /* ignore */ }
+  }, []);
+
+  // 결제하고 돌아온 경우 — 주문이 확인될 때까지 잠깐 기다렸다 연다
+  useEffect(() => {
+    const order = new URLSearchParams(window.location.search).get("order");
+    if (!order) return;
+    let p: Person | null = null;
+    try { p = JSON.parse(window.sessionStorage.getItem(PENDING_KEY) ?? "null") as Person | null; } catch { /* ignore */ }
+    if (!p) { setErr("결제한 생일을 이 기기에서 찾지 못했어요. 생일을 다시 넣어 주시면 열어 드려요."); return; }
+    setPerson(p);
+    setWaiting("결제를 확인하고 풀이를 만드는 중이에요. 30초쯤 걸려요.");
+    let tries = 0, stop = false;
+    const tick = async () => {
+      if (stop) return;
+      tries++;
+      const res = await fetch("/api/saju/2027-report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ person: p, orderId: order }) });
+      if (res.status === 402 && tries < 20) { setTimeout(tick, 3000); return; }
+      const d = await res.json() as { data?: Report2027Data; text?: Report2027Text; error?: string };
+      if (res.ok && d.data && d.text) { setPaid({ data: d.data, text: d.text }); setWaiting(null); track("saju_pay_success", ev(pw, "report2027", { reading: "page", via: "payapp" })); return; }
+      setWaiting(null);
+      setErr(d.error ?? "결제 확인이 늦어지고 있어요. 이 화면을 새로고침해 주세요. 돈이 나갔는데 열리지 않으면 전액 돌려드려요.");
+    };
+    tick();
+    return () => { stop = true; };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function preview() {
+    setTried(true);
+    const y = parseInt(f.year, 10), m = parseInt(f.month, 10), d = parseInt(f.day, 10);
+    if (!y || !m || !d || !f.sex || f.hour === "") return;
+    const p: Person = { year: y, month: m, day: d, hour: f.hour === "x" ? null : parseInt(f.hour, 10), minute: 0, sex: f.sex, longitudeE: 127.0, dayBoundaryRule: "midnight" };
+    setBusy(true); setErr(null);
+    try {
+      const res = await fetch("/api/saju/2027-report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ person: p }) });
+      const data = await res.json() as { teaser?: Report2027Teaser; error?: string };
+      if (!res.ok || !data.teaser) { setErr(data.error ?? "다시 해 주세요."); return; }
+      setPerson(p); setTeaser(data.teaser);
+      track("saju_lock_view", ev(pw, "report2027", { reading: "page", place: "report", hour: p.hour !== null }));
+      setTimeout(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+    } catch { setErr("네트워크가 끊겼어요. 다시 해 주세요."); }
+    finally { setBusy(false); }
+  }
+
+  /** 페이앱 결제 — 계정 값이 있을 때만. 결제창이 열리면 페이지가 페이앱으로 넘어가서 돌아올 때 위의 효과가 이어 받는다 */
+  async function payWithPayApp(): Promise<PayResult> {
+    if (!person) return { kind: "failed", reason: "no_person" };
+    let vid: string | null = null;
+    try { vid = window.localStorage.getItem("mn_vid"); } catch { /* ignore */ }
+    const res = await fetch("/api/pay/payapp/order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ person, variant: pw.variant, visitorId: vid ?? undefined }) });
+    if (res.status === 503) return { kind: "fake" };
+    if (!res.ok) return { kind: "failed", reason: "order" };
+    const { params } = await res.json() as { orderId: string; params: Record<string, string> };
+    try { window.sessionStorage.setItem(PENDING_KEY, JSON.stringify(person)); } catch { /* ignore */ }
+    const sdk = await loadPayApp().catch(() => null);
+    if (!sdk) return { kind: "failed", reason: "sdk_load" };
+    sdk.setDefault("userid", params.userid);
+    sdk.setDefault("shopname", params.shopname);
+    for (const k of ["goodname", "price", "var1", "feedbackurl", "returnurl", "smsuse"]) sdk.setParam(k, params[k]);
+    sdk.call();
+    return { kind: "cancelled" }; // 결제창이 떠 있는 동안 시트는 다시 누를 수 있게 둔다
+  }
+
+  if (paid) {
+    return <Shell wide><Report2027Full data={paid.data} text={paid.text} /></Shell>;
+  }
+
+  const price = priceOf("report2027", pw.variant);
+  const sexBtn = (v: "male" | "female", text: string) => (
+    <button type="button" onClick={() => setF({ ...f, sex: v })} aria-pressed={f.sex === v}
+      style={{ flex: 1, minHeight: 46, borderRadius: 10, cursor: "pointer", fontFamily: SANS, fontSize: 15, fontWeight: 700,
+        border: `1px solid ${f.sex === v ? INK.gold : INK.cardLine}`, background: f.sex === v ? "rgb(var(--sj-gold-rgb) / 0.12)" : INK.bg,
+        color: f.sex === v ? INK.gold : INK.ink70 }}>{text}</button>
+  );
+
+  return (
+    <Shell>
+      <div style={{ textAlign: "center", padding: "24px 0 18px" }}>
+        <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.gold }}>2027 정미년</p>
+        <h1 style={{ margin: "6px 0 0", fontFamily: SERIF, fontSize: 27, fontWeight: 700, lineHeight: 1.35, wordBreak: "keep-all" }}>내 2027, 열두 달 계획표</h1>
+        <p style={{ margin: "8px 0 0", fontFamily: SANS, fontSize: 15, color: INK.ink70, lineHeight: 1.6, wordBreak: "keep-all" }}>
+          생일과 태어난 시간으로 달마다 일·돈·연애 점수를 계산해요. 열두 달 그래프는 무료예요.
+        </p>
+      </div>
+
+      {waiting && <p role="status" style={{ textAlign: "center", fontFamily: SANS, fontSize: 15, color: INK.ink70 }}>{waiting}</p>}
+
+      <div style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 14, background: INK.card, padding: "18px 16px" }}>
+        <label htmlFor="r-birth" style={labelS}>생일 8자리</label>
+        <BirthDateInput id="r-birth" year={f.year} month={f.month} day={f.day} minYear={1900} forceShowError={tried}
+          inputStyle={field} onChange={p => setF(prev => ({ ...prev, ...p }))} />
+        <label htmlFor="r-hour" style={{ ...labelS, marginTop: 14 }}>태어난 시간 <span style={{ fontWeight: 400, color: INK.ink45 }}>(넣으면 달이 더 정확해요)</span></label>
+        <select id="r-hour" value={f.hour} onChange={e => setF({ ...f, hour: e.target.value })} style={{ ...field, fontSize: 17 }}>
+          <option value="">골라 주세요</option>
+          <option value="x">몰라요</option>
+          {Array.from({ length: 24 }, (_, h) => <option key={h} value={String(h)}>{hourLabel(h)}</option>)}
+        </select>
+        <div style={{ ...labelS, marginTop: 14 }}>성별</div>
+        <div style={{ display: "flex", gap: 8 }}>{sexBtn("female", "여")}{sexBtn("male", "남")}</div>
+        <div style={{ marginTop: 16 }}>
+          <GoldButton disabled={busy} onClick={preview}>{busy ? "계산하는 중…" : "내 열두 달 보기 (무료)"}</GoldButton>
+        </div>
+        {tried && (f.sex === "" || f.hour === "") && (
+          <p role="alert" style={{ margin: "10px 0 0", textAlign: "center", fontFamily: SANS, fontSize: 14, color: "#c0453a" }}>
+            {f.hour === "" ? "태어난 시간을 골라 주세요. 모르면 '몰라요'를 고르면 돼요." : "성별을 골라 주세요."}
+          </p>
+        )}
+        {err && <p role="alert" style={{ margin: "10px 0 0", textAlign: "center", fontFamily: SANS, fontSize: 14, color: "#c0453a" }}>{err}</p>}
+        <p style={{ margin: "10px 0 0", textAlign: "center", fontFamily: SANS, fontSize: 13, color: INK.ink45 }}>로그인 없이 돼요. 생일은 계산에만 써요.</p>
+      </div>
+
+      {teaser && (
+        <div ref={resultRef} style={{ marginTop: 24, display: "flex", flexDirection: "column", gap: 18, scrollMarginTop: 72 }}>
+          <div>
+            <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.ink45 }}>내 2027</p>
+            <p style={{ margin: "4px 0 0", fontFamily: SERIF, fontSize: 22, fontWeight: 700, lineHeight: 1.4, wordBreak: "keep-all" }}>
+              {teaser.score}점, {teaser.phrase}
+            </p>
+            <p style={{ margin: "6px 0 0", fontFamily: SANS, fontSize: 15, color: INK.ink70, lineHeight: 1.6 }}>
+              좋은 달은 <b style={{ color: INK.gold }}>{teaser.best.join("월·")}월</b>, 가장 낮은 달은 <b style={{ color: INK.ink }}>{teaser.worst}월</b>이에요.
+            </p>
+          </div>
+          <div style={{ background: INK.panel, borderRadius: 14, padding: 16 }}>
+            <MonthBars totals={teaser.totals} best={teaser.best} worst={teaser.worst} caption="달마다 전체 점수 · 50이 보통" />
+          </div>
+          {!teaser.hourKnown && (
+            <p style={{ margin: 0, fontFamily: SANS, fontSize: 13.5, color: INK.ink70, lineHeight: 1.6, wordBreak: "keep-all" }}>
+              태어난 시간 없이 계산했어요. 시간을 알면 다시 넣어 보세요. 열 명 중 네 명쯤은 좋은 달이 바뀌어요.
+            </p>
+          )}
+
+          <div style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 14, background: INK.card, padding: "18px 16px" }}>
+            <p style={{ margin: 0, fontFamily: SERIF, fontSize: 19, fontWeight: 700, lineHeight: 1.45, wordBreak: "keep-all" }}>
+              정밀 풀이에서 더 보는 것
+            </p>
+            <ul style={{ margin: "12px 0 0", padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 8 }}>
+              {teaser.lockedTitles.map(t => (
+                <li key={t.label} style={{ display: "flex", gap: 10, fontFamily: SANS, fontSize: 14.5, lineHeight: 1.5 }}>
+                  <span style={{ flex: "0 0 72px", color: INK.ink45, fontWeight: 600 }}>{t.label}</span>
+                  <span style={{ flex: 1, color: INK.ink, wordBreak: "keep-all" }}>{t.title}</span>
+                </li>
+              ))}
+            </ul>
+            <p style={{ margin: "12px 0 0", fontFamily: SANS, fontSize: 13.5, color: INK.ink70, lineHeight: 1.6, wordBreak: "keep-all" }}>
+              글은 결제한 뒤 내 계산값으로 새로 써요. 근거 없는 문장은 자동으로 지워요.
+            </p>
+            <div style={{ marginTop: 14 }}>
+              {pw.on ? (
+                <GoldButton onClick={() => { setSheet(true); track("saju_unlock_click", ev(pw, "report2027", { reading: "page", place: "report" })); }}>
+                  {`2027 정밀 풀이 ${won(price)}`}
+                </GoldButton>
+              ) : (
+                <p style={{ margin: 0, textAlign: "center", fontFamily: SANS, fontSize: 14, color: INK.ink70 }}>정밀 풀이는 곧 열어요.</p>
+              )}
+            </div>
+            <p style={{ margin: "10px 0 0", textAlign: "center" }}>
+              <Link href="/saju/2027/report/sample" onClick={() => track("saju_report_sample_click", ev(pw, "report2027", { place: "report" }))}
+                style={{ fontFamily: SANS, fontSize: 14, color: INK.ink70, textDecoration: "underline", textUnderlineOffset: 3 }}>
+                다른 사람 샘플 전체 먼저 보기
+              </Link>
+            </p>
+          </div>
+        </div>
+      )}
+
+      {sheet && teaser && (
+        <CheckoutSheet product="report2027" pw={pw} reading="page" lockedTitles={teaser.lockedTitles}
+          subjectNote="결제한 생일로 이 기기에서 다시 열 수 있어요."
+          payWith={payappConfiguredInBrowser() ? () => payWithPayApp() : undefined}
+          fakeDone={{ title: "아직 결제는 받지 않고 있어요", body: "눌러 주셔서 고마워요. 결제를 준비하는 중이라 돈은 나가지 않았어요. 정밀 풀이가 어떻게 나오는지 샘플로 먼저 보여 드릴게요.", button: "샘플 풀이 보기" }}
+          onClose={() => setSheet(false)}
+          onUnlocked={() => { setSheet(false); window.location.href = "/saju/2027/report/sample"; }} />
+      )}
+    </Shell>
+  );
+}
+
+function Shell({ children, wide = false }: { children: React.ReactNode; wide?: boolean }) {
+  return (
+    <main style={{ minHeight: "100dvh", background: INK.bg, color: INK.ink, fontFamily: SERIF, paddingTop: 56, paddingBottom: 56 }}>
+      <div style={{ maxWidth: wide ? 980 : 560, margin: "0 auto", padding: "0 16px" }}>{children}</div>
+    </main>
+  );
+}

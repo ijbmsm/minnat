@@ -1,0 +1,215 @@
+/**
+ * 2027 정밀 풀이(유료)의 계산 부분 — 순수 함수, IO 없음.
+ *
+ * 원칙 (2026-12-22, 프롬프트 설계 체크리스트):
+ *   · 계산은 전부 여기서 한다. AI 는 이 파일이 만든 "근거 문장(fact)" 만 써서 글을 쓴다.
+ *   · 근거마다 id 를 붙인다 (Y.love.0, M06.money.1, D.now …). AI 는 문장마다 쓴 근거 id 를 돌려주고,
+ *     report2027-prompt.ts 의 검사기가 없는 id·없는 달을 쓴 문장을 지운다.
+ *   · 같은 사주면 언제 뽑아도 같은 근거가 나온다 (버전 따라 2027 결론이 뒤집히던 문제를 막는다).
+ *
+ * 무료 카드(wrapped.ts)와 같은 flow.ts 점수를 쓴다. 다른 점: 태어난 시간을 받고, 분야(일·돈·연애)마다
+ * 열두 달 점수와 이유를 다 낸다. 무료 카드는 총운 좋은 달 둘·조심할 달 하나만 보여 준다.
+ */
+import { STEM_DATA, type Element, type Sipshin } from './constants';
+import { getSipshin } from './sipshin';
+import {
+  ELEMENT_PLAIN, FLOW_DOMAINS, lifeFlow, monthFlow, yearFlow, yearPillarOf,
+  type FlowDomain, type FlowInput, type FlowPoint, type FlowTone,
+} from './flow';
+import { DAEUN_PLAIN, SEUN_PHRASE } from './plain-flow';
+import { WRAPPED_KEYWORD } from './wrapped';
+
+export const REPORT_YEAR = 2027;
+export const REPORT_VERSION = '1.0.0';
+
+export type ReportDomain = Exclude<FlowDomain, 'total'>;
+export const REPORT_DOMAINS: readonly ReportDomain[] = ['career', 'money', 'love'];
+export const REPORT_DOMAIN_LABEL: Record<ReportDomain, string> = { career: '일', money: '돈', love: '연애·관계' };
+
+/** 근거 한 줄 — AI 에게 넘기는 유일한 재료 */
+export interface ReportFact {
+  id: string;
+  text: string;
+  /** 점수를 올렸으면 +, 내렸으면 − */
+  delta: number;
+}
+
+export interface ReportMonth {
+  month: number;
+  scores: Record<FlowDomain, number>;
+  tone: Record<FlowDomain, FlowTone>;
+  /** 분야별 이유 (최대 2개) */
+  facts: Record<FlowDomain, ReportFact[]>;
+}
+
+export interface DomainPick {
+  tone: FlowTone;
+  score: number;
+  best: number[];
+  worst: number;
+  facts: ReportFact[];
+}
+
+export interface Report2027Data {
+  version: string;
+  year: number;
+  hourKnown: boolean;
+  /** 이 사람 바탕 — 일간 이미지 (예: 큰 나무) */
+  image: string;
+  keyword: string;
+  phrase: string;
+  year1: {
+    tone: FlowTone;
+    score: number;
+    /** 그해 들어오는 기운 (쉬운 말) */
+    incoming: string;
+    facts: ReportFact[];
+  };
+  /** 지금 10년 흐름 안에서 2027 위치 */
+  decade: { from: number; to: number; nth: number; phrase: string; score: number; nextFrom: number; nextScore: number } | null;
+  months: ReportMonth[];
+  domains: Record<ReportDomain, DomainPick>;
+  /** 총운이 전달보다 가장 크게 오르는 달·내리는 달 (흐름이 바뀌는 때) */
+  turns: { up: number; down: number };
+  total: { best: number[]; worst: number };
+}
+
+/** "부담스러운 흙(토) 기운이 커져요" → "부담스러운 흙 기운이 커져요" (괄호 속 명리 용어를 뺀다) */
+export function plainFactText(t: string): string {
+  return t.replace(/\s*\([^)]*\)/g, '')
+    .replace(/끌림이 많아지는 도화 기운/g, '사람을 끄는 힘이 세지는 기운')
+    .replace(/\s{2,}/g, ' ').trim();
+}
+
+function factsOf(prefix: string, p: FlowPoint, d: FlowDomain): ReportFact[] {
+  return p.reasons[d].map((r, i) => ({ id: `${prefix}.${d}.${i}`, text: plainFactText(r.text), delta: r.delta }))
+    .filter(f => f.text);
+}
+
+const mm = (m: number) => String(m).padStart(2, '0');
+
+function incomingOf(year: number): string {
+  const p = yearPillarOf(year);
+  // 천간·지지 오행 (정미년 = 불 + 흙)
+  const s = STEM_DATA[p.stem].element;
+  const bEl: Record<string, Element> = { 자: '수', 축: '토', 인: '목', 묘: '목', 진: '토', 사: '화', 오: '화', 미: '토', 신: '금', 유: '금', 술: '토', 해: '수' };
+  const b = bEl[p.branch];
+  return s === b ? `${ELEMENT_PLAIN[s]} 기운` : `${ELEMENT_PLAIN[s]} 기운과 ${ELEMENT_PLAIN[b]} 기운`;
+}
+
+export function report2027Of(inp: FlowInput, opts: { hourKnown: boolean; year?: number }): Report2027Data {
+  const year = opts.year ?? REPORT_YEAR;
+  const y = yearFlow(inp, year, 1)[0];
+  const raw = monthFlow(inp, year);
+  const sipshin: Sipshin = getSipshin(inp.dayStem, yearPillarOf(year).stem);
+
+  const months: ReportMonth[] = raw.map(p => {
+    const facts = {} as Record<FlowDomain, ReportFact[]>;
+    for (const d of FLOW_DOMAINS) facts[d] = factsOf(`M${mm(p.month!)}`, p, d);
+    return { month: p.month!, scores: p.scores, tone: p.tone, facts };
+  });
+
+  const rank = (d: FlowDomain) => [...months].sort((a, b) => b.scores[d] - a.scores[d] || a.month - b.month);
+  const domains = {} as Record<ReportDomain, DomainPick>;
+  for (const d of REPORT_DOMAINS) {
+    const r = rank(d);
+    domains[d] = {
+      tone: y.tone[d], score: y.scores[d],
+      best: [r[0].month, r[1].month].sort((a, b) => a - b),
+      worst: r[r.length - 1].month,
+      facts: factsOf('Y', y, d),
+    };
+  }
+  const rt = rank('total');
+
+  let up = 2, down = 2, upD = -Infinity, downD = Infinity;
+  for (let i = 1; i < months.length; i++) {
+    const diff = months[i].scores.total - months[i - 1].scores.total;
+    if (diff > upD) { upD = diff; up = months[i].month; }
+    if (diff < downD) { downD = diff; down = months[i].month; }
+  }
+
+  // 10년 흐름 — 대운 점수 (인생 그래프와 같은 값)
+  const life = lifeFlow(inp);
+  const idx = inp.daeun.findIndex(d => d.startYear <= year && year < d.startYear + 10);
+  let decade: Report2027Data['decade'] = null;
+  if (idx >= 0) {
+    const cur = inp.daeun[idx];
+    const next = inp.daeun[idx + 1];
+    decade = {
+      from: cur.startYear, to: cur.startYear + 9, nth: year - cur.startYear + 1,
+      phrase: DAEUN_PLAIN[getSipshin(inp.dayStem, cur.stem)],
+      score: life[idx].scores.total,
+      nextFrom: next ? next.startYear : cur.startYear + 10,
+      nextScore: next ? life[idx + 1].scores.total : life[idx].scores.total,
+    };
+  }
+
+  return {
+    version: REPORT_VERSION,
+    year,
+    hourKnown: opts.hourKnown,
+    image: STEM_DATA[inp.dayStem].image,
+    keyword: WRAPPED_KEYWORD[sipshin],
+    phrase: SEUN_PHRASE[sipshin],
+    year1: { tone: y.tone.total, score: y.scores.total, incoming: incomingOf(year), facts: factsOf('Y', y, 'total') },
+    decade,
+    months,
+    domains,
+    turns: { up, down },
+    total: { best: [rt[0].month, rt[1].month].sort((a, b) => a - b), worst: rt[rt.length - 1].month },
+  };
+}
+
+/** 모든 근거를 id → 근거로 (검사기·프롬프트 공용) */
+export function factIndex(r: Report2027Data): Map<string, ReportFact> {
+  const m = new Map<string, ReportFact>();
+  const add = (f: ReportFact) => m.set(f.id, f);
+  r.year1.facts.forEach(add);
+  for (const d of REPORT_DOMAINS) r.domains[d].facts.forEach(add);
+  for (const mo of r.months) for (const d of FLOW_DOMAINS) mo.facts[d].forEach(add);
+  // 계산값 자체도 근거로 쓸 수 있게 id 를 준다
+  add({ id: 'Y.score', text: `2027 전체 점수 ${r.year1.score}점 (50이 보통)`, delta: r.year1.score - 50 });
+  add({ id: 'Y.incoming', text: `2027년에 들어오는 기운: ${r.year1.incoming}`, delta: 0 });
+  add({ id: 'Y.turn.up', text: `${r.turns.up}월에 전달보다 가장 크게 올라요`, delta: 1 });
+  add({ id: 'Y.turn.down', text: `${r.turns.down}월에 전달보다 가장 크게 내려가요`, delta: -1 });
+  if (r.decade) add({ id: 'D.now', text: `${r.decade.from}~${r.decade.to}년 10년 중 ${r.decade.nth}번째 해, ${r.decade.phrase}`, delta: 0 });
+  for (const mo of r.months) for (const d of FLOW_DOMAINS) {
+    add({ id: `M${mm(mo.month)}.${d}.score`, text: `${mo.month}월 ${d === 'total' ? '전체' : REPORT_DOMAIN_LABEL[d as ReportDomain]} ${mo.scores[d]}점`, delta: mo.scores[d] - 50 });
+  }
+  return m;
+}
+
+/** 무료로 보여 주는 맛보기 — 계산값만, AI 없음. 결과 화면과 결제 화면이 쓴다. */
+export interface Report2027Teaser {
+  keyword: string;
+  phrase: string;
+  score: number;
+  tone: FlowTone;
+  hourKnown: boolean;
+  /** 열두 달 전체 점수 (그래프용) */
+  totals: number[];
+  best: number[];
+  worst: number;
+  /** 잠긴 편 제목 — 이 사람 계산에서 나온 한 줄 (본문은 결제 뒤) */
+  lockedTitles: { label: string; title: string }[];
+}
+
+export function teaserOf(r: Report2027Data): Report2027Teaser {
+  const dl = (d: ReportDomain) => {
+    const p = r.domains[d];
+    return { label: REPORT_DOMAIN_LABEL[d], title: `${p.best[0]}월·${p.best[1]}월이 가장 좋고, ${p.worst}월은 조심` };
+  };
+  return {
+    keyword: r.keyword, phrase: r.phrase, score: r.year1.score, tone: r.year1.tone, hourKnown: r.hourKnown,
+    totals: r.months.map(m => m.scores.total),
+    best: r.total.best,
+    worst: r.total.worst,
+    lockedTitles: [
+      { label: '열두 달', title: '달마다 일·돈·연애 점수와 그 달에 할 것' },
+      dl('career'), dl('money'), dl('love'),
+      { label: '바뀌는 때', title: `${r.turns.up}월에 오르고 ${r.turns.down}월에 꺾여요 — 왜 그런지` },
+      ...(r.decade ? [{ label: '10년 흐름', title: `지금 10년 중 ${r.decade.nth}번째 해 — 2027이 어디쯤인지` }] : []),
+    ],
+  };
+}

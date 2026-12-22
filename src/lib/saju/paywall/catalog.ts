@@ -15,7 +15,7 @@
  */
 import type { ReadingType } from '../features';
 
-export type ProductId = 'full' | 'love' | 'career' | 'compat' | 'newyear' | 'question';
+export type ProductId = 'full' | 'love' | 'career' | 'compat' | 'newyear' | 'report2027' | 'question';
 
 /** 잠금을 적용하는 화면 — 원국 풀이 3종 + 궁합. 오늘의 사주는 늘 무료다. */
 export type GatedReading = Exclude<ReadingType, 'today'> | 'compat';
@@ -58,6 +58,14 @@ export const PRODUCTS: Record<ProductId, Product> = {
     id: 'newyear', name: '2027 신년운세', price: 1900, abPrice: 990,
     gets: '종합 풀이 안의 올해·내년 2편 (월별 흐름·미리 알아둘 것)',
     unlocks: { reading: 'full', labels: ['올해', '내년'] },
+  },
+  // 2026-12-22: 신년운세는 종합 풀이 두 편(newyear) 대신 따로 떼어 판다 — /saju/2027/report.
+  // 열두 달 × 일·돈·연애 점수와 달마다 할 일, 태어난 시간 반영. 생성은 결제 확인 뒤에만 (report2027-server.ts).
+  report2027: {
+    id: 'report2027', name: '2027 정밀 풀이', price: 3900, abPrice: 2900,
+    gets: '열두 달마다 일·돈·연애 점수와 그 달에 할 일, 분야별 좋은 달·조심할 달과 이유, 흐름이 바뀌는 때, 10년 흐름 속 2027',
+    // 종합 풀이의 섹션을 여는 상품이 아니라 따로 만든 화면이라 잠금 구간이 없다
+    unlocks: null,
   },
   question: {
     id: 'question', name: '고민 질문 하나', price: 990,

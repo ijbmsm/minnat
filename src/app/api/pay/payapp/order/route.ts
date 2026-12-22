@@ -1,0 +1,46 @@
+/**
+ * POST /api/pay/payapp/order — 2027 정밀 풀이 주문을 만들고 페이앱 결제창에 넣을 값을 돌려준다.
+ * 페이앱 계정 값(PAYAPP_*)이 없으면 503 — 화면은 fake door 로 남는다.
+ */
+import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+import { PersonSchema } from '@/lib/saju/compat-server';
+import { PRODUCTS, priceOf } from '@/lib/saju/paywall/catalog';
+import { newOrderId } from '@/lib/saju/paywall/adapter';
+import { payappServerConfig, subjectHash } from '@/lib/saju/paywall/payapp';
+import { envMode } from '@/lib/saju/paywall/mode';
+import { createServiceClient } from '@/lib/supabase/service';
+
+const Body = z.object({ person: PersonSchema, variant: z.enum(['base', 'ab_low']).default('base'), visitorId: z.string().max(64).optional() });
+
+export async function POST(req: NextRequest): Promise<NextResponse> {
+  const cfg = payappServerConfig();
+  if (!cfg || envMode() === 'off') return NextResponse.json({ error: 'not_configured' }, { status: 503 });
+  let body: z.infer<typeof Body>;
+  try { body = Body.parse(await req.json()); }
+  catch { return NextResponse.json({ error: '잘못된 요청 형식' }, { status: 400 }); }
+
+  const product = PRODUCTS.report2027;
+  const amount = priceOf('report2027', body.variant);
+  const orderId = newOrderId('report2027');
+  const { error } = await createServiceClient().from('saju_purchases').insert({
+    order_id: orderId, provider: 'payapp', product: product.id, amount, price_variant: body.variant,
+    visitor_id: body.visitorId ?? null, subject_hash: await subjectHash({ ...body.person, minute: body.person.minute ?? 0 }),
+  });
+  if (error) return NextResponse.json({ error: '주문을 만들지 못했어요.' }, { status: 500 });
+
+  const origin = req.nextUrl.origin;
+  return NextResponse.json({
+    orderId,
+    params: {
+      userid: cfg.userid,
+      shopname: process.env.NEXT_PUBLIC_PAYAPP_SHOPNAME ?? '술자리',
+      goodname: product.name,
+      price: String(amount),
+      var1: orderId,
+      feedbackurl: `${origin}/api/pay/payapp/feedback`,
+      returnurl: `${origin}/saju/2027/report?order=${orderId}`,
+      smsuse: 'n',
+    },
+  });
+}
