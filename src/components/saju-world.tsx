@@ -143,6 +143,7 @@ export function SajuWorld() {
     requestAnimationFrame(() => {
       document.getElementById("world-form")?.scrollIntoView({ behavior: "smooth", block: "start" });
       if (focusTime) {
+        setTried(false);
         setF(prev => ({ ...prev, unknownHour: false }));
         setTimeout(() => document.getElementById("world-time")?.focus(), 250);
       }
@@ -426,7 +427,7 @@ function WorldResult({ res, onEdit, onFriend }: { res: Result; onEdit: (focusTim
     headline = <>계산하는 중…</>;
   }
 
-  const birthLabel = `${birth.year}년 ${birth.month}월 ${birth.day}일 ${hourKnown ? `${pad2(birth.hour!)}:${pad2(birth.minute)}` : "시간 모름"} · ${birth.sex === "female" ? "여" : "남"}`;
+  const birthLabel = `${birth.year}년 ${birth.month}월 ${birth.day}일 ${hourKnown ? `${pad2(birth.hour!)}:${pad2(birth.minute)}` : "· 시간 모름"} · ${birth.sex === "female" ? "여" : "남"}`;
 
   // ── 3) 카드들
   const cards: Record<SysKey, (isLead: boolean) => React.ReactNode> = {
@@ -608,6 +609,14 @@ const HOUR_RANGE: Record<string, string> = {
 
 const anyDiff = (d: [boolean, boolean]) => d[0] || d[1];
 
+/** 받침에 맞춰 '로/으로' (ㄹ 받침은 '로') */
+function ro(word: string): string {
+  const c = word.charCodeAt(word.length - 1) - 0xac00;
+  if (c < 0 || c > 11171) return `${word}로`;
+  const jong = c % 28;
+  return jong === 0 || jong === 8 ? `${word}로` : `${word}으로`;
+}
+
 /** 왜 바뀌나 — 시계 vs 해 기준 시각. 접지 않는 한 줄 */
 function whyLine(r: WorldBirthRow, mode: WorldMode, birth: Birth): string {
   const clock = mode === "clock"
@@ -627,15 +636,15 @@ function whyLine(r: WorldBirthRow, mode: WorldMode, birth: Birth): string {
 function meaningLine(home: FourPillars, r: WorldBirthRow): string | null {
   const d = r.changed;
   const out: string[] = [];
-  if (anyDiff(d.day)) out.push(`나를 나타내는 일주가 ${home.day.stem}${home.day.branch}에서 ${r.fp.day.stem}${r.fp.day.branch}로 바뀌어요.`);
+  if (anyDiff(d.day)) out.push(`나를 나타내는 일주가 ${home.day.stem}${home.day.branch}에서 ${ro(r.fp.day.stem + r.fp.day.branch)} 바뀌어요.`);
   if (anyDiff(d.hour) && home.hour && r.fp.hour) {
     const hb = home.hour.branch, nb = r.fp.hour.branch;
     out.push(hb !== nb
       ? `태어난 시가 ${hb}시(${HOUR_RANGE[hb]})에서 ${nb}시(${HOUR_RANGE[nb]})로 옮겨 가서, 말년·자녀 자리가 바뀌어요.`
-      : `시 글자가 ${home.hour.stem}${hb}에서 ${r.fp.hour.stem}${nb}로 바뀌어서, 말년·자녀 자리가 바뀌어요.`);
+      : `시 글자가 ${home.hour.stem}${hb}에서 ${ro(r.fp.hour.stem + nb)} 바뀌어서, 말년·자녀 자리가 바뀌어요.`);
   }
-  if (anyDiff(d.month)) out.push(`계절을 보는 달 글자도 ${home.month.stem}${home.month.branch}에서 ${r.fp.month.stem}${r.fp.month.branch}로 바뀌어요.`);
-  if (anyDiff(d.year)) out.push(`띠 글자도 ${home.year.branch}에서 ${r.fp.year.branch}로 바뀌어요.`);
+  if (anyDiff(d.month)) out.push(`계절을 보는 달 글자도 ${home.month.stem}${home.month.branch}에서 ${ro(r.fp.month.stem + r.fp.month.branch)} 바뀌어요.`);
+  if (anyDiff(d.year)) out.push(`띠 글자도 ${home.year.branch}에서 ${ro(r.fp.year.branch)} 바뀌어요.`);
   return out.length ? out.join(" ") : null;
 }
 
