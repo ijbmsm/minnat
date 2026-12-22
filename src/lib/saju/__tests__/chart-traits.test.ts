@@ -35,3 +35,22 @@ describe('chartTraits — 대표 카드 한 줄·키워드는 여덟 글자 전�
     expect(t.keywords[2]).toBe('균형감');
   });
 });
+
+describe('일주 카드 문구 — 그 사람 묶음으로', () => {
+  it('g 값 검사', async () => {
+    const { parseTraitGroup } = await import('../chart-traits');
+    expect(parseTraitGroup('인성')).toBe('인성');
+    expect(parseTraitGroup('x')).toBeNull();
+    expect(parseTraitGroup(null)).toBeNull();
+  });
+  it('묶음이 있으면 한 줄을 바꾸고, 없으면 일주 기본 문구', async () => {
+    const { iljuCard, iljuCardFor, iljuOgPath } = await import('../ilju');
+    const base = iljuCard('병', '술');
+    expect(iljuCardFor('병', '술', null).vibe).toBe(base.vibe);
+    const mine = iljuCardFor('병', '술', '인성');
+    expect(mine.vibe).not.toBe(base.vibe);
+    expect(mine.pillar).toBe(base.pillar);
+    expect(iljuOgPath('병', '술', '인성')).toContain('g=%EC%9D%B8%EC%84%B1');
+    expect(iljuOgPath('병', '술')).not.toContain('g=');
+  });
+});

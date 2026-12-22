@@ -17,7 +17,8 @@
 
 import { ImageResponse } from '@vercel/og';
 import { NextRequest } from 'next/server';
-import { iljuCard, parseIlju, ME_DEFAULT_STYLE } from '@/lib/saju/ilju';
+import { iljuCard, iljuCardFor, parseIlju, ME_DEFAULT_STYLE } from '@/lib/saju/ilju';
+import { parseTraitGroup } from '@/lib/saju/chart-traits';
 import { animalPath } from '@/lib/saju/animals';
 import type { Branch } from '@/lib/saju/constants';
 import { renderMeCard, meCardText, type MeFmt, type MeStyle } from './me-card';
@@ -125,7 +126,8 @@ export async function GET(req: NextRequest) {
   if (variant === 'me') {
     const ilju = parseIlju(`${stem}${branch}`);
     if (!ilju) return new Response('bad pillar', { status: 400 });
-    const c = iljuCard(ilju.stem, ilju.branch);
+    // g= 가 있으면 그 사람 여덟 글자 전체의 가장 센 묶음으로 한 줄·키워드를 바꾼다 (chart-traits). 출생정보는 받지 않는다.
+    const c = iljuCardFor(ilju.stem, ilju.branch, parseTraitGroup(s.get('g')));
     const style = (['a', 'b', 'c', 'ink', 'hanji'].includes(s.get('style') ?? '') ? s.get('style') : ME_DEFAULT_STYLE) as MeStyle | ArtStyle;
     const rawFmt = s.get('fmt');
     // tall(9:16 스토리)은 그림 카드(ink·hanji)만 그린다. 옛 a·b·c 디자인은 세로 4:5 로 돌려준다.

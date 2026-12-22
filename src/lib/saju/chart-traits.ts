@@ -24,6 +24,8 @@ export interface ChartTraits {
   keywords: [string, string, string];
   /** 한 문단 설명 — 타고난 글자(일간)와 실제 여덟 글자가 어떻게 다른지 */
   detail: string;
+  /** 묶음의 쉬운 이름 — "받아들이고 생각하는 기운(인성)" */
+  plain: string;
 }
 
 const GROUP: Record<RoastGroup, { line: string; keywords: [string, string]; plain: string }> = {
@@ -53,6 +55,18 @@ const GROUP: Record<RoastGroup, { line: string; keywords: [string, string]; plai
     plain: '받아들이고 생각하는 기운(인성)',
   },
 };
+
+const GROUPS = Object.keys(GROUP) as RoastGroup[];
+
+/** 공유 카드 주소의 g= 값 검사 */
+export function parseTraitGroup(v: string | null | undefined): RoastGroup | null {
+  return v && (GROUPS as string[]).includes(v) ? (v as RoastGroup) : null;
+}
+
+/** 묶음만 알 때 (일주 카드 그림) — 한 줄과 키워드 둘 */
+export function groupTraits(group: RoastGroup): { line: string; keywords: [string, string] } {
+  return { line: GROUP[group].line, keywords: GROUP[group].keywords };
+}
 
 const BODY_KEYWORD: Record<BodyStrength, string> = {
   strong: '뚝심',
@@ -86,6 +100,7 @@ export function chartTraits(
     line: g.line,
     keywords: [g.keywords[0], g.keywords[1], BODY_KEYWORD[body]],
     detail: detail + emptyLine,
+    plain: g.plain,
   };
 }
 
