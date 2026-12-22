@@ -58,7 +58,7 @@ export default function WorldPage() {
         <div style={{ maxWidth: 1040, margin: "0 auto", padding: "0 16px" }}>
           <h1 style={{ fontFamily: SERIF, fontSize: 30, fontWeight: 600, margin: "8px 0 8px", lineHeight: 1.25 }}>나라마다 다른 나</h1>
           <p style={{ fontFamily: SANS, fontSize: 15, lineHeight: 1.7, color: INK.ink70, margin: "0 0 20px", wordBreak: "keep-all", maxWidth: 640 }}>
-            같은 생일을 서양 별자리, 인도 베딕, 마야 달력, 수비학으로 한 번에 봐요. 다른 나라에서 태어났다면 사주가 어떻게 바뀌는지도요.
+            내가 태어난 그 순간 다른 나라에서 태어났다면, 사주가 어떻게 바뀔까요? 15개 도시로 바로 계산하고, 서양·인도 별자리와 나라마다 띠도 같이 봐요.
           </p>
 
           <SajuWorld />

@@ -352,7 +352,7 @@ const VARIES: Tag = { changes: true, text: "나라마다 바뀜" };
 function WorldResult({ res, onEdit, onFriend }: { res: Result; onEdit: (focusTime?: boolean) => void; onFriend: () => void }) {
   const { fp, world, zodiac, birth } = res;
   const wide = useWide();
-  const [mode, setMode] = useState<WorldMode>("clock");
+  const [mode, setMode] = useState<WorldMode>("instant");
   const [index, setIndex] = useState<SeolgiIndex | null>(seolgiCache);
   const [shareState, setShareState] = useState<string | null>(null);
   useEffect(() => { if (!index) loadSeolgi().then(setIndex).catch(() => {}); }, [index]);
@@ -362,7 +362,7 @@ function WorldResult({ res, onEdit, onFriend }: { res: Result; onEdit: (focusTim
     year: birth.year, month: birth.month, day: birth.day, hour: birth.hour, minute: birth.minute,
     sex: birth.sex, longitudeE: birth.longitudeE, dayBoundaryRule: birth.dayBoundaryRule,
   }), [birth]);
-  // 카드 표시는 항상 '그 나라 시계로 같은 시각' 기준, 도시 비교는 고른 방식 기준
+  // 기본은 '같은 순간'(날짜가 갈려 일주까지 바뀌는 도시가 생김). '같은 날 같은 시각'은 토글로
   const clockSim = useMemo(() => (index && input ? simulateWorldBirth(index, input, "clock") : null), [index, input]);
   const sim = useMemo(() => (mode === "clock" ? clockSim : index && input ? simulateWorldBirth(index, input, "instant") : null), [mode, clockSim, index, input]);
 
@@ -378,12 +378,15 @@ function WorldResult({ res, onEdit, onFriend }: { res: Result; onEdit: (focusTim
   const otherYear = zodiac.slice(1).filter(meaningful);
   const nameOnly = zodiac.slice(1).filter(z => !meaningful(z) && z.animal !== krAnimal);
 
-  const sajuTag: Tag = !clockSim ? { changes: null, text: "시각 넣으면 비교" } : clockSim.rows.some(r => r.changed.count > 0) ? VARIES : SAME;
-  const westTag: Tag = clockSim
-    ? (clockSim.rows.some(r => r.sun.sign !== sunSign) ? VARIES : SAME)
+  // 카드의 '그대로 / 바뀜'은 지금 고른 계산 기준(sim)으로. 바뀌면 어느 도시에서 무엇으로 바뀌는지 카드에 한 줄로 보여 준다
+  const sajuTag: Tag = !sim ? { changes: null, text: "시각 넣으면 비교" } : sim.rows.some(r => r.changed.count > 0) ? VARIES : SAME;
+  const westDiff = sim?.rows.find(r => r.sun.sign !== sunSign) ?? null;
+  const indiaDiff = sim?.rows.find(r => r.vedicSun.sign !== vedicSign) ?? null;
+  const westTag: Tag = sim
+    ? (westDiff ? VARIES : SAME)
     : (world.western.sun.nearCusp ? { changes: null, text: "경계라 시각 따라 갈림" } : SAME);
-  const indiaTag: Tag = clockSim
-    ? (clockSim.rows.some(r => r.vedicSun.sign !== vedicSign) ? VARIES : SAME)
+  const indiaTag: Tag = sim
+    ? (indiaDiff ? VARIES : SAME)
     : (world.vedic.sun.nearCusp ? { changes: null, text: "경계라 시각 따라 갈림" } : SAME);
   const zodiacTag: Tag = otherYear.length ? VARIES : SAME;
   const lead = pickLead(otherYear.length, vedicShift, westTag);
@@ -470,6 +473,11 @@ function WorldResult({ res, onEdit, onFriend }: { res: Result; onEdit: (focusTim
             : <> 첫인상 별자리(상승궁)는 태어난 시각이 있어야 나와요.</>}
         </>}
       >
+        {westDiff && (
+          <p style={{ margin: "6px 0 0", fontFamily: SANS, fontSize: 13.5, color: INK.ink70, lineHeight: 1.6, wordBreak: "keep-all" }}>
+            별자리 경계 바로 옆이라, {westDiff.city.name}에서 태어났다면 <b style={{ color: INK.gold }}>{SIGNS[westDiff.sun.sign]}</b>예요.
+          </p>
+        )}
         {(world.western.moon || world.western.rising) && (
           <div style={{ display: "flex", gap: 14, flexWrap: "wrap", marginTop: 8, fontFamily: SANS, fontSize: 13.5, color: INK.ink70 }}>
             {world.western.moon && <span>속마음 <b style={{ color: INK.ink }}>{SIGNS[world.western.moon.sign]}</b></span>}
@@ -495,6 +503,7 @@ function WorldResult({ res, onEdit, onFriend }: { res: Result; onEdit: (focusTim
             {vedicShift
               ? <>해 별자리는 서양보다 한 칸 앞인 <b style={{ color: INK.gold }}>{SIGNS[vedicSign]}</b>예요.</>
               : <>해 별자리는 인도식으로 봐도 같은 {SIGNS[vedicSign]}예요.</>}
+            {indiaDiff && <> 다만 별자리 경계 바로 옆이라, {indiaDiff.city.name}에서 태어났다면 인도식 해 별자리는 <b style={{ color: INK.gold }}>{SIGNS[indiaDiff.vedicSun.sign]}</b>예요.</>}
           </p>
         </SysCard>
       );
@@ -561,7 +570,7 @@ function WorldResult({ res, onEdit, onFriend }: { res: Result; onEdit: (focusTim
       {/* 방식 카드: 대표 1 + 보조 5 */}
       <h2 style={{ fontFamily: SERIF, fontSize: wide ? 24 : 20, fontWeight: 600, margin: wide ? "48px 0 4px" : "36px 0 4px" }}>같은 생일, 방식마다 이렇게 봐요</h2>
       <p style={{ margin: "0 0 14px", fontFamily: SANS, fontSize: 14, color: INK.ink45, lineHeight: 1.6, wordBreak: "keep-all" }}>
-        &lsquo;그대로 / 바뀜&rsquo;은 각 도시에서 같은 날 같은 시각에 태어난 경우를 기준으로 했어요.
+        &lsquo;그대로 / 바뀜&rsquo;은 위에서 고른 기준({mode === "clock" ? "같은 날 같은 시각" : "같은 순간"})으로 15개 도시를 계산한 결과예요.
       </p>
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12 }}>
         {cards[lead](true)}
@@ -840,8 +849,8 @@ function Hero({ wide, birthLabel, headline, sub, onEdit, sim, mode, birth, onMod
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
               <span style={{ fontFamily: SANS, fontSize: 13.5, color: CREAM70 }}>{changedRows.length ? "다른 도시도 눌러 봐요" : "도시를 눌러 봐요"}</span>
               <div role="group" aria-label="계산 기준" style={{ display: "inline-flex", gap: 2, padding: 3, borderRadius: 999, border: `1px solid ${CREAM_HAIR}` }}>
-                <button type="button" style={seg(mode === "clock")} aria-pressed={mode === "clock"} onClick={() => onMode("clock")}>같은 날 같은 시각</button>
                 <button type="button" style={seg(mode === "instant")} aria-pressed={mode === "instant"} onClick={() => onMode("instant")}>같은 순간</button>
+                <button type="button" style={seg(mode === "clock")} aria-pressed={mode === "clock"} onClick={() => onMode("clock")}>같은 날 같은 시각</button>
               </div>
             </div>
             {changedRows.length > 0 && (
