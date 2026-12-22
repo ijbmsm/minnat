@@ -768,7 +768,7 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
             ? <TodayCards sections={reading.sections} todayPillar={reading.todayPillar} streak={reading.credit?.streak} streakReward={reading.credit?.streakReward} />
             : <>
                 <ReadingSummary sections={reading.sections} type={initialType} lucky={rich?.lucky ?? null} titleInHero={titleInHero}
-                  freeLabels={paywall.on ? FREE_LABELS[initialType] : null} />
+                  freeLabels={paywall.on && birth ? FREE_LABELS[initialType] : null} />
                 {/* 종합 풀이도 10년 흐름 표시를 본다 — 연애·직업은 탭 위에 따로 있다 */}
                 {initialType === 'full' && result && <TimingTimeline result={result} type="full" />}
                 {birth?.concern && <ConcernNote concern={birth.concern} />}
@@ -779,7 +779,7 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
                   return [...parts.lead, parts.action ?? ''].join('\n');
                 })} />
                 {/* 결제 모드가 켜져 있으면 앞부분만 열고 나머지를 잠근다 (꺼져 있으면 그대로) */}
-                <GatedSections reading={initialType} sections={reading.sections}
+                <GatedSections reading={initialType} sections={reading.sections} enabled={!!birth}
                   subject={birth ? [birth.year, birth.month, birth.day, birth.hour ?? 'x', birth.minute ?? 'x', birth.sex].join('-') : 'shared'}
                   renderOpen={(s: ReadingSection, i: number) => <ReadingSectionCard section={s} index={i} rich={rich} />} />
               </>}

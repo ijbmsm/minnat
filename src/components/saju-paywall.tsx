@@ -118,10 +118,13 @@ interface GatedProps<S extends SectionLike & { title: string }> {
   renderOpen: (s: S, i: number) => ReactNode;
   /** 잠긴 섹션 번호를 보여 줄지 (궁합 카드는 번호가 없다) */
   numbered?: boolean;
+  /** false 면 결제 모드여도 잠그지 않는다 — 친구가 공유한 남의 풀이 등 */
+  enabled?: boolean;
 }
 
-export function GatedSections<S extends SectionLike & { title: string }>({ reading, sections, subject, renderOpen, numbered = true }: GatedProps<S>) {
-  const pw = usePaywall();
+export function GatedSections<S extends SectionLike & { title: string }>({ reading, sections, subject, renderOpen, numbered = true, enabled = true }: GatedProps<S>) {
+  const pw0 = usePaywall();
+  const pw = enabled ? pw0 : { ...pw0, on: false };
   const { owned, add } = useOwned(subject);
   const plan = useMemo(() => pw.on ? lockPlan(reading, sections, owned) : sections.map(() => null), [pw.on, reading, sections, owned]);
   const lockedIdx = plan.map((p, i) => p ? i : -1).filter(i => i >= 0);
