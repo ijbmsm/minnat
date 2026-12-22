@@ -2529,9 +2529,15 @@ function ResultView({ result, defaultType = 'full', cachedSections, cachedOldVoi
   // 오늘의 사주 — 가벼운 오늘의 운 카드를 먼저, 자세한 풀이는 '오늘의 사주 풀이 보기'를 누르면 (2026-12-22 사용자 의견).
   // 카드를 뒤집으면 풀이를 뒤에서 미리 받아 둔다(예전엔 화면을 열자마자 받았다). 출생정보가 없는 공유 화면은 예전처럼 바로 풀이.
   const todayFirst = defaultType === 'today' && !!result.birth;
-  const [todayOpen, setTodayOpen] = useState(false);
+  // 오늘 풀이를 이미 받아 둔 사람(저장된 풀이로 들어옴)은 버튼 없이 바로 본다 — 다시 쓰는 비용이 없다
+  const [todayOpen, setTodayOpen] = useState(() => !!cachedSections?.length);
   const [todayPrefetch, setTodayPrefetch] = useState(false);
   const showReading = !todayFirst || todayOpen;
+  const openToday = (via: 'card' | 'tab') => {
+    setTodayOpen(true); setTab('ai');
+    track('saju_today_reading_open', { prefetched: todayPrefetch, via });
+    setTimeout(() => document.getElementById('saju-today-reading')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+  };
   const mountReading = showReading || todayPrefetch;
   // 운 도감(/saju/dogam)이 기준으로 삼을 사주 — 출생정보가 있는 결과(공개 공유 화면 제외)만 이 기기에 남긴다
   useEffect(() => {
@@ -2655,11 +2661,7 @@ function ResultView({ result, defaultType = 'full', cachedSections, cachedOldVoi
                     </p>
                     {!todayOpen && (
                       <button type="button"
-                        onClick={() => {
-                          setTodayOpen(true); setTab('ai');
-                          track('saju_today_reading_open', { prefetched: todayPrefetch });
-                          setTimeout(() => document.getElementById('saju-today-reading')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
-                        }}
+                        onClick={() => openToday('card')}
                         style={{ minHeight: 48, padding: '0 22px', borderRadius: 10, border: 'none', cursor: 'pointer',
                           background: INK.gold, color: 'var(--sj-on-gold)', fontFamily: SANS, fontSize: 16, fontWeight: 700 }}>
                         오늘의 사주 풀이 보기
@@ -2749,6 +2751,22 @@ function ResultView({ result, defaultType = 'full', cachedSections, cachedOldVoi
             <div style={{ display: tab === 'ai' ? 'flex' : 'none', flexDirection: 'column', gap: 10,
               width: '100%', maxWidth: defaultType === 'today' ? undefined : 860, margin: '0 auto' }}>
               {(defaultType === 'love' || defaultType === 'career') && <TimingTimeline result={result} type={defaultType} />}
+              {/* 오늘의 사주 — 버튼을 누르기 전엔 풀이 탭이 통째로 비어 보였다 (2026-12-22 "왜 풀이가 안 보여").
+                  탭 안에도 같은 버튼을 둔다 */}
+              {!showReading && (
+                <Panel style={{ padding: m ? '22px 18px' : 28 }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, textAlign: 'center' }}>
+                    <p style={{ margin: 0, fontFamily: SANS, fontSize: 15, color: INK.ink70, lineHeight: 1.7, wordBreak: 'keep-all' }}>
+                      에너지·집중·주의 세 장으로 오늘을 자세히 풀어 드려요.
+                    </p>
+                    <button type="button" onClick={() => openToday('tab')}
+                      style={{ minHeight: 48, padding: '0 22px', borderRadius: 10, border: 'none', cursor: 'pointer',
+                        background: INK.gold, color: 'var(--sj-on-gold)', fontFamily: SANS, fontSize: 16, fontWeight: 700 }}>
+                      오늘의 사주 풀이 보기
+                    </button>
+                  </div>
+                </Panel>
+              )}
               {mountReading && (
               <div id="saju-today-reading" style={{ display: showReading ? 'block' : 'none', scrollMarginTop: m ? 80 : 100 }}>
               <Panel style={{ padding: m ? '16px 10px' : 28 }}>
