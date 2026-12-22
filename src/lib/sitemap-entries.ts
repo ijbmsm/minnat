@@ -8,7 +8,7 @@ import { listRadarIssues } from "@/lib/radar";
 import { createPublicClient } from "@/lib/supabase/public";
 import { canonicalMap } from "@/lib/duplicates";
 import { isGoogleThin } from "@/lib/index-policy";
-import { TTI, ttiPagePath } from "@/lib/saju/zodiac-year";
+import { SAMJAE_PATH, TTI, ttiPagePath } from "@/lib/saju/zodiac-year";
 
 const SITEMAP_LEAD_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -198,6 +198,7 @@ export async function buildSitemapParts(): Promise<{ core: MetadataRoute.Sitemap
     { url: `${baseUrl}/saju/group`,             changeFrequency: "monthly", priority: 0.6, alternates: koAlternates(baseUrl, "/saju/group") },
     { url: `${baseUrl}/saju/2027`,              changeFrequency: "monthly", priority: 0.6 },
     ...TTI.map((t) => ({ url: `${baseUrl}${ttiPagePath(2027, t.slug)}`, changeFrequency: "monthly" as const, priority: 0.6 })),
+    { url: `${baseUrl}${SAMJAE_PATH(2027)}`, changeFrequency: "monthly", priority: 0.6 },
     // 세계 운세 — 서양 별자리·베딕·마야력·수비학, 다른 나라에서 태어났다면
     { url: `${baseUrl}/saju/world`,             changeFrequency: "monthly", priority: 0.6 },
     // 60갑자 일주 카드 — "갑자일주" 같은 검색어의 착지 페이지이자 공유 링크

@@ -129,3 +129,26 @@ export function ttiPagePath(year: number, slug: string): string {
   return `/saju/${year}/tti/${slug}`;
 }
 
+
+/**
+ * 삼재 — 띠가 속한 삼합 무리의 "마지막 글자 다음" 세 해. 첫해 들삼재, 둘째 해 눌삼재, 셋째 해 날삼재.
+ * 신자진띠 → 인묘진년, 인오술띠 → 신유술년, 사유축띠 → 해자축년, 해묘미띠 → 사오미년.
+ */
+const SAMJAE_YEARS: [Branch[], Branch[]][] = [
+  [['신', '자', '진'], ['인', '묘', '진']],
+  [['인', '오', '술'], ['신', '유', '술']],
+  [['사', '유', '축'], ['해', '자', '축']],
+  [['해', '묘', '미'], ['사', '오', '미']],
+];
+export type Samjae = '들삼재' | '눌삼재' | '날삼재';
+const SAMJAE_ORDER: Samjae[] = ['들삼재', '눌삼재', '날삼재'];
+
+export function samjaeOf(tti: Branch, year: number): Samjae | null {
+  const yb = yearPillarOf(year).branch;
+  const g = SAMJAE_YEARS.find(([group]) => group.includes(tti));
+  if (!g) return null;
+  const i = g[1].indexOf(yb);
+  return i < 0 ? null : SAMJAE_ORDER[i];
+}
+
+export const SAMJAE_PATH = (year: number) => `/saju/${year}/samjae`;
