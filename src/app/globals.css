@@ -419,6 +419,10 @@ p, li, blockquote {
 /* 사주 풀이 카드 — 마우스를 올리면 그림이 천천히 조금 다가온다 */
 .sj-type-card img { transition: transform 0.6s cubic-bezier(0.32, 0.72, 0, 1); }
 .sj-type-card:hover img { transform: scale(1.04); }
+/* 나라마다 다른 나: 도시를 바꾸면 바뀐 칸만 짧게 */
+@keyframes sj-fade-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+.sj-fade { animation: sj-fade-in 0.35s ease both; }
+@media (prefers-reduced-motion: reduce) { .sj-fade { animation: none; } }
 .sj-tool-row { transition: background-color 0.2s, border-color 0.2s; }
 .sj-tool-row:hover { background: rgb(var(--sj-ink-rgb) / 0.035); border-color: rgba(216, 180, 106, 0.45) !important; }
 @media (prefers-reduced-motion: reduce) {

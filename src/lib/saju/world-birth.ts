@@ -11,7 +11,7 @@
 import type { SeolgiIndex } from './seolgi-loader';
 import { computeFourPillars, fromKST, type DayBoundaryRule, type FourPillars, type Pillar } from './engine';
 import { kstWallToUTC } from './kst-offset';
-import { julianDay, ascendantLongitude, sunLongitude, signOf, type SignPos } from './world';
+import { julianDay, ascendantLongitude, sunLongitude, lahiriAyanamsa, signOf, type SignPos } from './world';
 
 export interface WorldCity {
   id: string;
@@ -117,6 +117,8 @@ export interface WorldBirthRow {
   changed: PillarDiff;
   rising: SignPos;
   sun: SignPos;
+  /** 인도(베딕) 태양 별자리 — 서양 황경에서 라히리 세차를 뺀 자리 */
+  vedicSun: SignPos;
 }
 
 export interface PillarDiff {
@@ -172,6 +174,7 @@ export function simulateWorldBirth(index: SeolgiIndex, inp: WorldBirthInput, mod
       changed: pillarDiff(homeFp, fp),
       rising: signOf(ascendantLongitude(jd, city.lat, city.lon)),
       sun: signOf(sunLongitude(jd)),
+      vedicSun: signOf(sunLongitude(jd) - lahiriAyanamsa(jd)),
     };
   });
 

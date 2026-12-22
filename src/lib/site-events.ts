@@ -56,6 +56,7 @@ export const SITE_EVENTS = [
   'saju_world_mode',
   'saju_world_city',
   'saju_world_share',
+  'saju_world_friend',
   // 영어·일본어 사주 /en/saju, /ja/saju (2026-12-21) — lang 파라미터로 언어를 나눈다
   'saju_intl_reading',
   'saju_intl_share',
