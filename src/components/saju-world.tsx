@@ -21,7 +21,7 @@ import { STEM_DATA, BRANCHES, type Branch } from "@/lib/saju/constants";
 import { DAY_MASTER_PROFILE } from "@/lib/saju/interpret";
 import {
   worldReading, zodiacByCountry, SIGNS, SIGN_LINE, signElement, RASHI, NAKSHATRA, NAKSHATRA_LINE,
-  MAYA_SIGN, MAYA_SIGN_NATIVE, MAYA_LINE, LIFE_PATH_LINE, type WorldReading, type ZodiacRow,
+  MAYA_SIGN, MAYA_SIGN_NATIVE, MAYA_LINE, LIFE_PATH_LINE, ANIMAL_LINE, type WorldReading, type ZodiacRow,
 } from "@/lib/saju/world";
 import { simulateWorldBirth, biggestTwist, WORLD_CITIES, type WorldMode, type WorldBirthResult, type WorldBirthRow, type PillarDiff } from "@/lib/saju/world-birth";
 import { worldCode } from "@/lib/saju/world-card";
@@ -372,9 +372,11 @@ function WorldResult({ res, onEdit, onFriend }: { res: Result; onEdit: (focusTim
   const vedicSign = world.vedic.sun.sign;
   const vedicShift = vedicSign !== sunSign;
   const profile = DAY_MASTER_PROFILE[fp.day.stem];
-  // 이름만 다른 경우(일본 멧돼지, 베트남 고양이·물소)와 해가 달라 띠 자체가 다른 경우를 나눈다
-  const otherAnimals = zodiac.slice(1).filter(z => z.animal !== krAnimal);
-  const otherYear = zodiac.slice(1).filter(z => z.branch !== zodiac[0].branch);
+  // 뜻이 갈리는 차이만 차이로 친다: 해가 달라 띠가 다른 경우, 베트남처럼 아예 다른 동물(고양이)로 보는 경우.
+  // 일본 멧돼지·베트남 물소·염소처럼 같은 동물을 다르게 부르는 건 번역 차이라 띠 카드 안 작은 메모로만.
+  const meaningful = (z: ZodiacRow) => z.branch !== zodiac[0].branch || ANIMAL_LINE[z.animal] !== ANIMAL_LINE[krAnimal];
+  const otherYear = zodiac.slice(1).filter(meaningful);
+  const nameOnly = zodiac.slice(1).filter(z => !meaningful(z) && z.animal !== krAnimal);
 
   const sajuTag: Tag = !clockSim ? { changes: null, text: "시각 넣으면 비교" } : clockSim.rows.some(r => r.changed.count > 0) ? VARIES : SAME;
   const westTag: Tag = clockSim
@@ -383,7 +385,7 @@ function WorldResult({ res, onEdit, onFriend }: { res: Result; onEdit: (focusTim
   const indiaTag: Tag = clockSim
     ? (clockSim.rows.some(r => r.vedicSun.sign !== vedicSign) ? VARIES : SAME)
     : (world.vedic.sun.nearCusp ? { changes: null, text: "경계라 시각 따라 갈림" } : SAME);
-  const zodiacTag: Tag = otherYear.length ? VARIES : otherAnimals.length ? { changes: false, text: "이름만 달라요" } : SAME;
+  const zodiacTag: Tag = otherYear.length ? VARIES : SAME;
   const lead = pickLead(otherYear.length, vedicShift, westTag);
 
   async function share() {
@@ -412,17 +414,25 @@ function WorldResult({ res, onEdit, onFriend }: { res: Result; onEdit: (focusTim
   if (sim) {
     headline = changedN === 0
       ? <>{sim.rows.length}곳 어디서 태어나도 여덟 글자 그대로예요</>
-      : <>{sim.rows.length}곳 중 <span style={{ color: INK.gold }}>{changedN}곳</span>에서 사주가 바뀌어요</>;
+      : <>{sim.rows.length}곳 중 <span style={{ color: GOLD_LINE }}>{changedN}곳</span>에서 사주가 바뀌어요</>;
     sub = mode === "clock"
       ? <>그 나라 시계로 같은 날 같은 시각({pad2(birth.hour!)}:{pad2(birth.minute)})에 태어났다고 치고 계산했어요.</>
       : <>네가 태어난 바로 그 순간, 다른 도시에서 태어났다고 치고 계산했어요.</>;
   } else if (!hourKnown) {
-    headline = otherYear.length
-      ? <>한국에선 {krAnimal}띠, {otherYear.map(z => `${COUNTRY_KO[z.country]}에선 ${z.animal}띠`).join(", ")}예요</>
-      : vedicShift
-        ? <>서양에선 {SIGNS[sunSign]}, 인도에선 <span style={{ color: INK.gold }}>{SIGNS[vedicSign]}</span>예요</>
-        : <>서양·인도 별자리 모두 {SIGNS[sunSign]}, 띠도 나라마다 같은 {krAnimal}띠예요</>;
-    sub = <>태어난 시각을 넣으면 다른 나라에서 태어났을 때 사주가 바뀌는지도 볼 수 있어요.</>;
+    // 뜻이 실제로 갈리는 차이에서만 고르고, 그래서 그 나라에선 어떻게 보는지 한 줄을 붙인다
+    if (otherYear.length) {
+      const groups = new Map<string, string[]>();
+      for (const z of otherYear) groups.set(z.animal, [...(groups.get(z.animal) ?? []), COUNTRY_KO[z.country]]);
+      const others = [...groups.entries()];
+      headline = <>한국에선 {krAnimal}띠, {others.map(([a, cs]) => `${cs.join("·")}에선 ${a}띠`).join(", ")}예요</>;
+      sub = <>한국에선 {ro(`‘${ANIMAL_LINE[krAnimal]}’`)}, {others.map(([a, cs]) => `${cs.join("·")}에선 ${ro(`‘${ANIMAL_LINE[a]}’`)}`).join(", ")} 봐요. 띠가 바뀌는 날과 동물이 나라마다 달라서요.</>;
+    } else if (vedicShift) {
+      headline = <>서양에선 {SIGNS[sunSign]}, 인도에선 <span style={{ color: GOLD_LINE }}>{SIGNS[vedicSign]}</span>예요</>;
+      sub = <>서양에선 {ro(`‘${SIGN_LINE[sunSign]}’`)}, 인도에선 {ro(`‘${SIGN_LINE[vedicSign]}’`)} 봐요. 인도는 실제 별 위치를 기준으로 해서 한 칸 밀려요.</>;
+    } else {
+      headline = <>서양·인도 별자리 모두 {SIGNS[sunSign]}, 띠도 나라마다 같은 {krAnimal}띠예요</>;
+      sub = <>어느 방식으로 봐도 {ro(`‘${SIGN_LINE[sunSign]}’`)} 봐요.</>;
+    }
   } else {
     headline = <>계산하는 중…</>;
   }
@@ -510,57 +520,45 @@ function WorldResult({ res, onEdit, onFriend }: { res: Result; onEdit: (focusTim
         glyph={<Glyph size={isLead ? 52 : 44}><AnimalIcon branch={BRANCHES[zodiac[0].branch] as Branch} size={isLead ? 32 : 28} /></Glyph>}
         label="나라마다 띠"
         big={<>{krAnimal}띠</>}
-        line={otherAnimals.length
-          ? <>{otherAnimals.map(z => `${COUNTRY_KO[z.country]}에선 ${z.animal}띠`).join(", ")}예요. {otherYear.length ? "띠가 바뀌는 날이 나라마다 달라서요." : "같은 해인데 부르는 동물 이름만 달라요."}</>
-          : <>중국·일본·베트남에서도 같은 {krAnimal}띠예요.</>}
+        line={otherYear.length
+          ? <>{otherYear.map(z => `${COUNTRY_KO[z.country]}에선 ${z.animal}띠라 ${ro(`‘${ANIMAL_LINE[z.animal]}’`)}`).join(", ")} 봐요. 한국 {krAnimal}띠는 {ro(`‘${ANIMAL_LINE[krAnimal]}’`)} 보고요.</>
+          : <>중국·일본·베트남에서도 같은 {krAnimal}띠, {ro(`‘${ANIMAL_LINE[krAnimal]}’`)} 봐요.</>}
         what={<>띠가 바뀌는 날이 나라마다 달라요. 한국 사주는 입춘, 중국·베트남은 설날, 일본은 1월 1일에 바뀌어요. 그래서 1~2월생은 나라마다 띠가 다를 수 있어요. 베트남은 토끼 대신 고양이, 소 대신 물소예요.</>}
       >
         <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 4, marginTop: 8 }}>
           {zodiac.map(z => (
             <div key={z.country} style={{ textAlign: "center" }}>
               <div style={{ fontFamily: SANS, fontSize: 12, color: INK.ink45 }}>{COUNTRY_KO[z.country]}</div>
-              <div style={{ fontFamily: SERIF, fontSize: 16, fontWeight: 600, color: z.animal !== krAnimal ? INK.gold : INK.ink }}>{z.animal}</div>
+              <div style={{ fontFamily: SERIF, fontSize: 16, fontWeight: 600, color: meaningful(z) && z.country !== "kr" ? INK.gold : INK.ink }}>{z.animal}</div>
             </div>
           ))}
         </div>
+        {nameOnly.length > 0 && (
+          <p style={{ margin: "8px 0 0", fontFamily: SANS, fontSize: 12.5, color: INK.ink45, lineHeight: 1.6, wordBreak: "keep-all" }}>
+            {nameOnly.map(z => `${COUNTRY_KO[z.country]}은 같은 해를 ${z.animal}`).join(", ")}라고 불러요. 이름만 다르고 뜻은 같아요.
+          </p>
+        )}
       </SysCard>
     ),
   };
   const order: SysKey[] = ["saju", "west", "india", "zodiac", "maya", "num"];
   const rest = order.filter(k => k !== lead);
 
-  const cityBlock = sim
-    ? <CityCompare sim={sim} mode={mode} wide={wide} birth={birth} onMode={m => { setMode(m); track("saju_world_mode", { mode: m }); }} />
-    : hourKnown ? null : (
-      <div style={{ ...card, marginTop: 32, display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-        <div style={{ minWidth: 0, flex: "1 1 280px" }}>
-          <div style={{ fontFamily: SERIF, fontSize: wide ? 20 : 18, fontWeight: 600 }}>다른 곳에서 태어났다면?</div>
-          <p style={{ margin: "4px 0 0", fontFamily: SANS, fontSize: 14, color: INK.ink70, lineHeight: 1.6, wordBreak: "keep-all" }}>
-            사주는 그곳의 해 위치로 태어난 시각을 다시 재서, 나라가 바뀌면 글자가 바뀌기도 해요. 태어난 시각이 있어야 계산할 수 있어요.
-          </p>
-        </div>
-        <button type="button" onClick={() => onEdit(true)} style={linkBtn}>시각 넣기</button>
-      </div>
-    );
-
   return (
     <section id="world-result" aria-labelledby="world-result-h" style={{ marginTop: 8, scrollMarginTop: 72 }}>
-      {/* 1) 요약 한 줄 + 생일 바꾸기 */}
-      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: 12, paddingBottom: 16, borderBottom: `1px solid ${INK.hair}` }}>
-        <div style={{ minWidth: 0, flex: "1 1 420px" }}>
-          <div style={{ fontFamily: SANS, fontSize: 13.5, color: INK.ink45 }}>{birthLabel}</div>
-          <h2 id="world-result-h" style={{ fontFamily: SERIF, fontSize: wide ? 28 : 22, fontWeight: 600, margin: "4px 0 0", lineHeight: 1.35, wordBreak: "keep-all" }}>{headline}</h2>
-          {sub && <p style={{ margin: "6px 0 0", fontFamily: SANS, fontSize: 14, color: INK.ink70, lineHeight: 1.6, wordBreak: "keep-all" }}>{sub}</p>}
-        </div>
-        <button type="button" onClick={() => onEdit(false)} style={linkBtn}>생일 바꾸기</button>
-      </div>
+      {/* 첫 화면 한 장면 — 요약 한 줄 + 한국 vs 가장 많이 바뀐 도시 (시각 모르면 띠·별자리) */}
+      <Hero
+        wide={wide} birthLabel={birthLabel} headline={headline} sub={sub} onEdit={onEdit}
+        sim={sim} mode={mode} birth={birth}
+        onMode={m => { setMode(m); track("saju_world_mode", { mode: m }); }}
+        zodiac={zodiac} sunSign={sunSign} vedicSign={vedicSign} meaningful={meaningful}
+      />
 
-      {/* 2) 도시 비교 (시각을 알 때 위로) */}
-      {sim && cityBlock}
+      {sim && <FullTable sim={sim} wide={wide} />}
 
-      {/* 3) 방식 카드: 대표 1 + 보조 5 */}
-      <h2 style={{ fontFamily: SERIF, fontSize: wide ? 22 : 19, fontWeight: 600, margin: "36px 0 4px" }}>같은 생일, 방식마다 이렇게 봐요</h2>
-      <p style={{ margin: "0 0 14px", fontFamily: SANS, fontSize: 13.5, color: INK.ink45, lineHeight: 1.6, wordBreak: "keep-all" }}>
+      {/* 방식 카드: 대표 1 + 보조 5 */}
+      <h2 style={{ fontFamily: SERIF, fontSize: wide ? 24 : 20, fontWeight: 600, margin: wide ? "48px 0 4px" : "36px 0 4px" }}>같은 생일, 방식마다 이렇게 봐요</h2>
+      <p style={{ margin: "0 0 14px", fontFamily: SANS, fontSize: 14, color: INK.ink45, lineHeight: 1.6, wordBreak: "keep-all" }}>
         &lsquo;그대로 / 바뀜&rsquo;은 그 나라 시계로 같은 날 같은 시각에 태어났다고 칠 때 기준이에요.
       </p>
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12 }}>
@@ -569,9 +567,6 @@ function WorldResult({ res, onEdit, onFriend }: { res: Result; onEdit: (focusTim
           {rest.map(k => cards[k](false))}
         </div>
       </div>
-
-      {/* 시각을 모르면 도시 비교는 아래에서 '시각 넣기'만 */}
-      {!sim && cityBlock}
 
       <details style={{ marginTop: 20 }}>
         <summary style={{ cursor: "pointer", fontFamily: SANS, fontSize: 14, color: INK.gold, minHeight: 40, display: "flex", alignItems: "center" }}>
@@ -583,7 +578,7 @@ function WorldResult({ res, onEdit, onFriend }: { res: Result; onEdit: (focusTim
         </p>
       </details>
 
-      {/* 4) 마무리: 친구 생일 → 공유 */}
+      {/* 마무리: 친구 생일 → 공유 */}
       <div style={{ marginTop: 20, display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
         <button type="button" onClick={onFriend} style={{ ...linkBtn, minHeight: 52, borderRadius: 12, padding: "0 18px", fontSize: 15 }}>친구 생일도 넣어 보기</button>
         <div style={{ flex: wide ? "0 0 300px" : "1 1 100%" }}>
@@ -636,7 +631,7 @@ function whyLine(r: WorldBirthRow, mode: WorldMode, birth: Birth): string {
 function meaningLine(home: FourPillars, r: WorldBirthRow): string | null {
   const d = r.changed;
   const out: string[] = [];
-  if (anyDiff(d.day)) out.push(`나를 나타내는 일주가 ${home.day.stem}${home.day.branch}에서 ${ro(r.fp.day.stem + r.fp.day.branch)} 바뀌어요.`);
+  if (anyDiff(d.day)) out.push(`나를 나타내는 일주가 ${home.day.stem}${home.day.branch}에서 ${ro(r.fp.day.stem + r.fp.day.branch)} 바뀌어서, 그곳에선 ‘${DAY_MASTER_PROFILE[r.fp.day.stem].vibe.replace(/[.。]$/, "")}’ 쪽으로 봐요.`);
   if (anyDiff(d.hour) && home.hour && r.fp.hour) {
     const hb = home.hour.branch, nb = r.fp.hour.branch;
     out.push(hb !== nb
@@ -648,37 +643,44 @@ function meaningLine(home: FourPillars, r: WorldBirthRow): string | null {
   return out.length ? out.join(" ") : null;
 }
 
-function CityChip({ name, active, changed, onClick }: { name: string; active: boolean; changed: boolean; onClick: () => void }) {
+/* ── 첫 화면 한 장면 (남색 비단 + 금선, 사주 홈 그림과 같은 결) ── */
+
+const CREAM70 = "rgba(243, 234, 214, 0.72)";
+const CREAM45 = "rgba(243, 234, 214, 0.48)";
+const CREAM_HAIR = "rgba(243, 234, 214, 0.16)";
+const GOLD_SOFT = "rgba(216, 180, 106, 0.16)";
+const GOLD_EDGE = "rgba(216, 180, 106, 0.7)";
+
+const heroBtn = {
+  background: "transparent", border: `1px solid ${CREAM_HAIR}`, borderRadius: 999, padding: "0 14px", minHeight: 40, cursor: "pointer",
+  color: CREAM, fontFamily: SANS, fontSize: 14, fontWeight: 600, whiteSpace: "nowrap" as const,
+};
+
+function HeroChip({ name, active, onClick }: { name: string; active: boolean; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} aria-pressed={active} style={{
-      display: "inline-flex", alignItems: "center", minHeight: 40, padding: "0 13px", borderRadius: 999, cursor: "pointer",
-      fontFamily: SANS, fontSize: 14, fontWeight: active ? 700 : 500,
-      border: `1px solid ${active ? INK.gold : changed ? "rgb(var(--sj-gold-rgb) / 0.35)" : INK.hair}`,
-      background: active ? "rgb(var(--sj-gold-rgb) / 0.14)" : "transparent",
-      color: active ? INK.gold : changed ? INK.ink : INK.ink70,
-    }}>
-      {name}
-    </button>
+      minHeight: 40, padding: "0 14px", borderRadius: 999, cursor: "pointer", fontFamily: SANS, fontSize: 14.5, fontWeight: active ? 700 : 500,
+      border: `1px solid ${active ? GOLD_LINE : CREAM_HAIR}`, background: active ? GOLD_SOFT : "transparent", color: active ? GOLD_LINE : CREAM,
+    }}>{name}</button>
   );
 }
 
-/** 연·월·일·시 네 칸 — 한국 줄과 도시 줄을 나란히. 바뀐 칸만 금색, 도시를 바꾸면 바뀐 칸만 짧게 페이드 */
-function CompareGrid({ home, r, mode, wide }: { home: FourPillars; r: WorldBirthRow; mode: WorldMode; wide: boolean }) {
-  const cellH = wide ? 56 : 48;
-  const font = wide ? 24 : 20;
+/** 한국 줄 + 도시 줄, 연·월·일·시 네 칸을 크게. 바뀐 칸만 금색, 도시를 바꾸면 바뀐 칸만 페이드 */
+function HeroGrid({ home, r, mode, wide }: { home: FourPillars; r: WorldBirthRow; mode: WorldMode; wide: boolean }) {
+  const cellH = wide ? 84 : 60;
+  const font = wide ? 42 : 27;
   const row = (name: string, fp: FourPillars, diff: PillarDiff, isCity: boolean) => (
     <>
-      <div style={{ fontFamily: SANS, fontSize: 13.5, fontWeight: 700, color: isCity ? INK.ink : INK.ink70, display: "flex", alignItems: "center", minWidth: 0, wordBreak: "keep-all" }}>{name}</div>
+      <div style={{ fontFamily: SANS, fontSize: wide ? 16 : 13.5, fontWeight: 700, color: isCity ? CREAM : CREAM70, display: "flex", alignItems: "center", minWidth: 0, wordBreak: "keep-all", lineHeight: 1.3 }}>{name}</div>
       {PILLAR_KEYS.map(k => {
         const p = fp[k];
         const ch = anyDiff(diff[k]);
         return (
           <div key={isCity ? `${r.city.id}-${mode}-${k}-${ch ? "c" : "s"}` : k} className={isCity && ch ? "sj-fade" : undefined} style={{
-            height: cellH, borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center",
-            border: `1px solid ${ch ? "rgb(var(--sj-gold-rgb) / 0.6)" : INK.hair}`,
-            background: ch ? "rgb(var(--sj-gold-rgb) / 0.12)" : "transparent",
-            fontFamily: SERIF, fontSize: font, fontWeight: 600, letterSpacing: 1,
-            color: ch ? INK.gold : p ? INK.ink : INK.ink28,
+            height: cellH, borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "center",
+            border: `1px solid ${ch ? GOLD_EDGE : CREAM_HAIR}`, background: ch ? GOLD_SOFT : "rgba(243, 234, 214, 0.03)",
+            fontFamily: SERIF, fontSize: font, fontWeight: 600, letterSpacing: wide ? 4 : 2,
+            color: ch ? GOLD_LINE : p ? CREAM : CREAM45,
           }}>
             {p ? `${p.stem}${p.branch}` : "··"}
           </div>
@@ -687,10 +689,10 @@ function CompareGrid({ home, r, mode, wide }: { home: FourPillars; r: WorldBirth
     </>
   );
   return (
-    <div role="table" aria-label={`한국과 ${r.city.name} 사주 비교`} style={{ display: "grid", gridTemplateColumns: `${wide ? 92 : 64}px repeat(4, minmax(0, 1fr))`, gap: 6 }}>
+    <div role="table" aria-label={`한국과 ${r.city.name} 사주 비교`} style={{ display: "grid", gridTemplateColumns: `${wide ? 128 : 66}px repeat(4, minmax(0, 1fr))`, gap: wide ? 10 : 6 }}>
       <div />
       {PILLAR_KEYS.map(k => (
-        <div key={k} style={{ fontFamily: SANS, fontSize: 12.5, color: INK.ink45, textAlign: "center" }}>{PILLAR_KO[k]}</div>
+        <div key={k} style={{ fontFamily: SANS, fontSize: 13, color: CREAM45, textAlign: "center", letterSpacing: 1 }}>{PILLAR_KO[k]}</div>
       ))}
       {row("한국", home, NO_DIFF, false)}
       {row(r.city.name, r.fp, r.changed, true)}
@@ -698,104 +700,165 @@ function CompareGrid({ home, r, mode, wide }: { home: FourPillars; r: WorldBirth
   );
 }
 
-function CityCompare({ sim, mode, wide, birth, onMode }: {
-  sim: WorldBirthResult; mode: WorldMode; wide: boolean; birth: Birth; onMode: (m: WorldMode) => void;
+/** 시각을 모를 때 — 나라별 띠, 서양 vs 인도 별자리를 크게 나란히. 칸마다 '그래서 이렇게 봐요' 한 줄 */
+function HeroNoTime({ zodiac, sunSign, vedicSign, wide, meaningful }: { zodiac: ZodiacRow[]; sunSign: number; vedicSign: number; wide: boolean; meaningful: (z: ZodiacRow) => boolean }) {
+  const kr = zodiac[0];
+  const tile = (key: string, top: string, big: string, line: string, gold: boolean) => (
+    <div key={key} style={{ borderRadius: 12, padding: wide ? "14px 12px" : "10px 8px", textAlign: "center", border: `1px solid ${gold ? GOLD_EDGE : CREAM_HAIR}`, background: gold ? GOLD_SOFT : "rgba(243, 234, 214, 0.03)" }}>
+      <div style={{ fontFamily: SANS, fontSize: 13, color: CREAM45 }}>{top}</div>
+      <div style={{ fontFamily: SERIF, fontSize: wide ? 32 : 22, fontWeight: 600, color: gold ? GOLD_LINE : CREAM, marginTop: 4, lineHeight: 1.2, wordBreak: "keep-all" }}>{big}</div>
+      <div style={{ fontFamily: SANS, fontSize: wide ? 13 : 12, color: CREAM70, marginTop: 6, lineHeight: 1.45, wordBreak: "keep-all" }}>{line}</div>
+    </div>
+  );
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: wide ? "minmax(0, 1.4fr) minmax(0, 1fr)" : "minmax(0, 1fr)", gap: wide ? 28 : 18 }}>
+      <div>
+        <div style={{ fontFamily: SANS, fontSize: 13.5, color: CREAM70, marginBottom: 8 }}>나라마다 띠</div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 8 }}>
+          {zodiac.map(z => {
+            const m = z.country !== "kr" && meaningful(z);
+            // 이름만 다른 나라(일본 멧돼지 등)는 한국 이름으로 보여 준다 — 뜻이 같아서
+            const name = m || z.country === "kr" ? z.animal : kr.animal;
+            return tile(z.country, COUNTRY_KO[z.country], name, ANIMAL_LINE[name], m);
+          })}
+        </div>
+      </div>
+      <div>
+        <div style={{ fontFamily: SANS, fontSize: 13.5, color: CREAM70, marginBottom: 8 }}>내 별자리</div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8 }}>
+          {tile("west", "서양", SIGNS[sunSign], SIGN_LINE[sunSign], false)}
+          {tile("india", "인도", SIGNS[vedicSign], SIGN_LINE[vedicSign], vedicSign !== sunSign)}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Hero({ wide, birthLabel, headline, sub, onEdit, sim, mode, birth, onMode, zodiac, sunSign, vedicSign, meaningful }: {
+  wide: boolean; birthLabel: string; headline: React.ReactNode; sub: React.ReactNode; onEdit: (focusTime?: boolean) => void;
+  sim: WorldBirthResult | null; mode: WorldMode; birth: Birth; onMode: (m: WorldMode) => void;
+  zodiac: ZodiacRow[]; sunSign: number; vedicSign: number; meaningful: (z: ZodiacRow) => boolean;
 }) {
   const [selId, setSelId] = useState<string | null>(null);
-  const changedRows = sim.rows.filter(r => r.changed.count > 0).sort((a, c) => c.changed.count - a.changed.count);
-  const sameRows = sim.rows.filter(r => r.changed.count === 0);
-  // 처음엔 가장 많이 바뀌는 곳. 모드가 바뀌면 같은 도시의 새 결과로
-  const sel = sim.rows.find(r => r.city.id === selId) ?? biggestTwist(sim.rows) ?? sim.rows[0] ?? null;
+  const changedRows = sim ? sim.rows.filter(r => r.changed.count > 0).sort((a, c) => c.changed.count - a.changed.count) : [];
+  const sameRows = sim ? sim.rows.filter(r => r.changed.count === 0) : [];
+  const sel = sim ? (sim.rows.find(r => r.city.id === selId) ?? biggestTwist(sim.rows) ?? sim.rows[0] ?? null) : null;
+  const meaning = sim && sel ? meaningLine(sim.home.fp, sel) : null;
 
   function choose(r: WorldBirthRow) {
     setSelId(r.city.id);
     track("saju_world_city", { city: r.city.id, changed: r.changed.count });
   }
 
-  const meaning = sel ? meaningLine(sim.home.fp, sel) : null;
-  const risingSame = sel ? sel.rising.sign === sim.home.rising.sign : true;
+  const seg = (active: boolean) => ({
+    minHeight: 36, padding: "0 12px", borderRadius: 999, cursor: "pointer", fontFamily: SANS, fontSize: 13.5, fontWeight: active ? 700 : 500,
+    border: "none", background: active ? "rgba(243, 234, 214, 0.14)" : "transparent", color: active ? CREAM : CREAM45,
+  } as const);
 
   return (
-    <div style={{ marginTop: 24 }}>
-      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: 12, marginBottom: 12 }}>
-        <h2 style={{ fontFamily: SERIF, fontSize: wide ? 22 : 19, fontWeight: 600, margin: 0, flex: "1 1 260px" }}>다른 곳에서 태어났다면</h2>
-        <div style={{ display: "flex", gap: 8, flex: wide ? "0 0 360px" : "1 1 100%" }}>
-          <button type="button" style={toggle(mode === "clock")} aria-pressed={mode === "clock"} onClick={() => onMode("clock")}>그 나라 시계로 같은 시각</button>
-          <button type="button" style={toggle(mode === "instant")} aria-pressed={mode === "instant"} onClick={() => onMode("instant")}>같은 순간 다른 곳</button>
-        </div>
+    <div style={{
+      borderRadius: wide ? 22 : 18, padding: wide ? "36px 40px 30px" : "22px 16px 20px", color: CREAM,
+      background: `radial-gradient(120% 70% at 50% 0%, #1d2440 0%, ${NAVY} 72%)`, border: "1px solid rgba(216, 180, 106, 0.38)",
+      boxShadow: "0 18px 40px -24px rgba(18, 21, 34, 0.55)",
+    }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+        <span style={{ fontFamily: SANS, fontSize: 13.5, color: CREAM45 }}>{birthLabel}</span>
+        <button type="button" onClick={() => onEdit(false)} style={heroBtn}>생일 바꾸기</button>
       </div>
+      <h2 id="world-result-h" style={{ fontFamily: SERIF, fontSize: wide ? 40 : 28, fontWeight: 600, lineHeight: 1.25, margin: wide ? "14px 0 0" : "10px 0 0", wordBreak: "keep-all", color: CREAM }}>{headline}</h2>
+      {sub && <p style={{ margin: "10px 0 0", fontFamily: SANS, fontSize: wide ? 16 : 15, color: CREAM70, lineHeight: 1.6, wordBreak: "keep-all" }}>{sub}</p>}
 
-      {changedRows.length > 0 && (
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 10 }}>
-          {changedRows.map(r => (
-            <CityChip key={r.city.id} name={r.city.name} changed active={sel?.city.id === r.city.id} onClick={() => choose(r)} />
-          ))}
-        </div>
-      )}
-      {sameRows.length > 0 && (
-        <details style={{ marginBottom: 14 }}>
-          <summary style={{ cursor: "pointer", fontFamily: SANS, fontSize: 13.5, color: INK.ink70, minHeight: 36, display: "flex", alignItems: "center" }}>
-            그대로인 {sameRows.length}곳 보기 ›
-          </summary>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 6, paddingTop: 6 }}>
-            {sameRows.map(r => (
-              <CityChip key={r.city.id} name={r.city.name} changed={false} active={sel?.city.id === r.city.id} onClick={() => choose(r)} />
-            ))}
-          </div>
-        </details>
-      )}
-
-      {sel && (
-        <div style={{ ...card, padding: wide ? "20px 22px 16px" : "16px 14px 14px" }} aria-live="polite">
-          <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
+      {sim && sel && (
+        <div style={{ marginTop: wide ? 30 : 22 }}>
+          <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
             <span style={{ fontFamily: SERIF, fontSize: wide ? 22 : 19, fontWeight: 600 }}>{sel.city.name}에서 태어났다면</span>
-            <span style={{ fontFamily: SANS, fontSize: 13, color: INK.ink45 }}>{sel.city.country}</span>
+            <span style={{ fontFamily: SANS, fontSize: 13.5, color: CREAM45 }}>{sel.city.country}</span>
           </div>
-          <CompareGrid home={sim.home.fp} r={sel} mode={mode} wide={wide} />
-          <p style={{ margin: "12px 0 0", fontFamily: SANS, fontSize: 14.5, color: INK.ink, lineHeight: 1.65, wordBreak: "keep-all" }}>
+          <HeroGrid home={sim.home.fp} r={sel} mode={mode} wide={wide} />
+          <p style={{ margin: "16px 0 0", fontFamily: SANS, fontSize: wide ? 16 : 15, color: CREAM, lineHeight: 1.65, wordBreak: "keep-all" }}>
             {whyLine(sel, mode, birth)}
-            {sel.city.note && <span style={{ color: INK.ink45 }}> ({sel.city.note})</span>}
+            {sel.city.note && <span style={{ color: CREAM45 }}> ({sel.city.note})</span>}
           </p>
-          {meaning && (
-            <p style={{ margin: "6px 0 0", fontFamily: SANS, fontSize: 14, color: INK.ink70, lineHeight: 1.65, wordBreak: "keep-all" }}>{meaning}</p>
-          )}
-          <p style={{ margin: "10px 0 0", paddingTop: 10, borderTop: `1px solid ${INK.hair}`, fontFamily: SANS, fontSize: 13.5, color: INK.ink70, lineHeight: 1.6, wordBreak: "keep-all" }}>
-            첫인상 별자리 <b style={{ color: risingSame ? INK.ink : INK.gold }}>{SIGNS[sel.rising.sign]}</b>
-            {!risingSame && <> (한국에선 {SIGNS[sim.home.rising.sign]})</>}
-            {sel.sun.sign !== sim.home.sun.sign && <> · 날짜가 바뀌어서 내 별자리도 <b style={{ color: INK.gold }}>{SIGNS[sel.sun.sign]}</b></>}
+          {meaning && <p style={{ margin: "6px 0 0", fontFamily: SANS, fontSize: 15, color: CREAM70, lineHeight: 1.65, wordBreak: "keep-all" }}>{meaning}</p>}
+          <p style={{ margin: "6px 0 0", fontFamily: SANS, fontSize: 14, color: CREAM45, lineHeight: 1.6 }}>
+            첫인상 별자리 <b style={{ color: sel.rising.sign === sim.home.rising.sign ? CREAM70 : GOLD_LINE }}>{SIGNS[sel.rising.sign]}</b>
+            {sel.rising.sign !== sim.home.rising.sign && <> (한국에선 {SIGNS[sim.home.rising.sign]})</>}
+            {sel.sun.sign !== sim.home.sun.sign && <> · 날짜가 바뀌어 내 별자리도 <b style={{ color: GOLD_LINE }}>{SIGNS[sel.sun.sign]}</b></>}
           </p>
+
+          <div style={{ marginTop: wide ? 24 : 18, paddingTop: wide ? 18 : 14, borderTop: `1px solid ${CREAM_HAIR}` }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
+              <span style={{ fontFamily: SANS, fontSize: 13.5, color: CREAM70 }}>{changedRows.length ? "다른 도시도 눌러 봐요" : "도시를 눌러 봐요"}</span>
+              <div role="group" aria-label="계산 기준" style={{ display: "inline-flex", gap: 2, padding: 3, borderRadius: 999, border: `1px solid ${CREAM_HAIR}` }}>
+                <button type="button" style={seg(mode === "clock")} aria-pressed={mode === "clock"} onClick={() => onMode("clock")}>그 나라 시계로 같은 시각</button>
+                <button type="button" style={seg(mode === "instant")} aria-pressed={mode === "instant"} onClick={() => onMode("instant")}>같은 순간 다른 곳</button>
+              </div>
+            </div>
+            {changedRows.length > 0 && (
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                {changedRows.map(r => <HeroChip key={r.city.id} name={r.city.name} active={sel.city.id === r.city.id} onClick={() => choose(r)} />)}
+              </div>
+            )}
+            {sameRows.length > 0 && (
+              <details style={{ marginTop: 8 }}>
+                <summary style={{ cursor: "pointer", fontFamily: SANS, fontSize: 13.5, color: CREAM45, minHeight: 36, display: "flex", alignItems: "center" }}>
+                  그대로인 {sameRows.length}곳 보기 ›
+                </summary>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6, paddingTop: 4 }}>
+                  {sameRows.map(r => <HeroChip key={r.city.id} name={r.city.name} active={sel.city.id === r.city.id} onClick={() => choose(r)} />)}
+                </div>
+              </details>
+            )}
+          </div>
         </div>
       )}
 
-      <details style={{ marginTop: 12 }}>
-        <summary style={{ cursor: "pointer", fontFamily: SANS, fontSize: 14, color: INK.gold, minHeight: 40, display: "flex", alignItems: "center" }}>
-          {sim.rows.length}곳 전부 여덟 글자로 보기
-        </summary>
-        <ul style={{ listStyle: "none", margin: "4px 0 0", padding: 0, borderTop: `1px solid ${INK.hair}`, display: "grid", gridTemplateColumns: wide ? "repeat(2, minmax(0, 1fr))" : "minmax(0, 1fr)", columnGap: 24 }}>
-          {[{ id: "home", name: "한국", country: "지금 네 사주", fp: sim.home.fp, diff: NO_DIFF, extra: `첫인상 별자리 ${SIGNS[sim.home.rising.sign]}` },
-            ...sim.rows.map(r => ({
-              id: r.city.id, name: r.city.name, country: r.city.country, fp: r.fp, diff: r.changed,
-              extra: `현지 ${pad2(r.local.hour)}:${pad2(r.local.minute)}${r.solarTime ? ` · 해 기준 ${pad2(r.solarTime.hour)}:${pad2(r.solarTime.minute)}` : ""} · 첫인상 별자리 ${SIGNS[r.rising.sign]}`,
-            }))].map(x => (
-            <li key={x.id} style={{ padding: "10px 2px", borderBottom: `1px solid ${INK.hair}` }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
-                <span style={{ fontFamily: SANS, fontSize: 15, fontWeight: 700 }}>{x.name} <span style={{ fontWeight: 400, fontSize: 13, color: INK.ink45 }}>{x.country}</span></span>
-                <span style={{ fontFamily: SERIF, fontSize: 17, letterSpacing: 1, display: "inline-flex", gap: 8 }}>
-                  {PILLAR_KEYS.map(k => {
-                    const p = x.fp[k];
-                    const ch = anyDiff(x.diff[k]);
-                    return <span key={k} style={{ color: ch ? INK.gold : p ? INK.ink70 : INK.ink28, fontWeight: ch ? 700 : 400 }}>{p ? `${p.stem}${p.branch}` : "··"}</span>;
-                  })}
-                </span>
-              </div>
-              <div style={{ fontFamily: SANS, fontSize: 12.5, color: INK.ink45, marginTop: 2, wordBreak: "keep-all" }}>{x.extra}</div>
-            </li>
-          ))}
-        </ul>
-        <p style={{ margin: "10px 0 0", fontFamily: SANS, fontSize: 12.5, color: INK.ink45, lineHeight: 1.6, wordBreak: "keep-all" }}>
-          연 · 월 · 일 · 시 순서예요. 금색이 한국 사주와 달라진 글자예요. 나라별 표준시·서머타임은 그 해 기준으로 계산했고, 첫인상 별자리(상승궁)는 도시 위도·경도로 계산했어요.
-        </p>
-      </details>
+      {!sim && birth.hour === null && (
+        <div style={{ marginTop: wide ? 30 : 22 }}>
+          <HeroNoTime zodiac={zodiac} sunSign={sunSign} vedicSign={vedicSign} wide={wide} meaningful={meaningful} />
+          <div style={{ marginTop: wide ? 24 : 18, paddingTop: wide ? 18 : 14, borderTop: `1px solid ${CREAM_HAIR}`, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+            <span style={{ fontFamily: SANS, fontSize: 15, color: CREAM70, lineHeight: 1.6, wordBreak: "keep-all", flex: "1 1 260px" }}>
+              시각을 넣으면 다른 나라에서 태어났을 때 사주 여덟 글자가 바뀌는지도 볼 수 있어요.
+            </span>
+            <button type="button" onClick={() => onEdit(true)} style={{ ...heroBtn, borderColor: GOLD_EDGE, color: GOLD_LINE }}>시각 넣기</button>
+          </div>
+        </div>
+      )}
     </div>
+  );
+}
+
+/** 15곳 전부 — 히어로 아래 밝은 바탕에 접어 둔다 */
+function FullTable({ sim, wide }: { sim: WorldBirthResult; wide: boolean }) {
+  return (
+    <details style={{ marginTop: 14 }}>
+      <summary style={{ cursor: "pointer", fontFamily: SANS, fontSize: 14, color: INK.gold, minHeight: 40, display: "flex", alignItems: "center" }}>
+        {sim.rows.length}곳 전부 여덟 글자로 보기
+      </summary>
+      <ul style={{ listStyle: "none", margin: "4px 0 0", padding: 0, borderTop: `1px solid ${INK.hair}`, display: "grid", gridTemplateColumns: wide ? "repeat(2, minmax(0, 1fr))" : "minmax(0, 1fr)", columnGap: 24 }}>
+        {[{ id: "home", name: "한국", country: "지금 네 사주", fp: sim.home.fp, diff: NO_DIFF, extra: `첫인상 별자리 ${SIGNS[sim.home.rising.sign]}` },
+          ...sim.rows.map(r => ({
+            id: r.city.id, name: r.city.name, country: r.city.country, fp: r.fp, diff: r.changed,
+            extra: `현지 ${pad2(r.local.hour)}:${pad2(r.local.minute)}${r.solarTime ? ` · 해 기준 ${pad2(r.solarTime.hour)}:${pad2(r.solarTime.minute)}` : ""} · 첫인상 별자리 ${SIGNS[r.rising.sign]}`,
+          }))].map(x => (
+          <li key={x.id} style={{ padding: "10px 2px", borderBottom: `1px solid ${INK.hair}` }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+              <span style={{ fontFamily: SANS, fontSize: 15, fontWeight: 700 }}>{x.name} <span style={{ fontWeight: 400, fontSize: 13, color: INK.ink45 }}>{x.country}</span></span>
+              <span style={{ fontFamily: SERIF, fontSize: 17, letterSpacing: 1, display: "inline-flex", gap: 8 }}>
+                {PILLAR_KEYS.map(k => {
+                  const p = x.fp[k];
+                  const ch = anyDiff(x.diff[k]);
+                  return <span key={k} style={{ color: ch ? INK.gold : p ? INK.ink70 : INK.ink28, fontWeight: ch ? 700 : 400 }}>{p ? `${p.stem}${p.branch}` : "··"}</span>;
+                })}
+              </span>
+            </div>
+            <div style={{ fontFamily: SANS, fontSize: 12.5, color: INK.ink45, marginTop: 2, wordBreak: "keep-all" }}>{x.extra}</div>
+          </li>
+        ))}
+      </ul>
+      <p style={{ margin: "10px 0 0", fontFamily: SANS, fontSize: 12.5, color: INK.ink45, lineHeight: 1.6, wordBreak: "keep-all" }}>
+        연 · 월 · 일 · 시 순서예요. 금색이 한국 사주와 달라진 글자예요. 나라별 표준시·서머타임은 그 해 기준으로 계산했고, 첫인상 별자리(상승궁)는 도시 위도·경도로 계산했어요.
+      </p>
+    </details>
   );
 }
