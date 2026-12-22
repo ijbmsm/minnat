@@ -449,8 +449,8 @@ function changeStory(home: FourPillars, r: WorldBirthRow): { what: string; why: 
   if (anyDiff(d.hour) && home.hour && r.fp.hour) {
     const hb = home.hour.branch, nb = r.fp.hour.branch;
     parts.push(hb !== nb
-      ? `태어난 시가 ${hb}시(${HOUR_RANGE[hb]})에서 ${nb}시(${HOUR_RANGE[nb]})로 바뀌어요.`
-      : `태어난 시 글자가 ${home.hour.stem}${hb}에서 ${r.fp.hour.stem}${nb}로 바뀌어요.`);
+      ? `태어난 시가 ${hb}시(${HOUR_RANGE[hb]})에서 ${nb}시(${HOUR_RANGE[nb]})로 바뀌어요. 시는 나이 들어서의 나와 자녀를 보는 자리예요.`
+      : `태어난 시 글자가 ${home.hour.stem}${hb}에서 ${r.fp.hour.stem}${nb}로 바뀌어요. 시는 나이 들어서의 나와 자녀를 보는 자리예요.`);
   }
   if (anyDiff(d.month)) parts.push(`태어난 달 글자가 ${home.month.stem}${home.month.branch}에서 ${r.fp.month.stem}${r.fp.month.branch}로, 계절 기운이 달라져요.`);
   if (anyDiff(d.year)) parts.push(`띠 글자까지 ${home.year.branch}에서 ${r.fp.year.branch}로 바뀌어요.`);
