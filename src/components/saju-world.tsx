@@ -270,7 +270,7 @@ function GlyphText({ children, size = 20, color = GOLD_LINE }: { children: React
   return <span style={{ fontFamily: SERIF, fontSize: size, fontWeight: 600, color, lineHeight: 1 }}>{children}</span>;
 }
 
-/** 카드 오른쪽 위 표시 — 그 나라 시계로 같은 날 같은 시각에 태어났다고 칠 때 기준 */
+/** 카드 오른쪽 위 표시 — 각 도시에서 같은 날 같은 시각에 태어난 경우 기준 */
 interface Tag { changes: boolean | null; text: string }
 
 function TagPill({ tag }: { tag: Tag }) {
@@ -416,8 +416,8 @@ function WorldResult({ res, onEdit, onFriend }: { res: Result; onEdit: (focusTim
       ? <>{sim.rows.length}곳 어디서 태어나도 여덟 글자 그대로예요</>
       : <>{sim.rows.length}곳 중 <span style={{ color: GOLD_LINE }}>{changedN}곳</span>에서 사주가 바뀌어요</>;
     sub = mode === "clock"
-      ? <>그 나라 시계로 같은 날 같은 시각({pad2(birth.hour!)}:{pad2(birth.minute)})에 태어났다고 치고 계산했어요.</>
-      : <>네가 태어난 바로 그 순간, 다른 도시에서 태어났다고 치고 계산했어요.</>;
+      ? <>15개 도시에서 똑같이 {birth.month}월 {birth.day}일 {koTime(birth.hour!, birth.minute)}에 태어난 경우예요.</>
+      : <>한국에서 태어난 바로 그 순간, 다른 도시에서 태어난 경우예요.</>;
   } else if (!hourKnown) {
     // 뜻이 실제로 갈리는 차이에서만 고르고, 그래서 그 나라에선 어떻게 보는지 한 줄을 붙인다
     if (otherYear.length) {
@@ -464,9 +464,9 @@ function WorldResult({ res, onEdit, onFriend }: { res: Result; onEdit: (focusTim
         big={SIGNS[sunSign]}
         line={<>{SIGN_LINE[sunSign]}. {signElement(sunSign)}의 별자리예요.{world.western.sun.nearCusp && " 별자리가 바뀌는 날 바로 옆이라 태어난 시각에 따라 갈려요."}</>}
         what={<>태어난 날 해가 하늘의 열두 칸 중 어디 있었는지로 봐요. 흔히 말하는 &lsquo;내 별자리&rsquo;가 이거예요.
-          {world.western.moon && <> 달이 있던 칸은 <b>속마음</b>을 보는 별자리로, 너는 <b>{SIGNS[world.western.moon.sign]}</b>{world.moonApprox ? "(대략)" : ""}예요.</>}
+          {world.western.moon && <> 달이 있던 칸은 <b>속마음</b>을 보는 별자리인데, <b>{SIGNS[world.western.moon.sign]}</b>{world.moonApprox ? "(대략)" : ""}예요.</>}
           {world.western.rising
-            ? <> 태어난 순간 동쪽 지평선에 걸린 칸(상승궁)은 <b>첫인상</b>을 보는데, 너는 <b>{SIGNS[world.western.rising.sign]}</b>예요.</>
+            ? <> 태어난 순간 동쪽 지평선에 걸린 칸(상승궁)은 <b>첫인상</b>을 보는데, <b>{SIGNS[world.western.rising.sign]}</b>예요.</>
             : <> 첫인상 별자리(상승궁)는 태어난 시각이 있어야 나와요.</>}
         </>}
       >
@@ -478,25 +478,27 @@ function WorldResult({ res, onEdit, onFriend }: { res: Result; onEdit: (focusTim
         )}
       </SysCard>
     ),
-    india: (isLead) => (
-      <SysCard key="india" lead={isLead} wide={wide} tag={indiaTag}
-        glyph={<Glyph size={isLead ? 52 : 44}><SvgGlyph kind="india" size={isLead ? 34 : 30} /></Glyph>}
-        label="인도 별자리"
-        big={vedicShift ? <><span style={{ color: INK.ink45, fontSize: "0.7em" }}>서양 {SIGNS[sunSign]} → </span><span style={{ color: INK.gold }}>{SIGNS[vedicSign]}</span></> : SIGNS[vedicSign]}
-        line={vedicShift
-          ? <>같은 생일인데 인도식으로 보면 서양보다 한 칸 앞, <b>{SIGNS[vedicSign]}</b>가 나와요.</>
-          : <>인도식으로 봐도 서양과 같은 <b>{SIGNS[vedicSign]}</b>에 남았어요.</>}
-        what={<>인도 점성술(베딕)은 실제 별이 보이는 자리를 기준으로 해서, 서양 별자리보다 날짜로 치면 24일쯤 밀려요. 인도 이름으로는 <b>{RASHI[vedicSign]}</b>예요.
-          {world.vedic.nakshatra !== null && <> 인도는 달이 지나는 길을 27칸으로도 나누는데, 너는 <b>{NAKSHATRA[world.vedic.nakshatra]}</b> 칸이에요.{world.vedic.nakshatraNear && " 칸 경계 근처라 시각에 따라 바뀔 수 있어요."}</>}
-        </>}
-      >
-        {world.vedic.nakshatra !== null && (
+    // 인도 카드는 서양과 다른 근거(달이 머문 27칸, 낙샤트라)를 먼저. 해 별자리는 서양과 비교 한 줄로만 (2026-12-22 사용자: "인도는 왜 또 똑같냐")
+    india: (isLead) => {
+      const nak = world.vedic.nakshatra;
+      return (
+        <SysCard key="india" lead={isLead} wide={wide} tag={indiaTag}
+          glyph={<Glyph size={isLead ? 52 : 44}><SvgGlyph kind="india" size={isLead ? 34 : 30} /></Glyph>}
+          label="인도 점성술 · 달이 머문 칸"
+          big={nak !== null ? NAKSHATRA[nak] : SIGNS[vedicSign]}
+          line={nak !== null
+            ? <>달이 머문 칸으로 보면 &lsquo;{NAKSHATRA_LINE[nak]}&rsquo; 사람이에요.{world.vedic.nakshatraNear && " 칸 경계 근처라 태어난 시각에 따라 바뀔 수 있어요."}</>
+            : <>인도식 해 별자리는 {SIGNS[vedicSign]}예요.</>}
+          what={<>인도 점성술(베딕)은 해보다 <b>달</b>을 중요하게 봐요. 달이 한 달 동안 지나는 길을 27칸으로 나누고, 태어날 때 달이 있던 칸으로 사람을 읽어요. 별자리도 실제 별 위치를 기준으로 해서 서양보다 날짜로 24일쯤 밀려요. 인도 이름으로 해 별자리는 <b>{RASHI[vedicSign]}</b>예요.</>}
+        >
           <p style={{ margin: "6px 0 0", fontFamily: SANS, fontSize: 13.5, color: INK.ink70, lineHeight: 1.6, wordBreak: "keep-all" }}>
-            달 기준으로는 &lsquo;{NAKSHATRA_LINE[world.vedic.nakshatra]}&rsquo; 사람
+            {vedicShift
+              ? <>해 별자리는 서양보다 한 칸 앞인 <b style={{ color: INK.gold }}>{SIGNS[vedicSign]}</b>예요.</>
+              : <>해 별자리는 인도식으로 봐도 같은 {SIGNS[vedicSign]}예요.</>}
           </p>
-        )}
-      </SysCard>
-    ),
+        </SysCard>
+      );
+    },
     maya: (isLead) => (
       <SysCard key="maya" lead={isLead} wide={wide} tag={SAME}
         glyph={<Glyph size={isLead ? 52 : 44}><SvgGlyph kind="maya" size={isLead ? 34 : 30} /></Glyph>}
@@ -522,7 +524,7 @@ function WorldResult({ res, onEdit, onFriend }: { res: Result; onEdit: (focusTim
         big={<>{krAnimal}띠</>}
         line={otherYear.length
           ? <>{otherYear.map(z => `${COUNTRY_KO[z.country]}에선 ${z.animal}띠라 ${ro(`‘${ANIMAL_LINE[z.animal]}’`)}`).join(", ")} 봐요. 한국 {krAnimal}띠는 {ro(`‘${ANIMAL_LINE[krAnimal]}’`)} 보고요.</>
-          : <>중국·일본·베트남에서도 같은 {krAnimal}띠, {ro(`‘${ANIMAL_LINE[krAnimal]}’`)} 봐요.</>}
+          : <>중국·일본·베트남에서도 같은 {krAnimal}띠라, 어디서나 {ro(`‘${ANIMAL_LINE[krAnimal]}’`)} 봐요.</>}
         what={<>띠가 바뀌는 날이 나라마다 달라요. 한국 사주는 입춘, 중국·베트남은 설날, 일본은 1월 1일에 바뀌어요. 그래서 1~2월생은 나라마다 띠가 다를 수 있어요. 베트남은 토끼 대신 고양이, 소 대신 물소예요.</>}
       >
         <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 4, marginTop: 8 }}>
@@ -559,7 +561,7 @@ function WorldResult({ res, onEdit, onFriend }: { res: Result; onEdit: (focusTim
       {/* 방식 카드: 대표 1 + 보조 5 */}
       <h2 style={{ fontFamily: SERIF, fontSize: wide ? 24 : 20, fontWeight: 600, margin: wide ? "48px 0 4px" : "36px 0 4px" }}>같은 생일, 방식마다 이렇게 봐요</h2>
       <p style={{ margin: "0 0 14px", fontFamily: SANS, fontSize: 14, color: INK.ink45, lineHeight: 1.6, wordBreak: "keep-all" }}>
-        &lsquo;그대로 / 바뀜&rsquo;은 그 나라 시계로 같은 날 같은 시각에 태어났다고 칠 때 기준이에요.
+        &lsquo;그대로 / 바뀜&rsquo;은 각 도시에서 같은 날 같은 시각에 태어난 경우를 기준으로 했어요.
       </p>
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12 }}>
         {cards[lead](true)}
@@ -573,7 +575,7 @@ function WorldResult({ res, onEdit, onFriend }: { res: Result; onEdit: (focusTim
           무엇이 실제 계산이고 무엇이 재미인가요?
         </summary>
         <p style={{ margin: "4px 0 0", fontFamily: SANS, fontSize: 13.5, color: INK.ink70, lineHeight: 1.7, wordBreak: "keep-all", maxWidth: 760 }}>
-          별자리 위치, 해 기준 시각, 나라별 표준시·서머타임, 마야 달력 날짜는 천문 계산과 달력 규칙으로 정확히 계산해요.
+          별자리 위치, 해의 실제 위치, 나라별 표준시·서머타임, 마야 달력 날짜는 천문 계산과 달력 규칙으로 정확히 계산해요.
           &lsquo;리더 안 하면 불안한 타입&rsquo; 같은 한 줄 풀이는 전통 해석을 재미로 줄인 말이라, 예언이나 진단이 아니에요.
         </p>
       </details>
@@ -613,26 +615,67 @@ function ro(word: string): string {
   return jong === 0 || jong === 8 ? `${word}로` : `${word}으로`;
 }
 
-/** 왜 바뀌나 — 시계 vs 해 기준 시각. 접지 않는 한 줄 */
+/** 받침에 맞춰 '이/가' */
+function ga(word: string): string {
+  const c = word.charCodeAt(word.length - 1) - 0xac00;
+  return c >= 0 && c <= 11171 && c % 28 !== 0 ? `${word}이` : `${word}가`;
+}
+
+/** 18:30 → "저녁 6시 30분" */
+function koTime(h: number, m: number): string {
+  const mm = m ? ` ${m}분` : "";
+  if (h === 0) return `밤 12시${mm}`;
+  if (h <= 5) return `새벽 ${h}시${mm}`;
+  if (h < 12) return `오전 ${h}시${mm}`;
+  if (h === 12) return `낮 12시${mm}`;
+  if (h < 18) return `오후 ${h - 12}시${mm}`;
+  if (h < 21) return `저녁 ${h - 12}시${mm}`;
+  return `밤 ${h - 12}시${mm}`;
+}
+
+/** 해가 있는 자리 — 10분 단위로 둥글려 '쯤' */
+function koSun(h: number, m: number): string {
+  let mm = Math.round(m / 10) * 10, hh = h;
+  if (mm === 60) { mm = 0; hh = (hh + 1) % 24; }
+  return `${koTime(hh, mm)}쯤`;
+}
+
+/** 바뀐 자리 이름 — "태어난 날과 시가" */
+function changedParts(r: WorldBirthRow): string | null {
+  const names: string[] = [];
+  if (anyDiff(r.changed.day)) names.push("날");
+  if (anyDiff(r.changed.month)) names.push("달");
+  if (anyDiff(r.changed.hour)) names.push("시");
+  const born = names.length
+    ? `태어난 ${names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")}${/[날달]$/.test(names[names.length - 2]) ? "과" : "와"} ${names[names.length - 1]}`}`
+    : "";
+  if (anyDiff(r.changed.year)) return born ? `${born}, 띠 글자가` : "띠 글자가";
+  return born ? ga(born) : null;
+}
+
+/** 왜 바뀌나 — 접지 않는 한 줄. '시계로', '해 기준' 같은 말은 쓰지 않는다 (2026-12-22 사용자) */
 function whyLine(r: WorldBirthRow, mode: WorldMode, birth: Birth): string {
-  const clock = mode === "clock"
-    ? `그곳 시계로 ${birth.month}월 ${birth.day}일 ${pad2(r.local.hour)}:${pad2(r.local.minute)}`
-    : `네가 태어난 그 순간 그곳 시계는 ${r.local.month}월 ${r.local.day}일 ${pad2(r.local.hour)}:${pad2(r.local.minute)}`;
-  const sun = r.solarTime ? `, 그곳 해 기준으론 ${pad2(r.solarTime.hour)}:${pad2(r.solarTime.minute)}` : "";
-  const parts: string[] = [];
-  if (anyDiff(r.changed.day)) parts.push("태어난 날");
-  if (anyDiff(r.changed.hour)) parts.push("태어난 시");
-  if (anyDiff(r.changed.month)) parts.push("태어난 달");
-  if (anyDiff(r.changed.year)) parts.push("띠 글자");
-  const tail = parts.length ? `이라서 ${parts.join("·")}가 바뀌어요.` : `이라 한국과 같은 시(時) 안에 들어가요.`;
-  return `${clock}${sun}${tail}`;
+  const parts = changedParts(r);
+  const result = parts ? `${parts} 바뀌어요.` : "여덟 글자가 한국과 같아요.";
+  if (mode === "clock") {
+    const sun = r.solarTime ? `해는 ${koSun(r.solarTime.hour, r.solarTime.minute)} 자리에 있어서, ` : "";
+    return `${r.city.name}에서 ${koTime(r.local.hour, r.local.minute)}에 태어나도 ${sun}${result}`;
+  }
+  const sameDay = r.local.month === birth.month && r.local.day === birth.day;
+  const before = r.local.month < birth.month || (r.local.month === birth.month && r.local.day < birth.day);
+  const wrap = birth.month === 1 && r.local.month === 12; // 1월 1일생의 전날은 12월
+  const dayWord = sameDay ? "" : (before !== wrap) || wrap ? "아직 전날 " : "벌써 다음 날 ";
+  return `한국에서 태어난 그 순간, ${ga(r.city.name).slice(0, -1)}${/[가-힣]$/.test(r.city.name) && (r.city.name.charCodeAt(r.city.name.length - 1) - 0xac00) % 28 !== 0 ? "은" : "는"} ${dayWord}${koTime(r.local.hour, r.local.minute)}이라 ${result}`;
 }
 
 /** 무엇이 바뀌었나 — 자리 뜻까지만. 성격이 바뀐다는 말은 하지 않는다 */
 function meaningLine(home: FourPillars, r: WorldBirthRow): string | null {
   const d = r.changed;
   const out: string[] = [];
-  if (anyDiff(d.day)) out.push(`나를 나타내는 일주가 ${home.day.stem}${home.day.branch}에서 ${ro(r.fp.day.stem + r.fp.day.branch)} 바뀌어서, 그곳에선 ‘${DAY_MASTER_PROFILE[r.fp.day.stem].vibe.replace(/[.。]$/, "")}’ 쪽으로 봐요.`);
+  if (anyDiff(d.day)) {
+    const kw = DAY_MASTER_PROFILE[r.fp.day.stem].keyword.slice(0, 2).join("·");
+    out.push(`나를 나타내는 일주가 ${home.day.stem}${home.day.branch}에서 ${ro(r.fp.day.stem + r.fp.day.branch)} 바뀌어요. 그곳에서 태어났다면 ‘${kw}’ 쪽 사람으로 봐요.`);
+  }
   if (anyDiff(d.hour) && home.hour && r.fp.hour) {
     const hb = home.hour.branch, nb = r.fp.hour.branch;
     out.push(hb !== nb
@@ -728,7 +771,7 @@ function HeroNoTime({ zodiac, sunSign, vedicSign, wide, meaningful }: { zodiac: 
         <div style={{ fontFamily: SANS, fontSize: 13.5, color: CREAM70, marginBottom: 8 }}>내 별자리</div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8 }}>
           {tile("west", "서양", SIGNS[sunSign], SIGN_LINE[sunSign], false)}
-          {tile("india", "인도", SIGNS[vedicSign], SIGN_LINE[vedicSign], vedicSign !== sunSign)}
+          {tile("india", "인도", SIGNS[vedicSign], vedicSign !== sunSign ? SIGN_LINE[vedicSign] : "인도식으로 봐도 같은 자리", vedicSign !== sunSign)}
         </div>
       </div>
     </div>
@@ -791,8 +834,8 @@ function Hero({ wide, birthLabel, headline, sub, onEdit, sim, mode, birth, onMod
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
               <span style={{ fontFamily: SANS, fontSize: 13.5, color: CREAM70 }}>{changedRows.length ? "다른 도시도 눌러 봐요" : "도시를 눌러 봐요"}</span>
               <div role="group" aria-label="계산 기준" style={{ display: "inline-flex", gap: 2, padding: 3, borderRadius: 999, border: `1px solid ${CREAM_HAIR}` }}>
-                <button type="button" style={seg(mode === "clock")} aria-pressed={mode === "clock"} onClick={() => onMode("clock")}>그 나라 시계로 같은 시각</button>
-                <button type="button" style={seg(mode === "instant")} aria-pressed={mode === "instant"} onClick={() => onMode("instant")}>같은 순간 다른 곳</button>
+                <button type="button" style={seg(mode === "clock")} aria-pressed={mode === "clock"} onClick={() => onMode("clock")}>같은 날 같은 시각</button>
+                <button type="button" style={seg(mode === "instant")} aria-pressed={mode === "instant"} onClick={() => onMode("instant")}>같은 순간</button>
               </div>
             </div>
             {changedRows.length > 0 && (
@@ -840,7 +883,7 @@ function FullTable({ sim, wide }: { sim: WorldBirthResult; wide: boolean }) {
         {[{ id: "home", name: "한국", country: "지금 네 사주", fp: sim.home.fp, diff: NO_DIFF, extra: `첫인상 별자리 ${SIGNS[sim.home.rising.sign]}` },
           ...sim.rows.map(r => ({
             id: r.city.id, name: r.city.name, country: r.city.country, fp: r.fp, diff: r.changed,
-            extra: `현지 ${pad2(r.local.hour)}:${pad2(r.local.minute)}${r.solarTime ? ` · 해 기준 ${pad2(r.solarTime.hour)}:${pad2(r.solarTime.minute)}` : ""} · 첫인상 별자리 ${SIGNS[r.rising.sign]}`,
+            extra: `현지 ${koTime(r.local.hour, r.local.minute)}${r.solarTime ? `, 해는 ${koSun(r.solarTime.hour, r.solarTime.minute)} 자리` : ""} · 첫인상 별자리 ${SIGNS[r.rising.sign]}`,
           }))].map(x => (
           <li key={x.id} style={{ padding: "10px 2px", borderBottom: `1px solid ${INK.hair}` }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
@@ -858,7 +901,7 @@ function FullTable({ sim, wide }: { sim: WorldBirthResult; wide: boolean }) {
         ))}
       </ul>
       <p style={{ margin: "10px 0 0", fontFamily: SANS, fontSize: 12.5, color: INK.ink45, lineHeight: 1.6, wordBreak: "keep-all" }}>
-        연 · 월 · 일 · 시 순서예요. 금색이 한국 사주와 달라진 글자예요. 나라별 표준시·서머타임은 그 해 기준으로 계산했고, 첫인상 별자리(상승궁)는 도시 위도·경도로 계산했어요.
+        연 · 월 · 일 · 시 순서예요. 금색이 한국 사주와 달라진 글자예요. 나라마다 그해의 표준시와 서머타임을 반영했고, 첫인상 별자리(상승궁)는 도시 위도·경도로 계산했어요.
       </p>
     </details>
   );
