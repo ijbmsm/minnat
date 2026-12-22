@@ -568,10 +568,10 @@ function WorldResult({ res, onEdit, onFriend }: { res: Result; onEdit: (focusTim
       {sim && <FullTable sim={sim} wide={wide} />}
 
       {/* 방식 카드: 대표 1 + 보조 5 */}
-      <h2 style={{ fontFamily: SERIF, fontSize: wide ? 24 : 20, fontWeight: 600, margin: wide ? "48px 0 4px" : "36px 0 4px" }}>같은 생일, 방식마다 이렇게 봐요</h2>
-      <p style={{ margin: "0 0 14px", fontFamily: SANS, fontSize: 14, color: INK.ink45, lineHeight: 1.6, wordBreak: "keep-all" }}>
+      <h2 style={{ fontFamily: SERIF, fontSize: wide ? 24 : 20, fontWeight: 600, margin: wide ? `48px 0 ${sim ? 4 : 14}px` : `36px 0 ${sim ? 4 : 14}px` }}>같은 생일, 방식마다 이렇게 봐요</h2>
+      {sim && <p style={{ margin: "0 0 14px", fontFamily: SANS, fontSize: 14, color: INK.ink45, lineHeight: 1.6, wordBreak: "keep-all" }}>
         &lsquo;그대로 / 바뀜&rsquo;은 위에서 고른 기준({mode === "clock" ? "같은 날 같은 시각" : "같은 순간"})으로 15개 도시를 계산한 결과예요.
-      </p>
+      </p>}
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12 }}>
         {cards[lead](true)}
         <div style={{ display: "grid", gridTemplateColumns: wide ? "repeat(auto-fill, minmax(280px, 1fr))" : "minmax(0, 1fr)", gap: 12 }}>
@@ -773,14 +773,19 @@ function HeroNoTime({ zodiac, sunSign, vedicSign, wide, meaningful }: { zodiac: 
     <div style={{ display: "grid", gridTemplateColumns: wide ? "minmax(0, 1.4fr) minmax(0, 1fr)" : "minmax(0, 1fr)", gap: wide ? 28 : 18 }}>
       <div>
         <div style={{ fontFamily: SANS, fontSize: 13.5, color: CREAM70, marginBottom: 8 }}>나라마다 띠</div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 8 }}>
-          {zodiac.map(z => {
-            const m = z.country !== "kr" && meaningful(z);
-            // 이름만 다른 나라(일본 멧돼지 등)는 한국 이름으로 보여 준다 — 뜻이 같아서
-            const name = m || z.country === "kr" ? z.animal : kr.animal;
-            return tile(z.country, COUNTRY_KO[z.country], name, ANIMAL_LINE[name], m);
-          })}
-        </div>
+        {zodiac.some(z => z.country !== "kr" && meaningful(z)) ? (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 8 }}>
+            {zodiac.map(z => {
+              const m = z.country !== "kr" && meaningful(z);
+              // 이름만 다른 나라(일본 멧돼지 등)는 한국 이름으로 보여 준다 — 뜻이 같아서
+              const name = m || z.country === "kr" ? z.animal : kr.animal;
+              return tile(z.country, COUNTRY_KO[z.country], name, ANIMAL_LINE[name], m);
+            })}
+          </div>
+        ) : (
+          // 네 나라가 다 같으면 같은 칸 네 개 대신 한 칸으로 (2026-12-22 점검: 똑같은 칸 반복은 정보가 없음)
+          tile("all", "한국·중국·일본·베트남 모두", `${kr.animal}띠`, ANIMAL_LINE[kr.animal], false)
+        )}
       </div>
       <div>
         <div style={{ fontFamily: SANS, fontSize: 13.5, color: CREAM70, marginBottom: 8 }}>내 별자리</div>
