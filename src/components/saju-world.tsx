@@ -460,10 +460,71 @@ function changeStory(home: FourPillars, r: WorldBirthRow): { what: string; why: 
   return { what: parts.join(" "), why };
 }
 
+function CityChip({ name, count, active, onClick }: { name: string; count: number; active: boolean; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} aria-pressed={active} style={{
+      display: "inline-flex", alignItems: "center", gap: 6, minHeight: 40, padding: "0 12px", borderRadius: 999, cursor: "pointer",
+      fontFamily: SANS, fontSize: 14, fontWeight: active ? 700 : 500,
+      border: `1px solid ${active ? INK.gold : count ? "rgb(var(--sj-gold-rgb) / 0.35)" : INK.hair}`,
+      background: active ? "rgb(var(--sj-gold-rgb) / 0.14)" : "transparent",
+      color: active ? INK.gold : count ? INK.ink : INK.ink70,
+    }}>
+      {name}
+      {count > 0 && <span style={{ fontSize: 12, fontWeight: 700, color: INK.gold }}>{count}</span>}
+    </button>
+  );
+}
+
+/** 고른 도시 한 곳 — "그곳에서 태어난 너" */
+function CityStory({ home, r, mode, birth }: { home: WorldBirthResult["home"]; r: WorldBirthRow; mode: WorldMode; birth: Birth }) {
+  const st = changeStory(home.fp, r);
+  const risingSame = r.rising.sign === home.rising.sign;
+  return (
+    <div style={{ ...card, padding: "18px 18px 16px" }} aria-live="polite">
+      <div style={{ fontFamily: SANS, fontSize: 13, color: INK.ink45, fontWeight: 600 }}>{r.city.country}</div>
+      <div style={{ fontFamily: SERIF, fontSize: 22, fontWeight: 600, lineHeight: 1.3, marginTop: 2 }}>{r.city.name}에서 태어난 너</div>
+      <p style={{ margin: "6px 0 0", fontFamily: SANS, fontSize: 13.5, color: INK.ink70, lineHeight: 1.6, wordBreak: "keep-all" }}>
+        {mode === "clock"
+          ? <>그곳 시계로 {birth.month}월 {birth.day}일 {pad2(r.local.hour)}:{pad2(r.local.minute)}</>
+          : <>네가 태어난 그 순간, 그곳 시계는 {r.local.month}월 {r.local.day}일 {pad2(r.local.hour)}:{pad2(r.local.minute)}</>}
+        {r.solarTime && <> · 해 기준으론 {pad2(r.solarTime.hour)}:{pad2(r.solarTime.minute)}</>}
+        {r.city.note && <> · {r.city.note}</>}
+      </p>
+
+      <div style={{ marginTop: 14, paddingTop: 12, borderTop: `1px solid ${INK.hair}` }}>
+        <div style={{ fontFamily: SANS, fontSize: 13, color: INK.ink45, fontWeight: 600 }}>사주</div>
+        <p style={{ margin: "4px 0 0", fontFamily: SANS, fontSize: 15, color: INK.ink, lineHeight: 1.6, wordBreak: "keep-all" }}>
+          {r.changed.count > 0
+            ? <>{st.what}</>
+            : <>여덟 글자가 한국과 똑같아요. 그곳 해 기준으로 재도 같은 시(時) 안에 들어가서요.</>}
+        </p>
+        <div style={{ marginTop: 8, display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
+          <Pillars fp={r.fp} diff={r.changed} />
+          <span style={{ fontFamily: SANS, fontSize: 12, color: INK.ink45 }}>시 · 일 · 월 · 년{r.changed.count > 0 && " · 금색이 바뀐 글자"}</span>
+        </div>
+      </div>
+
+      <div style={{ marginTop: 14, paddingTop: 12, borderTop: `1px solid ${INK.hair}` }}>
+        <div style={{ fontFamily: SANS, fontSize: 13, color: INK.ink45, fontWeight: 600 }}>첫인상 별자리</div>
+        <p style={{ margin: "4px 0 0", fontFamily: SANS, fontSize: 15, color: INK.ink, lineHeight: 1.6, wordBreak: "keep-all" }}>
+          <b style={{ color: risingSame ? INK.ink : INK.gold }}>{SIGNS[r.rising.sign]}</b> · {SIGN_LINE[r.rising.sign]}
+          {!risingSame && <span style={{ color: INK.ink45 }}> (한국에선 {SIGNS[home.rising.sign]})</span>}
+        </p>
+        {r.sun.sign !== home.sun.sign && (
+          <p style={{ margin: "4px 0 0", fontFamily: SANS, fontSize: 14, color: INK.ink70, lineHeight: 1.6 }}>
+            날짜가 바뀌어서 내 별자리도 <b style={{ color: INK.gold }}>{SIGNS[r.sun.sign]}</b>가 돼요.
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function WorldBirth({ res }: { res: Result }) {
   const [mode, setMode] = useState<WorldMode>("clock");
   const [index, setIndex] = useState<SeolgiIndex | null>(seolgiCache);
   const [shareState, setShareState] = useState<string | null>(null);
+  const [selId, setSelId] = useState<string | null>(null);
   const wide = useWide();
   useEffect(() => { if (!index) loadSeolgi().then(setIndex).catch(() => {}); }, [index]);
 
@@ -476,6 +537,13 @@ function WorldBirth({ res }: { res: Result }) {
   if (!sim) return null;
   const changedRows = sim.rows.filter(r => r.changed.count > 0).sort((a, c) => c.changed.count - a.changed.count);
   const sameRows = sim.rows.filter(r => r.changed.count === 0);
+  // 고른 도시 (모드가 바뀌면 같은 도시의 새 결과로). 처음엔 가장 많이 바뀌는 곳
+  const sel = sim.rows.find(r => r.city.id === selId) ?? biggestTwist(sim.rows) ?? sim.rows[0] ?? null;
+
+  function choose(r: WorldBirthRow) {
+    setSelId(r.city.id);
+    track("saju_world_city", { city: r.city.id, changed: r.changed.count });
+  }
 
   function pick(m: WorldMode) {
     setMode(m);
@@ -506,7 +574,7 @@ function WorldBirth({ res }: { res: Result }) {
     <div style={{ marginTop: 40 }}>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: 12, marginBottom: 12 }}>
         <div style={{ minWidth: 0, flex: "1 1 320px" }}>
-          <h2 style={{ fontFamily: SERIF, fontSize: 22, fontWeight: 600, margin: "0 0 4px" }}>다른 나라에서 태어났다면</h2>
+          <h2 style={{ fontFamily: SERIF, fontSize: 22, fontWeight: 600, margin: "0 0 4px" }}>다른 곳에서 태어났다면, 너는?</h2>
           <p style={{ margin: 0, fontFamily: SANS, fontSize: 14, color: INK.ink70, lineHeight: 1.6, wordBreak: "keep-all" }}>
             사주는 시계가 아니라 <b style={{ color: INK.ink }}>그곳의 해 위치</b>로 태어난 시각을 다시 재요. 그래서 나라가 바뀌면 사주 글자가 바뀌기도 해요.
           </p>
@@ -528,42 +596,32 @@ function WorldBirth({ res }: { res: Result }) {
         </span>
       </p>
 
-      {changedRows.length > 0 && (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 12 }}>
-          {changedRows.map(r => {
-            const st = changeStory(sim.home.fp, r);
-            return (
-              <div key={r.city.id} style={{ ...card, padding: "14px 16px" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
-                  <span style={{ fontFamily: SANS, fontSize: 16, fontWeight: 700 }}>
-                    {r.city.name} <span style={{ fontWeight: 400, fontSize: 13, color: INK.ink45 }}>{r.city.country}</span>
-                  </span>
-                  <span style={{ fontFamily: SANS, fontSize: 12.5, fontWeight: 700, color: INK.gold, background: "rgb(var(--sj-gold-rgb) / 0.12)", borderRadius: 999, padding: "3px 9px", flexShrink: 0 }}>
-                    8글자 중 {r.changed.count}글자
-                  </span>
-                </div>
-                <p style={{ margin: "8px 0 0", fontFamily: SANS, fontSize: 14.5, color: INK.ink, lineHeight: 1.6, wordBreak: "keep-all" }}>{st.what}</p>
-                <p style={{ margin: "6px 0 0", fontFamily: SANS, fontSize: 13, color: INK.ink45, lineHeight: 1.6, wordBreak: "keep-all" }}>
-                  {st.why}{r.city.note && ` (${r.city.note})`}
-                </p>
+      {/* 도시 고르기 — 왼쪽에서 도시를 고르면 오른쪽에 '그곳에서 태어난 너' 한 장 (넓은 화면은 나란히) */}
+      <div style={{ display: "grid", gridTemplateColumns: wide ? "minmax(0, 0.9fr) minmax(0, 1.1fr)" : "minmax(0, 1fr)", gap: wide ? 24 : 14, alignItems: "start" }}>
+        <div>
+          {changedRows.length > 0 && (
+            <>
+              <div style={{ fontFamily: SANS, fontSize: 13, color: INK.ink45, fontWeight: 600, marginBottom: 6 }}>사주가 바뀌는 곳</div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 14 }}>
+                {changedRows.map(r => (
+                  <CityChip key={r.city.id} name={r.city.name} count={r.changed.count} active={sel?.city.id === r.city.id} onClick={() => choose(r)} />
+                ))}
               </div>
-            );
-          })}
+            </>
+          )}
+          {sameRows.length > 0 && (
+            <>
+              <div style={{ fontFamily: SANS, fontSize: 13, color: INK.ink45, fontWeight: 600, marginBottom: 6 }}>그대로인 곳</div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                {sameRows.map(r => (
+                  <CityChip key={r.city.id} name={r.city.name} count={0} active={sel?.city.id === r.city.id} onClick={() => choose(r)} />
+                ))}
+              </div>
+            </>
+          )}
         </div>
-      )}
-
-      {sameRows.length > 0 && (
-        <div style={{ marginTop: 14 }}>
-          <div style={{ fontFamily: SANS, fontSize: 13, color: INK.ink45, fontWeight: 600, marginBottom: 6 }}>그대로인 곳</div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-            {sameRows.map(r => (
-              <span key={r.city.id} style={{ fontFamily: SANS, fontSize: 13.5, color: INK.ink70, border: `1px solid ${INK.hair}`, borderRadius: 999, padding: "4px 11px" }}>
-                {r.city.name}
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
+        {sel && <CityStory home={sim.home} r={sel} mode={mode} birth={b} />}
+      </div>
 
       <details style={{ marginTop: 16 }}>
         <summary style={{ cursor: "pointer", fontFamily: SANS, fontSize: 14, color: INK.gold, minHeight: 40, display: "flex", alignItems: "center" }}>
@@ -596,6 +654,16 @@ function WorldBirth({ res }: { res: Result }) {
         </ul>
         <p style={{ margin: "10px 0 0", fontFamily: SANS, fontSize: 12.5, color: INK.ink45, lineHeight: 1.6, wordBreak: "keep-all" }}>
           금색 글자가 한국 사주와 달라진 글자예요. 나라별 표준시·서머타임은 그 해 기준으로 계산했고, 첫인상 별자리(상승궁)는 도시 위도·경도로 계산했어요.
+        </p>
+      </details>
+
+      <details style={{ marginTop: 4 }}>
+        <summary style={{ cursor: "pointer", fontFamily: SANS, fontSize: 14, color: INK.gold, minHeight: 40, display: "flex", alignItems: "center" }}>
+          무엇이 실제 계산이고 무엇이 재미인가요?
+        </summary>
+        <p style={{ margin: "4px 0 0", fontFamily: SANS, fontSize: 13.5, color: INK.ink70, lineHeight: 1.7, wordBreak: "keep-all", maxWidth: 760 }}>
+          별자리 위치, 해 기준 시각, 나라별 표준시·서머타임, 마야 달력 날짜는 천문 계산과 달력 규칙으로 정확히 계산해요.
+          &lsquo;리더 안 하면 불안한 타입&rsquo; 같은 한 줄 풀이는 전통 해석을 재미로 줄인 말이라, 예언이나 진단이 아니에요.
         </p>
       </details>
 

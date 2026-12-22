@@ -48,6 +48,7 @@ export const SITE_EVENTS = [
   // 세계 운세 /saju/world (2026-12-21) — 결과를 봄(기억한 생일로 바로 열렸나) · 도시 비교 방식 바꿈 · 스토리 카드 공유
   'saju_world_view',
   'saju_world_mode',
+  'saju_world_city',
   'saju_world_share',
   // 영어·일본어 사주 /en/saju, /ja/saju (2026-12-21) — lang 파라미터로 언어를 나눈다
   'saju_intl_reading',
