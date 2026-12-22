@@ -3,7 +3,7 @@ import { SajuWrappedPage } from "@/components/saju-wrapped-page";
 import Link from "next/link";
 import { pageMeta } from "@/lib/seo";
 import { INK } from "@/lib/saju-ink";
-import { TTI, ttiPagePath } from "@/lib/saju/zodiac-year";
+import { SAMJAE_PATH, TTI, ttiPagePath } from "@/lib/saju/zodiac-year";
 
 export const metadata = pageMeta({
   title: "내 2027, 카드 3장 — 키워드·좋은 달·연애 재물 일",
@@ -27,6 +27,9 @@ export default function Wrapped2027Page() {
               {t.name}
             </Link>
           ))}
+          <Link href={SAMJAE_PATH(2027)} style={{ display: "inline-flex", alignItems: "center", minHeight: 40, fontSize: 15, color: INK.gold, fontWeight: 600, textDecoration: "none", border: `1px solid ${INK.cardLine}`, borderRadius: 8, padding: "0 14px" }}>
+            2027 삼재 띠
+          </Link>
         </div>
       </nav>
     </>

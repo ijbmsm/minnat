@@ -36,3 +36,17 @@ describe('띠별 한 해 (2027 정미년)', () => {
     expect(ttiBySlug('nope')).toBeNull();
   });
 });
+
+import { samjaeOf } from '../zodiac-year';
+
+describe('삼재', () => {
+  it('2027 정미년 날삼재는 돼지·토끼·양띠, 나머지는 없음', () => {
+    const on = TTI.filter((t) => samjaeOf(t.branch, 2027)).map((t) => `${t.name}:${samjaeOf(t.branch, 2027)}`);
+    expect(on).toEqual(['토끼띠:날삼재', '양띠:날삼재', '돼지띠:날삼재']);
+  });
+  it('2025 들삼재 → 2026 눌삼재 (해묘미띠), 2028 들삼재는 호랑이·말·개띠', () => {
+    expect(samjaeOf('해', 2025)).toBe('들삼재');
+    expect(samjaeOf('해', 2026)).toBe('눌삼재');
+    expect(TTI.filter((t) => samjaeOf(t.branch, 2028) === '들삼재').map((t) => t.name)).toEqual(['호랑이띠', '말띠', '개띠']);
+  });
+});

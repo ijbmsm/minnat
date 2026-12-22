@@ -5,7 +5,7 @@ import { BreadcrumbJsonLd } from "@/components/json-ld";
 import { pageMeta, jsonLd, SITE_URL } from "@/lib/seo";
 import { INK } from "@/lib/saju-ink";
 import { animalPath } from "@/lib/saju/animals";
-import { NO_RELATION_TEXT, RELATION_TEXT, TTI, ttiBySlug, ttiPagePath, ttiYear, type MonthMark } from "@/lib/saju/zodiac-year";
+import { NO_RELATION_TEXT, RELATION_TEXT, SAMJAE_PATH, TTI, samjaeOf, ttiBySlug, ttiPagePath, ttiYear, type MonthMark } from "@/lib/saju/zodiac-year";
 
 /**
  * 2027 띠별 운세 (12쪽). 띠와 정미년의 전통 관계·달별 관계만 계산해 적는다 (LLM 없음).
@@ -99,6 +99,18 @@ export default async function TtiYearPage({ params }: { params: Promise<{ animal
             {relText ? relText.map((x) => (
               <p key={x.title} style={body}><b style={{ color: INK.gold }}>{x.title}</b> · {x.body}</p>
             )) : <p style={body}>{NO_RELATION_TEXT}</p>}
+          </section>
+
+          <section style={card}>
+            <h2 style={h2}>삼재</h2>
+            <p style={body}>
+              {samjaeOf(tti.branch, YEAR)
+                ? <>2027년은 {tti.name}의 <b style={{ color: INK.gold }}>{samjaeOf(tti.branch, YEAR)}</b>이에요. 삼재 세 해 중 마지막이라 끝나 가는 해로 풀어요.</>
+                : samjaeOf(tti.branch, YEAR + 1)
+                  ? <>2027년은 삼재가 아니고, 2028년에 <b>{samjaeOf(tti.branch, YEAR + 1)}</b>이 시작돼요.</>
+                  : <>2027년 {tti.name}는 삼재가 아니에요.</>}
+            </p>
+            <p style={note}><Link href={SAMJAE_PATH(YEAR)} style={{ color: INK.ink70 }}>2027 삼재 띠 전체 보기</Link></p>
           </section>
 
           <section style={card}>
