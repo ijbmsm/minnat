@@ -428,13 +428,13 @@ function WorldResult({ res, onEdit, onFriend }: { res: Result; onEdit: (focusTim
       for (const z of otherYear) groups.set(z.animal, [...(groups.get(z.animal) ?? []), COUNTRY_KO[z.country]]);
       const others = [...groups.entries()];
       headline = <>한국에선 {krAnimal}띠, {others.map(([a, cs]) => `${cs.join("·")}에선 ${a}띠`).join(", ")}예요</>;
-      sub = <>한국에선 {ro(`‘${ANIMAL_LINE[krAnimal]}’`)}, {others.map(([a, cs]) => `${cs.join("·")}에선 ${ro(`‘${ANIMAL_LINE[a]}’`)}`).join(", ")} 봐요. 띠가 바뀌는 날과 동물이 나라마다 달라서요.</>;
+      sub = <>띠 풀이로는 한국에선 {ANIMAL_LINE[krAnimal]}, {others.map(([a, cs]) => `${cs.join("·")}에선 ${ANIMAL_LINE[a]}`).join(", ")}이에요. 띠가 바뀌는 날과 동물이 나라마다 달라서 그래요.</>;
     } else if (vedicShift) {
       headline = <>서양에선 {SIGNS[sunSign]}, 인도에선 <span style={{ color: GOLD_LINE }}>{SIGNS[vedicSign]}</span>예요</>;
-      sub = <>서양에선 {ro(`‘${SIGN_LINE[sunSign]}’`)}, 인도에선 {ro(`‘${SIGN_LINE[vedicSign]}’`)} 봐요. 인도는 실제 별 위치를 기준으로 해서 한 칸 밀려요.</>;
+      sub = <>서양에선 {SIGN_LINE[sunSign]}, 인도에선 {SIGN_LINE[vedicSign]}이에요. 인도는 실제 별 위치를 기준으로 해서 한 칸 밀려요.</>;
     } else {
       headline = <>서양·인도 별자리 모두 {SIGNS[sunSign]}, 띠도 나라마다 같은 {krAnimal}띠예요</>;
-      sub = <>어느 방식으로 봐도 {ro(`‘${SIGN_LINE[sunSign]}’`)} 봐요.</>;
+      sub = <>어느 방식이든 풀이는 같아요. {SIGN_LINE[sunSign]}이에요.</>;
     }
   } else {
     headline = <>계산하는 중…</>;
@@ -465,8 +465,8 @@ function WorldResult({ res, onEdit, onFriend }: { res: Result; onEdit: (focusTim
         glyph={<Glyph size={isLead ? 52 : 44}><SvgGlyph kind="west" size={isLead ? 34 : 30} /></Glyph>}
         label="서양 별자리"
         big={SIGNS[sunSign]}
-        line={<>{SIGN_LINE[sunSign]}. {signElement(sunSign)}의 별자리예요.{world.western.sun.nearCusp && " 별자리가 바뀌는 날 바로 옆이라 태어난 시각에 따라 갈려요."}</>}
-        what={<>태어난 날 해가 하늘의 열두 칸 중 어디 있었는지로 봐요. 흔히 말하는 &lsquo;내 별자리&rsquo;가 이거예요.
+        line={<>{signElement(sunSign)}의 별자리라, {SIGN_LINE[sunSign]}이에요.{world.western.sun.nearCusp && " 별자리가 바뀌는 날 바로 옆이라 태어난 시각에 따라 갈려요."}</>}
+        what={<>태어난 날 해가 하늘의 열두 칸 중 어디 있었는지로 정해요. 흔히 말하는 &lsquo;내 별자리&rsquo;가 이거예요.
           {world.western.moon && <> 달이 있던 칸은 <b>속마음</b>을 보는 별자리인데, <b>{SIGNS[world.western.moon.sign]}</b>{world.moonApprox ? "(대략)" : ""}예요.</>}
           {world.western.rising
             ? <> 태어난 순간 동쪽 지평선에 걸린 칸(상승궁)은 <b>첫인상</b>을 보는데, <b>{SIGNS[world.western.rising.sign]}</b>예요.</>
@@ -495,7 +495,7 @@ function WorldResult({ res, onEdit, onFriend }: { res: Result; onEdit: (focusTim
           label="인도 점성술 · 달이 머문 칸"
           big={nak !== null ? NAKSHATRA[nak] : SIGNS[vedicSign]}
           line={nak !== null
-            ? <>달이 머문 칸으로 보면 &lsquo;{NAKSHATRA_LINE[nak]}&rsquo; 사람이에요.{world.vedic.nakshatraNear && " 칸 경계 근처라 태어난 시각에 따라 바뀔 수 있어요."}</>
+            ? <>{nakLine(NAKSHATRA_LINE[nak])}{world.vedic.nakshatraNear && " 칸 경계 근처라 태어난 시각에 따라 바뀔 수 있어요."}</>
             : <>인도식 해 별자리는 {SIGNS[vedicSign]}예요.</>}
           what={<>인도 점성술(베딕)은 해보다 <b>달</b>을 중요하게 봐요. 달이 한 달 동안 지나는 길을 27칸으로 나누고, 태어날 때 달이 있던 칸으로 사람을 읽어요. 별자리도 실제 별 위치를 기준으로 해서 서양보다 날짜로 24일쯤 밀려요. 인도 이름으로 해 별자리는 <b>{RASHI[vedicSign]}</b>예요.</>}
         >
@@ -532,8 +532,8 @@ function WorldResult({ res, onEdit, onFriend }: { res: Result; onEdit: (focusTim
         label="나라마다 띠"
         big={<>{krAnimal}띠</>}
         line={otherYear.length
-          ? <>{otherYear.map(z => `${COUNTRY_KO[z.country]}에선 ${z.animal}띠라 ${ro(`‘${ANIMAL_LINE[z.animal]}’`)}`).join(", ")} 봐요. 한국 {krAnimal}띠는 {ro(`‘${ANIMAL_LINE[krAnimal]}’`)} 보고요.</>
-          : <>중국·일본·베트남에서도 같은 {krAnimal}띠라, 어디서나 {ro(`‘${ANIMAL_LINE[krAnimal]}’`)} 봐요.</>}
+          ? <>{otherYear.map(z => `${COUNTRY_KO[z.country]}에선 ${z.animal}띠라 ${ANIMAL_LINE[z.animal]}`).join(", ")}이에요. 한국 {krAnimal}띠는 {ANIMAL_LINE[krAnimal]}이고요.</>
+          : <>중국·일본·베트남에서도 같은 {krAnimal}띠라, 풀이도 똑같이 {ANIMAL_LINE[krAnimal]}이에요.</>}
         what={<>띠가 바뀌는 날이 나라마다 달라요. 한국 사주는 입춘, 중국·베트남은 설날, 일본은 1월 1일에 바뀌어요. 그래서 1~2월생은 나라마다 띠가 다를 수 있어요. 베트남은 토끼 대신 고양이, 소 대신 물소예요.</>}
       >
         <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 4, marginTop: 8 }}>
@@ -568,7 +568,7 @@ function WorldResult({ res, onEdit, onFriend }: { res: Result; onEdit: (focusTim
       {sim && <FullTable sim={sim} wide={wide} />}
 
       {/* 방식 카드: 대표 1 + 보조 5 */}
-      <h2 style={{ fontFamily: SERIF, fontSize: wide ? 24 : 20, fontWeight: 600, margin: wide ? `48px 0 ${sim ? 4 : 14}px` : `36px 0 ${sim ? 4 : 14}px` }}>같은 생일, 방식마다 이렇게 봐요</h2>
+      <h2 style={{ fontFamily: SERIF, fontSize: wide ? 24 : 20, fontWeight: 600, margin: wide ? `48px 0 ${sim ? 4 : 14}px` : `36px 0 ${sim ? 4 : 14}px` }}>같은 생일, 방식마다 이렇게 나와요</h2>
       {sim && <p style={{ margin: "0 0 14px", fontFamily: SANS, fontSize: 14, color: INK.ink45, lineHeight: 1.6, wordBreak: "keep-all" }}>
         &lsquo;그대로 / 바뀜&rsquo;은 위에서 고른 기준({mode === "clock" ? "같은 날 같은 시각" : "같은 순간"})으로 15개 도시를 계산한 결과예요.
       </p>}
@@ -649,6 +649,13 @@ function koTime(h: number, m: number): string {
 }
 
 /** 해가 있는 자리 — 10분 단위로 둥글려 '쯤' */
+/** '똬리 튼 뱀 · 속을 꿰뚫어 봄' → "달이 머문 칸의 상징은 ‘똬리 튼 뱀’, 뜻은 ‘속을 꿰뚫어 봄’이에요." */
+function nakLine(line: string): string {
+  const [sym, mean] = line.split(" · ");
+  if (!mean) return `달이 머문 칸의 뜻은 ‘${sym}’${hasBatchim(sym) ? "이에요" : "예요"}.`;
+  return `달이 머문 칸의 상징은 ‘${sym}’, 뜻은 ‘${mean}’${hasBatchim(mean) ? "이에요" : "예요"}.`;
+}
+
 function hasBatchim(w: string): boolean {
   const c = w.charCodeAt(w.length - 1);
   return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 !== 0;
@@ -703,7 +710,7 @@ function meaningLine(home: FourPillars, r: WorldBirthRow): string | null {
   const out: string[] = [];
   if (anyDiff(d.day)) {
     const kw = DAY_MASTER_PROFILE[r.fp.day.stem].keyword.slice(0, 2).join("·");
-    out.push(`나를 나타내는 일주가 ${home.day.stem}${home.day.branch}에서 ${ro(r.fp.day.stem + r.fp.day.branch)} 바뀌어요. 그곳에서 태어났다면 ‘${kw}’ 쪽 사람으로 봐요.`);
+    out.push(`나를 나타내는 일주가 ${home.day.stem}${home.day.branch}에서 ${ro(r.fp.day.stem + r.fp.day.branch)} 바뀌어요. 그곳에서 태어났다면 ${kw}${/[가-힣]$/.test(kw) && (kw.charCodeAt(kw.length - 1) - 0xac00) % 28 !== 0 ? "이" : "가"} 두드러지는 사람이에요.`);
   }
   if (anyDiff(d.hour) && home.hour && r.fp.hour) {
     const hb = home.hour.branch, nb = r.fp.hour.branch;

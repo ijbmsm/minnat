@@ -307,7 +307,7 @@ function Taste({ taste }: { taste: Report2027Teaser["taste"] }) {
         </p>
       )}
       <p style={{ margin: "8px 0 0", fontFamily: SANS, fontSize: 13.5, color: INK.ink70, lineHeight: 1.6, wordBreak: "keep-all" }}>
-        이 달에 뭘 하면 좋은지, 나머지 열한 달은 어떤지는 정밀 풀이에서 같은 식으로 봐요.
+        이 달에 뭘 하면 좋은지, 나머지 열한 달은 어떤지는 정밀 풀이에 같은 식으로 나와요.
       </p>
     </div>
   );
