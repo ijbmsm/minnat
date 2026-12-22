@@ -3,6 +3,7 @@ import { SajuWrappedPage } from "@/components/saju-wrapped-page";
 import Link from "next/link";
 import { pageMeta } from "@/lib/seo";
 import { INK } from "@/lib/saju-ink";
+import { NewYearOffer } from "@/components/saju-paywall";
 import { SAMJAE_PATH, TTI, ttiPagePath } from "@/lib/saju/zodiac-year";
 
 export const metadata = pageMeta({
@@ -18,6 +19,7 @@ export default function Wrapped2027Page() {
     <>
       <Nav />
       <SajuWrappedPage code={null} />
+      <NewYearOffer />
       {/* 띠별 2027 운세 — 생일 없이 띠만으로 보는 쪽 (검색으로 들어온 사람이 여기서 갈라진다) */}
       <nav aria-label="2027 띠별 운세" style={{ background: INK.bg, padding: "8px 16px 56px", textAlign: "center" }}>
         <p style={{ margin: "0 0 10px", fontSize: 13, fontWeight: 600, color: INK.ink45 }}>띠로 보는 2027 운세</p>

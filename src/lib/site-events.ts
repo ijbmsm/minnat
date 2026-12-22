@@ -54,6 +54,16 @@ export const SITE_EVENTS = [
   'saju_intl_reading',
   'saju_intl_share',
   'saju_intl_today',
+  // 사주 단품 결제 흐름 (2026-12-22) — 실결제 전 fake door. props: product·price·variant·mode
+  // 잠금 구간을 봄 → 열기 누름 → 결제 화면 봄 → 결제 버튼 → 성공/실패, 결제 화면에서 그냥 나감 → 안 산 이유 한 번
+  'saju_lock_view',
+  'saju_unlock_click',
+  'saju_checkout_view',
+  'saju_pay_click',
+  'saju_pay_success',
+  'saju_pay_fail',
+  'saju_checkout_exit',
+  'saju_exit_reason',
   'ilju_view',
   'ilju_cta_click',
   // 일주 페이지에서 카드 이미지를 스토리로 올리거나 저장 (2026-12-20) — via: shared|saved

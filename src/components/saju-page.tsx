@@ -39,6 +39,7 @@ import { WhyFold, ActionBox } from "./saju-why-fold";
 import { findTerms, segment } from "@/lib/glossary";
 import { sajuTerm, sajuTermMatcher } from "@/lib/saju/plain-terms";
 import { Bokchae } from "./bokchae";
+import { GatedSections } from "./saju-paywall";
 import { INK, mix } from "@/lib/saju-ink";
 import { roastLines } from "@/lib/saju/roast";
 import { StockCard } from "./saju-stock-card";
@@ -774,9 +775,10 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
                   const parts = splitReadingBody(r.text, { hasRemedy: !!r.remedy });
                   return [...parts.lead, parts.action ?? ''].join('\n');
                 })} />
-                {reading.sections.map((s: ReadingSection, i: number) => (
-                  <ReadingSectionCard key={i} section={s} index={i} rich={rich} />
-                ))}
+                {/* 결제 모드가 켜져 있으면 앞부분만 열고 나머지를 잠근다 (꺼져 있으면 그대로) */}
+                <GatedSections reading={initialType} sections={reading.sections}
+                  subject={birth ? [birth.year, birth.month, birth.day, birth.hour ?? 'x', birth.minute ?? 'x', birth.sex].join('-') : 'shared'}
+                  renderOpen={(s: ReadingSection, i: number) => <ReadingSectionCard section={s} index={i} rich={rich} />} />
               </>}
           {birth && <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, marginTop: 12 }}>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
