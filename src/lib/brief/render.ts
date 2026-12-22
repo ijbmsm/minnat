@@ -87,7 +87,7 @@ export function renderBriefHtml(brief: Brief, opts: RenderOpts): string {
 <tr><td style="padding:24px 24px 4px">
   <div style="font-size:12px;color:${C.ink3}">술자리 정치 브리핑 · ${esc(dayLabel(brief.day))}</div>
   <div style="font-size:20px;font-weight:700;color:${C.ink};margin-top:6px">어제 7시부터 오늘 7시까지 <span style="color:${C.accent}">${brief.total}건</span></div>
-  <div style="font-size:13px;color:${C.ink2};margin-top:6px;line-height:1.6">여러 매체에서 확인된 기사만 모았어요. 평가 없이 무슨 일이 있었는지만 적어요.</div>
+  <div style="font-size:13px;color:${C.ink2};margin-top:6px;line-height:1.6">검증을 통과한 기사만 모았고, 기사마다 몇 개 매체가 다뤘는지 적었어요. 평가 없이 무슨 일이 있었는지만 적어요.</div>
 </td></tr>
 <tr><td style="padding:0 24px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${groups}</table></td></tr>
 <tr><td style="padding:24px;font-size:13px;color:${C.ink3};line-height:1.7;border-top:1px solid ${C.line}">${footer}

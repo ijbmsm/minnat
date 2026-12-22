@@ -13,7 +13,7 @@ export const revalidate = 3600;
 
 export const metadata = pageMeta({
   title: "정치 브리핑 무료 체험",
-  description: "고른 정치인·정당·법안 키워드가 어제 어떻게 됐는지 매일 아침 7시 30분 메일로 받아 보세요. 여러 매체에서 확인된 기사만, 평가 없이.",
+  description: "고른 정치인·정당·법안 키워드가 어제 어떻게 됐는지 매일 아침 7시 30분 메일로 받아 보세요. 검증을 통과한 기사만, 평가 없이.",
   path: "/brief",
   noindex: true,
 });
@@ -33,7 +33,7 @@ export default async function BriefPage() {
           </h1>
           <p style={{ fontSize: 16, lineHeight: 1.75, color: "var(--fg-2)", margin: 0, wordBreak: "keep-all" }}>
             키워드를 고르면 어제 아침 7시부터 오늘 7시까지 그 이름이 나온 기사를 모아 보내요.
-            여러 매체에서 확인된 것만 담고, 수사·기소·1심 같은 공식 단계는 따로 적어요. 평가나 해석은 넣지 않아요.
+            자동 검증을 통과한 기사만 담고, 몇 개 매체가 다뤘는지와 기소·1심·징계 같은 공식 단계를 같이 적어요. 평가나 해석은 넣지 않아요.
           </p>
 
           <ul style={{ margin: "18px 0 0", padding: 0, listStyle: "none", display: "grid", gap: 8 }}>
