@@ -465,7 +465,7 @@ function WorldResult({ res, onEdit, onFriend }: { res: Result; onEdit: (focusTim
         glyph={<Glyph size={isLead ? 52 : 44}><SvgGlyph kind="west" size={isLead ? 34 : 30} /></Glyph>}
         label="서양 별자리"
         big={SIGNS[sunSign]}
-        line={<>{SIGN_LINE[sunSign]}이에요. {signElement(sunSign)}의 별자리예요.{world.western.sun.nearCusp && " 별자리가 바뀌는 날 바로 옆이라 태어난 시각에 따라 갈려요."}</>}
+        line={<>{signElement(sunSign)}의 별자리라, {SIGN_LINE[sunSign]}이에요.{world.western.sun.nearCusp && " 별자리가 바뀌는 날 바로 옆이라 태어난 시각에 따라 갈려요."}</>}
         what={<>태어난 날 해가 하늘의 열두 칸 중 어디 있었는지로 정해요. 흔히 말하는 &lsquo;내 별자리&rsquo;가 이거예요.
           {world.western.moon && <> 달이 있던 칸은 <b>속마음</b>을 보는 별자리인데, <b>{SIGNS[world.western.moon.sign]}</b>{world.moonApprox ? "(대략)" : ""}예요.</>}
           {world.western.rising
@@ -495,7 +495,7 @@ function WorldResult({ res, onEdit, onFriend }: { res: Result; onEdit: (focusTim
           label="인도 점성술 · 달이 머문 칸"
           big={nak !== null ? NAKSHATRA[nak] : SIGNS[vedicSign]}
           line={nak !== null
-            ? <>달이 머문 칸으로 보면 &lsquo;{NAKSHATRA_LINE[nak]}&rsquo; 사람이에요.{world.vedic.nakshatraNear && " 칸 경계 근처라 태어난 시각에 따라 바뀔 수 있어요."}</>
+            ? <>{nakLine(NAKSHATRA_LINE[nak])}{world.vedic.nakshatraNear && " 칸 경계 근처라 태어난 시각에 따라 바뀔 수 있어요."}</>
             : <>인도식 해 별자리는 {SIGNS[vedicSign]}예요.</>}
           what={<>인도 점성술(베딕)은 해보다 <b>달</b>을 중요하게 봐요. 달이 한 달 동안 지나는 길을 27칸으로 나누고, 태어날 때 달이 있던 칸으로 사람을 읽어요. 별자리도 실제 별 위치를 기준으로 해서 서양보다 날짜로 24일쯤 밀려요. 인도 이름으로 해 별자리는 <b>{RASHI[vedicSign]}</b>예요.</>}
         >
@@ -649,6 +649,13 @@ function koTime(h: number, m: number): string {
 }
 
 /** 해가 있는 자리 — 10분 단위로 둥글려 '쯤' */
+/** '똬리 튼 뱀 · 속을 꿰뚫어 봄' → "달이 머문 칸의 상징은 ‘똬리 튼 뱀’, 뜻은 ‘속을 꿰뚫어 봄’이에요." */
+function nakLine(line: string): string {
+  const [sym, mean] = line.split(" · ");
+  if (!mean) return `달이 머문 칸의 뜻은 ‘${sym}’${hasBatchim(sym) ? "이에요" : "예요"}.`;
+  return `달이 머문 칸의 상징은 ‘${sym}’, 뜻은 ‘${mean}’${hasBatchim(mean) ? "이에요" : "예요"}.`;
+}
+
 function hasBatchim(w: string): boolean {
   const c = w.charCodeAt(w.length - 1);
   return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 !== 0;
