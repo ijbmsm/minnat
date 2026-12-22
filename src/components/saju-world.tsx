@@ -606,7 +606,8 @@ const anyDiff = (d: [boolean, boolean]) => d[0] || d[1];
 
 /** 받침에 맞춰 '로/으로' (ㄹ 받침은 '로') */
 function ro(word: string): string {
-  const c = word.charCodeAt(word.length - 1) - 0xac00;
+  const core = word.replace(/[\s'"‘’“”.)]+$/, "");
+  const c = core.charCodeAt(core.length - 1) - 0xac00;
   if (c < 0 || c > 11171) return `${word}로`;
   const jong = c % 28;
   return jong === 0 || jong === 8 ? `${word}로` : `${word}으로`;
