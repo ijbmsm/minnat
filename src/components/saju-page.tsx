@@ -2247,6 +2247,8 @@ function DaeunTab({ result }: { result: SajuUIResult }) {
   const daeunList = fp.daeun;
   const currentIdx = daeunList.findIndex(d => currentYear >= d.startYear && currentYear < d.startYear + 10);
   const currentDaeun = currentIdx >= 0 ? daeunList[currentIdx] : null;
+  const wideDaeun = !useIsMobile(1024) && daeunList.length >= 4;
+  const daeunRows = Math.ceil(daeunList.length / 2);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: m ? 10 : 12 }}>
@@ -2272,9 +2274,9 @@ function DaeunTab({ result }: { result: SajuUIResult }) {
           return (
             <div style={{ marginTop: 16, padding: m ? '14px 16px' : '16px 18px',
               borderRadius: 10, border: `1px solid ${INK.cardLine}`,
-              background: 'rgb(var(--sj-gold-rgb) / 0.055)' }}>
+              background: 'color-mix(in srgb, var(--sj-accent, var(--sj-gold)) 6%, transparent)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
-                <span style={{ fontSize: 11, fontFamily: MONO, color: INK.gold, letterSpacing: 2,
+                <span style={{ fontSize: 11, fontFamily: MONO, color: INK.accent, letterSpacing: 2,
                   border: `1px solid ${INK.cardLine}`, borderRadius: 3, padding: '2px 6px' }}>지금</span>
                 <span style={{ fontSize: 12, color: INK.ink45, fontFamily: MONO }}>
                   {currentDaeun.startYear}~{currentDaeun.startYear + 9}년 · 만 {ageAt(currentDaeun.startYear)}~{ageAt(currentDaeun.startYear) + 9}세
@@ -2298,9 +2300,9 @@ function DaeunTab({ result }: { result: SajuUIResult }) {
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <div style={{ flex: 1, height: 4, borderRadius: 2, background: 'rgb(var(--sj-ink-rgb) / 0.08)', overflow: 'hidden' }}>
-                      <div style={{ width: `${progress}%`, height: '100%', background: INK.gold, borderRadius: 2, opacity: 0.7 }} />
+                      <div style={{ width: `${progress}%`, height: '100%', background: INK.accent, borderRadius: 2, opacity: 0.7 }} />
                     </div>
-                    <span style={{ fontSize: 11, fontFamily: MONO, color: INK.gold, opacity: 0.7 }}>{progress}%</span>
+                    <span style={{ fontSize: 11, fontFamily: MONO, color: INK.accent, opacity: 0.7 }}>{progress}%</span>
                   </div>
                   <p style={{ fontSize: 11, color: INK.ink28, marginTop: 4, fontFamily: MONO }}>
                     {currentYear}년 기준 · {ageInDaeun + 1}년째
@@ -2313,7 +2315,10 @@ function DaeunTab({ result }: { result: SajuUIResult }) {
       </Panel>
 
       {/* 전체 타임라인 */}
-      <Panel style={{ overflow: 'hidden' }}>
+      {/* PC 넓은 화면 — 10칸을 왼쪽 5·오른쪽 5 두 줄로 (한 줄로 길게 늘이면 오른쪽이 비었다) */}
+      <Panel style={wideDaeun
+        ? { overflow: 'hidden', display: 'grid', gridTemplateColumns: '1fr 1fr', gridTemplateRows: `repeat(${daeunRows}, auto)`, gridAutoFlow: 'column' }
+        : { overflow: 'hidden' }}>
         {daeunList.map((d, i) => {
           const se = STEM_DATA[d.pillar.stem];
           const be = BRANCH_DATA[d.pillar.branch];
@@ -2337,16 +2342,17 @@ function DaeunTab({ result }: { result: SajuUIResult }) {
               style={{
                 display: 'flex', alignItems: 'center', gap: m ? 12 : 16, cursor: 'pointer',
                 padding: m ? '14px 18px' : '16px 24px',
-                borderTop: i ? `1px solid ${INK.hair}` : 'none',
+                borderTop: (wideDaeun ? i % daeunRows : i) ? `1px solid ${INK.hair}` : 'none',
+                borderLeft: wideDaeun && i >= daeunRows ? `1px solid ${INK.hair}` : 'none',
                 opacity: isPast ? 0.45 : 1,
-                background: isCurrent ? 'rgb(var(--sj-gold-rgb) / 0.04)' : 'transparent',
+                background: isCurrent ? 'color-mix(in srgb, var(--sj-accent, var(--sj-gold)) 5%, transparent)' : 'transparent',
                 transition: 'background 0.15s',
               }}>
               {/* 타임라인 도트 */}
               <div style={{ flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
                 <div style={{
                   width: isCurrent ? 10 : 7, height: isCurrent ? 10 : 7, borderRadius: '50%',
-                  background: isCurrent ? INK.gold : isPast ? INK.ink28 : INK.ink45,
+                  background: isCurrent ? INK.accent : isPast ? INK.ink28 : INK.ink45,
                   boxShadow: 'none',
                   flexShrink: 0,
                 }} />
@@ -2355,7 +2361,7 @@ function DaeunTab({ result }: { result: SajuUIResult }) {
               {/* 연도/나이 */}
               <div style={{ flexShrink: 0, width: m ? 72 : 88, textAlign: 'right' }}>
                 <div style={{ fontSize: m ? 11 : 12, fontFamily: MONO,
-                  color: isCurrent ? INK.gold : INK.ink45 }}>
+                  color: isCurrent ? INK.accent : INK.ink45 }}>
                   {startYear}~{startYear + 9}
                 </div>
                 <div style={{ fontSize: 11, color: INK.ink28, fontFamily: MONO, marginTop: 1 }}>
