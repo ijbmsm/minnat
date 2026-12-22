@@ -38,14 +38,15 @@ WITH e AS (
     event,
     visitor_id,
     props->>'product'          AS product,
-    (props->>'price')::int     AS price,
+    CASE WHEN jsonb_typeof(props->'price') = 'number' THEN (props->>'price')::numeric::int END AS price,
     coalesce(props->>'variant', 'base') AS variant,
     coalesce(props->>'mode', 'off')     AS mode,
-    props->>'reason'           AS reason
+    props->>'reason'           AS reason,
+    props->>'via'              AS via
   FROM site_events
   WHERE event IN ('saju_lock_view','saju_unlock_click','saju_checkout_view','saju_pay_click',
                   'saju_pay_success','saju_pay_fail','saju_checkout_exit','saju_exit_reason')
-    AND coalesce((props->>'forced')::boolean, false) = false
+    AND coalesce(props->'forced' = 'true'::jsonb, false) = false
     AND props ? 'product'
 )
 SELECT
@@ -56,7 +57,7 @@ SELECT
   count(DISTINCT visitor_id) FILTER (WHERE event = 'saju_pay_click')     AS clicked_pay,
   count(DISTINCT visitor_id) FILTER (WHERE event = 'saju_pay_success')   AS paid,
   count(DISTINCT visitor_id) FILTER (WHERE event = 'saju_pay_fail')      AS pay_failed,
-  count(DISTINCT visitor_id) FILTER (WHERE event = 'saju_checkout_exit') AS left_checkout,
+  count(DISTINCT visitor_id) FILTER (WHERE event = 'saju_checkout_exit' AND coalesce(via, 'close') <> 'hide') AS left_checkout,
   count(*) FILTER (WHERE event = 'saju_exit_reason' AND reason = 'price')  AS why_price,
   count(*) FILTER (WHERE event = 'saju_exit_reason' AND reason = 'trust')  AS why_trust,
   count(*) FILTER (WHERE event = 'saju_exit_reason' AND reason = 'enough') AS why_enough,

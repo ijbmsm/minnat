@@ -39,7 +39,8 @@ import { WhyFold, ActionBox } from "./saju-why-fold";
 import { findTerms, segment } from "@/lib/glossary";
 import { sajuTerm, sajuTermMatcher } from "@/lib/saju/plain-terms";
 import { Bokchae } from "./bokchae";
-import { GatedSections } from "./saju-paywall";
+import { GatedSections, usePaywall } from "./saju-paywall";
+import { FREE_LABELS } from "@/lib/saju/paywall/catalog";
 import { INK, mix } from "@/lib/saju-ink";
 import { roastLines } from "@/lib/saju/roast";
 import { StockCard } from "./saju-stock-card";
@@ -524,6 +525,7 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
   /** 총평 제목을 위 대표 카드가 이미 보여 주는지 — 한눈에 보기에서 같은 제목을 또 크게 쓰지 않는다 */
   titleInHero?: boolean;
 }) {
+  const paywall = usePaywall();
   const rich = useMemo<RichData | null>(
     () => result ? buildRichData(result.pillars, result.advanced, result.elements) : null,
     [result],
@@ -765,7 +767,8 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
           {initialType === 'today'
             ? <TodayCards sections={reading.sections} todayPillar={reading.todayPillar} streak={reading.credit?.streak} streakReward={reading.credit?.streakReward} />
             : <>
-                <ReadingSummary sections={reading.sections} type={initialType} lucky={rich?.lucky ?? null} titleInHero={titleInHero} />
+                <ReadingSummary sections={reading.sections} type={initialType} lucky={rich?.lucky ?? null} titleInHero={titleInHero}
+                  freeLabels={paywall.on ? FREE_LABELS[initialType] : null} />
                 {/* 종합 풀이도 10년 흐름 표시를 본다 — 연애·직업은 탭 위에 따로 있다 */}
                 {initialType === 'full' && result && <TimingTimeline result={result} type="full" />}
                 {birth?.concern && <ConcernNote concern={birth.concern} />}
@@ -899,8 +902,10 @@ const SUMMARY_PICKS: Partial<Record<ReadingType, { label: string; show: string }
   career: [{ label: '직업', show: '맞는 일' }, { label: '재물', show: '돈' }, { label: '타이밍', show: '타이밍' }],
 };
 
-function ReadingSummary({ sections, type, lucky = null, titleInHero = false }: {
+function ReadingSummary({ sections, type, lucky = null, titleInHero = false, freeLabels = null }: {
   sections: ReadingSection[]; type: ReadingType;
+  /** 결제 모드에서 무료로 열린 섹션 라벨 — 잠긴 섹션(처방)의 "오늘 할 것" 을 위로 끌어올리지 않는다 */
+  freeLabels?: string[] | null;
   /** 용신 기준 색·숫자·방향 — 있으면 맨 아래 한 줄 */
   lucky?: LuckyCard | null;
   /** 총평 제목을 위 대표 카드가 이미 보여 주면 여기선 크게 되풀이하지 않는다 */
@@ -917,6 +922,7 @@ function ReadingSummary({ sections, type, lucky = null, titleInHero = false }: {
   // 이번 주 해볼 것: 처방의 "오늘 할 것" 칩 → 없으면 총평의 마지막 문단
   let todo: string | null = null;
   for (const sec of sections) {
+    if (freeLabels && !(sec.label && freeLabels.includes(sec.label))) continue;
     const r = splitRemedy(sec.body).remedy?.find(t => /^오늘\s*할\s*것\s*[:：]/.test(t));
     if (r) { todo = r.replace(/^오늘\s*할\s*것\s*[:：]\s*/, ''); break; }
   }

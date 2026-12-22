@@ -24,14 +24,15 @@ const SANS  = 'var(--font-sans), "Apple SD Gothic Neo", sans-serif';
 
 /** 결제 화면·약관에 쓰는 사업자 정보 — 사업자등록 뒤 환경변수로 채운다. 비어 있으면 "준비 중" */
 export function businessInfo(): { label: string; value: string }[] {
-  const v = (k: string) => (process.env[k] ?? "").trim() || "준비 중";
+  // NEXT_PUBLIC_ 값은 이렇게 하나씩 적어야 빌드 때 브라우저 번들에 들어간다
+  const v = (x: string | undefined) => (x ?? "").trim() || "준비 중";
   return [
-    { label: "상호", value: v("NEXT_PUBLIC_BIZ_NAME") },
-    { label: "대표자", value: v("NEXT_PUBLIC_BIZ_OWNER") },
-    { label: "사업자등록번호", value: v("NEXT_PUBLIC_BIZ_REG_NO") },
-    { label: "통신판매업 신고", value: v("NEXT_PUBLIC_BIZ_MAILORDER_NO") },
-    { label: "주소", value: v("NEXT_PUBLIC_BIZ_ADDRESS") },
-    { label: "문의", value: v("NEXT_PUBLIC_BIZ_CONTACT") },
+    { label: "상호", value: v(process.env.NEXT_PUBLIC_BIZ_NAME) },
+    { label: "대표자", value: v(process.env.NEXT_PUBLIC_BIZ_OWNER) },
+    { label: "사업자등록번호", value: v(process.env.NEXT_PUBLIC_BIZ_REG_NO) },
+    { label: "통신판매업 신고", value: v(process.env.NEXT_PUBLIC_BIZ_MAILORDER_NO) },
+    { label: "주소", value: v(process.env.NEXT_PUBLIC_BIZ_ADDRESS) },
+    { label: "문의", value: v(process.env.NEXT_PUBLIC_BIZ_CONTACT) },
   ];
 }
 
@@ -133,12 +134,13 @@ export function GatedSections<S extends SectionLike & { title: string }>({ readi
     return [...seen];
   }, [plan]);
 
-  const seenRef = useRef(false);
+  // 잠금을 본 기록은 내세운 상품마다 한 번 (신년운세처럼 일부만 여는 상품도 깔때기 맨 위가 있어야 한다)
+  const seenRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!pw.on || lockedIdx.length === 0 || seenRef.current || !offers[0]) return;
-    seenRef.current = true;
-    track("saju_lock_view", ev(pw, offers[0], { reading, locked: lockedIdx.length, offers: offers.join(",") }));
-  }, [pw, lockedIdx.length, offers, reading]);
+    if (!pw.on || lockedIdx.length === 0 || offers.length === 0 || seenRef.current === subject) return;
+    seenRef.current = subject;
+    for (const id of offers) track("saju_lock_view", ev(pw, id, { reading, locked: lockedIdx.length }));
+  }, [pw, lockedIdx.length, offers, reading, subject]);
 
   if (!pw.on || lockedIdx.length === 0) return <>{sections.map((s, i) => <Fragment2 key={i}>{renderOpen(s, i)}</Fragment2>)}</>;
 
@@ -227,7 +229,7 @@ function LockedRow({ section, index, numbered, onClick }: {
       <span style={{ fontFamily: SERIF, fontSize: 16.5, fontWeight: 600, color: INK.ink, lineHeight: 1.5, wordBreak: "keep-all" }}>
         {section.title}
       </span>
-      {/* 본문은 내려보내지 않는다 — 자리만 보여 준다 */}
+      {/* 본문은 그리지 않고 자리만 보여 준다. 글은 아직 브라우저에 와 있다 — 실결제 전에 서버에서 빼야 한다 */}
       <span aria-hidden style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 2 }}>
         {[100, 100, 64].map((w, k) => (
           <span key={k} style={{ display: "block", height: 10, borderRadius: 3, width: `${w}%`, background: mix(INK.ink, 0x1c) }} />
@@ -275,13 +277,17 @@ export function CheckoutSheet({ product, pw, reading, lockedTitles, onClose, onU
 
   useEffect(() => { track("saju_checkout_view", ev(pw, product, { reading })); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const logExit = useCallback((via: string) => {
-    if (clicked.current || exitLogged.current) return;
-    exitLogged.current = true;
+  const hideLogged = useRef(false);
+  const logExit = useCallback((via: "close" | "hide") => {
+    if (clicked.current) return;
+    // 탭을 잠깐 내렸다 돌아와 결제할 수도 있어서, 내림(hide)은 닫기와 따로 한 번씩만 센다
+    const flag = via === "hide" ? hideLogged : exitLogged;
+    if (flag.current) return;
+    flag.current = true;
     track("saju_checkout_exit", ev(pw, product, { reading, via, secs: Math.round((Date.now() - opened.current) / 1000) }));
   }, [pw, product, reading]);
 
-  // 결제 화면을 띄운 채 탭을 닫거나 앱을 내리는 것도 "나감" 이다
+  // 결제 화면을 띄운 채 탭을 닫거나 앱을 내리는 것도 "나감" 일 수 있다
   useEffect(() => {
     const onHide = () => { if (document.visibilityState === "hidden") logExit("hide"); };
     document.addEventListener("visibilitychange", onHide);
@@ -289,7 +295,10 @@ export function CheckoutSheet({ product, pw, reading, lockedTitles, onClose, onU
   }, [logExit]);
 
   const close = () => {
-    if (stage === "checkout" && !clicked.current) {
+    // 무료로 열어 준다고 말한 뒤에는 어떻게 닫아도 연다
+    if (stage === "fake_done") { onUnlocked(); return; }
+    if (stage === "ask") { markAsked(product); onClose(); return; }
+    if ((stage === "checkout" || stage === "failed") && !clicked.current) {
       logExit("close");
       if (!alreadyAsked(product)) { setStage("ask"); return; }
     }
@@ -297,6 +306,7 @@ export function CheckoutSheet({ product, pw, reading, lockedTitles, onClose, onU
   };
 
   const pay = async () => {
+    if (clicked.current) return;
     clicked.current = true;
     track("saju_pay_click", ev(pw, product, { reading }));
     setStage("paying");
@@ -307,9 +317,11 @@ export function CheckoutSheet({ product, pw, reading, lockedTitles, onClose, onU
       if (res.kind === "paid") { track("saju_pay_success", ev(pw, product, { reading, via: adapter.id })); onUnlocked(); return; }
       if (res.kind === "cancelled") { track("saju_pay_fail", ev(pw, product, { reading, reason: "cancelled" })); setStage("checkout"); clicked.current = false; return; }
       track("saju_pay_fail", ev(pw, product, { reading, reason: res.reason }));
+      clicked.current = false;
       setStage("failed");
     } catch {
       track("saju_pay_fail", ev(pw, product, { reading, reason: "error" }));
+      clicked.current = false;
       setStage("failed");
     }
   };
