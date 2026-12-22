@@ -18,7 +18,7 @@ import type { FourPillars } from "@/lib/saju/engine";
 import { analyzeChart } from "@/lib/saju/chart";
 import {
   flowInputFromChart, yearFlow, monthFlow, dayFlow, lifeFlow, flowPeaks, sexFromDaeun,
-  FLOW_DOMAINS, FLOW_DOMAIN_LABEL, type FlowDomain, type FlowPoint, type FlowTone,
+  FLOW_DOMAINS, FLOW_DOMAIN_LABEL, plainText, type FlowDomain, type FlowPoint, type FlowTone,
 } from "@/lib/saju/flow";
 import { kstDate } from "@/lib/saju/time";
 import { INK, mix } from "@/lib/saju-ink";
@@ -71,7 +71,7 @@ function ToneBadge({ tone }: { tone: FlowTone }) {
 
 function Reasons({ p, domain }: { p: FlowPoint; domain: FlowDomain }) {
   const rs = p.reasons[domain];
-  if (!rs.length) return <p style={{ margin: 0, fontFamily: SANS, fontSize: 14, color: INK.ink70 }}>크게 흔드는 기운 없이 무난한 흐름이에요.</p>;
+  if (!rs.length) return <p style={{ margin: 0, fontFamily: SANS, fontSize: 14, color: INK.ink70 }}>크게 흔들리는 일 없이 무난하게 지나가는 쪽이에요.</p>;
   return (
     <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 6 }}>
       {rs.map((r, i) => (
@@ -79,7 +79,7 @@ function Reasons({ p, domain }: { p: FlowPoint; domain: FlowDomain }) {
           <span aria-hidden style={{ color: INK.ink45, fontFamily: MONO, fontSize: 12 }}>
             {r.delta >= 0 ? '▲' : '▼'}
           </span>
-          <span>{r.text}</span>
+          <span>{plainText(r.text)}</span>
         </li>
       ))}
     </ul>
@@ -250,8 +250,12 @@ export function ImportantDayCard({ fp, sex: sexIn, applyHapHwa = false, m }: {
         <div>
           <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.accent }}>중요한 날 미리 보기</p>
           <h3 id="important-day-title" style={{ margin: '4px 0 0', fontFamily: SERIF, fontSize: m ? 20 : 22, fontWeight: 700, color: INK.ink, lineHeight: 1.4, wordBreak: 'keep-all' }}>
-            큰일 있는 날, 나랑 얼마나 맞을까
+            큰일 있는 날, 내 흐름과 얼마나 맞는 날인지
           </h3>
+          {/* 2026-12-22 외부 검토: "참고값" 설명이 맨 끝에 있으면 이미 믿고 본 뒤라 늦다 — 제목 바로 아래로 */}
+          <p style={{ margin: '6px 0 0', fontFamily: SANS, fontSize: 12.5, color: INK.ink45, lineHeight: 1.5, wordBreak: 'keep-all' }}>
+            그날과 내 사주가 맞는 정도를 계산한 참고값이에요. 날짜를 정해 주는 점수는 아니에요.
+          </p>
         </div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
           {quick.map(q => (
@@ -285,7 +289,7 @@ export function ImportantDayCard({ fp, sex: sexIn, applyHapHwa = false, m }: {
             {r.shared.map((x, i) => (
               <p key={i} style={{ margin: 0, display: 'flex', gap: 8, alignItems: 'baseline', fontFamily: SANS, fontSize: 14, color: INK.ink70, lineHeight: 1.55, wordBreak: 'keep-all' }}>
                 <span aria-hidden style={{ color: INK.ink45, fontFamily: MONO, fontSize: 12 }}>{x.delta >= 0 ? '▲' : '▼'}</span>
-                <span>그날 전체: {x.text}</span>
+                <span>그날 전체: {plainText(x.text)}</span>
               </p>
             ))}
             {r.sharedHour && (
@@ -312,7 +316,7 @@ export function ImportantDayCard({ fp, sex: sexIn, applyHapHwa = false, m }: {
                   {it.own.slice(0, 1).map((x, i) => (
                     <p key={i} style={{ margin: 0, fontFamily: SANS, fontSize: 13, color: INK.ink70, lineHeight: 1.5, wordBreak: 'keep-all' }}>
                       <span aria-hidden style={{ color: INK.ink45, fontFamily: MONO, fontSize: 11, marginRight: 4 }}>{x.delta >= 0 ? '▲' : '▼'}</span>
-                      {x.text}
+                      {plainText(x.text)}
                     </p>
                   ))}
                   <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, color: INK.ink, lineHeight: 1.5, wordBreak: 'keep-all' }}>{it.tip}</p>
@@ -332,9 +336,11 @@ export function ImportantDayCard({ fp, sex: sexIn, applyHapHwa = false, m }: {
               );
             })}
           </div>
-          <p style={{ margin: '10px 0 0', fontFamily: SANS, fontSize: 12, color: INK.ink45, lineHeight: 1.5 }}>
-            그날 기운과 내 사주가 맞는 정도를 계산한 참고값이에요.{r.items.some(x => x.better) ? ' 밑줄 날짜를 누르면 그날로 바꿔 봐요.' : ''}
-          </p>
+          {r.items.some(x => x.better) && (
+            <p style={{ margin: '10px 0 0', fontFamily: SANS, fontSize: 12, color: INK.ink45, lineHeight: 1.5 }}>
+              밑줄 날짜를 누르면 그날로 바꿔 봐요.
+            </p>
+          )}
         </>
       )}
     </section>

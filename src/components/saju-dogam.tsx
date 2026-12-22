@@ -13,7 +13,7 @@ import type { FourPillars } from "@/lib/saju/engine";
 import { analyzeChart } from "@/lib/saju/chart";
 import { STEMS, BRANCHES, STEM_DATA, BRANCH_DATA, type Element } from "@/lib/saju/constants";
 import {
-  flowInputFromChart, dayFlow, hourFlow, gzIndex, FLOW_DOMAIN_LABEL,
+  flowInputFromChart, dayFlow, hourFlow, gzIndex, FLOW_DOMAIN_LABEL, plainText,
   type FlowTone, type FlowPoint,
 } from "@/lib/saju/flow";
 import {
@@ -146,7 +146,7 @@ function DailyCard({ today, point, flipped, onFlip, lucky, bestHour, streak }: {
   const tone = point.tone.total;
   const gz = gzIndex(point.stem, point.branch);
   const golden = tone === '대길';
-  const reason = point.reasons.total[0]?.text;
+  const reason = point.reasons.total[0] ? plainText(point.reasons.total[0].text) : undefined;
   const W = 300, H = 440;
   return (
     <div style={{ position: 'relative', width: '100%', maxWidth: W, margin: '0 auto', aspectRatio: `${W} / ${H}`, perspective: 1200 }}>

@@ -192,7 +192,7 @@ ${sections}`;
 이미지: ${dm.image} (타고난 한 글자의 이미지일 뿐 — 성격은 아래 [성향 근거]부터)
 
 [성향 근거 — 여덟 글자 전체]
-가장 센 기운: ${traits.plain}
+가장 센 쪽: ${traits.plain}
 한 줄: ${traits.line}
 키워드: ${traits.keywords.join(', ')}
 

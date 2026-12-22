@@ -12,6 +12,7 @@
  * 반환값은 NextResponse 가 아니라 { status, body } 라서 테스트에서 그대로 비교할 수 있다.
  */
 import { parseJsonArrayLoose } from './json-repair';
+import { polishCopy } from './copy-rules';
 
 export interface ParsedSection { label?: string; title: string; body: string }
 
@@ -31,8 +32,9 @@ export function parseSections(raw: string): ParsedSection[] {
       const label = String(s?.label ?? '').replace(/^\[|\]$/g, '').trim();
       return {
         ...(label ? { label } : {}),
-        title: String(s?.title ?? ''),
-        body:  String(s?.body  ?? ''),
+        // 뜻이 안 바뀌게 고칠 수 있는 말("저점 매수", "인생 최고점", "기운이 붙어")은 저장 전에 고친다 (copy-rules.ts)
+        title: polishCopy(String(s?.title ?? '')),
+        body:  polishCopy(String(s?.body  ?? '')),
       };
     })
     .filter(s => s.title || s.body);

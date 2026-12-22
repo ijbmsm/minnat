@@ -11,8 +11,9 @@ describe('chartTraits — 대표 카드 한 줄·키워드는 여덟 글자 전�
     expect(t.group).toBe(roastGroupOf('병', ratios));
     expect(t.keywords).toHaveLength(3);
     expect(t.keywords[2]).toBe('뚝심');
-    expect(t.detail).toContain('태양(병화)');
-    expect(t.detail).toContain('수(물) 기운은 비어 있어요');
+    expect(t.detail).toContain('태양에 비유하는 병화의 성향');
+    expect(t.detail).not.toMatch(/글자를 타고나|타고났지만|\(인성\)|\(비겁\)|\(식상\)|\(재성\)|\(관성\)/);
+    expect(t.detail).toContain('물(수) 기운은 비어 있어요');
   });
 
   it('같은 일간이라도 나머지 글자가 다르면 문구가 달라진다', () => {
