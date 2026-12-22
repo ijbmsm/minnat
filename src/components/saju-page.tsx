@@ -776,7 +776,7 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
             ? <div style={{ display: 'grid', gridTemplateColumns: '340px minmax(0, 1fr)', gap: 24, alignItems: 'start' }}>
                 {/* 왼쪽 — 한눈에 보기 · 목차. 본문을 읽는 동안 화면에 따라 내려온다 */}
                 <aside style={{ position: 'sticky', top: 84, maxHeight: 'calc(100vh - 100px)', overflowY: 'auto',
-                  display: 'flex', flexDirection: 'column', gap: 12, scrollbarWidth: 'thin' }}>
+                  display: 'flex', flexDirection: 'column', gap: 12, scrollbarWidth: 'none' }}>
                   <ReadingSummary sections={reading.sections} type={initialType} lucky={rich?.lucky ?? null} titleInHero={titleInHero}
                     freeLabels={paywall.on && birth ? FREE_LABELS[initialType] : null} side />
                   <ReadingToc sections={reading.sections} vertical />
@@ -1016,7 +1016,7 @@ function ReadingToc({ sections, vertical = false }: { sections: ReadingSection[]
       {sections.map((s, i) => (
         <button key={i} type="button" onClick={() => go(i)}
           style={{ display: 'flex', alignItems: 'baseline', gap: 10, textAlign: 'left', cursor: 'pointer',
-            background: 'transparent', border: 'none', padding: '7px 4px', color: INK.ink70,
+            background: 'transparent', border: 'none', padding: '5px 4px', color: INK.ink70,
             fontFamily: SANS, fontSize: 14, lineHeight: 1.45 }}>
           <span style={{ flex: '0 0 22px', fontSize: 12, color: INK.ink45 }}>{String(i + 1).padStart(2, '0')}</span>
           <span style={{ wordBreak: 'keep-all' }}>{s.label || s.title}</span>
