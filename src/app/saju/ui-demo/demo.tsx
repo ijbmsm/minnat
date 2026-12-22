@@ -35,7 +35,8 @@ export function ReadingTailDemo() {
     return () => q.removeEventListener("change", on);
   }, []);
   const rich = { lucky: luckyFor("수") } as unknown as RichData;
-  const cards = SECTIONS.map((s, i) => <ReadingSectionCard key={i} section={s} index={i} rich={rich} />);
+  // 행운 카드(처방)만 그린다 — 다른 칸의 근거 그림은 원국 전체가 있어야 해서 이 화면에선 뺀다
+  const cards = SECTIONS.map((s, i) => <ReadingSectionCard key={i} section={s} index={i} rich={s.label === "처방" ? rich : null} />);
   return (
     <SajuUICtx.Provider value={{ m, openDetail: () => {} }}>
       <main style={{ background: INK.bg, minHeight: "100dvh", padding: m ? "76px 14px 80px" : "96px 24px 80px" }}>
