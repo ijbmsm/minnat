@@ -18,6 +18,8 @@ export const INK = {
   ink45:    "var(--sj-ink45)",
   ink28:    "var(--sj-ink28)",
   gold:     "var(--sj-gold)",
+  /** 칸 안의 옅은 바탕 — 강조색을 섞지 않은 중립 회색 (2026-12-22 "색이 너무 많다" 의견) */
+  panel:    "rgb(var(--sj-ink-rgb) / 0.04)",
   /** 금색 버튼 위 글자 */
   onGold:   "var(--sj-on-gold)",
 } as const;

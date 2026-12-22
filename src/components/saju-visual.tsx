@@ -2,7 +2,7 @@
 
 import type { CSSProperties } from "react";
 import { STEM_DATA, BRANCH_DATA, type Stem, type Branch, type Element } from "@/lib/saju/constants";
-import { INK, mix } from "@/lib/saju-ink";
+import { INK } from "@/lib/saju-ink";
 import { animalPath } from "@/lib/saju/animals";
 
 /**
@@ -49,12 +49,10 @@ export function AnimalIcon({ branch, size = 18, style }: { branch: Branch; size?
 
 /** 오행 색 동그라미 안의 동물 — 일주를 한눈에 */
 export function AnimalBadge({ branch, size = 64, style }: { branch: Branch; size?: number; style?: CSSProperties }) {
-  const el = BRANCH_DATA[branch].element;
   return (
     <span
       role="img"
       aria-label={BRANCH_DATA[branch].animal}
-      className="sj-tile-in"
       style={{
         width: size,
         height: size,
@@ -63,8 +61,9 @@ export function AnimalBadge({ branch, size = 64, style }: { branch: Branch; size
         alignItems: "center",
         justifyContent: "center",
         flexShrink: 0,
-        background: elSoft(el, 18),
-        boxShadow: `inset 0 0 0 1.5px ${elSoft(el, 45)}`,
+        // 2026-12-22: 오행 색 동그라미 → 중립 회색. 색이 한 화면에 너무 많았다
+        background: INK.panel,
+        boxShadow: `inset 0 0 0 1px ${INK.cardLine}`,
         ...style,
       }}
     >
@@ -107,11 +106,12 @@ export function PillarTile({
           gap: 1,
           height: sm ? 40 : 58,
           borderRadius: sm ? 8 : 10,
-          background: filled ? elSoft(el!, 15) : "transparent",
+          // 2026-12-22: 칸마다 오행 색을 칠하던 것을 먹 글자로. 오행은 아래 작은 글자로만 알린다
+          background: filled ? INK.panel : "transparent",
           border: filled
-            ? `1px solid ${elSoft(el!, 38)}`
+            ? `1px solid ${INK.cardLine}`
             : `1px dashed ${INK.cardLine}`,
-          color: filled ? EL_VAR[el!] : INK.ink28,
+          color: filled ? INK.ink : INK.ink28,
           fontFamily: SERIF,
           lineHeight: 1,
         }}
@@ -135,8 +135,8 @@ export function PillarTile({
         gap: sm ? 4 : 5,
         padding: sm ? 4 : 5,
         borderRadius: sm ? 11 : 13,
-        background: highlight ? "rgb(var(--sj-gold-rgb) / 0.07)" : "transparent",
-        boxShadow: highlight ? `inset 0 0 0 1px ${mix(INK.gold, 0x55)}` : "none",
+        background: "transparent",
+        boxShadow: highlight ? `inset 0 0 0 1px ${INK.ink28}` : "none",
         minWidth: 0,
       }}
     >
@@ -146,7 +146,7 @@ export function PillarTile({
           fontSize: sm ? 10.5 : 11.5,
           fontFamily: "var(--font-sans, sans-serif)",
           fontWeight: highlight ? 700 : 500,
-          color: highlight ? INK.gold : INK.ink45,
+          color: highlight ? INK.ink : INK.ink45,
           paddingTop: 2,
         }}
       >

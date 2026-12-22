@@ -20,8 +20,8 @@ import { InviteShareActions } from "./saju-invite-share";
 import { BirthDateInput } from "./saju-birth-input";
 import { birthDigitsError, partsToDigits, type BirthParts } from "@/lib/saju/birth-date";
 import { CompatPersonInput, CompatPlainPanel, CompatPair, GoldButton, COMPAT_PERSON_DEFAULTS, compatFormError, type CompatPersonForm } from "./saju-compat-ui";
-import { InkReveal, RevealRing } from "./saju-reveal";
 import { PillarTile, EL_VAR, AnimalBadge, AnimalIcon } from "./saju-visual";
+import { chartTraits } from "@/lib/saju/chart-traits";
 import { FlowTab, ImportantDayCard } from "./saju-flow";
 import { rememberMyChart, DogamEntry, TodayLuckCard } from "./saju-dogam";
 import { loadRemembered, rememberBirth, forgetBirth, rememberedLabel, type RememberedBirth } from "@/lib/saju/remember";
@@ -201,16 +201,14 @@ function Hair({ style }: { style?: React.CSSProperties }) {
 }
 
 // ── TapChar ──
-function TapChar({ char, el, size, onTap }: { char: string; el: string; size: number; onTap: () => void }) {
-  const ohColor = OH[el]?.color ?? INK.ink;
-  const ohSoft  = OH[el]?.soft  ?? 'transparent';
+// 2026-12-22: 글자를 오행 색으로 칠하던 것을 먹 글자로. 오행은 글자 아래 작은 글씨가 이미 알려 준다.
+// el 은 호출부 호환을 위해 받기만 한다.
+function TapChar({ char, size, onTap }: { char: string; el: string; size: number; onTap: () => void }) {
   return (
     <span
       onClick={(e) => { e.stopPropagation(); onTap(); }}
-      onMouseEnter={e => { (e.currentTarget as HTMLSpanElement).style.textShadow = `0 0 22px ${ohSoft}`; }}
-      onMouseLeave={e => { (e.currentTarget as HTMLSpanElement).style.textShadow = 'none'; }}
       style={{ display: 'inline-block', cursor: 'pointer', fontSize: size, fontWeight: 500,
-        fontFamily: SERIF, lineHeight: 1.15, color: ohColor, transition: 'text-shadow .15s', borderRadius: 4 }}
+        fontFamily: SERIF, lineHeight: 1.15, color: INK.ink, borderRadius: 4 }}
     >
       {char}
     </span>
@@ -304,8 +302,8 @@ function DetailSheet({ data, onClose }: { data: DetailPayload | null; onClose: (
 
   if (!data) return null;
 
-  const accent = data.oh ? (OH[data.oh]?.color ?? INK.gold) : INK.gold;
-  const glow   = data.oh ? (OH[data.oh]?.soft  ?? 'none')   : 'none';
+  // 2026-12-22: 글자 풀이 창도 먹 글자 하나로 — 오행 색·빛번짐 없이
+  const accent = INK.ink;
 
   const panelBase: React.CSSProperties = {
     position: 'fixed', background: 'var(--sj-bg-raise)', zIndex: 200,
@@ -340,7 +338,7 @@ function DetailSheet({ data, onClose }: { data: DetailPayload | null; onClose: (
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 18, flexWrap: 'wrap' }}>
           <span style={{ fontSize: data.head.length > 2 ? (m ? 44 : 52) : 72, lineHeight: data.head.length > 2 ? 1.1 : 0.9, wordBreak: 'keep-all', fontWeight: 500, color: accent,
-            textShadow: data.oh ? `0 0 44px ${glow}` : 'none', fontFamily: SERIF }}>{data.head}</span>
+            fontFamily: SERIF }}>{data.head}</span>
           {data.han && <span style={{ fontSize: 30, fontWeight: 300, fontFamily: SERIF, color: INK.ink70 }}>{data.han}</span>}
         </div>
         {data.chips.length > 0 && (
@@ -354,7 +352,7 @@ function DetailSheet({ data, onClose }: { data: DetailPayload | null; onClose: (
         <div style={{ marginTop: 26, display: 'flex', flexDirection: 'column', gap: 22 }}>
           {data.blocks.filter(b => b.text).map((b, i) => (
             <div key={i}>
-              <KoLabel style={{ fontSize: 11, color: accent }}>{b.label}</KoLabel>
+              <KoLabel style={{ fontSize: 11, color: INK.ink45 }}>{b.label}</KoLabel>
               <p style={{ fontSize: 16, lineHeight: 1.75, color: INK.ink, margin: '8px 0 0' }}>{b.text}</p>
             </div>
           ))}
@@ -751,20 +749,20 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
           style={{ display: 'flex', flexDirection: 'column', gap: 12, width: '100%' }}>
           {cachedOldVoice && birth && reading.sections === cachedSections && (
-            <div style={{ padding: '14px 16px', borderRadius: 10, border: `1px solid ${mix(INK.gold, 0x55)}`,
-              background: mix(INK.gold, 0x12), display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'flex-start' }}>
+            <div style={{ padding: '14px 16px', borderRadius: 10, border: `1px solid ${INK.cardLine}`,
+              background: INK.panel, display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'flex-start' }}>
               <p style={{ margin: 0, fontFamily: SANS, fontSize: 14.5, lineHeight: 1.65, color: INK.ink, wordBreak: 'keep-all' }}>
                 예전 말투로 쓴 풀이예요. 지금은 용어 없이 더 쉽게 써 드려요.
               </p>
               <button onClick={() => { track('saju_voice_upgrade', { type: initialType }); load(); }}
-                style={{ ...ACTION_BTN, color: INK.ink, borderColor: mix(INK.gold, 0x88) }}>
+                style={{ ...ACTION_BTN, color: INK.ink, borderColor: INK.ink28 }}>
                 새 말투로 다시 받기
               </button>
             </div>
           )}
           {reading.cautions.length > 0 && (
-            <p style={{ fontSize: 13, lineHeight: 1.6, fontFamily: SANS, color: INK.ink70, border: `1px solid ${mix(INK.gold, 0x55)}`,
-              background: mix(INK.gold, 0x12), borderRadius: 8, padding: '10px 12px', margin: 0, wordBreak: 'keep-all' }}>
+            <p style={{ fontSize: 13, lineHeight: 1.6, fontFamily: SANS, color: INK.ink70, border: `1px solid ${INK.cardLine}`,
+              background: INK.panel, borderRadius: 8, padding: '10px 12px', margin: 0, wordBreak: 'keep-all' }}>
               ⚠ {reading.cautions.join(' · ')}
             </p>
           )}
@@ -797,7 +795,7 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
                 </button>
               )}
               {onShareReading ? (
-                <button onClick={onShareReading} style={{ ...ACTION_BTN, color: INK.ink, borderColor: mix(INK.gold, 0x88) }}>
+                <button onClick={onShareReading} style={{ ...ACTION_BTN, color: INK.ink, borderColor: INK.ink28 }}>
                   풀이 공유 · PDF
                 </button>
               ) : onShare && (
@@ -865,7 +863,7 @@ function ReadingSectionCard({ section, index, rich = null }: { section: ReadingS
         background: 'var(--sj-bg-raise)', border: `1px solid ${INK.cardLine}` }}>
       {/* 꼬리표: 번호 · 이 칸이 무엇을 다루는지 */}
       <p style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8,
-        fontFamily: SANS, fontSize: 13, fontWeight: 600, color: INK.gold }}>
+        fontFamily: SANS, fontSize: 13, fontWeight: 600, color: INK.ink70 }}>
         <span style={{ fontWeight: 500, color: INK.ink45 }}>
           {String(index + 1).padStart(2, '0')}
         </span>
@@ -899,8 +897,8 @@ function ReadingSectionCard({ section, index, rich = null }: { section: ReadingS
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 18 }}>
           {remedy.map((r, k) => (
             <span key={k} style={{ fontFamily: SANS, fontSize: 14, lineHeight: 1.5,
-              color: INK.ink, background: mix(INK.gold, 0x1f),
-              border: `1px solid ${mix(INK.gold, 0x4d)}`, borderRadius: 20, padding: '6px 13px' }}>
+              color: INK.ink, background: INK.panel,
+              border: `1px solid ${INK.cardLine}`, borderRadius: 20, padding: '6px 13px' }}>
               {r}
             </span>
           ))}
@@ -948,8 +946,8 @@ function ReadingSummary({ sections, type, lucky = null, titleInHero = false, fre
   const jump = (i: number) => document.getElementById(`saju-sec-${i}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   return (
     <div style={{ padding: m ? '22px 18px' : '28px 32px', borderRadius: 12,
-      background: 'var(--sj-bg-raise)', border: `1px solid ${mix(INK.gold, 0x55)}` }}>
-      <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.gold }}>한눈에 보기</p>
+      background: 'var(--sj-bg-raise)', border: `1px solid ${INK.cardLine}` }}>
+      <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.ink70 }}>한눈에 보기</p>
       {showTitle && (
         <p style={{ margin: '8px 0 0', fontFamily: SERIF, fontSize: m ? 21 : 24, fontWeight: 700, color: INK.ink,
           lineHeight: 1.4, letterSpacing: -0.3, wordBreak: 'keep-all' }}>
@@ -969,8 +967,8 @@ function ReadingSummary({ sections, type, lucky = null, titleInHero = false, fre
         ))}
       </div>
       {todo && (
-        <div style={{ marginTop: 6, padding: '14px 16px', borderRadius: 10, background: mix(INK.gold, 0x14) }}>
-          <p style={{ margin: '0 0 4px', fontFamily: SANS, fontSize: 12.5, fontWeight: 700, color: INK.gold }}>이번 주에 해볼 것</p>
+        <div style={{ marginTop: 6, padding: '14px 16px', borderRadius: 10, background: INK.panel }}>
+          <p style={{ margin: '0 0 4px', fontFamily: SANS, fontSize: 12.5, fontWeight: 700, color: INK.ink70 }}>이번 주에 해볼 것</p>
           <p style={{ margin: 0, fontFamily: SANS, fontSize: 15.5, lineHeight: 1.65, color: INK.ink, wordBreak: 'keep-all' }}>{todo}</p>
         </div>
       )}
@@ -1189,7 +1187,7 @@ function TimingTimeline({ result, type }: { result: SajuUIResult; type: ReadingT
               <div style={{ position: 'absolute', left: 0, right: 0, top: 6, height: 1, background: INK.hair }} />
               <div style={{ position: 'absolute', left: '50%', top: x.tag ? 2 : 4, transform: 'translateX(-50%)',
                 width: x.tag ? 10 : 6, height: x.tag ? 10 : 6, borderRadius: '50%',
-                background: x.tag ? INK.gold : INK.ink28, boxShadow: x.current ? `0 0 0 3px rgb(var(--sj-gold-rgb) / 0.25)` : 'none' }} />
+                background: x.current ? INK.gold : x.tag ? INK.ink70 : INK.ink28 }} />
             </div>
             <div
               style={{ fontFamily: MONO, fontSize: 11, color: x.current ? INK.gold : INK.ink45, marginTop: 6, whiteSpace: 'nowrap' }}>
@@ -1198,16 +1196,16 @@ function TimingTimeline({ result, type }: { result: SajuUIResult; type: ReadingT
             <div title={`${x.gz} 대운`} style={{ fontFamily: SANS, fontSize: 12.5, color: INK.ink70 }}>{x.startAge}~{x.startAge + 9}세</div>
             <div style={{ display: 'flex', gap: 3, justifyContent: 'center', flexWrap: 'wrap', marginTop: 2, minHeight: 12 }}>
               {x.current && (
-                <span style={{ fontFamily: MONO, fontSize: 11, color: INK.gold, border: `1px solid ${mix(INK.gold, 0x66)}`, borderRadius: 3, padding: '0 3px' }}>지금</span>
+                <span style={{ fontFamily: SANS, fontSize: 11, fontWeight: 700, color: INK.gold }}>지금</span>
               )}
-              {x.tag && <span style={{ fontFamily: MONO, fontSize: 11, color: INK.gold }}>{x.tag}</span>}
+              {x.tag && <span style={{ fontFamily: SANS, fontSize: 11, color: INK.ink70 }}>{x.tag}</span>}
             </div>
           </div>
         ))}
       </div>
       {nowMark && (
         <p style={{ margin: '12px 0 0', fontFamily: SANS, fontSize: 13.5, color: INK.ink70, lineHeight: 1.65, wordBreak: 'keep-all' }}>
-          한 칸이 10년이에요. 지금 {currentYear}년은 <b style={{ color: INK.gold, fontWeight: 600 }}>{nowMark.startAge}~{nowMark.startAge + 9}세 칸</b>({nowMark.startYear}~{nowMark.endYear}년)이고,
+          한 칸이 10년이에요. 지금 {currentYear}년은 <b style={{ color: INK.ink, fontWeight: 600 }}>{nowMark.startAge}~{nowMark.startAge + 9}세 칸</b>({nowMark.startYear}~{nowMark.endYear}년)이고,
           {' '}{nowMark.endYear < currentYear + 10 ? `${nowMark.endYear + 1}년부터 다음 칸으로 넘어가요.` : '이 칸이 한동안 이어져요.'}
         </p>
       )}
@@ -1642,7 +1640,6 @@ function buildCoreDesc(
 }
 
 // ── IlganCard ──
-const REVEALED = new Set<string>();
 /**
  * 결과 맨 위 대표 카드 — 일주(나를 나타내는 글자) · 키워드 3개 · 총평 제목.
  * 2026-12-16: 위에 일간 카드·원국 카드·탭 6개가 같은 무게로 쌓여 눈 둘 곳이 없었다.
@@ -1655,12 +1652,12 @@ function RoastCard({ result }: { result: SajuUIResult }) {
   return (
     <div style={{ padding: m ? '18px 20px 14px' : '22px 30px 16px', borderRadius: 14,
       background: 'var(--sj-bg-raise)', border: `1px solid ${INK.cardLine}` }}>
-      <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 700, color: 'var(--sj-el-fire)' }}>팩폭 3줄</div>
+      <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.ink70 }}>팩폭 3줄</div>
       <ol style={{ margin: '10px 0 0', padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 8 }}>
         {lines.map((l, i) => (
           <li key={i} style={{ display: 'flex', gap: 10, fontFamily: SERIF, fontSize: m ? 16.5 : 18, fontWeight: 600,
             lineHeight: 1.5, color: INK.ink, wordBreak: 'keep-all' }}>
-            <span style={{ fontFamily: SANS, fontSize: 14, fontWeight: 800, color: 'var(--sj-el-fire)', paddingTop: 3 }}>{i + 1}</span>
+            <span style={{ fontFamily: SANS, fontSize: 14, fontWeight: 700, color: INK.ink45, paddingTop: 3 }}>{i + 1}</span>
             <span>{l}</span>
           </li>
         ))}
@@ -1675,24 +1672,16 @@ function IlganCard({ result, title = null, aside }: { result: SajuUIResult; titl
   const { dayMaster, pillars: fp, advanced, sipshinMap } = result;
   const dm = dayMaster.stem;
   const cg = CHEONGAN_DATA[dm];
-  const ohColor = OH[cg?.oh ?? dayMaster.element]?.color ?? INK.ink;
-  const ohSoft  = OH[cg?.oh ?? dayMaster.element]?.soft ?? 'transparent';
-  const keywords: string[] = (dayMaster.profile.keyword ?? ['집중력', '감성', '섬세']).slice(0, 3);
-  const sub  = dayMaster.profile.vibe ?? '';
-  // 연출은 이 결과를 처음 열 때만 — 탭을 오가며 다시 그려질 때는 그냥 보인다
-  const [play] = useState(() => {
-    const key = `${dm}${result.pillars.day.branch}:${result.birth ? `${result.birth.year}${result.birth.month}${result.birth.day}${result.birth.hour}` : 'shared'}`;
-    if (REVEALED.has(key)) return false;
-    REVEALED.add(key);
-    return true;
-  });
+  // 한 줄·키워드는 일간 정해진 문구가 아니라 여덟 글자 전체에서 (2026-12-22 — chart-traits.ts)
+  const traits = chartTraits(dm, advanced.strengths.ratios, advanced.bodyStrength, cg?.img ?? dayMaster.image);
+  const keywords: string[] = traits.keywords;
+  const sub  = traits.line;
 
   // 일지 데이터
   const dayBranch = fp.day.branch;
   const jj = JIJI_DATA[dayBranch];
   const dayBranchSipshin = sipshinMap.dayBranch;
   const branchEl = BRANCH_DATA[dayBranch].element;
-  const branchColor = OH[branchEl]?.color ?? INK.ink45;
 
   // 신강약·격국
   const { bodyStrength, geokGuk } = advanced;
@@ -1710,24 +1699,21 @@ function IlganCard({ result, title = null, aside }: { result: SajuUIResult; titl
 
   return (
     <div style={{ padding: m ? '22px 20px 20px' : '30px 34px 28px', borderRadius: 14,
-      background: 'var(--sj-bg-raise)', border: `1px solid ${mix(INK.gold, 0x40)}`,
+      background: 'var(--sj-bg-raise)', border: `1px solid ${INK.cardLine}`,
       display: 'grid', gridTemplateColumns: m || !aside ? '1fr' : 'minmax(0, 1fr) minmax(0, 1fr)', gap: m ? 0 : 36 }}>
       {/* 왼쪽: 나는 누구인가 — 일주 글자 · 한 줄 성격 · 키워드 */}
       <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
         <KoLabel style={{ color: INK.ink45 }}>나를 나타내는 글자 · 일주</KoLabel>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 14, position: 'relative' }}>
-          {/* 결과가 처음 열릴 때 한 번만 — 글자가 먹처럼 맺히고 금빛 고리가 퍼진다 */}
-          {play && <RevealRing color={ohColor} size={m ? 120 : 140} delay={0.2} style={{ left: m ? 34 : 41 }} />}
+          {/* 2026-12-22 사용자 의견: 들어올 때 효과·오행 색 없이 먹 글자 그대로 */}
           {/* 일간 (大) */}
-          <InkReveal play={play} style={{ fontSize: m ? 68 : 82, lineHeight: 0.85, fontWeight: 500,
-            color: ohColor, textShadow: `0 0 50px ${ohSoft}`, fontFamily: SERIF }}>
+          <span style={{ fontSize: m ? 68 : 82, lineHeight: 0.85, fontWeight: 500, color: INK.ink, fontFamily: SERIF }}>
             {dm}
-          </InkReveal>
+          </span>
           {/* 일지 (中) */}
-          <InkReveal play={play} delay={0.15} style={{ fontSize: m ? 42 : 52, lineHeight: 0.85, fontWeight: 300,
-            color: branchColor, fontFamily: SERIF }}>
+          <span style={{ fontSize: m ? 42 : 52, lineHeight: 0.85, fontWeight: 300, color: INK.ink70, fontFamily: SERIF }}>
             {dayBranch}
-          </InkReveal>
+          </span>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             <div style={{ fontSize: 21, fontWeight: 300, fontFamily: SERIF, color: INK.ink70 }}>
               {cg?.han ?? dayMaster.hanja}{jj?.han ?? ''}
@@ -1745,17 +1731,14 @@ function IlganCard({ result, title = null, aside }: { result: SajuUIResult; titl
           <p style={{ fontFamily: SERIF, fontSize: m ? 18 : 19, fontWeight: 600, lineHeight: 1.5, margin: '18px 0 12px',
             color: INK.ink, wordBreak: 'keep-all' }}>{sub}</p>
         )}
-        <div style={{ display: 'flex', gap: 7, flexWrap: 'wrap', marginTop: sub ? 0 : 16 }}>
-          {keywords.map((k: string) => (
-            <span key={k} style={{ fontFamily: SANS, fontSize: 13.5, fontWeight: 600, color: INK.ink,
-              border: `1px solid ${mix(INK.gold, 0x55)}`, background: mix(INK.gold, 0x12),
-              borderRadius: 20, padding: '5px 12px', whiteSpace: 'nowrap' }}>#{k}</span>
-          ))}
-        </div>
+        {/* 해시태그 알약 대신 한 줄 글자로 — 색 칸이 늘수록 AI 티가 난다 (2026-12-22) */}
+        <p style={{ margin: sub ? 0 : '16px 0 0', fontFamily: SANS, fontSize: 14, color: INK.ink45, wordBreak: 'keep-all' }}>
+          {keywords.join(' · ')}
+        </p>
         {/* 총평 한 줄 → 강점 → 전문 용어(작게) — 예전 오른쪽 칸 */}
         {title && (
           <>
-            <p style={{ margin: '18px 0 0', fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.gold }}>총평</p>
+            <p style={{ margin: '18px 0 0', fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.ink45 }}>총평</p>
             <p style={{ margin: '6px 0 0', fontFamily: SERIF, fontSize: m ? 20 : 22, fontWeight: 700, color: INK.ink,
               lineHeight: 1.4, letterSpacing: -0.3, wordBreak: 'keep-all' }}>
               {title}
@@ -1763,7 +1746,7 @@ function IlganCard({ result, title = null, aside }: { result: SajuUIResult; titl
           </>
         )}
         <p style={{ fontFamily: SANS, fontSize: 14.5, lineHeight: 1.65, margin: '14px 0 0', color: INK.ink70, wordBreak: 'keep-all' }}>
-          {dayMaster.profile.strength}
+          {traits.detail}
         </p>
         <p style={{ fontFamily: SANS, fontSize: 12.5, lineHeight: 1.7, color: INK.ink45, margin: '10px 0 0',
           paddingTop: 10, borderTop: `1px solid ${INK.hair}`, wordBreak: 'keep-all' }} title={coreDesc}>
@@ -1881,14 +1864,14 @@ function WonGukCard({ result, compact = false }: { result: SajuUIResult; compact
           const branchEl = BRANCH_DATA[pillar.branch].element;
           return (
             <div key={label} style={{ borderRadius: 6, overflow: 'hidden',
-              border: `1px solid ${isSelf ? INK.gold + '55' : INK.hair}` }}>
+              border: `1px solid ${isSelf ? INK.ink28 : INK.hair}` }}>
               <div style={{ textAlign: 'center', padding: '9px 0',
-                background: isSelf ? 'rgb(var(--sj-gold-rgb) / 0.06)' : 'rgb(var(--sj-ink-rgb) / 0.02)' }}>
-                <KoLabel style={{ fontSize: 11, letterSpacing: 1.5, color: isSelf ? INK.gold : INK.ink45 }}>{label}</KoLabel>
+                background: isSelf ? 'rgb(var(--sj-ink-rgb) / 0.06)' : 'rgb(var(--sj-ink-rgb) / 0.02)' }}>
+                <KoLabel style={{ fontSize: 11, letterSpacing: 1.5, color: isSelf ? INK.ink : INK.ink45, fontWeight: isSelf ? 700 : undefined }}>{label}</KoLabel>
                 {!m && <div style={{ fontSize: 11, color: INK.ink28, marginTop: 2 }}>{role}</div>}
               </div>
               <div style={{ textAlign: 'center', padding: m ? '8px 0 9px' : '10px 0 12px',
-                background: isSelf ? 'rgb(var(--sj-gold-rgb) / 0.04)' : 'transparent' }}>
+                background: isSelf ? 'rgb(var(--sj-ink-rgb) / 0.025)' : 'transparent' }}>
                 <div style={{ fontSize: 11, color: INK.ink45 }}>{sipGan}</div>
                 <TapChar char={pillar.stem} el={stemEl} size={cs}
                   onTap={() => openDetail(buildGanPayload(label, pillar, sipGan))} />
@@ -1896,7 +1879,7 @@ function WonGukCard({ result, compact = false }: { result: SajuUIResult; compact
               </div>
               <Hair />
               <div style={{ textAlign: 'center', padding: m ? '9px 0 8px' : '12px 0 11px',
-                background: isSelf ? 'rgb(var(--sj-gold-rgb) / 0.04)' : 'transparent' }}>
+                background: isSelf ? 'rgb(var(--sj-ink-rgb) / 0.025)' : 'transparent' }}>
                 <TapChar char={pillar.branch} el={branchEl} size={cs}
                   onTap={() => openDetail(buildJiPayload(label, pillar, sipJi))} />
                 <div style={{ fontSize: 11, color: INK.ink28, marginTop: 2, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 3 }}>
@@ -1957,7 +1940,7 @@ function ManseTab({ result }: { result: SajuUIResult }) {
     return (
       <div style={{ padding: m ? '10px 4px' : '12px 8px', textAlign: 'center',
         borderLeft: `1px solid ${INK.hair}`,
-        background: isSelf ? 'rgb(var(--sj-gold-rgb) / 0.04)' : 'transparent', ...style }}>
+        background: isSelf ? 'rgb(var(--sj-ink-rgb) / 0.025)' : 'transparent', ...style }}>
         {children}
       </div>
     );
@@ -2000,13 +1983,13 @@ function ManseTab({ result }: { result: SajuUIResult }) {
       {/* ③ 강점/주의 */}
       <div style={{ display: 'grid', gridTemplateColumns: m ? '1fr' : '1fr 1fr', gap: m ? 12 : 16 }}>
         <Panel style={{ padding: 22 }}>
-          <KoLabel style={{ fontSize: 11, color: OH['목']?.color }}>강점</KoLabel>
+          <KoLabel style={{ fontSize: 11, color: INK.ink }}>강점</KoLabel>
           <div style={{ fontSize: 16, lineHeight: 1.65, color: INK.ink, marginTop: 8 }}>
-            {dayMaster.profile.strength}
+            {chartTraits(fp.day.stem, strengths.ratios, bodyStrength, CHEONGAN_DATA[fp.day.stem]?.img).line}
           </div>
         </Panel>
         <Panel style={{ padding: 22 }}>
-          <KoLabel style={{ fontSize: 11, color: OH['화']?.color }}>주의</KoLabel>
+          <KoLabel style={{ fontSize: 11, color: INK.ink }}>주의</KoLabel>
           <div style={{ fontSize: 16, lineHeight: 1.65, color: INK.ink, marginTop: 8 }}>
             {dayMaster.profile.weakness}
           </div>
@@ -2043,8 +2026,8 @@ function ManseTab({ result }: { result: SajuUIResult }) {
                     ? `${yongSin.yongsin}${yongSin.present ? '' : '(원국 부재)'} / ${yongSin.gisin}`
                     : yongSin.label,
                   s: yongSin.yongsin ? yongSin.label : '억부 부적용',
-                  c: yongSin.yongsin ? (OH[yongSin.yongsin]?.color ?? INK.ink) : INK.ink },
-                { l: '신강약', v: bodyLabel, s: `일간 세력 ${selfRatio}%`, c: OH['화']?.color ?? INK.ink },
+                  c: INK.ink },
+                { l: '신강약', v: bodyLabel, s: `일간 세력 ${selfRatio}%`, c: INK.ink },
               ].map((item, i) => (
                 <div key={item.l} style={{ padding: m ? '2px 12px' : '4px 24px', borderLeft: i ? `1px solid ${INK.hair}` : 'none' }}>
                   <Term termKey={item.l} onOpen={openDetail}>
@@ -2065,7 +2048,7 @@ function ManseTab({ result }: { result: SajuUIResult }) {
               {pillarsAll.map(p => (
                 <div key={p.label} style={{ padding: '10px 0', textAlign: 'center', borderLeft: `1px solid ${INK.hair}`,
                   background: p.isSelf ? 'rgb(var(--sj-gold-rgb) / 0.05)' : 'transparent' }}>
-                  <KoLabel style={{ fontSize: 12, color: p.isSelf ? INK.gold : INK.ink45 }}>{p.label} {p.stem}{p.branch}</KoLabel>
+                  <KoLabel style={{ fontSize: 12, color: p.isSelf ? INK.ink : INK.ink45 }}>{p.label} {p.stem}{p.branch}</KoLabel>
                 </div>
               ))}
             </div>
@@ -2076,7 +2059,7 @@ function ManseTab({ result }: { result: SajuUIResult }) {
                 const u = getUnsung(p.stem as Stem, p.branch as Branch);
                 return (
                   <Cell key={p.label} isSelf={p.isSelf}>
-                    <span style={{ fontSize: m ? 13 : 15, color: u === '장생' ? OH['목']?.color : INK.ink70 }}>{u}</span>
+                    <span style={{ fontSize: m ? 13 : 15, color: INK.ink70 }}>{u}</span>
                   </Cell>
                 );
               })}
@@ -2124,7 +2107,7 @@ function ManseTab({ result }: { result: SajuUIResult }) {
               color: INK.ink45, alignItems: 'baseline' }}>
               <span>
                 <Term termKey="사령신" onOpen={openDetail}>사령신</Term>{' '}
-                <b style={{ color: OH['목']?.color }}>
+                <b style={{ color: INK.ink }}>
                   {strengths.salyeong.stem}({strengths.salyeong.element}) {POS_LABEL[strengths.salyeong.pos]}
                 </b>
               </span>
@@ -2165,10 +2148,10 @@ function OhaengTab({ result }: { result: SajuUIResult }) {
           <OhaengStackBar elements={elements} m={m} />
         </div>
         <p style={{ marginTop: 22, fontSize: m ? 14 : 15, lineHeight: 1.75, color: INK.ink70 }}>
-          <span style={{ color: OH[topEl.el]?.color, fontWeight: 600 }}>{topEl.el}</span>이{' '}
+          <span style={{ color: INK.ink, fontWeight: 600 }}>{topEl.el}</span>이{' '}
           {total > 0 ? Math.round((topEl.count / total) * 100) : 0}%로 두드러져.{' '}
           {yongSin.yongsin
-            ? <>용신 <span style={{ color: OH[yongSin.yongsin]?.color, fontWeight: 600 }}>{yongSin.yongsin}</span>이{' '}살아야 흐름이 풀리니 이 기운을 의식적으로 키워봐.</>
+            ? <>용신 <span style={{ color: INK.ink, fontWeight: 600 }}>{yongSin.yongsin}</span>이{' '}살아야 흐름이 풀리니 이 기운을 의식적으로 키워봐.</>
             : <>{yongSin.label} — {yongSin.reason}</>
           }
         </p>
@@ -2242,11 +2225,11 @@ function DaeunTab({ result }: { result: SajuUIResult }) {
           const progress = Math.round(((ageInDaeun + 0.5) / 10) * 100);
           return (
             <div style={{ marginTop: 16, padding: m ? '14px 16px' : '16px 18px',
-              borderRadius: 10, border: `1px solid ${mix(INK.gold, 0x44)}`,
+              borderRadius: 10, border: `1px solid ${INK.cardLine}`,
               background: 'rgb(var(--sj-gold-rgb) / 0.055)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
                 <span style={{ fontSize: 11, fontFamily: MONO, color: INK.gold, letterSpacing: 2,
-                  border: `1px solid ${mix(INK.gold, 0x55)}`, borderRadius: 3, padding: '2px 6px' }}>지금</span>
+                  border: `1px solid ${INK.cardLine}`, borderRadius: 3, padding: '2px 6px' }}>지금</span>
                 <span style={{ fontSize: 12, color: INK.ink45, fontFamily: MONO }}>
                   {currentDaeun.startYear}~{currentDaeun.startYear + 9}년 · 만 {ageAt(currentDaeun.startYear)}~{ageAt(currentDaeun.startYear) + 9}세
                 </span>
@@ -2254,17 +2237,17 @@ function DaeunTab({ result }: { result: SajuUIResult }) {
               <div style={{ display: 'flex', alignItems: 'center', gap: m ? 14 : 18 }}>
                 <div style={{ display: 'flex', gap: 2 }}>
                   <span style={{ fontSize: m ? 36 : 42, fontWeight: 500, fontFamily: SERIF, lineHeight: 1,
-                    color: OH[se.element]?.color ?? INK.ink }}>{currentDaeun.pillar.stem}</span>
+                    color: INK.ink }}>{currentDaeun.pillar.stem}</span>
                   <span style={{ fontSize: m ? 36 : 42, fontWeight: 500, fontFamily: SERIF, lineHeight: 1,
-                    color: OH[be.element]?.color ?? INK.ink }}>{currentDaeun.pillar.branch}</span>
+                    color: INK.ink }}>{currentDaeun.pillar.branch}</span>
                 </div>
                 <div style={{ flex: 1 }}>
                   <div style={{ display: 'flex', gap: 6, marginBottom: 8, flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: 11, fontFamily: MONO, color: OH[se.element]?.color ?? INK.ink45,
-                      border: `1px solid ${mix(OH[se.element]?.color ?? INK.ink28, 0x55)}`, borderRadius: 4,
+                    <span style={{ fontSize: 11, fontFamily: MONO, color: INK.ink45,
+                      border: `1px solid ${INK.cardLine}`, borderRadius: 4,
                       padding: '2px 7px' }}>{ss}</span>
-                    <span style={{ fontSize: 11, fontFamily: MONO, color: OH[be.element]?.color ?? INK.ink45,
-                      border: `1px solid ${mix(OH[be.element]?.color ?? INK.ink28, 0x55)}`, borderRadius: 4,
+                    <span style={{ fontSize: 11, fontFamily: MONO, color: INK.ink45,
+                      border: `1px solid ${INK.cardLine}`, borderRadius: 4,
                       padding: '2px 7px' }}>{bs}</span>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -2318,7 +2301,7 @@ function DaeunTab({ result }: { result: SajuUIResult }) {
                 <div style={{
                   width: isCurrent ? 10 : 7, height: isCurrent ? 10 : 7, borderRadius: '50%',
                   background: isCurrent ? INK.gold : isPast ? INK.ink28 : INK.ink45,
-                  boxShadow: isCurrent ? `0 0 8px ${mix(INK.gold, 0x88)}` : 'none',
+                  boxShadow: 'none',
                   flexShrink: 0,
                 }} />
               </div>
@@ -2337,19 +2320,19 @@ function DaeunTab({ result }: { result: SajuUIResult }) {
               {/* 천간·지지 */}
               <div style={{ display: 'flex', gap: 1, flexShrink: 0 }}>
                 <span style={{ fontSize: m ? 26 : 30, fontWeight: 500, fontFamily: SERIF, lineHeight: 1,
-                  color: isCurrent ? (OH[se.element]?.color ?? INK.ink) : (OH[se.element]?.color ?? INK.ink45),
+                  color: isCurrent ? INK.ink : INK.ink70,
                   opacity: isPast ? 1 : 1 }}>{d.pillar.stem}</span>
                 <span style={{ fontSize: m ? 26 : 30, fontWeight: 500, fontFamily: SERIF, lineHeight: 1,
-                  color: isCurrent ? (OH[be.element]?.color ?? INK.ink) : (OH[be.element]?.color ?? INK.ink45) }}>{d.pillar.branch}</span>
+                  color: isCurrent ? INK.ink : INK.ink70 }}>{d.pillar.branch}</span>
               </div>
 
               {/* 십신 뱃지 */}
               <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
                 <span style={{ fontSize: 11, fontFamily: MONO,
-                  color: OH[se.element]?.color ?? INK.ink45, opacity: 0.8 }}>{ss}</span>
+                  color: INK.ink45, opacity: 0.8 }}>{ss}</span>
                 <span style={{ fontSize: 11, color: INK.ink28 }}>·</span>
                 <span style={{ fontSize: 11, fontFamily: MONO,
-                  color: OH[be.element]?.color ?? INK.ink45, opacity: 0.8 }}>{bs}</span>
+                  color: INK.ink45, opacity: 0.8 }}>{bs}</span>
               </div>
 
               {/* 화살표 */}
@@ -2393,8 +2376,8 @@ function OlhaeTab({ result }: { result: SajuUIResult }) {
             <span style={{ fontSize: 11, color: INK.gold, letterSpacing: 1 }}>올해</span>
           </div>
           <div style={{ fontSize: 64, fontWeight: 500, fontFamily: SERIF, lineHeight: 1.1, marginTop: 6 }}>
-            <span style={{ color: OH[curStemEl]?.color ?? INK.ink }}>{curStem}</span>
-            <span style={{ color: OH[curBranchEl]?.color ?? INK.ink }}>{curBranch}</span>
+            <span style={{ color: INK.ink }}>{curStem}</span>
+            <span style={{ color: INK.ink }}>{curBranch}</span>
           </div>
           <div style={{ fontSize: 13, color: INK.ink45, marginTop: 4 }}>{curSipGan} · {curSipJi}</div>
         </div>
@@ -2405,7 +2388,7 @@ function OlhaeTab({ result }: { result: SajuUIResult }) {
             {curFlow.phrase}
           </div>
           <p style={{ fontFamily: SANS, fontSize: m ? 14.5 : 15.5, lineHeight: 1.8, color: INK.ink70, margin: 0, wordBreak: 'keep-all' }}>
-            올해는 <b style={{ color: OH[curStemEl]?.color }}>{curStem}{curBranch}</b>년이에요.{' '}
+            올해는 <b style={{ color: INK.ink }}>{curStem}{curBranch}</b>년이에요.{' '}
             나를 기준으로 보면 &lsquo;{SIPSHIN_PLAIN_TAB[curSipGan] ?? curSipGan}&rsquo; 기운이 들어와요.
           </p>
         </div>
@@ -2420,9 +2403,9 @@ function OlhaeTab({ result }: { result: SajuUIResult }) {
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
           <span style={{ fontSize: 13, fontFamily: MONO, color: INK.ink45 }}>{currentYear + 1}</span>
           <span style={{ fontSize: 30, fontWeight: 500, fontFamily: SERIF, whiteSpace: 'nowrap' }}>
-            <span style={{ color: OH[nextStemEl]?.color ?? INK.ink }}>{nextStem}</span>
+            <span style={{ color: INK.ink }}>{nextStem}</span>
             {' '}
-            <span style={{ color: OH[BRANCH_DATA[nextBranch].element]?.color ?? INK.ink }}>{nextBranch}</span>
+            <span style={{ color: INK.ink }}>{nextBranch}</span>
           </span>
         </div>
       </Panel>
@@ -2576,7 +2559,7 @@ function ResultView({ result, defaultType = 'full', cachedSections, cachedOldVoi
             justifyContent: 'space-between', flexDirection: m ? 'column' : 'row',
             gap: m ? 14 : 16, paddingBottom: m ? 18 : 22, borderBottom: `1px solid ${INK.hair}` }}>
             <div style={{ minWidth: 0 }}>
-              <p style={{ margin: 0, fontFamily: SERIF, fontSize: 14, fontWeight: 600, color: INK.gold }}>
+              <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 600, color: INK.ink45 }}>
                 {TYPE_META[defaultType]?.title ?? '사주 풀이'}
               </p>
               <h1 style={{ margin: '4px 0 0', fontFamily: SERIF, fontSize: m ? 24 : 28, fontWeight: 700,
@@ -2625,8 +2608,8 @@ function ResultView({ result, defaultType = 'full', cachedSections, cachedOldVoi
           {(result.pillars.trace.tzAdjust || result.pillars.trace.boundaryCaution) && (
             <div style={{ marginTop: 14, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               {result.pillars.trace.tzAdjust && (
-                <span style={{ fontFamily: SERIF, fontSize: 13, lineHeight: 1.55, color: INK.gold,
-                  border: `1px solid ${mix(INK.gold, 0x44)}`, background: 'rgb(var(--sj-gold-rgb) / 0.07)',
+                <span style={{ fontFamily: SERIF, fontSize: 13, lineHeight: 1.55, color: INK.ink70,
+                  border: `1px solid ${INK.cardLine}`, background: INK.panel,
                   borderRadius: 8, padding: '8px 12px' }}>
                   ⓘ {result.pillars.trace.tzAdjust} — 입력하신 시각을 당시 시계 기준으로 환산했습니다
                 </span>
@@ -2642,7 +2625,7 @@ function ResultView({ result, defaultType = 'full', cachedSections, cachedOldVoi
 
           {engineChanged && (
             <div style={{ marginTop: 16, padding: '12px 16px', borderRadius: 8,
-              border: '1px solid rgb(var(--sj-gold-rgb) / 0.35)', background: 'rgb(var(--sj-gold-rgb) / 0.08)',
+              border: `1px solid ${INK.cardLine}`, background: INK.panel,
               fontSize: 14, color: INK.ink70, lineHeight: 1.65 }}>
               계산 규칙이 업데이트되어, 지금 보시는 원국은 <b style={{ color: INK.ink }}>풀이받으실 당시 기준</b>입니다.
               최신 계산으로 보시려면 아래 "다시 풀이받기"를 눌러 주세요.
@@ -2744,7 +2727,7 @@ function ResultView({ result, defaultType = 'full', cachedSections, cachedOldVoi
                     backgroundColor: on ? 'rgb(var(--sj-ink-rgb) / 0.10)' : 'rgba(0,0,0,0)',
                     color: on ? INK.ink : INK.ink70,
                     boxShadow: on ? `inset 0 0 0 1px rgb(var(--sj-ink-rgb) / 0.10)` : 'none' }}>
-                  {t.mark && <span style={{ color: INK.gold, marginRight: 6, fontSize: 13 }}>{t.mark}</span>}
+                  
                   {t.ko}
                 </button>
               );

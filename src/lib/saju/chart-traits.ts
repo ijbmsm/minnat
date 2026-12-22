@@ -1,0 +1,97 @@
+/**
+ * 결과 대표 카드의 한 줄 · 키워드 — 여덟 글자 전체에서 (규칙 계산, LLM 없음).
+ *
+ * 2026-12-22: 예전엔 일간 열 글자마다 정해 둔 문구(DAY_MASTER_PROFILE.vibe·keyword·strength)를
+ * 그대로 썼다. 병(丙)이면 누구든 "파티장 주인공 · #에너지 #존재감" 이 나와서, 같은 병화라도
+ * 나머지 일곱 글자가 전혀 다른 사람에게 엉뚱하게 읽혔다 (사용자 의견).
+ * 이제는 원국 전체의 오행 비율을 십신 다섯 묶음으로 나눈 가장 센 묶음(팩폭 3줄과 같은 기준),
+ * 신강·신약, 비어 있는 오행으로 고른다. 일간 이미지는 "타고난 글자" 로 한 번만 언급한다.
+ *
+ * 묶음별 문구는 명리의 통설(인성=받아들이고 생각함, 식상=표현, 비겁=주관, 재성=실속, 관성=책임)을
+ * 쉬운 말로 옮긴 것이다. 특정 사람에게 맞춘 값이 아니다.
+ */
+import { ELEMENTS, STEM_DATA, type Element, type Stem } from './constants';
+import { roastGroupOf, type BodyStrength, type RoastGroup } from './roast';
+import { analyzeChart } from './chart';
+import type { FourPillars } from './engine';
+
+export interface ChartTraits {
+  /** 가장 센 십신 묶음 */
+  group: RoastGroup;
+  /** 대표 카드 굵은 한 줄 */
+  line: string;
+  /** 키워드 3개 */
+  keywords: [string, string, string];
+  /** 한 문단 설명 — 타고난 글자(일간)와 실제 여덟 글자가 어떻게 다른지 */
+  detail: string;
+}
+
+const GROUP: Record<RoastGroup, { line: string; keywords: [string, string]; plain: string }> = {
+  비겁: {
+    line: '남한테 기대기보다 내 방식대로 끝까지 가는 사람이에요.',
+    keywords: ['주관', '자기 페이스'],
+    plain: '나와 같은 기운(비겁)',
+  },
+  식상: {
+    line: '머릿속에 있는 걸 말이나 결과물로 꺼낼 때 살아나는 사람이에요.',
+    keywords: ['표현력', '호기심'],
+    plain: '밖으로 풀어내는 기운(식상)',
+  },
+  재성: {
+    line: '눈앞의 일을 현실적으로 따져서 실속을 챙기는 사람이에요.',
+    keywords: ['현실감', '실속'],
+    plain: '현실을 다루는 기운(재성)',
+  },
+  관성: {
+    line: '맡은 일은 끝까지 책임지고 선을 잘 지키는 사람이에요.',
+    keywords: ['책임감', '원칙'],
+    plain: '나를 다잡는 기운(관성)',
+  },
+  인성: {
+    line: '먼저 듣고 오래 생각한 다음에 움직이는 사람이에요.',
+    keywords: ['생각이 깊음', '배려'],
+    plain: '받아들이고 생각하는 기운(인성)',
+  },
+};
+
+const BODY_KEYWORD: Record<BodyStrength, string> = {
+  strong: '뚝심',
+  weak: '유연함',
+  neutral: '균형감',
+};
+
+const OH_WORD: Record<Element, string> = { 목: '나무', 화: '불', 토: '흙', 금: '쇠', 수: '물' };
+
+/** 같은 사주면 늘 같은 결과 */
+export function chartTraits(
+  stem: Stem,
+  ratios: Record<Element, number>,
+  body: BodyStrength,
+  /** 일간 이미지 (예: 태양). 없으면 일간 글자만 */
+  image?: string | null,
+): ChartTraits {
+  const group = roastGroupOf(stem, ratios);
+  const g = GROUP[group];
+  const dmEl = STEM_DATA[stem].element;
+  const empty = ELEMENTS.filter(e => (ratios[e] ?? 0) <= 0);
+  const born = image ? `${image}(${stem}${dmEl})` : `${stem}${dmEl}`;
+  const detail = group === '비겁'
+    ? `${born} 글자를 타고났고, 여덟 글자 전체에서도 ${g.plain}이 가장 커요.`
+    : `${born} 글자를 타고났지만, 여덟 글자 전체로 보면 ${g.plain}이 가장 커요.`;
+  const emptyLine = empty.length
+    ? ` ${empty.map(e => `${e}(${OH_WORD[e]})`).join('·')} 기운은 비어 있어요.`
+    : '';
+  return {
+    group,
+    line: g.line,
+    keywords: [g.keywords[0], g.keywords[1], BODY_KEYWORD[body]],
+    detail: detail + emptyLine,
+  };
+}
+
+/** 원국(FourPillars)에서 바로 — 서버 요약·공유 페이지용 */
+export function chartTraitsOf(fp: FourPillars, opts: { applyHapHwa?: boolean } = {}): ChartTraits {
+  const c = analyzeChart(fp, opts);
+  const stem = fp.day.stem;
+  return chartTraits(stem, c.advanced.strengths.ratios, c.advanced.bodyStrength, STEM_DATA[stem].image);
+}
