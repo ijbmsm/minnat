@@ -102,3 +102,82 @@ export function importantDay(inp: FlowInput, when: YMD, occasion: Occasion, toda
 export function dayDiff(when: YMD, p: { year: number; month?: number; day?: number }): number {
   return Math.round((Date.UTC(p.year, (p.month ?? 1) - 1, p.day ?? 1) - Date.UTC(when.year, when.month - 1, when.day)) / 86_400_000);
 }
+
+/**
+ * 한 날짜를 네 가지 일로 한꺼번에 본다 (2026-12-22 사용자 의견 "내용이 너무 비슷비슷하네").
+ * 일마다 따로 보면 그날 오행 이유("불 기운이 커져요")와 좋은 시간이 네 번 똑같이 나왔다.
+ * 그래서 네 일에 다 나오는 이유·시간은 한 번만(shared), 일마다 다른 것만 각자(own) 보여 준다.
+ */
+export interface DayByOccasion {
+  point:  FlowPoint;
+  /** 네 일 모두에 같은 글로 나오는 이유 */
+  shared: { text: string; delta: number }[];
+  /** 네 일 모두 같은 시간대가 가장 좋으면 그 시간대 */
+  sharedHour: string | null;
+  items: {
+    occasion: Occasion;
+    label:    string;
+    domain:   FlowDomain;
+    score:    number;
+    tone:     FlowPoint['tone'][FlowDomain];
+    /** 이 일에만 나오는 이유 */
+    own:      { text: string; delta: number }[];
+    bestHour: ImportantDay['bestHour'];
+    better:   FlowPoint | null;
+    tip:      string;
+  }[];
+  /** 이날 가장 잘 맞는 일 (가장 높은 점수, 같으면 OCCASIONS 순서) */
+  best: Occasion;
+}
+
+/** 일마다 그날 점수에 맞춘 한 줄 — 계산 결과가 아니라 준비 요령이다 */
+export const OCCASION_TIP: Record<Occasion, { good: string; normal: string; caution: string }> = {
+  present: {
+    good:    '준비한 만큼 말이 잘 나오는 날이에요. 하고 싶은 말을 먼저 꺼내 봐요.',
+    normal:  '첫 1분 인사말만 입에 붙여 가도 훨씬 편해요.',
+    caution: '숫자·이름은 메모를 보며 말해도 괜찮아요. 서두르지 않는 게 이 날의 요령이에요.',
+  },
+  date: {
+    good:    '평소 가 보고 싶던 곳을 먼저 제안해 봐요.',
+    normal:  '대화 주제 두세 개만 챙겨 가면 충분해요.',
+    caution: '약속 시간은 넉넉하게 잡고, 말은 한 박자 천천히.',
+  },
+  money: {
+    good:    '미뤄 둔 결정을 해도 되는 날이에요.',
+    normal:  '금액·기한·해지 조건을 한 번 더 읽고 서명해요.',
+    caution: '서명이나 송금은 하루 미루거나, 가까운 사람과 한 번 더 확인해요.',
+  },
+  any: {
+    good:    '밀어 둔 일을 밀어붙여도 되는 날이에요.',
+    normal:  '평소 리듬대로 준비하면 되는 날이에요.',
+    caution: '큰 결정은 한 번 더 확인하고, 여유 시간을 남겨 두세요.',
+  },
+};
+
+function tipFor(o: Occasion, tone: FlowPoint['tone'][FlowDomain]): string {
+  const t = OCCASION_TIP[o];
+  return tone === '대길' || tone === '길' ? t.good : tone === '주의' ? t.caution : t.normal;
+}
+
+export function dayByOccasion(inp: FlowInput, when: YMD, today: YMD): DayByOccasion {
+  const all = OCCASIONS.map(o => ({ o, r: importantDay(inp, when, o.key, today) }));
+  const point = all[0].r.point;
+  const lists = all.map(({ r }) => point.reasons[r.domain]);
+  const shared = lists[0].filter(x => lists.every(l => l.some(y => y.text === x.text)));
+  const sharedTexts = new Set(shared.map(x => x.text));
+  const hours = all.map(({ r }) => r.bestHour?.hourRange ?? null);
+  const sharedHour = hours[0] && hours.every(h => h === hours[0]) ? hours[0] : null;
+  const items = all.map(({ o, r }) => ({
+    occasion: o.key,
+    label:    o.label,
+    domain:   r.domain,
+    score:    point.scores[r.domain],
+    tone:     point.tone[r.domain],
+    own:      point.reasons[r.domain].filter(x => !sharedTexts.has(x.text)),
+    bestHour: r.bestHour,
+    better:   r.better,
+    tip:      tipFor(o.key, point.tone[r.domain]),
+  }));
+  const best = items.reduce((a, b) => (b.score > a.score ? b : a)).occasion;
+  return { point, shared, sharedHour, items, best };
+}

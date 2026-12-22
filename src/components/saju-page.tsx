@@ -22,7 +22,7 @@ import { birthDigitsError, partsToDigits, type BirthParts } from "@/lib/saju/bir
 import { CompatPersonInput, CompatPlainPanel, CompatPair, GoldButton, COMPAT_PERSON_DEFAULTS, compatFormError, type CompatPersonForm } from "./saju-compat-ui";
 import { InkReveal, RevealRing } from "./saju-reveal";
 import { PillarTile, EL_VAR, AnimalBadge, AnimalIcon } from "./saju-visual";
-import { FlowTab } from "./saju-flow";
+import { FlowTab, ImportantDayCard } from "./saju-flow";
 import { rememberMyChart, DogamEntry, TodayLuckCard } from "./saju-dogam";
 import { loadRemembered, rememberBirth, forgetBirth, rememberedLabel, type RememberedBirth } from "@/lib/saju/remember";
 import { flowInputFromChart, flowPeaks } from "@/lib/saju/flow";
@@ -1647,7 +1647,7 @@ function RoastCard({ result }: { result: SajuUIResult }) {
   );
 }
 
-function IlganCard({ result, title = null }: { result: SajuUIResult; title?: string | null }) {
+function IlganCard({ result, title = null, aside }: { result: SajuUIResult; title?: string | null; aside?: React.ReactNode }) {
   const { m } = useContext(SajuUICtx);
   const { dayMaster, pillars: fp, advanced, sipshinMap } = result;
   const dm = dayMaster.stem;
@@ -1688,7 +1688,7 @@ function IlganCard({ result, title = null }: { result: SajuUIResult; title?: str
   return (
     <div style={{ padding: m ? '22px 20px 20px' : '30px 34px 28px', borderRadius: 14,
       background: 'var(--sj-bg-raise)', border: `1px solid ${mix(INK.gold, 0x40)}`,
-      display: 'grid', gridTemplateColumns: m ? '1fr' : 'minmax(0, 1fr) minmax(0, 1.15fr)', gap: m ? 0 : 36 }}>
+      display: 'grid', gridTemplateColumns: m || !aside ? '1fr' : 'minmax(0, 1fr) minmax(0, 1fr)', gap: m ? 0 : 36 }}>
       {/* 왼쪽: 나는 누구인가 — 일주 글자 · 한 줄 성격 · 키워드 */}
       <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
         <KoLabel style={{ color: INK.ink45 }}>나를 나타내는 글자 · 일주</KoLabel>
@@ -1715,6 +1715,8 @@ function IlganCard({ result, title = null }: { result: SajuUIResult; title?: str
             </div>
             <div style={{ fontSize: 13, color: INK.ink70 }}>{cg?.img ?? dayMaster.image}</div>
           </div>
+          {/* 일지 동물 — 글자를 몰라도 "나는 토끼" 처럼 바로 기억에 남게 */}
+          <AnimalBadge branch={dayBranch} size={m ? 54 : 64} style={{ marginLeft: 'auto', animationDelay: '0.35s' }} />
         </div>
         {sub && (
           <p style={{ fontFamily: SERIF, fontSize: m ? 18 : 19, fontWeight: 600, lineHeight: 1.5, margin: '18px 0 12px',
@@ -1727,34 +1729,35 @@ function IlganCard({ result, title = null }: { result: SajuUIResult; title?: str
               borderRadius: 20, padding: '5px 12px', whiteSpace: 'nowrap' }}>#{k}</span>
           ))}
         </div>
-        {/* 일지 동물 — 글자를 몰라도 "나는 토끼" 처럼 바로 기억에 남게 */}
-        <AnimalBadge branch={dayBranch} size={m ? 58 : 72} style={{ marginLeft: 'auto', animationDelay: '0.35s' }} />
-      </div>
-
-      {/* 오른쪽: 총평 한 줄 → 강점 → 전문 용어(작게) */}
-      <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', minWidth: 0,
-        marginTop: m ? 20 : 0, paddingTop: m ? 18 : 0, borderTop: m ? `1px solid ${INK.hair}` : 'none',
-        paddingLeft: m ? 0 : 32, borderLeft: m ? 'none' : `1px solid ${INK.hair}` }}>
+        {/* 총평 한 줄 → 강점 → 전문 용어(작게) — 예전 오른쪽 칸 */}
         {title && (
           <>
-            <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.gold }}>총평</p>
-            <p style={{ margin: '6px 0 14px', fontFamily: SERIF, fontSize: m ? 21 : 25, fontWeight: 700, color: INK.ink,
+            <p style={{ margin: '18px 0 0', fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.gold }}>총평</p>
+            <p style={{ margin: '6px 0 0', fontFamily: SERIF, fontSize: m ? 20 : 22, fontWeight: 700, color: INK.ink,
               lineHeight: 1.4, letterSpacing: -0.3, wordBreak: 'keep-all' }}>
               {title}
             </p>
           </>
         )}
-        <p style={{ fontFamily: SANS, fontSize: title ? 14 : 15, lineHeight: 1.65, margin: 0,
-          color: title ? INK.ink45 : INK.ink70, wordBreak: 'keep-all' }}>
+        <p style={{ fontFamily: SANS, fontSize: 14.5, lineHeight: 1.65, margin: '14px 0 0', color: INK.ink70, wordBreak: 'keep-all' }}>
           {dayMaster.profile.strength}
         </p>
-        <p style={{ fontFamily: SANS, fontSize: 12.5, lineHeight: 1.7, color: INK.ink45, margin: '14px 0 0',
+        <p style={{ fontFamily: SANS, fontSize: 12.5, lineHeight: 1.7, color: INK.ink45, margin: '10px 0 0',
           paddingTop: 10, borderTop: `1px solid ${INK.hair}`, wordBreak: 'keep-all' }} title={coreDesc}>
           <span style={{ fontWeight: 600 }}>전문 용어로는 </span>
           {dm}{dayBranch} 일주 · {bodyBadge} · {geokBadge}
           {roots.length > 0 && <> · 뿌리 {Array.from(new Set(roots.map(r => r.branch))).join('·')}</>}
         </p>
       </div>
+
+      {/* 오른쪽: 인생 주가 (2026-12-22 사용자 의견 — 요약·전문 용어는 왼쪽 해시태그 아래로, 주가는 작게 오른쪽에) */}
+      {aside && (
+        <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center',
+          marginTop: m ? 18 : 0, paddingTop: m ? 16 : 0, borderTop: m ? `1px solid ${INK.hair}` : 'none',
+          paddingLeft: m ? 0 : 32, borderLeft: m ? 'none' : `1px solid ${INK.hair}` }}>
+          {aside}
+        </div>
+      )}
     </div>
   );
 }
@@ -2620,9 +2623,11 @@ function ResultView({ result, defaultType = 'full', cachedSections, cachedOldVoi
 
           {/* 대표 카드(일주·키워드·총평) 하나를 주인공으로, 여덟 글자 표는 그 아래 작게 */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: m ? 10 : 14, marginTop: m ? 18 : 28 }}>
-            <IlganCard result={result} title={loggedIn || !result.birth ? heroTitle : null} />
+            <IlganCard result={result} title={loggedIn || !result.birth ? heroTitle : null}
+              aside={<StockCard bare fp={result.pillars} sex={result.birth?.sex ?? null} applyHapHwa={result.birth?.applyHapHwa ?? false} m={m} />} />
+            {/* 재미있는 계산 도구를 위로 — 흐름 탭 맨 아래에 묻혀 있었다 (2026-12-22 사용자 의견) */}
+            <ImportantDayCard fp={result.pillars} sex={result.birth?.sex ?? null} applyHapHwa={result.birth?.applyHapHwa ?? false} m={m} />
             <RoastCard result={result} />
-            <StockCard fp={result.pillars} sex={result.birth?.sex ?? null} applyHapHwa={result.birth?.applyHapHwa ?? false} m={m} />
             <WonGukCard result={result} compact />
           </div>
 

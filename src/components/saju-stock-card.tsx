@@ -21,11 +21,13 @@ type Range = "10y" | "life";
  * 인생 주가 — 해마다의 운 점수를 주식 차트처럼. 규칙 엔진만 (LLM 없음).
  * 지난 해는 실선, 올해 이후는 점선(예상)으로 그린다.
  */
-export function StockCard({ fp, sex: sexIn, applyHapHwa = false, m }: {
+export function StockCard({ fp, sex: sexIn, applyHapHwa = false, m, bare = false }: {
   fp: FourPillars;
   sex: "male" | "female" | null;
   applyHapHwa?: boolean;
   m: boolean;
+  /** 대표 카드 오른쪽 칸에 들어갈 때 — 테두리·바탕 없이 작게 (2026-12-22) */
+  bare?: boolean;
 }) {
   const thisYear = kstYear();
   const sex = sexIn ?? sexFromDaeun(fp) ?? "male";
@@ -45,7 +47,7 @@ export function StockCard({ fp, sex: sexIn, applyHapHwa = false, m }: {
   const pct = `${s.changePct > 0 ? "+" : ""}${s.changePct.toFixed(1)}%`;
 
   return (
-    <div style={{ padding: m ? "18px 20px 14px" : "22px 30px 16px", borderRadius: 14,
+    <div style={bare ? { minWidth: 0 } : { padding: m ? "18px 20px 14px" : "22px 30px 16px", borderRadius: 14,
       background: "var(--sj-bg-raise)", border: `1px solid ${INK.cardLine}` }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
         <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.gold }}>인생 주가</div>
@@ -53,8 +55,8 @@ export function StockCard({ fp, sex: sexIn, applyHapHwa = false, m }: {
       </div>
 
       <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginTop: 8 }}>
-        <span style={{ fontFamily: SERIF, fontSize: m ? 34 : 40, fontWeight: 700, color: INK.ink, lineHeight: 1 }}>
-          {s.now.score}<span style={{ fontSize: m ? 18 : 20, marginLeft: 2 }}>점</span>
+        <span style={{ fontFamily: SERIF, fontSize: bare ? 30 : m ? 34 : 40, fontWeight: 700, color: INK.ink, lineHeight: 1 }}>
+          {s.now.score}<span style={{ fontSize: bare ? 16 : m ? 18 : 20, marginLeft: 2 }}>점</span>
         </span>
         <span style={{ fontFamily: SANS, fontSize: 14, fontWeight: 700, color: dir }}>
           {arrow}{Math.abs(s.change)} ({pct})
@@ -79,7 +81,7 @@ export function StockCard({ fp, sex: sexIn, applyHapHwa = false, m }: {
         ))}
       </div>
 
-      <StockChart points={shown} now={s.now} peak={s.nextPeak} m={m} />
+      <StockChart points={shown} now={s.now} peak={s.nextPeak} m={m || bare} />
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 10 }}>
         <Stat label="다음 고점" value={`${s.nextPeak.year}년 · ${s.nextPeak.score}점`} />
