@@ -6,7 +6,7 @@ import Skeleton from "./skeleton";
 import { SajuPage } from "@/components/saju-page";
 import { loadPublicReading as loadPublicReadingRaw } from "@/lib/saju/reading-public";
 import { readingLead } from "@/lib/saju/reading-body";
-import { DAY_MASTER_PROFILE } from "@/lib/saju/interpret";
+import { chartTraitsOf } from "@/lib/saju/chart-traits";
 import type { Metadata } from "next";
 import { readingCardPath, readingCardText, sectionsVersion } from "@/lib/saju/reading-share";
 
@@ -56,7 +56,7 @@ export async function generateMetadata({
     alternates: { canonical: `https://drinkplace.kr/saju/view/${id}` },
     openGraph: {
       title: head ? `${head} · ${dayPillar} 일주 ${typeLabel}` : `나는 ${dayPillar} 일주, ${card.nickname}`,
-      description: head ? `${card.nickname} 일주의 ${typeLabel} 풀이. 내 사주도 무료로 볼 수 있어요.` : `${card.vibe} · ${typeLabel}`,
+      description: head ? `${card.nickname} 일주의 ${typeLabel} 풀이. 내 사주도 무료로 볼 수 있어요.` : `${chartTraitsOf(reading.chart).line} · ${typeLabel}`,
       url: `https://drinkplace.kr/saju/view/${id}`,
       images: [{
         url: image,
@@ -79,7 +79,8 @@ export default async function PublicSajuPage({
   if (!reading) notFound();
 
   const dm = reading.chart.day.stem;
-  const profile = DAY_MASTER_PROFILE[dm];
+  // 일간 정해진 문구 대신 여덟 글자 전체에서 고른 한 줄·키워드 (chart-traits.ts)
+  const traits = chartTraitsOf(reading.chart);
   const dayPillar = `${dm}${reading.chart.day.branch}`;
   const typeLabel = TYPE_LABEL[reading.type] ?? "사주 풀이";
   const first = reading.ai_sections?.find((sec) => sec.body?.trim());
@@ -105,8 +106,8 @@ export default async function PublicSajuPage({
         <h2 style={{ fontSize: 16, fontWeight: 500, color: "rgb(var(--sj-ink-rgb) / 0.94)", margin: "0 0 8px" }}>
           {dayPillar} 일주 · {typeLabel} 요약
         </h2>
-        <p style={{ fontSize: 13, margin: "0 0 12px", color: "var(--sj-gold)" }}>{profile.keyword.join(" · ")}</p>
-        <p style={{ fontSize: 14, lineHeight: 1.75, margin: "0 0 12px" }}>{profile.core}</p>
+        <p style={{ fontSize: 13, margin: "0 0 12px", color: "rgb(var(--sj-ink-rgb) / 0.56)" }}>{traits.keywords.join(" · ")}</p>
+        <p style={{ fontSize: 14, lineHeight: 1.75, margin: "0 0 12px" }}>{traits.line} {traits.detail}</p>
         {first && (
           <>
             <h3 style={{ fontSize: 14, fontWeight: 500, color: "rgb(var(--sj-ink-rgb) / 0.94)", margin: "16px 0 6px" }}>{first.title}</h3>

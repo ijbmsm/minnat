@@ -32,11 +32,13 @@ const SERIF = 'var(--font-noto-serif-kr), "Apple SD Gothic Neo", serif';
 const MONO  = 'var(--font-ibm-plex-mono), "Courier New", monospace';
 const SANS  = 'var(--font-sans), "Apple SD Gothic Neo", sans-serif';
 
+// 2026-12-22: 좋고 나쁨을 초록·빨강·금색으로 나누던 것을 먹 농담 하나로 — 높이와 글자가 이미 말해 준다.
+// 강조색(--sj-gold)은 "지금"·고른 칸에만 쓴다.
 const TONE_COLOR: Record<FlowTone, string> = {
-  대길: 'var(--sj-gold)',
-  길:   'var(--sj-el-wood)',
-  평:   'var(--sj-ink28)',
-  주의: 'var(--sj-el-fire)',
+  대길: 'var(--sj-ink)',
+  길:   'var(--sj-ink70)',
+  평:   'var(--sj-ink45)',
+  주의: 'var(--sj-ink28)',
 };
 const SUBJ: Record<FlowDomain, string> = { total: '총운이', love: '연애가', money: '재물이', career: '일이' };
 const TONE_WORD: Record<FlowTone, string> = { 대길: '아주 좋음', 길: '좋음', 평: '보통', 주의: '조심' };
@@ -60,8 +62,7 @@ function Title({ children, sub }: { children: React.ReactNode; sub?: string }) {
 
 function ToneBadge({ tone }: { tone: FlowTone }) {
   return (
-    <span style={{ fontFamily: SANS, fontSize: 12, fontWeight: 600, color: TONE_COLOR[tone],
-      border: `1px solid ${mix(TONE_COLOR[tone], 0.5)}`, borderRadius: 999, padding: '2px 8px', whiteSpace: 'nowrap' }}>
+    <span style={{ fontFamily: SANS, fontSize: 12, fontWeight: 600, color: INK.ink70, whiteSpace: 'nowrap' }}>
       {TONE_WORD[tone]}
     </span>
   );
@@ -74,7 +75,7 @@ function Reasons({ p, domain }: { p: FlowPoint; domain: FlowDomain }) {
     <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 6 }}>
       {rs.map((r, i) => (
         <li key={i} style={{ display: 'flex', gap: 8, alignItems: 'baseline', fontFamily: SANS, fontSize: 14.5, color: INK.ink70, lineHeight: 1.55, wordBreak: 'keep-all' }}>
-          <span aria-hidden style={{ color: r.delta >= 0 ? 'var(--sj-el-wood)' : 'var(--sj-el-fire)', fontFamily: MONO, fontSize: 12 }}>
+          <span aria-hidden style={{ color: INK.ink45, fontFamily: MONO, fontSize: 12 }}>
             {r.delta >= 0 ? '▲' : '▼'}
           </span>
           <span>{r.text}</span>
@@ -95,7 +96,7 @@ function Bar({ p, domain, on, star, label, sub, height, onClick, delay }: {
   return (
     <button type="button" onClick={onClick} aria-pressed={on}
       aria-label={`${label} ${FLOW_DOMAIN_LABEL[domain]} ${v}점 ${TONE_WORD[p.tone[domain]]}`}
-      style={{ flex: '1 1 0', minWidth: 0, border: 'none', background: on ? mix(INK.gold, 0.08) : 'transparent',
+      style={{ flex: '1 1 0', minWidth: 0, border: 'none', background: on ? INK.panel : 'transparent',
         borderRadius: 6, padding: '6px 0 4px', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
       <span style={{ fontFamily: MONO, fontSize: 11, color: on ? INK.ink : INK.ink45, height: 14 }}>{star ? `★${v}` : v}</span>
       <div style={{ height, width: '100%', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
@@ -104,7 +105,7 @@ function Bar({ p, domain, on, star, label, sub, height, onClick, delay }: {
           animate={{ height: `${Math.max(6, v)}%` }}
           transition={{ duration: 0.5, delay, ease: 'easeOut' }}
           style={{ width: '62%', maxWidth: 26, borderRadius: '4px 4px 2px 2px', background: color,
-            opacity: on ? 1 : 0.78, boxShadow: star ? `0 0 12px ${mix(INK.gold, 0.55)}` : 'none' }} />
+            opacity: on ? 1 : 0.78, boxShadow: 'none' }} />
       </div>
       <span style={{ fontFamily: MONO, fontSize: 11, color: on ? INK.gold : INK.ink70, whiteSpace: 'nowrap' }}>{label}</span>
       {sub && <span style={{ fontFamily: SANS, fontSize: 10.5, color: INK.ink45, whiteSpace: 'nowrap' }}>{sub}</span>}
@@ -129,9 +130,9 @@ function LifeGraph({ points, domain, birthYear, thisYear, m }: {
     <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img"
       aria-label={`10년 단위 ${FLOW_DOMAIN_LABEL[domain]} 흐름. 가장 높은 칸은 만 ${points[best].year - birthYear}세부터`}>
       <line x1={padX} x2={W - padX} y1={y(50)} y2={y(50)} stroke="var(--sj-hair)" strokeDasharray="3 4" />
-      <motion.path d={area} fill={mix(INK.gold, 0.12)}
+      <motion.path d={area} fill={mix('var(--sj-ink)', 0.05)}
         initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6 }} />
-      <motion.path d={path} fill="none" stroke="var(--sj-gold)" strokeWidth={2.2} strokeLinejoin="round"
+      <motion.path d={path} fill="none" stroke="var(--sj-ink70)" strokeWidth={2} strokeLinejoin="round"
         initial={reduce ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.1, ease: 'easeInOut' }} />
       {points.map((p, i) => {
         const age = p.year - birthYear;
@@ -243,10 +244,10 @@ export function ImportantDayCard({ fp, sex: sexIn, applyHapHwa = false, m }: {
 
   return (
     <section aria-labelledby="important-day-title"
-      style={{ padding: m ? '20px 18px' : '26px 30px', borderRadius: 14, background: 'var(--sj-bg-raise)', border: `1px solid ${mix(INK.gold, 0.35)}` }}>
+      style={{ padding: m ? '20px 18px' : '26px 30px', borderRadius: 14, background: 'var(--sj-bg-raise)', border: `1px solid ${INK.cardLine}` }}>
       <div style={{ display: 'flex', flexDirection: m ? 'column' : 'row', justifyContent: 'space-between', gap: m ? 12 : 20, alignItems: m ? 'stretch' : 'flex-end' }}>
         <div>
-          <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.gold }}>중요한 날 미리 보기</p>
+          <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.ink70 }}>중요한 날 미리 보기</p>
           <h3 id="important-day-title" style={{ margin: '4px 0 0', fontFamily: SERIF, fontSize: m ? 20 : 22, fontWeight: 700, color: INK.ink, lineHeight: 1.4, wordBreak: 'keep-all' }}>
             큰일 있는 날, 나랑 얼마나 맞을까
           </h3>
@@ -255,8 +256,8 @@ export function ImportantDayCard({ fp, sex: sexIn, applyHapHwa = false, m }: {
           {quick.map(q => (
             <button key={q.label} type="button" aria-pressed={iso === q.iso} onClick={() => pick(q.iso, 'quick')}
               style={{ minHeight: 38, padding: '0 12px', borderRadius: 999, cursor: 'pointer', fontFamily: SANS, fontSize: 13.5,
-                fontWeight: iso === q.iso ? 700 : 500, border: `1px solid ${iso === q.iso ? INK.gold : INK.cardLine}`,
-                background: iso === q.iso ? mix(INK.gold, 0.14) : 'transparent', color: iso === q.iso ? INK.ink : INK.ink70 }}>
+                fontWeight: iso === q.iso ? 700 : 500, border: `1px solid ${iso === q.iso ? INK.ink45 : INK.cardLine}`,
+                background: iso === q.iso ? INK.panel : 'transparent', color: iso === q.iso ? INK.ink : INK.ink70 }}>
               {q.label}
             </button>
           ))}
@@ -277,12 +278,12 @@ export function ImportantDayCard({ fp, sex: sexIn, applyHapHwa = false, m }: {
               <b style={{ fontFamily: SERIF, fontSize: 17, color: INK.ink }}>{r.point.year}년 {dateLabel(r.point)}</b>
               <span style={{ fontFamily: SERIF, fontSize: 14, color: INK.ink45 }}>{r.point.stem}{r.point.branch}일</span>
               <span style={{ fontFamily: SANS, fontSize: 14, color: INK.ink70 }}>
-                · 이날은 <b style={{ color: INK.gold }}>{r.items.find(x => x.occasion === r.best)!.label}</b>{josaWa(r.items.find(x => x.occasion === r.best)!.label)} 가장 잘 맞아요
+                · 이날은 <b style={{ color: INK.ink }}>{r.items.find(x => x.occasion === r.best)!.label}</b>{josaWa(r.items.find(x => x.occasion === r.best)!.label)} 가장 잘 맞아요
               </span>
             </div>
             {r.shared.map((x, i) => (
               <p key={i} style={{ margin: 0, display: 'flex', gap: 8, alignItems: 'baseline', fontFamily: SANS, fontSize: 14, color: INK.ink70, lineHeight: 1.55, wordBreak: 'keep-all' }}>
-                <span aria-hidden style={{ color: x.delta >= 0 ? 'var(--sj-el-wood)' : 'var(--sj-el-fire)', fontFamily: MONO, fontSize: 12 }}>{x.delta >= 0 ? '▲' : '▼'}</span>
+                <span aria-hidden style={{ color: INK.ink45, fontFamily: MONO, fontSize: 12 }}>{x.delta >= 0 ? '▲' : '▼'}</span>
                 <span>그날 전체: {x.text}</span>
               </p>
             ))}
@@ -300,16 +301,16 @@ export function ImportantDayCard({ fp, sex: sexIn, applyHapHwa = false, m }: {
               return (
                 <div key={it.occasion}
                   style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: m ? '12px 12px' : '14px 16px', borderRadius: 10,
-                    border: `1px solid ${top ? INK.gold : INK.cardLine}`, background: top ? mix(INK.gold, 0.08) : 'transparent' }}>
+                    border: `1px solid ${top ? INK.ink45 : INK.cardLine}`, background: top ? INK.panel : 'transparent' }}>
                   <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 600, color: INK.ink70 }}>{it.label}</div>
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
-                    <span style={{ fontFamily: MONO, fontSize: m ? 24 : 26, fontWeight: 700, color: TONE_COLOR[it.tone], lineHeight: 1 }}>{it.score}</span>
+                    <span style={{ fontFamily: MONO, fontSize: m ? 24 : 26, fontWeight: 700, color: INK.ink, lineHeight: 1 }}>{it.score}</span>
                     <span style={{ fontFamily: SANS, fontSize: 12, color: INK.ink45 }}>점</span>
                     <ToneBadge tone={it.tone} />
                   </div>
                   {it.own.slice(0, 1).map((x, i) => (
                     <p key={i} style={{ margin: 0, fontFamily: SANS, fontSize: 13, color: INK.ink70, lineHeight: 1.5, wordBreak: 'keep-all' }}>
-                      <span aria-hidden style={{ color: x.delta >= 0 ? 'var(--sj-el-wood)' : 'var(--sj-el-fire)', fontFamily: MONO, fontSize: 11, marginRight: 4 }}>{x.delta >= 0 ? '▲' : '▼'}</span>
+                      <span aria-hidden style={{ color: INK.ink45, fontFamily: MONO, fontSize: 11, marginRight: 4 }}>{x.delta >= 0 ? '▲' : '▼'}</span>
                       {x.text}
                     </p>
                   ))}
@@ -320,7 +321,7 @@ export function ImportantDayCard({ fp, sex: sexIn, applyHapHwa = false, m }: {
                       {it.better && (
                         <button type="button" onClick={() => pick(toIso({ year: it.better!.year, month: it.better!.month!, day: it.better!.day! }), it.occasion)}
                           style={{ border: 'none', background: 'none', padding: 0, cursor: 'pointer', fontFamily: SANS, fontSize: 12.5, fontWeight: 700,
-                            color: INK.gold, textDecoration: 'underline', textUnderlineOffset: 3, textAlign: 'left' }}>
+                            color: INK.ink, textDecoration: 'underline', textUnderlineOffset: 3, textAlign: 'left' }}>
                           더 좋은 날 {dateLabel(it.better)} {it.better.scores[it.domain]}점
                         </button>
                       )}
@@ -393,8 +394,8 @@ export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m }: {
             return (
               <button key={d} type="button" onClick={() => setDomain(d)} aria-pressed={on}
                 style={{ minHeight: 38, padding: '0 16px', borderRadius: 999, cursor: 'pointer', fontFamily: SANS, fontSize: 14.5,
-                  fontWeight: on ? 700 : 500, border: `1px solid ${on ? INK.gold : INK.cardLine}`,
-                  background: on ? mix(INK.gold, 0.14) : 'transparent', color: on ? INK.ink : INK.ink70 }}>
+                  fontWeight: on ? 700 : 500, border: `1px solid ${on ? INK.ink45 : INK.cardLine}`,
+                  background: on ? INK.panel : 'transparent', color: on ? INK.ink : INK.ink70 }}>
                 {FLOW_DOMAIN_LABEL[d]}
               </button>
             );
@@ -412,7 +413,7 @@ export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m }: {
           <div style={{ flex: 1, minWidth: 0 }}>
             <Reasons p={thisYear} domain={domain} />
             <p style={{ margin: '10px 0 0', fontFamily: SANS, fontSize: 14, color: INK.ink70, lineHeight: 1.6, wordBreak: 'keep-all' }}>
-              {SUBJ[domain]} 가장 좋은 해는 <b style={{ color: INK.gold }}>{peaks.best[domain].map(y => `${y}년`).join(', ')}</b>
+              {SUBJ[domain]} 가장 좋은 해는 <b style={{ color: INK.ink }}>{peaks.best[domain].map(y => `${y}년`).join(', ')}</b>
               {peaks.worst[domain] ? <>, 조심할 해는 <b style={{ color: INK.ink }}>{peaks.worst[domain]}년</b></> : null}이에요.
             </p>
           </div>
@@ -458,7 +459,7 @@ export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m }: {
               <button key={y} type="button" aria-pressed={monthYear === y}
                 onClick={() => { setMonthYear(y); setSelMonth(y === now.year ? now.month : 1); }}
                 style={{ minHeight: 34, padding: '0 12px', borderRadius: 6, cursor: 'pointer', fontFamily: SANS, fontSize: 13,
-                  border: `1px solid ${monthYear === y ? INK.gold : INK.cardLine}`, background: monthYear === y ? mix(INK.gold, 0.12) : 'transparent',
+                  border: `1px solid ${monthYear === y ? INK.ink45 : INK.cardLine}`, background: monthYear === y ? INK.panel : 'transparent',
                   color: monthYear === y ? INK.ink : INK.ink70 }}>
                 {y === now.year ? '올해' : '내년'}
               </button>
