@@ -2623,6 +2623,35 @@ function ResultView({ result, defaultType = 'full', cachedSections, cachedOldVoi
 
           {/* 대표 카드(일주·키워드·총평) 하나를 주인공으로, 여덟 글자 표는 그 아래 작게 */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: m ? 10 : 14, marginTop: m ? 18 : 28 }}>
+            {todayFirst && result.birth && (
+              <Panel style={{ padding: m ? '20px 16px' : 28 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: m ? '1fr' : '300px minmax(0, 1fr)', gap: m ? 18 : 32, alignItems: 'center' }}>
+                  <TodayLuckCard
+                    me={{ fp: result.pillars, sex: result.birth.sex, applyHapHwa: result.birth.applyHapHwa, label: '' }}
+                    onFlip={() => { setTodayPrefetch(true); track('saju_today_card_flip', { via: 'today' }); }} />
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 12, alignItems: m ? 'stretch' : 'flex-start', textAlign: m ? 'center' : 'left' }}>
+                    <p style={{ margin: 0, fontFamily: SERIF, fontSize: m ? 20 : 22, fontWeight: 700, color: INK.ink, lineHeight: 1.45, wordBreak: 'keep-all' }}>
+                      오늘의 운 카드부터 한 장
+                    </p>
+                    <p style={{ margin: 0, fontFamily: SANS, fontSize: 15, color: INK.ink70, lineHeight: 1.7, wordBreak: 'keep-all' }}>
+                      카드를 뒤집어 오늘 점수와 행운 색을 먼저 보고, 더 궁금하면 에너지·집중·주의 세 장으로 자세히 풀어 드려요.
+                    </p>
+                    {!todayOpen && (
+                      <button type="button"
+                        onClick={() => {
+                          setTodayOpen(true); setTab('ai');
+                          track('saju_today_reading_open', { prefetched: todayPrefetch });
+                          setTimeout(() => document.getElementById('saju-today-reading')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+                        }}
+                        style={{ minHeight: 48, padding: '0 22px', borderRadius: 10, border: 'none', cursor: 'pointer',
+                          background: INK.gold, color: 'var(--sj-on-gold)', fontFamily: SANS, fontSize: 16, fontWeight: 700 }}>
+                        오늘의 사주 풀이 보기
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </Panel>
+            )}
             <IlganCard result={result} title={loggedIn || !result.birth ? heroTitle : null}
               aside={<StockCard bare fp={result.pillars} sex={result.birth?.sex ?? null} applyHapHwa={result.birth?.applyHapHwa ?? false} m={m} />} />
             {/* 재미있는 계산 도구를 위로 — 흐름 탭 맨 아래에 묻혀 있었다 (2026-12-22 사용자 의견) */}
@@ -2701,35 +2730,6 @@ function ResultView({ result, defaultType = 'full', cachedSections, cachedOldVoi
             <div style={{ display: tab === 'ai' ? 'flex' : 'none', flexDirection: 'column', gap: 10,
               width: '100%', maxWidth: defaultType === 'today' ? undefined : 860, margin: '0 auto' }}>
               {(defaultType === 'love' || defaultType === 'career') && <TimingTimeline result={result} type={defaultType} />}
-              {todayFirst && result.birth && (
-                <Panel style={{ padding: m ? '20px 16px' : 28 }}>
-                  <div style={{ display: 'grid', gridTemplateColumns: m ? '1fr' : '300px minmax(0, 1fr)', gap: m ? 18 : 32, alignItems: 'center' }}>
-                    <TodayLuckCard
-                      me={{ fp: result.pillars, sex: result.birth.sex, applyHapHwa: result.birth.applyHapHwa, label: '' }}
-                      onFlip={() => { setTodayPrefetch(true); track('saju_today_card_flip', { via: 'today' }); }} />
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 12, alignItems: m ? 'stretch' : 'flex-start', textAlign: m ? 'center' : 'left' }}>
-                      <p style={{ margin: 0, fontFamily: SERIF, fontSize: m ? 20 : 22, fontWeight: 700, color: INK.ink, lineHeight: 1.45, wordBreak: 'keep-all' }}>
-                        오늘의 운 카드부터 한 장
-                      </p>
-                      <p style={{ margin: 0, fontFamily: SANS, fontSize: 15, color: INK.ink70, lineHeight: 1.7, wordBreak: 'keep-all' }}>
-                        카드를 뒤집어 오늘 점수와 행운 색을 먼저 보고, 더 궁금하면 에너지·집중·주의 세 장으로 자세히 풀어 드려요.
-                      </p>
-                      {!todayOpen && (
-                        <button type="button"
-                          onClick={() => {
-                            setTodayOpen(true);
-                            track('saju_today_reading_open', { prefetched: todayPrefetch });
-                            setTimeout(() => document.getElementById('saju-today-reading')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
-                          }}
-                          style={{ minHeight: 48, padding: '0 22px', borderRadius: 10, border: 'none', cursor: 'pointer',
-                            background: INK.gold, color: 'var(--sj-on-gold)', fontFamily: SANS, fontSize: 16, fontWeight: 700 }}>
-                          오늘의 사주 풀이 보기
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </Panel>
-              )}
               {mountReading && (
               <div id="saju-today-reading" style={{ display: showReading ? 'block' : 'none', scrollMarginTop: m ? 80 : 100 }}>
               <Panel style={{ padding: m ? '16px 10px' : 28 }}>

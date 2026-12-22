@@ -331,7 +331,7 @@ export function ImportantDayCard({ fp, sex: sexIn, applyHapHwa = false, m }: {
             })}
           </div>
           <p style={{ margin: '10px 0 0', fontFamily: SANS, fontSize: 12, color: INK.ink45, lineHeight: 1.5 }}>
-            그날 기운과 내 사주가 맞는 정도를 계산한 참고값이에요. 밑줄 날짜를 누르면 그날로 바꿔 봐요.
+            그날 기운과 내 사주가 맞는 정도를 계산한 참고값이에요.{r.items.some(x => x.better) ? ' 밑줄 날짜를 누르면 그날로 바꿔 봐요.' : ''}
           </p>
         </>
       )}
