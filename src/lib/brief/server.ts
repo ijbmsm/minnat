@@ -16,9 +16,12 @@ export function baseUrl(): string {
   return SITE_URL;
 }
 
-/** 클릭 이동 주소: 사이트 안 이슈 경로만. 나머지는 정치 첫 화면으로 */
+/** 클릭 이동 주소: 사이트 안 기사(앞뒤 흐름 칸 포함)·사안 경로만. 나머지는 정치 첫 화면으로 */
 export function safePath(to: string | null): string {
-  return to && /^\/issues\/[0-9a-zA-Z-]{1,64}$/.test(to) ? to : "/politics";
+  if (!to) return "/politics";
+  if (/^\/issues\/[0-9a-zA-Z-]{1,64}(#flow)?$/.test(to)) return to;
+  if (/^\/stories\/[a-z0-9-]{1,80}$/.test(to)) return to;
+  return "/politics";
 }
 
 export function cleanToken(raw: unknown): string | null {
