@@ -161,6 +161,7 @@ export function GatedSections<S extends SectionLike & { title: string }>({ readi
           <Fragment2 key={i}>
             {i === firstLocked && (
               <UnlockBox reading={reading} offers={offers} pw={pw}
+                lockedLabels={lockedIdx.map(k => sections[k].label ?? "").filter(Boolean)}
                 lockedCount={lockedIdx.length} onPick={id => open(id, "box")} />
             )}
             <LockedRow section={s} index={i} numbered={numbered}
@@ -180,8 +181,8 @@ export function GatedSections<S extends SectionLike & { title: string }>({ readi
 
 function Fragment2({ children }: { children: ReactNode }) { return <>{children}</>; }
 
-function UnlockBox({ reading, offers, pw, lockedCount, onPick }: {
-  reading: GatedReading; offers: ProductId[]; pw: PaywallState; lockedCount: number; onPick: (id: ProductId) => void;
+function UnlockBox({ reading, offers, pw, lockedCount, lockedLabels, onPick }: {
+  reading: GatedReading; offers: ProductId[]; pw: PaywallState; lockedCount: number; lockedLabels: string[]; onPick: (id: ProductId) => void;
 }) {
   const main = offers[0];
   const rest = offers.slice(1);
@@ -195,7 +196,8 @@ function UnlockBox({ reading, offers, pw, lockedCount, onPick }: {
         내 사주로 쓴 나머지 {lockedCount}편이 아래에 있어요
       </p>
       <p style={{ margin: 0, fontFamily: SANS, fontSize: 14, color: INK.ink70, lineHeight: 1.6, wordBreak: "keep-all" }}>
-        {PRODUCTS[main].gets}
+        {/* 일부를 이미 열었으면 남은 것만 — 상품 설명(gets)을 그대로 쓰면 편 수가 어긋난다 */}
+        {lockedLabels.length > 0 ? lockedLabels.join("·") : PRODUCTS[main].gets}
       </p>
       <button type="button" onClick={() => onPick(main)}
         style={{ marginTop: 4, width: "100%", minHeight: 52, borderRadius: 10, border: "none", cursor: "pointer",
