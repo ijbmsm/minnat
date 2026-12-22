@@ -778,7 +778,8 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
                   const parts = splitReadingBody(r.text, { hasRemedy: !!r.remedy });
                   return [...parts.lead, parts.action ?? ''].join('\n');
                 })} />
-                {/* 결제 모드가 켜져 있으면 앞부분만 열고 나머지를 잠근다 (꺼져 있으면 그대로) */}
+                {/* 결제 모드가 켜져 있으면 앞부분만 열고 나머지를 잠근다 (꺼져 있으면 그대로).
+                    공유 링크로 연 풀이(birth 없음)는 늘 전부 무료 — 사용자 결정 2026-12-22 */}
                 <GatedSections reading={initialType} sections={reading.sections} enabled={!!birth}
                   subject={birth ? [birth.year, birth.month, birth.day, birth.hour ?? 'x', birth.minute ?? 'x', birth.sex].join('-') : 'shared'}
                   renderOpen={(s: ReadingSection, i: number) => <ReadingSectionCard section={s} index={i} rich={rich} />} />
