@@ -530,6 +530,8 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
   titleInHero?: boolean;
 }) {
   const paywall = usePaywall();
+  // PC 넓은 화면 — 요약(왼쪽, 따라 내려옴) + 본문(오른쪽, 읽기 좋은 폭) 두 칸. 태블릿·폰은 지금처럼 한 줄
+  const wide = !useIsMobile(1024);
   const rich = useMemo<RichData | null>(
     () => result ? buildRichData(result.pillars, result.advanced, result.elements) : null,
     [result],
@@ -770,6 +772,28 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
           )}
           {initialType === 'today'
             ? <TodayCards sections={reading.sections} todayPillar={reading.todayPillar} streak={reading.credit?.streak} streakReward={reading.credit?.streakReward} />
+            : wide && reading.sections.length >= 4
+            ? <div style={{ display: 'grid', gridTemplateColumns: '340px minmax(0, 1fr)', gap: 24, alignItems: 'start' }}>
+                {/* 왼쪽 — 한눈에 보기 · 목차. 본문을 읽는 동안 화면에 따라 내려온다 */}
+                <aside style={{ position: 'sticky', top: 84, maxHeight: 'calc(100vh - 100px)', overflowY: 'auto',
+                  display: 'flex', flexDirection: 'column', gap: 12, scrollbarWidth: 'none' }}>
+                  <ReadingSummary sections={reading.sections} type={initialType} lucky={rich?.lucky ?? null} titleInHero={titleInHero}
+                    freeLabels={paywall.on && birth ? FREE_LABELS[initialType] : null} side />
+                  <ReadingToc sections={reading.sections} vertical />
+                </aside>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 }}>
+                  {initialType === 'full' && result && <TimingTimeline result={result} type="full" />}
+                  {birth?.concern && <ConcernNote concern={birth.concern} />}
+                  <PlainTermHint texts={reading.sections.map((x: ReadingSection) => {
+                    const r = splitRemedy(x.body);
+                    const parts = splitReadingBody(r.text, { hasRemedy: !!r.remedy });
+                    return [...parts.lead, parts.action ?? ''].join('\n');
+                  })} />
+                  <GatedSections reading={initialType} sections={reading.sections} enabled={!!birth}
+                    subject={birth ? [birth.year, birth.month, birth.day, birth.hour ?? 'x', birth.minute ?? 'x', birth.sex].join('-') : 'shared'}
+                    renderOpen={(s: ReadingSection, i: number) => <ReadingSectionCard section={s} index={i} rich={rich} />} />
+                </div>
+              </div>
             : <>
                 <ReadingSummary sections={reading.sections} type={initialType} lucky={rich?.lucky ?? null} titleInHero={titleInHero}
                   freeLabels={paywall.on && birth ? FREE_LABELS[initialType] : null} />
@@ -917,8 +941,10 @@ const SUMMARY_PICKS: Partial<Record<ReadingType, { label: string; show: string }
   career: [{ label: '직업', show: '맞는 일' }, { label: '재물', show: '돈' }, { label: '타이밍', show: '타이밍' }],
 };
 
-function ReadingSummary({ sections, type, lucky = null, titleInHero = false, freeLabels = null }: {
+function ReadingSummary({ sections, type, lucky = null, titleInHero = false, freeLabels = null, side = false }: {
   sections: ReadingSection[]; type: ReadingType;
+  /** PC 왼쪽 좁은 칸에 놓일 때 — 안쪽 여백을 줄인다 */
+  side?: boolean;
   /** 결제 모드에서 무료로 열린 섹션 라벨 — 잠긴 섹션(처방)의 "오늘 할 것" 을 위로 끌어올리지 않는다 */
   freeLabels?: string[] | null;
   /** 용신 기준 색·숫자·방향 — 있으면 맨 아래 한 줄 */
@@ -947,7 +973,7 @@ function ReadingSummary({ sections, type, lucky = null, titleInHero = false, fre
   }
   const jump = (i: number) => document.getElementById(`saju-sec-${i}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   return (
-    <div style={{ padding: m ? '22px 18px' : '28px 32px', borderRadius: 12,
+    <div style={{ padding: m ? '22px 18px' : side ? '22px 22px' : '28px 32px', borderRadius: 12,
       background: 'var(--sj-bg-raise)', border: `1px solid ${INK.cardLine}` }}>
       <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.accent }}>한눈에 보기</p>
       {showTitle && (
@@ -980,9 +1006,24 @@ function ReadingSummary({ sections, type, lucky = null, titleInHero = false, fre
 }
 
 /** 목차 — 길어진 풀이를 훑고 원하는 데로 바로 갈 수 있게. */
-function ReadingToc({ sections }: { sections: ReadingSection[] }) {
+function ReadingToc({ sections, vertical = false }: { sections: ReadingSection[]; vertical?: boolean }) {
   const { m } = useContext(SajuUICtx);
   if (sections.length < 4) return null;
+  const go = (i: number) => document.getElementById(`saju-sec-${i}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  // PC 왼쪽 칸 — 칩 대신 세로 목록
+  if (vertical) return (
+    <nav aria-label="풀이 목차" style={{ display: 'flex', flexDirection: 'column', padding: '6px 0' }}>
+      {sections.map((s, i) => (
+        <button key={i} type="button" onClick={() => go(i)}
+          style={{ display: 'flex', alignItems: 'baseline', gap: 10, textAlign: 'left', cursor: 'pointer',
+            background: 'transparent', border: 'none', padding: '5px 4px', color: INK.ink70,
+            fontFamily: SANS, fontSize: 14, lineHeight: 1.45 }}>
+          <span style={{ flex: '0 0 22px', fontSize: 12, color: INK.ink45 }}>{String(i + 1).padStart(2, '0')}</span>
+          <span style={{ wordBreak: 'keep-all' }}>{s.label || s.title}</span>
+        </button>
+      ))}
+    </nav>
+  );
   return (
     <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 2, scrollbarWidth: 'none' }}>
       {sections.map((s, i) => (
@@ -1995,7 +2036,8 @@ function ManseTab({ result }: { result: SajuUIResult }) {
         <Panel style={{ padding: 22 }}>
           <KoLabel style={{ fontSize: 11, color: INK.ink }}>주의</KoLabel>
           <div style={{ fontSize: 16, lineHeight: 1.65, color: INK.ink, marginTop: 8 }}>
-            {dayMaster.profile.weakness}
+            {/* 강점과 같은 근거(여덟 글자 전체)에서 — 예전 일간 고정 문구는 강점 줄과 서로 다른 사람 얘기를 했다 */}
+            {chartTraits(fp.day.stem, strengths.ratios, bodyStrength, CHEONGAN_DATA[fp.day.stem]?.img).caution}
           </div>
         </Panel>
       </div>
@@ -2205,6 +2247,8 @@ function DaeunTab({ result }: { result: SajuUIResult }) {
   const daeunList = fp.daeun;
   const currentIdx = daeunList.findIndex(d => currentYear >= d.startYear && currentYear < d.startYear + 10);
   const currentDaeun = currentIdx >= 0 ? daeunList[currentIdx] : null;
+  const wideDaeun = !useIsMobile(1024) && daeunList.length >= 4;
+  const daeunRows = Math.ceil(daeunList.length / 2);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: m ? 10 : 12 }}>
@@ -2230,9 +2274,9 @@ function DaeunTab({ result }: { result: SajuUIResult }) {
           return (
             <div style={{ marginTop: 16, padding: m ? '14px 16px' : '16px 18px',
               borderRadius: 10, border: `1px solid ${INK.cardLine}`,
-              background: 'rgb(var(--sj-gold-rgb) / 0.055)' }}>
+              background: 'color-mix(in srgb, var(--sj-accent, var(--sj-gold)) 6%, transparent)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
-                <span style={{ fontSize: 11, fontFamily: MONO, color: INK.gold, letterSpacing: 2,
+                <span style={{ fontSize: 11, fontFamily: MONO, color: INK.accent, letterSpacing: 2,
                   border: `1px solid ${INK.cardLine}`, borderRadius: 3, padding: '2px 6px' }}>지금</span>
                 <span style={{ fontSize: 12, color: INK.ink45, fontFamily: MONO }}>
                   {currentDaeun.startYear}~{currentDaeun.startYear + 9}년 · 만 {ageAt(currentDaeun.startYear)}~{ageAt(currentDaeun.startYear) + 9}세
@@ -2256,9 +2300,9 @@ function DaeunTab({ result }: { result: SajuUIResult }) {
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <div style={{ flex: 1, height: 4, borderRadius: 2, background: 'rgb(var(--sj-ink-rgb) / 0.08)', overflow: 'hidden' }}>
-                      <div style={{ width: `${progress}%`, height: '100%', background: INK.gold, borderRadius: 2, opacity: 0.7 }} />
+                      <div style={{ width: `${progress}%`, height: '100%', background: INK.accent, borderRadius: 2, opacity: 0.7 }} />
                     </div>
-                    <span style={{ fontSize: 11, fontFamily: MONO, color: INK.gold, opacity: 0.7 }}>{progress}%</span>
+                    <span style={{ fontSize: 11, fontFamily: MONO, color: INK.accent, opacity: 0.7 }}>{progress}%</span>
                   </div>
                   <p style={{ fontSize: 11, color: INK.ink28, marginTop: 4, fontFamily: MONO }}>
                     {currentYear}년 기준 · {ageInDaeun + 1}년째
@@ -2271,7 +2315,10 @@ function DaeunTab({ result }: { result: SajuUIResult }) {
       </Panel>
 
       {/* 전체 타임라인 */}
-      <Panel style={{ overflow: 'hidden' }}>
+      {/* PC 넓은 화면 — 10칸을 왼쪽 5·오른쪽 5 두 줄로 (한 줄로 길게 늘이면 오른쪽이 비었다) */}
+      <Panel style={wideDaeun
+        ? { overflow: 'hidden', display: 'grid', gridTemplateColumns: '1fr 1fr', gridTemplateRows: `repeat(${daeunRows}, auto)`, gridAutoFlow: 'column' }
+        : { overflow: 'hidden' }}>
         {daeunList.map((d, i) => {
           const se = STEM_DATA[d.pillar.stem];
           const be = BRANCH_DATA[d.pillar.branch];
@@ -2295,16 +2342,17 @@ function DaeunTab({ result }: { result: SajuUIResult }) {
               style={{
                 display: 'flex', alignItems: 'center', gap: m ? 12 : 16, cursor: 'pointer',
                 padding: m ? '14px 18px' : '16px 24px',
-                borderTop: i ? `1px solid ${INK.hair}` : 'none',
+                borderTop: (wideDaeun ? i % daeunRows : i) ? `1px solid ${INK.hair}` : 'none',
+                borderLeft: wideDaeun && i >= daeunRows ? `1px solid ${INK.hair}` : 'none',
                 opacity: isPast ? 0.45 : 1,
-                background: isCurrent ? 'rgb(var(--sj-gold-rgb) / 0.04)' : 'transparent',
+                background: isCurrent ? 'color-mix(in srgb, var(--sj-accent, var(--sj-gold)) 5%, transparent)' : 'transparent',
                 transition: 'background 0.15s',
               }}>
               {/* 타임라인 도트 */}
               <div style={{ flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
                 <div style={{
                   width: isCurrent ? 10 : 7, height: isCurrent ? 10 : 7, borderRadius: '50%',
-                  background: isCurrent ? INK.gold : isPast ? INK.ink28 : INK.ink45,
+                  background: isCurrent ? INK.accent : isPast ? INK.ink28 : INK.ink45,
                   boxShadow: 'none',
                   flexShrink: 0,
                 }} />
@@ -2313,7 +2361,7 @@ function DaeunTab({ result }: { result: SajuUIResult }) {
               {/* 연도/나이 */}
               <div style={{ flexShrink: 0, width: m ? 72 : 88, textAlign: 'right' }}>
                 <div style={{ fontSize: m ? 11 : 12, fontFamily: MONO,
-                  color: isCurrent ? INK.gold : INK.ink45 }}>
+                  color: isCurrent ? INK.accent : INK.ink45 }}>
                   {startYear}~{startYear + 9}
                 </div>
                 <div style={{ fontSize: 11, color: INK.ink28, fontFamily: MONO, marginTop: 1 }}>
@@ -2518,6 +2566,8 @@ function ResultView({ result, defaultType = 'full', cachedSections, cachedOldVoi
   onLogin?: () => void;
 }) {
   const m = useIsMobile();
+  // PC 넓은 화면 — 풀이 칸도 위 원국·탭 바와 같은 폭을 쓴다 (2026-12-22, "위는 넓은데 풀이만 좁게 세로로")
+  const wide = !useIsMobile(1024);
   // 기능 스펙이 탭 구성을 정한다. 만세력 탭이 없는 풀이(오늘·연애·직업)는 AI 탭에서 시작한다.
   const visibleTabs = NATAL_FEATURES[defaultType].ui.tabs;
   // 비로그인은 게이트가 바로 보이도록 AI 탭에서 시작.
@@ -2749,7 +2799,7 @@ function ResultView({ result, defaultType = 'full', cachedSections, cachedOldVoi
             {/* 겉 카드와 안의 풀이가 한 폭으로 붙게 — 예전엔 풀이만 760px 로 가운데 놓여 겉 카드 안에서 따로 놀았다 (2026-12-22).
                 오늘의 사주는 카드 3장이 가로로 서니 넓게, 긴 글 풀이는 읽기 좋은 폭으로 칸 전체를 줄인다 */}
             <div style={{ display: tab === 'ai' ? 'flex' : 'none', flexDirection: 'column', gap: 10,
-              width: '100%', maxWidth: defaultType === 'today' ? undefined : 860, margin: '0 auto' }}>
+              width: '100%', maxWidth: defaultType === 'today' || wide ? undefined : 860, margin: '0 auto' }}>
               {(defaultType === 'love' || defaultType === 'career') && <TimingTimeline result={result} type={defaultType} />}
               {/* 오늘의 사주 — 버튼을 누르기 전엔 풀이 탭이 통째로 비어 보였다 (2026-12-22 "왜 풀이가 안 보여").
                   탭 안에도 같은 버튼을 둔다 */}
@@ -2769,7 +2819,8 @@ function ResultView({ result, defaultType = 'full', cachedSections, cachedOldVoi
               )}
               {mountReading && (
               <div id="saju-today-reading" style={{ display: showReading ? 'block' : 'none', scrollMarginTop: m ? 80 : 100 }}>
-              <Panel style={{ padding: m ? '16px 10px' : 28 }}>
+              {/* PC 에선 겉 카드를 벗긴다 — 안의 요약·풀이 카드가 이미 카드라 이중 테두리가 된다 */}
+              <Panel style={wide ? { padding: 0, border: 'none', background: 'transparent' } : { padding: m ? '16px 10px' : 28 }}>
                 {!loggedIn && result.birth
                   ? <PreviewGate type={defaultType ?? 'full'} onLogin={() => onLogin?.()} />
                   : <ReadingTab birth={result.birth} initialType={defaultType ?? 'full'}

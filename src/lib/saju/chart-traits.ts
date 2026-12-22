@@ -26,33 +26,40 @@ export interface ChartTraits {
   detail: string;
   /** 묶음의 쉬운 이름 — "받아들이고 생각하는 기운(인성)" */
   plain: string;
+  /** 같은 묶음에서 나오는 조심할 점 한 줄 — 만세력 탭 '주의' (강점 줄과 같은 근거) */
+  caution: string;
 }
 
-const GROUP: Record<RoastGroup, { line: string; keywords: [string, string]; plain: string }> = {
+const GROUP: Record<RoastGroup, { line: string; keywords: [string, string]; plain: string; caution: string }> = {
   비겁: {
     line: '남한테 기대기보다 내 방식대로 끝까지 가는 사람이에요.',
     keywords: ['주관', '자기 페이스'],
     plain: '나와 같은 기운(비겁)',
+    caution: '남의 말을 듣기 전에 내 방식부터 밀고 나가기 쉬워요.',
   },
   식상: {
     line: '머릿속에 있는 걸 말이나 결과물로 꺼낼 때 살아나는 사람이에요.',
     keywords: ['표현력', '호기심'],
     plain: '밖으로 풀어내는 기운(식상)',
+    caution: '말이 먼저 나가서 나중에 수습할 일이 생기기 쉬워요.',
   },
   재성: {
     line: '눈앞의 일을 현실적으로 따져서 실속을 챙기는 사람이에요.',
     keywords: ['현실감', '실속'],
     plain: '현실을 다루는 기운(재성)',
+    caution: '손익을 따지다가 사람 마음을 놓치기 쉬워요.',
   },
   관성: {
     line: '맡은 일은 끝까지 책임지고 선을 잘 지키는 사람이에요.',
     keywords: ['책임감', '원칙'],
     plain: '나를 다잡는 기운(관성)',
+    caution: '스스로를 너무 다그쳐서 쉬는 걸 자꾸 미루기 쉬워요.',
   },
   인성: {
     line: '먼저 듣고 오래 생각한 다음에 움직이는 사람이에요.',
     keywords: ['생각이 깊음', '배려'],
     plain: '받아들이고 생각하는 기운(인성)',
+    caution: '생각이 길어져서 시작이 늦어지기 쉬워요.',
   },
 };
 
@@ -101,6 +108,7 @@ export function chartTraits(
     keywords: [g.keywords[0], g.keywords[1], BODY_KEYWORD[body]],
     detail: detail + emptyLine,
     plain: g.plain,
+    caution: g.caution,
   };
 }
 

@@ -347,6 +347,18 @@ function josaWa(word: string): string {
   return (c - 0xac00) % 28 ? '과' : '와';
 }
 
+/** 1024px 이상 — 카드를 두 칸으로 놓을 만큼 넓은지 */
+function useWide(bp = 1024) {
+  const [w, setW] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia(`(min-width:${bp}px)`);
+    const h = () => setW(mq.matches); h();
+    mq.addEventListener('change', h);
+    return () => mq.removeEventListener('change', h);
+  }, [bp]);
+  return w;
+}
+
 export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m }: {
   fp: FourPillars;
   sex: 'male' | 'female' | null;
@@ -373,6 +385,7 @@ export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m }: {
   const [selDay, setSelDay] = useState(now.day);
 
   const thisYear = years[0];
+  const wide = useWide();
   const selY = years.find(p => p.year === selYear) ?? thisYear;
   const selM = months[selMonth - 1] ?? months[0];
   const selD = days[selDay - 1] ?? days[0];
@@ -420,6 +433,8 @@ export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m }: {
         </div>
       </Panel>
 
+      {/* PC 넓은 화면 — 10년·인생 그래프, 열두 달·달력을 두 칸씩 나란히 (세로로만 길던 것) */}
+      <div style={wide ? { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 16, alignItems: 'start' } : { display: 'contents' }}>
       {/* ② 앞으로 10년 */}
       <Panel style={{ padding: pad }}>
         <Title sub="막대를 누르면 그해 이유가 보여요. ★는 가장 좋은 두 해예요.">앞으로 10년</Title>
@@ -449,7 +464,9 @@ export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m }: {
           <p style={{ margin: '4px 0 0', fontFamily: SANS, fontSize: 12.5, color: INK.ink45, lineHeight: 1.5 }}>아래 숫자는 만 나이, 점선은 보통(50점)이에요.</p>
         </Panel>
       )}
+      </div>
 
+      <div style={wide ? { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 16, alignItems: 'start' } : { display: 'contents' }}>
       {/* ④ 열두 달 */}
       <Panel style={{ padding: pad }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
@@ -496,6 +513,7 @@ export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m }: {
           <Reasons p={selD} domain={domain} />
         </div>
       </Panel>
+      </div>
 
 
       <p style={{ margin: '2px 4px 0', fontFamily: SANS, fontSize: 12.5, color: INK.ink45, lineHeight: 1.6, wordBreak: 'keep-all' }}>
