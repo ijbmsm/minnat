@@ -47,6 +47,8 @@ export const SITE_EVENTS = [
   'saju_welcome_back_click',
   // 흐름 탭 "중요한 날" 미리 보기 (2026-12-18) — 날짜를 골라 봤는지
   'saju_day_pick',
+  // 흐름 탭 열두 달 위 '가장 좋은 달' 한 줄을 누름 (2026-12-20)
+  'saju_best_month_tap',
   // 태어난 시각 대신 시간대(시진)로 골랐는지 (2026-12-20)
   'saju_sijin_pick',
   // 세계 운세 /saju/world (2026-12-21) — 결과를 봄(기억한 생일로 바로 열렸나) · 도시 비교 방식 바꿈 · 스토리 카드 공유

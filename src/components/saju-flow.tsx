@@ -6,7 +6,7 @@
  *   ① 올해 점수 + 영역 고르기(총운·연애·재물·일)
  *   ② 앞으로 10년 막대 — AI 풀이가 말하는 "좋은 해"와 같은 별표
  *   ③ 인생 그래프 — 10년 칸(대운)마다 점수
- *   ④ 열두 달 — 올해/내년
+ *   ④ 열두 달 — 올해/내년, 그해 가장 좋은 달 한 줄(남은 달 중 가장 좋은 달)
  *   ⑤ 이달 운세 달력 — 날마다 색, 좋은 날 별표
  *   (중요한 날 미리 보기는 2026-12-22 결과 화면 위쪽으로 옮겼다 — ImportantDayCard)
  *
@@ -27,6 +27,7 @@ import {
   dayByOccasion, parseIso, toIso, pickRange, dayDiff, addDays,
 } from "@/lib/saju/important-day";
 import { track } from "@/lib/analytics";
+import { bestMonth } from "@/lib/saju/best-month";
 
 const SERIF = 'var(--font-noto-serif-kr), "Apple SD Gothic Neo", serif';
 const MONO  = 'var(--font-ibm-plex-mono), "Courier New", monospace';
@@ -378,6 +379,10 @@ export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m }: {
   // 11·12월이면 열두 달은 내년부터 보여 준다 (올해는 몇 주 안 남았다)
   const [monthYear, setMonthYear] = useState(now.month >= 11 ? now.year + 1 : now.year);
   const months = useMemo(() => monthFlow(inp, monthYear), [inp, monthYear]);
+  const best = useMemo(
+    () => bestMonth(months, domain, monthYear === now.year ? now.month : undefined),
+    [months, domain, monthYear, now.year, now.month],
+  );
   const days = useMemo(() => dayFlow(inp, now.year, now.month), [inp, now.year, now.month]);
 
   const [selYear, setSelYear] = useState(now.year);
@@ -483,6 +488,18 @@ export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m }: {
             ))}
           </div>
         </div>
+        {best && (
+          <p style={{ margin: '0 0 10px', fontFamily: SANS, fontSize: 14, color: INK.ink70, lineHeight: 1.6, wordBreak: 'keep-all' }}>
+            {monthYear}년 {SUBJ[domain]} 가장 좋은 달은{' '}
+            <MonthLink p={best.best} domain={domain} onPick={(mo) => { setSelMonth(mo); track('saju_best_month_tap', { domain, ahead: false }); }} />
+            {best.bestAhead ? (
+              <>, 남은 달 중에선{' '}
+                <MonthLink p={best.bestAhead} domain={domain} onPick={(mo) => { setSelMonth(mo); track('saju_best_month_tap', { domain, ahead: true }); }} />
+              </>
+            ) : null}
+            이에요.
+          </p>
+        )}
         <div style={{ display: 'flex', gap: m ? 0 : 3 }}>
           {months.map((p, i) => (
             <Bar key={p.key} p={p} domain={domain} on={p.month === selM.month} label={`${p.month}`}
@@ -521,5 +538,19 @@ export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m }: {
         풀이에서 말하는 좋은 해도 이 계산에서 나와요.
       </p>
     </div>
+  );
+}
+
+/** 가장 좋은 달 한 줄의 "N월(점수)" — 누르면 아래 설명이 그 달로 바뀐다 */
+function MonthLink({ p, domain, onPick }: { p: FlowPoint; domain: FlowDomain; onPick: (month: number) => void }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onPick(p.month!)}
+      style={{ padding: 0, border: 0, background: 'none', cursor: 'pointer', fontFamily: SANS, fontSize: 14,
+        color: INK.gold, fontWeight: 700, textDecoration: 'underline', textDecorationStyle: 'dotted', textUnderlineOffset: 3 }}
+    >
+      {p.month}월({p.scores[domain]}점)
+    </button>
   );
 }
