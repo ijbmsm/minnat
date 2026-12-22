@@ -18,6 +18,10 @@ export const SITE_EVENTS = [
   'saju_share_kakao',
   'saju_share_link',
   'saju_share_image',
+  // 풀이 한 편을 PDF 로 저장·공유 (2026-12-22) — via: shared|saved
+  'saju_share_pdf',
+  // 첫 화면(/)의 사주 칸에서 어느 풀이로 들어갔나 (2026-12-22) — to: full|today|love|career|compat|welcome
+  'saju_home_click',
   'saju_credit_zero',
   'saju_voice_upgrade',
   'saju_reading_resume',
@@ -37,6 +41,8 @@ export const SITE_EVENTS = [
   'saju_bokchae_copy',
   // 이 기기에 기억해 둔 생일 (2026-12-20) — 폼을 채웠나·지웠나·/saju 첫 화면에서 오늘의 사주로 바로 갔나
   'saju_remembered_prefill',
+  'saju_today_card_flip',
+  'saju_today_reading_open',
   'saju_remember_forget',
   'saju_welcome_back_click',
   // 흐름 탭 "중요한 날" 미리 보기 (2026-12-18) — 날짜를 골라 봤는지
@@ -46,11 +52,22 @@ export const SITE_EVENTS = [
   // 세계 운세 /saju/world (2026-12-21) — 결과를 봄(기억한 생일로 바로 열렸나) · 도시 비교 방식 바꿈 · 스토리 카드 공유
   'saju_world_view',
   'saju_world_mode',
+  'saju_world_city',
   'saju_world_share',
   // 영어·일본어 사주 /en/saju, /ja/saju (2026-12-21) — lang 파라미터로 언어를 나눈다
   'saju_intl_reading',
   'saju_intl_share',
   'saju_intl_today',
+  // 사주 단품 결제 흐름 (2026-12-22) — 실결제 전 fake door. props: product·price·variant·mode
+  // 잠금 구간을 봄 → 열기 누름 → 결제 화면 봄 → 결제 버튼 → 성공/실패, 결제 화면에서 그냥 나감 → 안 산 이유 한 번
+  'saju_lock_view',
+  'saju_unlock_click',
+  'saju_checkout_view',
+  'saju_pay_click',
+  'saju_pay_success',
+  'saju_pay_fail',
+  'saju_checkout_exit',
+  'saju_exit_reason',
   'ilju_view',
   'ilju_cta_click',
   // 일주 페이지에서 카드 이미지를 스토리로 올리거나 저장 (2026-12-20) — via: shared|saved

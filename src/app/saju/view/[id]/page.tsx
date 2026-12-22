@@ -6,8 +6,9 @@ import Skeleton from "./skeleton";
 import { SajuPage } from "@/components/saju-page";
 import { loadPublicReading as loadPublicReadingRaw } from "@/lib/saju/reading-public";
 import { readingLead } from "@/lib/saju/reading-body";
-import { DAY_MASTER_PROFILE } from "@/lib/saju/interpret";
+import { chartTraitsOf } from "@/lib/saju/chart-traits";
 import type { Metadata } from "next";
+import { readingCardPath, readingCardText, sectionsVersion } from "@/lib/saju/reading-share";
 
 export const dynamic = "force-dynamic";
 
@@ -40,19 +41,25 @@ export async function generateMetadata({
   const dm = reading.chart.day.stem;
   const dayPillar = `${dm}${reading.chart.day.branch}`;
 
-  // 미리보기 카드는 출생정보 없이 일주만으로 그린다 — 카톡·링크 미리보기용 가로 카드 (variant=me)
+  // 미리보기 카드는 출생정보 없이 그린다. 풀이 글이 있으면 그 풀이 카드(총평 제목·첫 문단), 없으면 일주 카드
   const card = iljuCard(dm, reading.chart.day.branch);
+  const secs = reading.ai_sections ?? [];
+  // 고민을 적고 받은 풀이는 첫 섹션이 고민에 답하며 시작한다 — 링크만 붙여도 펼쳐지는 미리보기엔 일주 카드를 쓴다
+  const head = secs.length && !reading.has_concern ? readingCardText(secs, "og").headline : "";
+  const image = head
+    ? `https://drinkplace.kr${readingCardPath(id, "og", sectionsVersion(secs))}`
+    : `https://drinkplace.kr${iljuOgPath(dm, reading.chart.day.branch, chartTraitsOf(reading.chart).group)}`;
 
   return {
     title: `${dayPillar} ${typeLabel}`,
     description: `${dayPillar} 일주의 ${typeLabel}. 전통 명리학 계산 + AI 풀이.`,
     alternates: { canonical: `https://drinkplace.kr/saju/view/${id}` },
     openGraph: {
-      title: `나는 ${dayPillar} 일주, ${card.nickname}`,
-      description: `${card.vibe} · ${typeLabel}`,
+      title: head ? `${head} · ${dayPillar} 일주 ${typeLabel}` : `나는 ${dayPillar} 일주, ${card.nickname}`,
+      description: head ? `${card.nickname} 일주의 ${typeLabel} 풀이. 내 사주도 무료로 볼 수 있어요.` : `${chartTraitsOf(reading.chart).line} · ${typeLabel}`,
       url: `https://drinkplace.kr/saju/view/${id}`,
       images: [{
-        url: `https://drinkplace.kr${iljuOgPath(dm, reading.chart.day.branch)}`,
+        url: image,
         width: 1200,
         height: 630,
       }],
@@ -72,7 +79,8 @@ export default async function PublicSajuPage({
   if (!reading) notFound();
 
   const dm = reading.chart.day.stem;
-  const profile = DAY_MASTER_PROFILE[dm];
+  // 일간 정해진 문구 대신 여덟 글자 전체에서 고른 한 줄·키워드 (chart-traits.ts)
+  const traits = chartTraitsOf(reading.chart);
   const dayPillar = `${dm}${reading.chart.day.branch}`;
   const typeLabel = TYPE_LABEL[reading.type] ?? "사주 풀이";
   const first = reading.ai_sections?.find((sec) => sec.body?.trim());
@@ -98,8 +106,8 @@ export default async function PublicSajuPage({
         <h2 style={{ fontSize: 16, fontWeight: 500, color: "rgb(var(--sj-ink-rgb) / 0.94)", margin: "0 0 8px" }}>
           {dayPillar} 일주 · {typeLabel} 요약
         </h2>
-        <p style={{ fontSize: 13, margin: "0 0 12px", color: "var(--sj-gold)" }}>{profile.keyword.join(" · ")}</p>
-        <p style={{ fontSize: 14, lineHeight: 1.75, margin: "0 0 12px" }}>{profile.core}</p>
+        <p style={{ fontSize: 13, margin: "0 0 12px", color: "rgb(var(--sj-ink-rgb) / 0.56)" }}>{traits.keywords.join(" · ")}</p>
+        <p style={{ fontSize: 14, lineHeight: 1.75, margin: "0 0 12px" }}>{traits.line} {traits.detail}</p>
         {first && (
           <>
             <h3 style={{ fontSize: 14, fontWeight: 500, color: "rgb(var(--sj-ink-rgb) / 0.94)", margin: "16px 0 6px" }}>{first.title}</h3>

@@ -11,9 +11,9 @@ import { CaptureMark } from "./saju-capture-mark";
 
 const SERIF = 'var(--font-noto-serif-kr), "Apple SD Gothic Neo", serif';
 const SANS = 'var(--font-sans), "Apple SD Gothic Neo", sans-serif';
-// 국내 주식 앱처럼 오르면 빨강, 내리면 파랑
-const UP = "var(--sj-el-fire)";
-const DOWN = "var(--sj-el-water)";
+// 2026-12-22: 빨강·파랑 오르내림 색을 걷었다 — 화살표(▲▼)가 방향을 이미 알려 준다.
+// 차트는 이 사람 강조색(일간 오행) 선 하나.
+const LINE = INK.accent;
 
 type Range = "10y" | "life";
 
@@ -21,11 +21,13 @@ type Range = "10y" | "life";
  * 인생 주가 — 해마다의 운 점수를 주식 차트처럼. 규칙 엔진만 (LLM 없음).
  * 지난 해는 실선, 올해 이후는 점선(예상)으로 그린다.
  */
-export function StockCard({ fp, sex: sexIn, applyHapHwa = false, m }: {
+export function StockCard({ fp, sex: sexIn, applyHapHwa = false, m, bare = false }: {
   fp: FourPillars;
   sex: "male" | "female" | null;
   applyHapHwa?: boolean;
   m: boolean;
+  /** 대표 카드 오른쪽 칸에 들어갈 때 — 테두리·바탕 없이 작게 (2026-12-22) */
+  bare?: boolean;
 }) {
   const thisYear = kstYear();
   const sex = sexIn ?? sexFromDaeun(fp) ?? "male";
@@ -40,21 +42,21 @@ export function StockCard({ fp, sex: sexIn, applyHapHwa = false, m }: {
     : s.points;
 
   const v = STOCK_VERDICT[s.verdict];
-  const dir = s.change > 0 ? UP : s.change < 0 ? DOWN : INK.ink70;
+  const dir = INK.ink70;
   const arrow = s.change > 0 ? "▲" : s.change < 0 ? "▼" : "";
   const pct = `${s.changePct > 0 ? "+" : ""}${s.changePct.toFixed(1)}%`;
 
   return (
-    <div style={{ padding: m ? "18px 20px 14px" : "22px 30px 16px", borderRadius: 14,
+    <div style={bare ? { minWidth: 0 } : { padding: m ? "18px 20px 14px" : "22px 30px 16px", borderRadius: 14,
       background: "var(--sj-bg-raise)", border: `1px solid ${INK.cardLine}` }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-        <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.gold }}>인생 주가</div>
+        <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.accent }}>인생 주가</div>
         <div style={{ fontFamily: SANS, fontSize: 12, color: INK.ink45 }}>{s.now.year}년 · {s.now.age}세</div>
       </div>
 
       <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginTop: 8 }}>
-        <span style={{ fontFamily: SERIF, fontSize: m ? 34 : 40, fontWeight: 700, color: INK.ink, lineHeight: 1 }}>
-          {s.now.score}<span style={{ fontSize: m ? 18 : 20, marginLeft: 2 }}>점</span>
+        <span style={{ fontFamily: SERIF, fontSize: bare ? 30 : m ? 34 : 40, fontWeight: 700, color: INK.ink, lineHeight: 1 }}>
+          {s.now.score}<span style={{ fontSize: bare ? 16 : m ? 18 : 20, marginLeft: 2 }}>점</span>
         </span>
         <span style={{ fontFamily: SANS, fontSize: 14, fontWeight: 700, color: dir }}>
           {arrow}{Math.abs(s.change)} ({pct})
@@ -63,8 +65,7 @@ export function StockCard({ fp, sex: sexIn, applyHapHwa = false, m }: {
       </div>
 
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
-        <span style={{ fontFamily: SANS, fontSize: 12.5, fontWeight: 700, color: INK.onGold, background: INK.gold,
-          padding: "3px 9px", borderRadius: 999 }}>{v.label}</span>
+        <span style={{ fontFamily: SANS, fontSize: 14, fontWeight: 700, color: INK.accent }}>{v.label}</span>
         <span style={{ fontFamily: SANS, fontSize: 14, color: INK.ink70, wordBreak: "keep-all" }}>{v.line}</span>
       </div>
 
@@ -79,7 +80,7 @@ export function StockCard({ fp, sex: sexIn, applyHapHwa = false, m }: {
         ))}
       </div>
 
-      <StockChart points={shown} now={s.now} peak={s.nextPeak} m={m} />
+      <StockChart points={shown} now={s.now} peak={s.nextPeak} m={m || bare} />
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 10 }}>
         <Stat label="다음 고점" value={`${s.nextPeak.year}년 · ${s.nextPeak.score}점`} />
@@ -125,19 +126,19 @@ function StockChart({ points, now, peak, m }: { points: StockPoint[]; now: Stock
     <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img"
       aria-label={`올해 ${now.score}점, 다음 고점 ${peak.year}년 ${peak.score}점`}
       style={{ display: "block", marginTop: 6, overflow: "visible" }}>
-      {area && <path d={area} fill={mix("var(--sj-gold)", 0.1)} />}
-      <path d={past} fill="none" stroke={INK.gold} strokeWidth={2} strokeLinejoin="round" />
-      {future && <path d={future} fill="none" stroke={INK.ink45} strokeWidth={1.6} strokeDasharray="4 4" strokeLinejoin="round" />}
+      {area && <path d={area} fill={mix(INK.accent, 0.1)} />}
+      <path d={past} fill="none" stroke={LINE} strokeWidth={2} strokeLinejoin="round" />
+      {future && <path d={future} fill="none" stroke={INK.ink28} strokeWidth={1.6} strokeDasharray="4 4" strokeLinejoin="round" />}
       {peakIdx >= 0 && (
         <g>
-          <circle cx={x(peakIdx)} cy={y(peak.score)} r={3} fill={UP} />
-          <text x={x(peakIdx)} y={y(peak.score) - 6} textAnchor="middle" fontSize={10} fontFamily={SANS} fill={UP}>고점</text>
+          <circle cx={x(peakIdx)} cy={y(peak.score)} r={3} fill={LINE} />
+          <text x={x(peakIdx)} y={y(peak.score) - 6} textAnchor="middle" fontSize={10} fontFamily={SANS} fill={INK.ink45}>고점</text>
         </g>
       )}
       {nowIdx >= 0 && (
         <g>
           <line x1={x(nowIdx)} x2={x(nowIdx)} y1={PT} y2={H - PB} stroke={INK.ink28} strokeDasharray="2 3" />
-          <circle cx={x(nowIdx)} cy={y(now.score)} r={4.5} fill={INK.gold} stroke="var(--sj-bg-raise)" strokeWidth={2} />
+          <circle cx={x(nowIdx)} cy={y(now.score)} r={4.5} fill={INK.accent} stroke="var(--sj-bg-raise)" strokeWidth={2} />
         </g>
       )}
       {ticks.map(({ p, i }) => (

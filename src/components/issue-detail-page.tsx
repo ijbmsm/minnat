@@ -169,7 +169,7 @@ function IssueFlowSection({ issue, flow, nextBranch }: { issue: Issue; flow: Iss
   );
 
   return (
-    <section className="pt-12">
+    <section id="flow" className="scroll-mt-20 pt-12">
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-3">
         <div>
           <SectionLabel>흐름</SectionLabel>

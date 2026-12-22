@@ -194,3 +194,34 @@ export function buildCampBoard(input: BoardCase[], now: number = Date.now()): Ca
     undated: cases.filter((c) => dated(c) === null).length,
   };
 }
+
+/** 사건이 이만큼 적으면 % 차이 대신 건수로 말한다 (판 아래 안내의 '한 건만 늘어도 크게 움직여요'와 같은 기준) */
+export const FEW_CASES = 20;
+
+/**
+ * 판 아래 한 줄 요약. 사건이 적거나 한쪽이 0건이면 "100%p 더 많아요" 같은 말이 과장으로 읽혀서
+ * 건수 그대로 말한다 (2026-12-21, 최근 30일 0건 대 2건이 "100%p"로 나왔다).
+ */
+export function boardHeadline(
+  period: string,
+  blue: number,
+  red: number,
+  labels: { blue: string; red: string },
+): string {
+  const n = blue + red;
+  if (n === 0) return `${period} 동안 결정이 난 처분 사건이 없어요.`;
+  if (blue === 0 || red === 0) {
+    const only = blue > 0 ? labels.blue : labels.red;
+    return `${period} 처분 사건은 ${only} 쪽만 ${n}건이에요.`;
+  }
+  if (n < FEW_CASES) {
+    if (blue === red) return `${period} 처분 사건은 두 진영이 ${blue}건씩 같아요.`;
+    const [hi, lo] = blue > red ? [[labels.blue, blue], [labels.red, red]] : [[labels.red, red], [labels.blue, blue]];
+    return `${period} 처분 사건은 ${hi[0]} ${hi[1]}건, ${lo[0]} ${lo[1]}건이에요.`;
+  }
+  const { bluePct, redPct } = splitPct(blue, red);
+  const gap = Math.abs(bluePct - redPct);
+  if (gap <= 2) return `${period} 처분 사건은 두 진영이 거의 같아요.`;
+  const more = bluePct > redPct ? labels.blue : labels.red;
+  return `${period} 처분 사건은 ${more} 쪽이 ${gap}%p 더 많아요.`;
+}

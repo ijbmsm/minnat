@@ -18,6 +18,13 @@ export const INK = {
   ink45:    "var(--sj-ink45)",
   ink28:    "var(--sj-ink28)",
   gold:     "var(--sj-gold)",
+  /**
+   * 이 사람의 강조색 — 결과 화면 맨 바깥이 --sj-accent 를 일간 오행 색으로 정한다 (2026-12-22 "색이 너무 없다").
+   * 정해 두지 않은 화면에서는 금색(라이트는 빨강)으로 떨어진다. 한 화면에 이 색 하나만 강조로 쓴다.
+   */
+  accent:   "var(--sj-accent, var(--sj-gold))",
+  /** 칸 안의 옅은 바탕 — 강조색을 섞지 않은 중립 회색 (2026-12-22 "색이 너무 많다" 의견) */
+  panel:    "rgb(var(--sj-ink-rgb) / 0.04)",
   /** 금색 버튼 위 글자 */
   onGold:   "var(--sj-on-gold)",
 } as const;

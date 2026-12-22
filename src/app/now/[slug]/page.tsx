@@ -6,6 +6,9 @@ import { ShareBar } from "@/components/share-bar";
 import { ArticleJsonLd, BreadcrumbJsonLd } from "@/components/json-ld";
 import { pageMeta, ogImageUrl, SITE_URL } from "@/lib/seo";
 import { RadarPoll } from "@/components/radar-poll";
+import { GlossaryProvider, GlossTextFirst } from "@/components/glossary";
+import { glossaryForTexts } from "@/lib/glossary-data";
+import { buildMatcher, segment } from "@/lib/glossary";
 import { dayLabel, shortDate } from "@/lib/story-flow";
 import {
   STATUS_LABEL,
@@ -65,13 +68,13 @@ function Label({ children }: { children: React.ReactNode }) {
 }
 
 /** 문장들을 한 문단으로 — 번호 없이 이어 읽히게. 한 곳만 보도한 문장은 그 자리에 작게 표시 */
-function Prose({ items, className }: { items: RadarSentence[]; className: string }) {
+function Prose({ items, className, firsts }: { items: RadarSentence[]; className: string; firsts?: Map<string, string[]> }) {
   return (
     <p className={`m-0 ${className}`}>
       {items.map((x, i) => (
         <span key={i}>
           {i > 0 && " "}
-          {x.text}
+          <GlossTextFirst text={x.text} only={firsts?.get(x.text) ?? []} />
           {x.outlets === 1 && <span className="ml-1 text-meta font-normal text-fg-3">(한 곳 보도)</span>}
         </span>
       ))}
@@ -255,6 +258,17 @@ export default async function Page({ params }: Props) {
   const ordered = [...articles.filter((a) => cited.has(a.ref)), ...articles.filter((a) => !cited.has(a.ref))];
   const hasTrail = ex.trail.length > 0;
   const question = ex.question && ex.question.text && ex.question.choices?.length >= 2 ? ex.question : null;
+  // 어려운 낱말 밑줄 — 기록·사안 화면과 같은 사전. 화면 위에서부터 낱말마다 처음 나온 곳에만 친다
+  const glossTexts = [...ex.what, ...ex.next, ...ex.why].map((x) => x.text);
+  const glossary = await glossaryForTexts(glossTexts).catch(() => []);
+  const firsts = new Map<string, string[]>();
+  if (glossary.length > 0) {
+    const matcher = buildMatcher(glossary);
+    const used = new Set<string>();
+    for (const t of glossTexts) {
+      firsts.set(t, segment(t, matcher, used).flatMap((x) => (x.term ? [x.term] : [])));
+    }
+  }
 
   return (
     <>
@@ -282,6 +296,7 @@ export default async function Page({ params }: Props) {
         }))}
       />
       <Nav />
+      <GlossaryProvider glossary={glossary}>
       <main className="min-h-screen bg-canvas px-5 pb-28 text-fg">
         {/* PC(lg 이상)에서 날짜별 흐름이 있으면 오른쪽 칸에 붙여 따라오게 한다 (2026-12-17).
             칸이 화면 높이를 넘으면 칸 안에서 따로 스크롤된다. 휴대폰은 예전처럼 본문 안에 접혀 있다. */}
@@ -320,16 +335,17 @@ export default async function Page({ params }: Props) {
             </div>
           </header>
 
-          {/* 무슨 일 — 가장 새로운 전개부터, 그다음 누가 무슨 말을 */}
+          {/* 핵심 — 가장 새로운 전개부터, 그다음 주요 발언.
+              이름은 2026-12-21 사용자 의견("무슨 일·다음은·어떻게 여기까지 왔나가 어색해")으로 뉴스 앱에서 쓰는 짧은 말로 바꿨다 */}
           {ex.what.length > 0 && (
             <section className="mt-8 rounded-2xl border border-line bg-card px-5 py-5">
-              <Label>무슨 일</Label>
+              <Label>핵심</Label>
               <p className="m-0 mt-1.5 text-lead font-semibold leading-[1.6] tracking-[-0.01em] text-white">
                 {ledeAt && !dateSaid(ex.what[0]?.text ?? "", ledeAt) && <span className="mr-1.5 text-accent">{dayLabel(kstDay(ledeAt)).replace(/ \(.\)$/, "")}</span>}
                 {ex.what.map((x, i) => (
                   <span key={i}>
                     {i > 0 && " "}
-                    {x.text}
+                    <GlossTextFirst text={x.text} only={firsts.get(x.text) ?? []} />
                     {x.outlets === 1 && <span className="ml-1 text-meta font-normal text-fg-3">(한 곳 보도)</span>}
                   </span>
                 ))}
@@ -338,7 +354,7 @@ export default async function Page({ params }: Props) {
 
               {quotes.length > 0 && (
                 <div className="mt-5">
-                  <Label>누가 무슨 말을</Label>
+                  <Label>주요 발언</Label>
                   <ul className="m-0 mt-2 flex list-none flex-col gap-3 p-0">
                     {quotes.map((q, i) => (
                       <li key={i} className="rounded-xl bg-card px-4 py-3">
@@ -356,19 +372,19 @@ export default async function Page({ params }: Props) {
 
               {ex.next.length > 0 && (
                 <div className="mt-5 border-t border-line pt-4">
-                  <Label>다음은</Label>
-                  <Prose items={ex.next} className="mt-1.5 text-body leading-[1.75] text-fg-2" />
+                  <Label>앞으로</Label>
+                  <Prose items={ex.next} firsts={firsts} className="mt-1.5 text-body leading-[1.75] text-fg-2" />
                 </div>
               )}
             </section>
           )}
 
-          {/* 어떻게 여기까지 — 배경과 경과를 한 문단으로, 날짜별 줄은 접어 둔다 */}
+          {/* 배경 — 배경과 경과를 한 문단으로, 날짜별 줄은 접어 둔다 */}
           {(ex.why.length > 0 || ex.trail.length > 0) && (
-            <Section title="어떻게 여기까지 왔나">
+            <Section title="배경">
               {ex.why.length > 0 && (
                 <>
-                  <Prose items={ex.why} className="mt-3 text-body leading-[1.85] text-fg" />
+                  <Prose items={ex.why} firsts={firsts} className="mt-3 text-body leading-[1.85] text-fg" />
                   <Sources refs={ex.why.flatMap((x) => x.cites)} byRef={byRef} />
                 </>
               )}
@@ -462,6 +478,7 @@ export default async function Page({ params }: Props) {
         )}
         </div>
       </main>
+      </GlossaryProvider>
     </>
   );
 }

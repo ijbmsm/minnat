@@ -7,6 +7,7 @@
 //   node scripts/indexnow.mjs --dry-run  # 보낼 URL 만 출력
 //   INDEXNOW_EXTRA="https://drinkplace.kr/saju/manse https://drinkplace.kr/saju" node scripts/indexnow.mjs
 //     # 기사 말고 새로 만들거나 바꾼 페이지도 같이 보낸다 (workflow_dispatch 의 urls 입력)
+//   node scripts/indexnow.mjs --extra-only  # INDEXNOW_EXTRA 만 보낸다 (배포 직후 바뀐 페이지, indexnow-deploy.yml)
 //
 // 키 파일: public/1e6f149cdf60476cfc74867a46b54418.txt (IndexNow 규칙상 공개 파일이다)
 
@@ -37,7 +38,8 @@ function extraUrls() {
 
 async function main() {
   const dry = process.argv.includes("--dry-run");
-  const urls = [...new Set([...extraUrls(), ...(await recentUrls())])].slice(0, 10000);
+  const extraOnly = process.argv.includes("--extra-only");
+  const urls = [...new Set([...extraUrls(), ...(extraOnly ? [] : await recentUrls())])].slice(0, 10000);
   console.log(`URL ${urls.length}개`);
   if (dry || urls.length === 0) {
     urls.slice(0, 20).forEach((u) => console.log(u));

@@ -8,7 +8,7 @@
  *   ③ 인생 그래프 — 10년 칸(대운)마다 점수
  *   ④ 열두 달 — 올해/내년
  *   ⑤ 이달 운세 달력 — 날마다 색, 좋은 날 별표
- *   ⑥ 중요한 날 미리 보기 — 1년 안 아무 날이나 골라 그날 점수·좋은 시간·더 나은 날
+ *   (중요한 날 미리 보기는 2026-12-22 결과 화면 위쪽으로 옮겼다 — ImportantDayCard)
  *
  * 숫자는 전부 계산값이라 같은 사주면 언제 봐도 같다.
  */
@@ -24,7 +24,7 @@ import { kstDate } from "@/lib/saju/time";
 import { INK, mix } from "@/lib/saju-ink";
 import { DogamEntry, markFlowSeen } from "./saju-dogam";
 import {
-  importantDay, parseIso, toIso, pickRange, dayDiff, addDays, OCCASIONS, type Occasion,
+  dayByOccasion, parseIso, toIso, pickRange, dayDiff, addDays,
 } from "@/lib/saju/important-day";
 import { track } from "@/lib/analytics";
 
@@ -32,11 +32,13 @@ const SERIF = 'var(--font-noto-serif-kr), "Apple SD Gothic Neo", serif';
 const MONO  = 'var(--font-ibm-plex-mono), "Courier New", monospace';
 const SANS  = 'var(--font-sans), "Apple SD Gothic Neo", sans-serif';
 
+// 2026-12-22: 좋고 나쁨을 초록·빨강·금색으로 나누던 것을 먹 농담 하나로 — 높이와 글자가 이미 말해 준다.
+// 강조색(--sj-gold)은 "지금"·고른 칸에만 쓴다.
 const TONE_COLOR: Record<FlowTone, string> = {
-  대길: 'var(--sj-gold)',
-  길:   'var(--sj-el-wood)',
-  평:   'var(--sj-ink28)',
-  주의: 'var(--sj-el-fire)',
+  대길: 'var(--sj-ink)',
+  길:   'var(--sj-ink70)',
+  평:   'var(--sj-ink45)',
+  주의: 'var(--sj-ink28)',
 };
 const SUBJ: Record<FlowDomain, string> = { total: '총운이', love: '연애가', money: '재물이', career: '일이' };
 const TONE_WORD: Record<FlowTone, string> = { 대길: '아주 좋음', 길: '좋음', 평: '보통', 주의: '조심' };
@@ -60,8 +62,7 @@ function Title({ children, sub }: { children: React.ReactNode; sub?: string }) {
 
 function ToneBadge({ tone }: { tone: FlowTone }) {
   return (
-    <span style={{ fontFamily: SANS, fontSize: 12, fontWeight: 600, color: TONE_COLOR[tone],
-      border: `1px solid ${mix(TONE_COLOR[tone], 0.5)}`, borderRadius: 999, padding: '2px 8px', whiteSpace: 'nowrap' }}>
+    <span style={{ fontFamily: SANS, fontSize: 12, fontWeight: 600, color: INK.ink70, whiteSpace: 'nowrap' }}>
       {TONE_WORD[tone]}
     </span>
   );
@@ -74,7 +75,7 @@ function Reasons({ p, domain }: { p: FlowPoint; domain: FlowDomain }) {
     <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 6 }}>
       {rs.map((r, i) => (
         <li key={i} style={{ display: 'flex', gap: 8, alignItems: 'baseline', fontFamily: SANS, fontSize: 14.5, color: INK.ink70, lineHeight: 1.55, wordBreak: 'keep-all' }}>
-          <span aria-hidden style={{ color: r.delta >= 0 ? 'var(--sj-el-wood)' : 'var(--sj-el-fire)', fontFamily: MONO, fontSize: 12 }}>
+          <span aria-hidden style={{ color: INK.ink45, fontFamily: MONO, fontSize: 12 }}>
             {r.delta >= 0 ? '▲' : '▼'}
           </span>
           <span>{r.text}</span>
@@ -95,7 +96,7 @@ function Bar({ p, domain, on, star, label, sub, height, onClick, delay }: {
   return (
     <button type="button" onClick={onClick} aria-pressed={on}
       aria-label={`${label} ${FLOW_DOMAIN_LABEL[domain]} ${v}점 ${TONE_WORD[p.tone[domain]]}`}
-      style={{ flex: '1 1 0', minWidth: 0, border: 'none', background: on ? mix(INK.gold, 0.08) : 'transparent',
+      style={{ flex: '1 1 0', minWidth: 0, border: 'none', background: on ? INK.panel : 'transparent',
         borderRadius: 6, padding: '6px 0 4px', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
       <span style={{ fontFamily: MONO, fontSize: 11, color: on ? INK.ink : INK.ink45, height: 14 }}>{star ? `★${v}` : v}</span>
       <div style={{ height, width: '100%', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
@@ -104,7 +105,7 @@ function Bar({ p, domain, on, star, label, sub, height, onClick, delay }: {
           animate={{ height: `${Math.max(6, v)}%` }}
           transition={{ duration: 0.5, delay, ease: 'easeOut' }}
           style={{ width: '62%', maxWidth: 26, borderRadius: '4px 4px 2px 2px', background: color,
-            opacity: on ? 1 : 0.78, boxShadow: star ? `0 0 12px ${mix(INK.gold, 0.55)}` : 'none' }} />
+            opacity: on ? 1 : 0.78, boxShadow: 'none' }} />
       </div>
       <span style={{ fontFamily: MONO, fontSize: 11, color: on ? INK.gold : INK.ink70, whiteSpace: 'nowrap' }}>{label}</span>
       {sub && <span style={{ fontFamily: SANS, fontSize: 10.5, color: INK.ink45, whiteSpace: 'nowrap' }}>{sub}</span>}
@@ -129,9 +130,9 @@ function LifeGraph({ points, domain, birthYear, thisYear, m }: {
     <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img"
       aria-label={`10년 단위 ${FLOW_DOMAIN_LABEL[domain]} 흐름. 가장 높은 칸은 만 ${points[best].year - birthYear}세부터`}>
       <line x1={padX} x2={W - padX} y1={y(50)} y2={y(50)} stroke="var(--sj-hair)" strokeDasharray="3 4" />
-      <motion.path d={area} fill={mix(INK.gold, 0.12)}
+      <motion.path d={area} fill={mix(INK.accent, 0.1)}
         initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6 }} />
-      <motion.path d={path} fill="none" stroke="var(--sj-gold)" strokeWidth={2.2} strokeLinejoin="round"
+      <motion.path d={path} fill="none" stroke={INK.accent} strokeWidth={2} strokeLinejoin="round"
         initial={reduce ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.1, ease: 'easeInOut' }} />
       {points.map((p, i) => {
         const age = p.year - birthYear;
@@ -206,84 +207,156 @@ function dateLabel(p: { month?: number; day?: number; year: number }): string {
   return `${p.month}월 ${p.day}일(${WEEK[w]})`;
 }
 
-/** ⑥ 중요한 날 미리 보기 — 계산만, AI 호출 없음 */
-function ImportantDayPanel({ inp, pad, m }: { inp: ReturnType<typeof flowInputFromChart>; pad: string; m: boolean }) {
+/**
+ * 중요한 날 미리 보기 — 계산만, AI 호출 없음.
+ * 날짜 하나를 고르면 네 가지 일(발표·데이트·계약·큰일)을 한 번에 견준다 (2026-12-22 사용자 의견).
+ * 예전엔 일을 하나씩 골라 봐야 했고, 그날 오행 이유·좋은 시간이 일마다 똑같이 되풀이됐다.
+ * 이제 공통은 위에 한 번, 일마다 다른 점수·이유·요령만 칸마다 둔다. 결과 화면 위쪽(대표 카드 아래)에 놓는다.
+ */
+export function ImportantDayCard({ fp, sex: sexIn, applyHapHwa = false, m }: {
+  fp: FourPillars;
+  sex: 'male' | 'female' | null;
+  applyHapHwa?: boolean;
+  m: boolean;
+}) {
+  const sex = sexIn ?? sexFromDaeun(fp) ?? 'male';
+  const inp = useMemo(() => flowInputFromChart(analyzeChart(fp, { applyHapHwa }), sex), [fp, sex, applyHapHwa]);
   const now = kstDate();
   const range = pickRange(now);
   const weekLater = toIso(addDays(now, 7));
   const [iso, setIso] = useState(weekLater);
-  const [occ, setOcc] = useState<Occasion>('present');
   const r = useMemo(() => {
     const w = parseIso(iso);
     return w && iso >= range.min && iso <= range.max
-      ? importantDay(inp, w, occ, { year: now.year, month: now.month, day: now.day }) : null;
-  }, [inp, iso, occ, range.min, range.max, now.year, now.month, now.day]);
+      ? dayByOccasion(inp, w, { year: now.year, month: now.month, day: now.day }) : null;
+  }, [inp, iso, range.min, range.max, now.year, now.month, now.day]);
 
-  const pick = (nextIso: string, nextOcc: Occasion) => {
-    setIso(nextIso); setOcc(nextOcc);
+  const pick = (nextIso: string, via: string) => {
+    setIso(nextIso);
     const d = parseIso(nextIso);
-    track('saju_day_pick', { occasion: nextOcc, ahead: d ? dayDiff(now, d) : -1 });
+    track('saju_day_pick', { occasion: via, ahead: d ? dayDiff(now, d) : -1 });
   };
+  const quick = [
+    { label: '내일', iso: toIso(addDays(now, 1)) },
+    { label: '이번 주말', iso: toIso(addDays(now, ((6 - new Date(Date.UTC(now.year, now.month - 1, now.day)).getUTCDay()) + 7) % 7 || 7)) },
+    { label: '일주일 뒤', iso: weekLater },
+  ];
 
-  const occLabel = OCCASIONS.find(o => o.key === occ)!.label;
   return (
-    <Panel style={{ padding: pad }}>
-      <Title sub="발표·소개팅·계약처럼 큰일 있는 날을 골라 보세요. 그날 기운과 내 사주가 맞는 정도를 계산해요.">중요한 날 미리 보기</Title>
-      <div style={{ display: 'flex', flexDirection: m ? 'column' : 'row', gap: 10, alignItems: m ? 'stretch' : 'center' }}>
-        <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontFamily: SANS, fontSize: 14, color: INK.ink70 }}>
-          <span style={{ flex: '0 0 auto' }}>날짜</span>
-          <input type="date" value={iso} min={range.min} max={range.max}
-            onChange={e => pick(e.target.value, occ)}
-            style={{ minHeight: 42, padding: '0 10px', borderRadius: 8, border: `1px solid ${INK.cardLine}`, background: 'transparent',
-              color: INK.ink, fontFamily: SANS, fontSize: 15, colorScheme: 'light dark', flex: m ? 1 : '0 0 auto' }} />
-        </label>
-        <div role="group" aria-label="어떤 날인가요" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          {OCCASIONS.map(o => {
-            const on = o.key === occ;
-            return (
-              <button key={o.key} type="button" aria-pressed={on} onClick={() => pick(iso, o.key)}
-                style={{ minHeight: 38, padding: '0 14px', borderRadius: 999, cursor: 'pointer', fontFamily: SANS, fontSize: 14,
-                  fontWeight: on ? 700 : 500, border: `1px solid ${on ? INK.gold : INK.cardLine}`,
-                  background: on ? mix(INK.gold, 0.14) : 'transparent', color: on ? INK.ink : INK.ink70 }}>
-                {o.label}
-              </button>
-            );
-          })}
+    <section aria-labelledby="important-day-title"
+      style={{ padding: m ? '20px 18px' : '26px 30px', borderRadius: 14, background: 'var(--sj-bg-raise)', border: `1px solid ${INK.cardLine}` }}>
+      <div style={{ display: 'flex', flexDirection: m ? 'column' : 'row', justifyContent: 'space-between', gap: m ? 12 : 20, alignItems: m ? 'stretch' : 'flex-end' }}>
+        <div>
+          <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.accent }}>중요한 날 미리 보기</p>
+          <h3 id="important-day-title" style={{ margin: '4px 0 0', fontFamily: SERIF, fontSize: m ? 20 : 22, fontWeight: 700, color: INK.ink, lineHeight: 1.4, wordBreak: 'keep-all' }}>
+            큰일 있는 날, 나랑 얼마나 맞을까
+          </h3>
+        </div>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+          {quick.map(q => (
+            <button key={q.label} type="button" aria-pressed={iso === q.iso} onClick={() => pick(q.iso, 'quick')}
+              style={{ minHeight: 38, padding: '0 12px', borderRadius: 999, cursor: 'pointer', fontFamily: SANS, fontSize: 13.5,
+                fontWeight: iso === q.iso ? 700 : 500, border: `1px solid ${iso === q.iso ? INK.ink45 : INK.cardLine}`,
+                background: iso === q.iso ? INK.panel : 'transparent', color: iso === q.iso ? INK.ink : INK.ink70 }}>
+              {q.label}
+            </button>
+          ))}
+          <input type="date" value={iso} min={range.min} max={range.max} aria-label="날짜 고르기"
+            onChange={e => pick(e.target.value, 'date')}
+            style={{ minHeight: 38, padding: '0 10px', borderRadius: 8, border: `1px solid ${INK.cardLine}`, background: 'transparent',
+              color: INK.ink, fontFamily: SANS, fontSize: 14.5, colorScheme: 'light dark' }} />
         </div>
       </div>
 
       {!r ? (
         <p style={{ margin: '14px 0 0', fontFamily: SANS, fontSize: 14, color: INK.ink45 }}>오늘부터 1년 안의 날짜를 골라 주세요.</p>
       ) : (
-        <div style={{ marginTop: 16, paddingTop: 14, borderTop: `1px solid ${INK.hair}`, display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-            <b style={{ fontFamily: SERIF, fontSize: 17, color: INK.ink }}>{r.point.year}년 {dateLabel(r.point)}</b>
-            <span style={{ fontFamily: SERIF, fontSize: 14, color: INK.ink45 }}>{r.point.stem}{r.point.branch}일</span>
-            <span style={{ fontFamily: SANS, fontSize: 14, color: INK.ink70 }}>{occLabel}</span>
-            <span style={{ fontFamily: MONO, fontSize: 20, fontWeight: 700, color: TONE_COLOR[r.point.tone[r.domain]] }}>{r.point.scores[r.domain]}점</span>
-            <ToneBadge tone={r.point.tone[r.domain]} />
+        <>
+          {/* 그날 공통 — 한 번만 */}
+          <div style={{ marginTop: 16, paddingTop: 14, borderTop: `1px solid ${INK.hair}`, display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
+              <b style={{ fontFamily: SERIF, fontSize: 17, color: INK.ink }}>{r.point.year}년 {dateLabel(r.point)}</b>
+              <span style={{ fontFamily: SERIF, fontSize: 14, color: INK.ink45 }}>{r.point.stem}{r.point.branch}일</span>
+              <span style={{ fontFamily: SANS, fontSize: 14, color: INK.ink70 }}>
+                · 이날은 <b style={{ color: INK.ink }}>{r.items.find(x => x.occasion === r.best)!.label}</b>{josaWa(r.items.find(x => x.occasion === r.best)!.label)} 가장 잘 맞아요
+              </span>
+            </div>
+            {r.shared.map((x, i) => (
+              <p key={i} style={{ margin: 0, display: 'flex', gap: 8, alignItems: 'baseline', fontFamily: SANS, fontSize: 14, color: INK.ink70, lineHeight: 1.55, wordBreak: 'keep-all' }}>
+                <span aria-hidden style={{ color: INK.ink45, fontFamily: MONO, fontSize: 12 }}>{x.delta >= 0 ? '▲' : '▼'}</span>
+                <span>그날 전체: {x.text}</span>
+              </p>
+            ))}
+            {r.sharedHour && (
+              <p style={{ margin: 0, fontFamily: SANS, fontSize: 14, color: INK.ink70, lineHeight: 1.55 }}>
+                시간을 고를 수 있다면 <b style={{ color: INK.ink }}>{r.sharedHour}시</b>가 가장 나아요.
+              </p>
+            )}
           </div>
-          <Reasons p={r.point} domain={r.domain} />
-          <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 6,
-            fontFamily: SANS, fontSize: 14.5, color: INK.ink70, lineHeight: 1.55, wordBreak: 'keep-all' }}>
-            {r.bestHour && (
-              <li>그날 시간을 고를 수 있다면 <b style={{ color: INK.ink }}>{r.bestHour.hourRange}시</b>가 가장 나아요 ({r.bestHour.score}점).</li>
-            )}
-            {r.better ? (
-              <li>
-                날을 옮길 수 있다면 <button type="button" onClick={() => pick(toIso({ year: r.better!.year, month: r.better!.month!, day: r.better!.day! }), occ)}
-                  style={{ border: 'none', background: 'none', padding: 0, cursor: 'pointer', fontFamily: SANS, fontSize: 14.5, fontWeight: 700,
-                    color: INK.gold, textDecoration: 'underline', textUnderlineOffset: 3 }}>{dateLabel(r.better)}</button>
-                가 {r.better.scores[r.domain]}점으로 더 좋아요.
-              </li>
-            ) : (
-              <li>앞뒤 사흘 안엔 이보다 눈에 띄게 나은 날이 없어요.</li>
-            )}
-          </ul>
-        </div>
+
+          {/* 일마다 — 다른 것만 */}
+          <div style={{ display: 'grid', gridTemplateColumns: m ? '1fr 1fr' : 'repeat(4, minmax(0, 1fr))', gap: m ? 8 : 10, marginTop: 14 }}>
+            {r.items.map(it => {
+              const top = it.occasion === r.best;
+              return (
+                <div key={it.occasion}
+                  style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: m ? '12px 12px' : '14px 16px', borderRadius: 10,
+                    border: `1px solid ${top ? INK.ink45 : INK.cardLine}`, background: top ? INK.panel : 'transparent' }}>
+                  <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 600, color: INK.ink70 }}>{it.label}</div>
+                  <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
+                    <span style={{ fontFamily: MONO, fontSize: m ? 24 : 26, fontWeight: 700, color: top ? INK.accent : INK.ink, lineHeight: 1 }}>{it.score}</span>
+                    <span style={{ fontFamily: SANS, fontSize: 12, color: INK.ink45 }}>점</span>
+                    <ToneBadge tone={it.tone} />
+                  </div>
+                  {it.own.slice(0, 1).map((x, i) => (
+                    <p key={i} style={{ margin: 0, fontFamily: SANS, fontSize: 13, color: INK.ink70, lineHeight: 1.5, wordBreak: 'keep-all' }}>
+                      <span aria-hidden style={{ color: INK.ink45, fontFamily: MONO, fontSize: 11, marginRight: 4 }}>{x.delta >= 0 ? '▲' : '▼'}</span>
+                      {x.text}
+                    </p>
+                  ))}
+                  <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, color: INK.ink, lineHeight: 1.5, wordBreak: 'keep-all' }}>{it.tip}</p>
+                  {(!r.sharedHour && it.bestHour) || it.better ? (
+                    <p style={{ margin: 'auto 0 0', paddingTop: 6, borderTop: `1px solid ${INK.hair}`, fontFamily: SANS, fontSize: 12.5, color: INK.ink45, lineHeight: 1.5 }}>
+                      {!r.sharedHour && it.bestHour && <>{it.bestHour.hourRange}시가 가장 나아요. </>}
+                      {it.better && (
+                        <button type="button" onClick={() => pick(toIso({ year: it.better!.year, month: it.better!.month!, day: it.better!.day! }), it.occasion)}
+                          style={{ border: 'none', background: 'none', padding: 0, cursor: 'pointer', fontFamily: SANS, fontSize: 12.5, fontWeight: 700,
+                            color: INK.ink, textDecoration: 'underline', textUnderlineOffset: 3, textAlign: 'left' }}>
+                          더 좋은 날 {dateLabel(it.better)} {it.better.scores[it.domain]}점
+                        </button>
+                      )}
+                    </p>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+          <p style={{ margin: '10px 0 0', fontFamily: SANS, fontSize: 12, color: INK.ink45, lineHeight: 1.5 }}>
+            그날 기운과 내 사주가 맞는 정도를 계산한 참고값이에요.{r.items.some(x => x.better) ? ' 밑줄 날짜를 누르면 그날로 바꿔 봐요.' : ''}
+          </p>
+        </>
       )}
-    </Panel>
+    </section>
   );
+}
+
+/** "발표·면접와" 처럼 틀리지 않게 — 마지막 글자 받침으로 와/과 */
+function josaWa(word: string): string {
+  const c = word.charCodeAt(word.length - 1);
+  if (c < 0xac00 || c > 0xd7a3) return '와';
+  return (c - 0xac00) % 28 ? '과' : '와';
+}
+
+/** 1024px 이상 — 카드를 두 칸으로 놓을 만큼 넓은지 */
+function useWide(bp = 1024) {
+  const [w, setW] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia(`(min-width:${bp}px)`);
+    const h = () => setW(mq.matches); h();
+    mq.addEventListener('change', h);
+    return () => mq.removeEventListener('change', h);
+  }, [bp]);
+  return w;
 }
 
 export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m }: {
@@ -312,6 +385,7 @@ export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m }: {
   const [selDay, setSelDay] = useState(now.day);
 
   const thisYear = years[0];
+  const wide = useWide();
   const selY = years.find(p => p.year === selYear) ?? thisYear;
   const selM = months[selMonth - 1] ?? months[0];
   const selD = days[selDay - 1] ?? days[0];
@@ -333,8 +407,8 @@ export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m }: {
             return (
               <button key={d} type="button" onClick={() => setDomain(d)} aria-pressed={on}
                 style={{ minHeight: 38, padding: '0 16px', borderRadius: 999, cursor: 'pointer', fontFamily: SANS, fontSize: 14.5,
-                  fontWeight: on ? 700 : 500, border: `1px solid ${on ? INK.gold : INK.cardLine}`,
-                  background: on ? mix(INK.gold, 0.14) : 'transparent', color: on ? INK.ink : INK.ink70 }}>
+                  fontWeight: on ? 700 : 500, border: `1px solid ${on ? INK.ink45 : INK.cardLine}`,
+                  background: on ? INK.panel : 'transparent', color: on ? INK.ink : INK.ink70 }}>
                 {FLOW_DOMAIN_LABEL[d]}
               </button>
             );
@@ -352,13 +426,15 @@ export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m }: {
           <div style={{ flex: 1, minWidth: 0 }}>
             <Reasons p={thisYear} domain={domain} />
             <p style={{ margin: '10px 0 0', fontFamily: SANS, fontSize: 14, color: INK.ink70, lineHeight: 1.6, wordBreak: 'keep-all' }}>
-              {SUBJ[domain]} 가장 좋은 해는 <b style={{ color: INK.gold }}>{peaks.best[domain].map(y => `${y}년`).join(', ')}</b>
+              {SUBJ[domain]} 가장 좋은 해는 <b style={{ color: INK.ink }}>{peaks.best[domain].map(y => `${y}년`).join(', ')}</b>
               {peaks.worst[domain] ? <>, 조심할 해는 <b style={{ color: INK.ink }}>{peaks.worst[domain]}년</b></> : null}이에요.
             </p>
           </div>
         </div>
       </Panel>
 
+      {/* PC 넓은 화면 — 10년·인생 그래프, 열두 달·달력을 두 칸씩 나란히 (세로로만 길던 것) */}
+      <div style={wide ? { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 16, alignItems: 'start' } : { display: 'contents' }}>
       {/* ② 앞으로 10년 */}
       <Panel style={{ padding: pad }}>
         <Title sub="막대를 누르면 그해 이유가 보여요. ★는 가장 좋은 두 해예요.">앞으로 10년</Title>
@@ -388,7 +464,9 @@ export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m }: {
           <p style={{ margin: '4px 0 0', fontFamily: SANS, fontSize: 12.5, color: INK.ink45, lineHeight: 1.5 }}>아래 숫자는 만 나이, 점선은 보통(50점)이에요.</p>
         </Panel>
       )}
+      </div>
 
+      <div style={wide ? { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 16, alignItems: 'start' } : { display: 'contents' }}>
       {/* ④ 열두 달 */}
       <Panel style={{ padding: pad }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
@@ -398,7 +476,7 @@ export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m }: {
               <button key={y} type="button" aria-pressed={monthYear === y}
                 onClick={() => { setMonthYear(y); setSelMonth(y === now.year ? now.month : 1); }}
                 style={{ minHeight: 34, padding: '0 12px', borderRadius: 6, cursor: 'pointer', fontFamily: SANS, fontSize: 13,
-                  border: `1px solid ${monthYear === y ? INK.gold : INK.cardLine}`, background: monthYear === y ? mix(INK.gold, 0.12) : 'transparent',
+                  border: `1px solid ${monthYear === y ? INK.ink45 : INK.cardLine}`, background: monthYear === y ? INK.panel : 'transparent',
                   color: monthYear === y ? INK.ink : INK.ink70 }}>
                 {y === now.year ? '올해' : '내년'}
               </button>
@@ -435,9 +513,8 @@ export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m }: {
           <Reasons p={selD} domain={domain} />
         </div>
       </Panel>
+      </div>
 
-      {/* ⑥ 중요한 날 */}
-      <ImportantDayPanel inp={inp} pad={pad} m={m} />
 
       <p style={{ margin: '2px 4px 0', fontFamily: SANS, fontSize: 12.5, color: INK.ink45, lineHeight: 1.6, wordBreak: 'keep-all' }}>
         점수는 타고난 사주와 그해·그달·그날 기운이 얼마나 맞는지 계산한 참고값이에요. 같은 사주면 언제 봐도 같은 숫자가 나와요.

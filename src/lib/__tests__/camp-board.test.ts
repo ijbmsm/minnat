@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildCampBoard, splitPct, type BoardCase } from "../camp-board";
+import { boardHeadline, buildCampBoard, splitPct, type BoardCase } from "../camp-board";
 
 const NOW = Date.UTC(2026, 11, 17, 3, 0, 0);
 const dayStr = (daysAgo: number) => new Date(NOW - daysAgo * 86400000 + 9 * 3600_000).toISOString().slice(0, 10);
@@ -76,5 +76,24 @@ describe("buildCampBoard (사건 단위)", () => {
     expect(b.latest.blue?.actor).toBe("갑");
     expect(b.latest.blue?.label).toBe("뇌물 1심 유죄");
     expect(b.latest.red).toBeDefined();
+  });
+});
+
+describe("boardHeadline", () => {
+  const L = { blue: "더불어민주당", red: "국민의힘" };
+  it("사건이 없으면 없다고 말한다", () => {
+    expect(boardHeadline("최근 30일", 0, 0, L)).toBe("최근 30일 동안 결정이 난 처분 사건이 없어요.");
+  });
+  it("한쪽이 0건이면 %p 대신 건수로 말한다", () => {
+    expect(boardHeadline("최근 30일", 2, 0, L)).toBe("최근 30일 처분 사건은 더불어민주당 쪽만 2건이에요.");
+    expect(boardHeadline("최근 30일", 0, 3, L)).toBe("최근 30일 처분 사건은 국민의힘 쪽만 3건이에요.");
+  });
+  it("사건이 적으면 건수로 말한다", () => {
+    expect(boardHeadline("1년", 8, 7, L)).toBe("1년 처분 사건은 더불어민주당 8건, 국민의힘 7건이에요.");
+    expect(boardHeadline("1년", 4, 4, L)).toBe("1년 처분 사건은 두 진영이 4건씩 같아요.");
+  });
+  it("사건이 많으면 %p 차이로 말한다", () => {
+    expect(boardHeadline("역대", 46, 73, L)).toBe("역대 처분 사건은 국민의힘 쪽이 22%p 더 많아요.");
+    expect(boardHeadline("5년", 30, 30, L)).toBe("5년 처분 사건은 두 진영이 거의 같아요.");
   });
 });
