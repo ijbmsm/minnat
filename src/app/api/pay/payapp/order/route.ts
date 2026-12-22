@@ -8,14 +8,15 @@ import { PersonSchema } from '@/lib/saju/compat-server';
 import { PRODUCTS, priceOf } from '@/lib/saju/paywall/catalog';
 import { newOrderId } from '@/lib/saju/paywall/adapter';
 import { payappServerConfig, subjectHash } from '@/lib/saju/paywall/payapp';
-import { envMode } from '@/lib/saju/paywall/mode';
+import { envMode, report2027DoorOn } from '@/lib/saju/paywall/mode';
 import { createServiceClient } from '@/lib/supabase/service';
 
 const Body = z.object({ person: PersonSchema, variant: z.enum(['base', 'ab_low']).default('base'), visitorId: z.string().max(64).optional() });
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
   const cfg = payappServerConfig();
-  if (!cfg || envMode() === 'off') return NextResponse.json({ error: 'not_configured' }, { status: 503 });
+  // 사이트 전체 모드가 off 여도 2027 정밀 풀이 문이 열려 있으면 받는다 (2026-12-22 결정: 이 상품만 결제)
+  if (!cfg || (envMode() === 'off' && !report2027DoorOn())) return NextResponse.json({ error: 'not_configured' }, { status: 503 });
   let body: z.infer<typeof Body>;
   try { body = Body.parse(await req.json()); }
   catch { return NextResponse.json({ error: '잘못된 요청 형식' }, { status: 400 }); }

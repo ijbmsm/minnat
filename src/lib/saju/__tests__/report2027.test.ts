@@ -131,3 +131,12 @@ describe('페이앱 통보 검증', () => {
     expect(payappState(10)).toBe('waiting');
   });
 });
+
+describe('2027 정밀 풀이 문', () => {
+  it('끄는 값만 off, 나머지는 켜짐', async () => {
+    const { report2027DoorOn } = await import('../paywall/mode');
+    expect(report2027DoorOn(undefined)).toBe(true);
+    expect(report2027DoorOn('')).toBe(true);
+    expect(report2027DoorOn(' off ')).toBe(false);
+  });
+});
