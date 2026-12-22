@@ -621,6 +621,12 @@ function ga(word: string): string {
   return c >= 0 && c <= 11171 && c % 28 !== 0 ? `${word}이` : `${word}가`;
 }
 
+/** 받침에 맞춰 '이라/라' */
+function ira(word: string): string {
+  const c = word.charCodeAt(word.length - 1) - 0xac00;
+  return c >= 0 && c <= 11171 && c % 28 !== 0 ? `${word}이라` : `${word}라`;
+}
+
 /** 18:30 → "저녁 6시 30분" */
 function koTime(h: number, m: number): string {
   const mm = m ? ` ${m}분` : "";
@@ -665,7 +671,7 @@ function whyLine(r: WorldBirthRow, mode: WorldMode, birth: Birth): string {
   const before = r.local.month < birth.month || (r.local.month === birth.month && r.local.day < birth.day);
   const wrap = birth.month === 1 && r.local.month === 12; // 1월 1일생의 전날은 12월
   const dayWord = sameDay ? "" : (before !== wrap) || wrap ? "아직 전날 " : "벌써 다음 날 ";
-  return `한국에서 태어난 그 순간, ${ga(r.city.name).slice(0, -1)}${/[가-힣]$/.test(r.city.name) && (r.city.name.charCodeAt(r.city.name.length - 1) - 0xac00) % 28 !== 0 ? "은" : "는"} ${dayWord}${koTime(r.local.hour, r.local.minute)}이라 ${result}`;
+  return `한국에서 태어난 그 순간, ${ga(r.city.name).slice(0, -1)}${/[가-힣]$/.test(r.city.name) && (r.city.name.charCodeAt(r.city.name.length - 1) - 0xac00) % 28 !== 0 ? "은" : "는"} ${dayWord}${ira(koTime(r.local.hour, r.local.minute))} ${result}`;
 }
 
 /** 무엇이 바뀌었나 — 자리 뜻까지만. 성격이 바뀐다는 말은 하지 않는다 */
