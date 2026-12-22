@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { partyLabel } from "@/lib/party-label";
 import { createPublicClient } from "@/lib/supabase/public";
 import { queryWithRetry } from "@/lib/db-retry";
@@ -35,7 +36,12 @@ export async function getIssues(options?: {
   return data as Issue[];
 }
 
-export async function getIssueById(id: string): Promise<Issue | null> {
+/**
+ * 한 번의 렌더 안에서 같은 id 를 다시 묻지 않는다. 사건 페이지는 generateMetadata 와
+ * 본문이 둘 다 이걸 부르는데, 공용 클라이언트에 시간제한 signal 을 달고 나서(#175)
+ * fetch 메모이제이션이 확실하지 않다. 크롤러가 새 페이지를 몰아 열 때 DB 요청을 줄인다.
+ */
+export const getIssueById = cache(async (id: string): Promise<Issue | null> => {
   const supabase = createPublicClient();
   const { data, error } = await supabase
     .from("issues")
@@ -48,7 +54,7 @@ export async function getIssueById(id: string): Promise<Issue | null> {
     return null;
   }
   return data as Issue;
-}
+});
 
 export async function getPoliticians(activeOnly = true): Promise<Politician[]> {
   const supabase = createPublicClient();
@@ -70,7 +76,8 @@ export async function getPoliticians(activeOnly = true): Promise<Politician[]> {
   return data as Politician[];
 }
 
-export async function getPoliticianById(id: string): Promise<Politician | null> {
+/** getIssueById 와 같은 이유로 렌더 한 번에 한 번만 묻는다. */
+export const getPoliticianById = cache(async (id: string): Promise<Politician | null> => {
   const supabase = createPublicClient();
   const { data, error } = await supabase
     .from("politicians")
@@ -83,7 +90,7 @@ export async function getPoliticianById(id: string): Promise<Politician | null> 
     return null;
   }
   return data as Politician;
-}
+});
 
 export async function getIssuesByPolitician(name: string): Promise<Issue[]> {
   const supabase = createPublicClient();
