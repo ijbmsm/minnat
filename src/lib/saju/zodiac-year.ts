@@ -1,0 +1,131 @@
+/**
+ * 띠별 한 해 풀이 — "2027 말띠 운세" 같은 검색에 답하는 공개 페이지용. LLM 을 쓰지 않는다 (비용 0).
+ *
+ * 띠(태어난 해의 지지)와 그해 지지 사이의 전통 관계(본명·육합·삼합·충·형·해·파·원진)를 계산하고,
+ * 달마다 월지와의 관계로 "기운이 맞는 달 / 부딪히는 달"을 고른다. 풀이는 전통 명리의 해석으로만 적고
+ * 단정하지 않는다 — 띠는 여덟 글자 중 한 글자라 같은 띠도 사람마다 다르다.
+ */
+import type { Branch } from './constants';
+import { monthPillarOf, yearPillarOf } from './flow';
+
+export interface Tti {
+  branch: Branch;
+  slug: string;
+  name: string; // "말띠"
+  animal: string; // "말"
+}
+
+export const TTI: readonly Tti[] = [
+  { branch: '자', slug: 'rat', name: '쥐띠', animal: '쥐' },
+  { branch: '축', slug: 'ox', name: '소띠', animal: '소' },
+  { branch: '인', slug: 'tiger', name: '호랑이띠', animal: '호랑이' },
+  { branch: '묘', slug: 'rabbit', name: '토끼띠', animal: '토끼' },
+  { branch: '진', slug: 'dragon', name: '용띠', animal: '용' },
+  { branch: '사', slug: 'snake', name: '뱀띠', animal: '뱀' },
+  { branch: '오', slug: 'horse', name: '말띠', animal: '말' },
+  { branch: '미', slug: 'sheep', name: '양띠', animal: '양' },
+  { branch: '신', slug: 'monkey', name: '원숭이띠', animal: '원숭이' },
+  { branch: '유', slug: 'rooster', name: '닭띠', animal: '닭' },
+  { branch: '술', slug: 'dog', name: '개띠', animal: '개' },
+  { branch: '해', slug: 'pig', name: '돼지띠', animal: '돼지' },
+];
+
+export function ttiBySlug(slug: string): Tti | null {
+  return TTI.find((t) => t.slug === slug) ?? null;
+}
+
+export type Relation = '본명' | '육합' | '삼합' | '충' | '형' | '해' | '파' | '원진';
+
+const pair = (a: Branch, b: Branch) => [a, b].sort().join('');
+const set = (pairs: [Branch, Branch][]) => new Set(pairs.map(([a, b]) => pair(a, b)));
+
+const YUKHAP = set([['자', '축'], ['인', '해'], ['묘', '술'], ['진', '유'], ['사', '신'], ['오', '미']]);
+const SAMHAP: Branch[][] = [['신', '자', '진'], ['인', '오', '술'], ['사', '유', '축'], ['해', '묘', '미']];
+const CHUNG = set([['자', '오'], ['축', '미'], ['인', '신'], ['묘', '유'], ['진', '술'], ['사', '해']]);
+const HYEONG = set([['인', '사'], ['사', '신'], ['인', '신'], ['축', '술'], ['술', '미'], ['축', '미'], ['자', '묘']]);
+const HAE = set([['자', '미'], ['축', '오'], ['인', '사'], ['묘', '진'], ['신', '해'], ['유', '술']]);
+const PA = set([['자', '유'], ['축', '진'], ['인', '해'], ['묘', '오'], ['사', '신'], ['술', '미']]);
+const WONJIN = set([['자', '미'], ['축', '오'], ['인', '유'], ['묘', '신'], ['진', '해'], ['사', '술']]);
+
+/** 두 지지의 전통 관계 (여럿일 수 있다). 같은 지지면 본명 */
+export function relationsOf(a: Branch, b: Branch): Relation[] {
+  if (a === b) return ['본명'];
+  const k = pair(a, b);
+  const out: Relation[] = [];
+  if (YUKHAP.has(k)) out.push('육합');
+  if (SAMHAP.some((g) => g.includes(a) && g.includes(b))) out.push('삼합');
+  if (CHUNG.has(k)) out.push('충');
+  if (HYEONG.has(k)) out.push('형');
+  if (HAE.has(k)) out.push('해');
+  if (PA.has(k)) out.push('파');
+  if (WONJIN.has(k)) out.push('원진');
+  return out;
+}
+
+export const RELATION_TEXT: Record<Relation, { title: string; body: string }> = {
+  본명: { title: '본명년', body: '태어난 해와 같은 띠가 돌아오는 해라 전통적으로 본명년이라 불러요. 변화가 많고 스스로를 돌아보게 되는 해로 풀어요.' },
+  육합: { title: '육합', body: '띠와 그해의 지지가 서로 묶이는 육합 관계예요. 전통 명리에서는 사람과 일이 잘 맞물리는 해로 풀어요.' },
+  삼합: { title: '삼합', body: '세 지지가 한 방향으로 모이는 삼합의 짝이에요. 하려는 일에 힘이 모이기 쉬운 해로 봐요.' },
+  충: { title: '충', body: '띠와 그해의 지지가 정면으로 부딪히는 충 관계예요. 이사·이직처럼 자리가 바뀌는 일이 생기기 쉬운 해로 풀어요.' },
+  형: { title: '형', body: '형 관계라 마찰이 생기거나 손볼 일이 생기기 쉬운 해로 봐요. 서류·계약은 한 번 더 보라고 풀어요.' },
+  해: { title: '해', body: '해 관계라 가까운 사이에서 오해가 생기기 쉽다고 봐요.' },
+  파: { title: '파', body: '파 관계라 세운 계획이 한 번 틀어질 수 있다고 봐요.' },
+  원진: { title: '원진', body: '원진 관계라 괜히 서운한 마음이 쌓이기 쉽다고 봐요. 말을 아끼라고 풀어요.' },
+};
+
+export const NO_RELATION_TEXT = '그해의 지지와 특별히 묶이거나 부딪히는 관계가 없어요. 전통 명리에서는 큰 흔들림 없이 내 흐름대로 가는 해로 봐요.';
+
+export interface MonthMark {
+  /** 양력 연·월 (그달 15일 기준 월주) */
+  year: number;
+  month: number;
+  branch: Branch;
+  relations: Relation[];
+}
+
+export interface TtiYear {
+  tti: Tti;
+  year: number;
+  yearStem: string;
+  yearBranch: Branch;
+  relations: Relation[];
+  /** 띠와 묶이는(육합·삼합) 달 */
+  goodMonths: MonthMark[];
+  /** 띠와 부딪히는(충) 달 */
+  roughMonths: MonthMark[];
+  /** 이 띠로 태어난 해 (입춘 기준이라 1월~2월 초 생은 전년 띠) */
+  birthYears: number[];
+}
+
+/** 사주로 본 한 해 = 입춘(양력 2월) ~ 다음 해 1월 */
+function sajuMonths(year: number): { year: number; month: number }[] {
+  const out = [];
+  for (let m = 2; m <= 12; m++) out.push({ year, month: m });
+  out.push({ year: year + 1, month: 1 });
+  return out;
+}
+
+export function ttiYear(tti: Tti, year: number, birthFrom = 1940, birthTo = year - 1): TtiYear {
+  const yp = yearPillarOf(year);
+  const months: MonthMark[] = sajuMonths(year).map(({ year: y, month }) => {
+    const b = monthPillarOf(y, month).branch;
+    return { year: y, month, branch: b, relations: b === tti.branch ? [] : relationsOf(tti.branch, b) };
+  });
+  const birthYears: number[] = [];
+  for (let y = birthFrom; y <= birthTo; y++) if (yearPillarOf(y).branch === tti.branch) birthYears.push(y);
+  return {
+    tti,
+    year,
+    yearStem: yp.stem,
+    yearBranch: yp.branch,
+    relations: relationsOf(tti.branch, yp.branch),
+    goodMonths: months.filter((m) => m.relations.includes('육합') || m.relations.includes('삼합')),
+    roughMonths: months.filter((m) => m.relations.includes('충')),
+    birthYears,
+  };
+}
+
+export function ttiPagePath(year: number, slug: string): string {
+  return `/saju/${year}/tti/${slug}`;
+}
+
