@@ -54,3 +54,11 @@ describe('일주 카드 문구 — 그 사람 묶음으로', () => {
     expect(iljuOgPath('병', '술')).not.toContain('g=');
   });
 });
+
+describe('chartTraits caution', () => {
+  it('묶음마다 조심할 점 한 줄이 있고 강점 줄과 다르다', () => {
+    const t = chartTraits('병', { 목: 0.38, 화: 0.25, 토: 0.25, 금: 0.13, 수: 0 }, 'strong', '태양');
+    expect(t.caution.length).toBeGreaterThan(5);
+    expect(t.caution).not.toBe(t.line);
+  });
+});

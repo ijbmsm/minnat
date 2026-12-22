@@ -2036,7 +2036,8 @@ function ManseTab({ result }: { result: SajuUIResult }) {
         <Panel style={{ padding: 22 }}>
           <KoLabel style={{ fontSize: 11, color: INK.ink }}>주의</KoLabel>
           <div style={{ fontSize: 16, lineHeight: 1.65, color: INK.ink, marginTop: 8 }}>
-            {dayMaster.profile.weakness}
+            {/* 강점과 같은 근거(여덟 글자 전체)에서 — 예전 일간 고정 문구는 강점 줄과 서로 다른 사람 얘기를 했다 */}
+            {chartTraits(fp.day.stem, strengths.ratios, bodyStrength, CHEONGAN_DATA[fp.day.stem]?.img).caution}
           </div>
         </Panel>
       </div>
