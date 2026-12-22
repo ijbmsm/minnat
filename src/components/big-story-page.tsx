@@ -13,7 +13,6 @@ export function BigStoryPage({ story, category, evidence }: { story: Storyline; 
     kicker: category,
     evidence,
     offTopicLabel: (n) => `검색어만 겹친 다른 일 기사 ${n}건`,
-    restLabel: (n) => `흐름에 넣지 않은 같은 일 기사 ${n}건`,
   };
   return <StoryPage story={story} variant={variant} />;
 }

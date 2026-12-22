@@ -10,7 +10,6 @@ import { StoryDebate } from "./story-debate";
 import { StoryCommunity } from "./story-community";
 import { FlowMap } from "./flow-map";
 import { CountUp } from "./count-up";
-import { StoryQuiz } from "./story-quiz";
 import { StoryCoverage } from "./story-coverage";
 import type { CommunityBlock } from "@/lib/community-rules";
 import { GlossaryProvider, GlossText, useFirsts } from "./glossary";
@@ -34,7 +33,6 @@ export interface StoryPageVariant {
   /** 끝난 이야기 표시 — 정치 사안은 "종결" */
   closedLabel: string;
   offTopicLabel: (n: number) => string;
-  restLabel: (n: number) => string;
 }
 
 const STORY_VARIANT: StoryPageVariant = {
@@ -43,7 +41,6 @@ const STORY_VARIANT: StoryPageVariant = {
   sidesLabel: "누가 어떻게 맞서나",
   closedLabel: "종결",
   offTopicLabel: (n) => `같은 인물이 나오지만 다른 일을 다룬 기사 ${n}건`,
-  restLabel: (n) => `흐름에 넣지 않은 같은 사안 기사 ${n}건`,
 };
 
 interface Props {
@@ -441,18 +438,11 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
             </div>
           </section>
 
-          {/* 퀴즈·남은 기사 — 흐름을 본 뒤에 */}
+          {/* 흐름을 본 뒤 — 딴 얘기 기사만 접어 둔다.
+              흐름 퀴즈와 '흐름에 넣지 않은 같은 사안 기사' 접기는 2026-12-22 사용자 요청으로 뺐다 */}
           <div className="order-4 min-w-0 lg:order-none lg:col-start-1 lg:row-start-3">
-          <StoryQuiz days={flow.days} seed={story.slug} onJump={jumpToDay} />
-
-          {/* 흐름에 안 쓴 기사·딴 얘기 기사 — 버리지 않고 접어 둔다 */}
-          {(flow.rest.length > 0 || flow.off_topic.length > 0) && (
+          {flow.off_topic.length > 0 && (
             <section className="mt-12 flex flex-col gap-2">
-              {flow.rest.length > 0 && (
-                <Fold title={variant.restLabel(flow.rest.length)}>
-                  <ArticleList articles={flow.rest} onOpen={openArticle} />
-                </Fold>
-              )}
               {flow.off_topic.length > 0 && (
                 <Fold title={variant.offTopicLabel(flow.off_topic.length)}>
                   <ArticleList articles={flow.off_topic} onOpen={openArticle} />
