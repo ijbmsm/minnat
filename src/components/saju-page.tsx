@@ -22,8 +22,8 @@ import { birthDigitsError, partsToDigits, type BirthParts } from "@/lib/saju/bir
 import { CompatPersonInput, CompatPlainPanel, CompatPair, GoldButton, COMPAT_PERSON_DEFAULTS, compatFormError, type CompatPersonForm } from "./saju-compat-ui";
 import { InkReveal, RevealRing } from "./saju-reveal";
 import { PillarTile, EL_VAR, AnimalBadge, AnimalIcon } from "./saju-visual";
-import { FlowTab } from "./saju-flow";
-import { rememberMyChart, DogamEntry } from "./saju-dogam";
+import { FlowTab, ImportantDayCard } from "./saju-flow";
+import { rememberMyChart, DogamEntry, TodayLuckCard } from "./saju-dogam";
 import { loadRemembered, rememberBirth, forgetBirth, rememberedLabel, type RememberedBirth } from "@/lib/saju/remember";
 import { flowInputFromChart, flowPeaks } from "@/lib/saju/flow";
 import { NATAL_FEATURES, type ResultTab } from "@/lib/saju/features";
@@ -742,7 +742,7 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
       )}
       {reading && !loading && (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-          style={{ display: 'flex', flexDirection: 'column', gap: 12, width: '100%', maxWidth: 760, margin: '0 auto' }}>
+          style={{ display: 'flex', flexDirection: 'column', gap: 12, width: '100%' }}>
           {cachedOldVoice && birth && reading.sections === cachedSections && (
             <div style={{ padding: '14px 16px', borderRadius: 10, border: `1px solid ${mix(INK.gold, 0x55)}`,
               background: mix(INK.gold, 0x12), display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'flex-start' }}>
@@ -1038,7 +1038,8 @@ function TodayCards({ sections, todayPillar, streak, streakReward }: {
                 </span>
               )}
             </div>
-            <div style={{ background: ACCENT[i], padding: '14px 16px', borderRadius: 8 }}>
+            {/* 안쪽 글 상자가 카드 바닥까지 차게 — 글 길이가 달라도 세 장이 한 모양으로 선다 (2026-12-22) */}
+            <div style={{ background: ACCENT[i], padding: '14px 16px', borderRadius: 8, flex: 1 }}>
               {(() => {
                 const used = new Set<string>();
                 return splitParagraphs(i === 0 ? firstBody : sec.body).map((para, k, all) => (
@@ -1646,7 +1647,7 @@ function RoastCard({ result }: { result: SajuUIResult }) {
   );
 }
 
-function IlganCard({ result, title = null }: { result: SajuUIResult; title?: string | null }) {
+function IlganCard({ result, title = null, aside }: { result: SajuUIResult; title?: string | null; aside?: React.ReactNode }) {
   const { m } = useContext(SajuUICtx);
   const { dayMaster, pillars: fp, advanced, sipshinMap } = result;
   const dm = dayMaster.stem;
@@ -1687,7 +1688,7 @@ function IlganCard({ result, title = null }: { result: SajuUIResult; title?: str
   return (
     <div style={{ padding: m ? '22px 20px 20px' : '30px 34px 28px', borderRadius: 14,
       background: 'var(--sj-bg-raise)', border: `1px solid ${mix(INK.gold, 0x40)}`,
-      display: 'grid', gridTemplateColumns: m ? '1fr' : 'minmax(0, 1fr) minmax(0, 1.15fr)', gap: m ? 0 : 36 }}>
+      display: 'grid', gridTemplateColumns: m || !aside ? '1fr' : 'minmax(0, 1fr) minmax(0, 1fr)', gap: m ? 0 : 36 }}>
       {/* 왼쪽: 나는 누구인가 — 일주 글자 · 한 줄 성격 · 키워드 */}
       <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
         <KoLabel style={{ color: INK.ink45 }}>나를 나타내는 글자 · 일주</KoLabel>
@@ -1714,6 +1715,8 @@ function IlganCard({ result, title = null }: { result: SajuUIResult; title?: str
             </div>
             <div style={{ fontSize: 13, color: INK.ink70 }}>{cg?.img ?? dayMaster.image}</div>
           </div>
+          {/* 일지 동물 — 글자를 몰라도 "나는 토끼" 처럼 바로 기억에 남게 */}
+          <AnimalBadge branch={dayBranch} size={m ? 54 : 64} style={{ marginLeft: 'auto', animationDelay: '0.35s' }} />
         </div>
         {sub && (
           <p style={{ fontFamily: SERIF, fontSize: m ? 18 : 19, fontWeight: 600, lineHeight: 1.5, margin: '18px 0 12px',
@@ -1726,34 +1729,35 @@ function IlganCard({ result, title = null }: { result: SajuUIResult; title?: str
               borderRadius: 20, padding: '5px 12px', whiteSpace: 'nowrap' }}>#{k}</span>
           ))}
         </div>
-        {/* 일지 동물 — 글자를 몰라도 "나는 토끼" 처럼 바로 기억에 남게 */}
-        <AnimalBadge branch={dayBranch} size={m ? 58 : 72} style={{ marginLeft: 'auto', animationDelay: '0.35s' }} />
-      </div>
-
-      {/* 오른쪽: 총평 한 줄 → 강점 → 전문 용어(작게) */}
-      <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', minWidth: 0,
-        marginTop: m ? 20 : 0, paddingTop: m ? 18 : 0, borderTop: m ? `1px solid ${INK.hair}` : 'none',
-        paddingLeft: m ? 0 : 32, borderLeft: m ? 'none' : `1px solid ${INK.hair}` }}>
+        {/* 총평 한 줄 → 강점 → 전문 용어(작게) — 예전 오른쪽 칸 */}
         {title && (
           <>
-            <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.gold }}>총평</p>
-            <p style={{ margin: '6px 0 14px', fontFamily: SERIF, fontSize: m ? 21 : 25, fontWeight: 700, color: INK.ink,
+            <p style={{ margin: '18px 0 0', fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.gold }}>총평</p>
+            <p style={{ margin: '6px 0 0', fontFamily: SERIF, fontSize: m ? 20 : 22, fontWeight: 700, color: INK.ink,
               lineHeight: 1.4, letterSpacing: -0.3, wordBreak: 'keep-all' }}>
               {title}
             </p>
           </>
         )}
-        <p style={{ fontFamily: SANS, fontSize: title ? 14 : 15, lineHeight: 1.65, margin: 0,
-          color: title ? INK.ink45 : INK.ink70, wordBreak: 'keep-all' }}>
+        <p style={{ fontFamily: SANS, fontSize: 14.5, lineHeight: 1.65, margin: '14px 0 0', color: INK.ink70, wordBreak: 'keep-all' }}>
           {dayMaster.profile.strength}
         </p>
-        <p style={{ fontFamily: SANS, fontSize: 12.5, lineHeight: 1.7, color: INK.ink45, margin: '14px 0 0',
+        <p style={{ fontFamily: SANS, fontSize: 12.5, lineHeight: 1.7, color: INK.ink45, margin: '10px 0 0',
           paddingTop: 10, borderTop: `1px solid ${INK.hair}`, wordBreak: 'keep-all' }} title={coreDesc}>
           <span style={{ fontWeight: 600 }}>전문 용어로는 </span>
           {dm}{dayBranch} 일주 · {bodyBadge} · {geokBadge}
           {roots.length > 0 && <> · 뿌리 {Array.from(new Set(roots.map(r => r.branch))).join('·')}</>}
         </p>
       </div>
+
+      {/* 오른쪽: 인생 주가 (2026-12-22 사용자 의견 — 요약·전문 용어는 왼쪽 해시태그 아래로, 주가는 작게 오른쪽에) */}
+      {aside && (
+        <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center',
+          marginTop: m ? 18 : 0, paddingTop: m ? 16 : 0, borderTop: m ? `1px solid ${INK.hair}` : 'none',
+          paddingLeft: m ? 0 : 32, borderLeft: m ? 'none' : `1px solid ${INK.hair}` }}>
+          {aside}
+        </div>
+      )}
     </div>
   );
 }
@@ -2510,6 +2514,13 @@ function ResultView({ result, defaultType = 'full', cachedSections, cachedOldVoi
   // 원국은 탭 위에 늘 보이니, 탭은 처음부터 풀이로 연다. 생성 중에도 진행 막대와 나올 목록이 보인다.
   const [tab, setTab] = useState<TabId>('ai');
   const [detail, setDetail] = useState<DetailPayload | null>(null);
+  // 오늘의 사주 — 가벼운 오늘의 운 카드를 먼저, 자세한 풀이는 '오늘의 사주 풀이 보기'를 누르면 (2026-12-22 사용자 의견).
+  // 카드를 뒤집으면 풀이를 뒤에서 미리 받아 둔다(예전엔 화면을 열자마자 받았다). 출생정보가 없는 공유 화면은 예전처럼 바로 풀이.
+  const todayFirst = defaultType === 'today' && !!result.birth;
+  const [todayOpen, setTodayOpen] = useState(false);
+  const [todayPrefetch, setTodayPrefetch] = useState(false);
+  const showReading = !todayFirst || todayOpen;
+  const mountReading = showReading || todayPrefetch;
   // 운 도감(/saju/dogam)이 기준으로 삼을 사주 — 출생정보가 있는 결과(공개 공유 화면 제외)만 이 기기에 남긴다
   useEffect(() => {
     const b = result.birth;
@@ -2612,9 +2623,40 @@ function ResultView({ result, defaultType = 'full', cachedSections, cachedOldVoi
 
           {/* 대표 카드(일주·키워드·총평) 하나를 주인공으로, 여덟 글자 표는 그 아래 작게 */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: m ? 10 : 14, marginTop: m ? 18 : 28 }}>
-            <IlganCard result={result} title={loggedIn || !result.birth ? heroTitle : null} />
+            {todayFirst && result.birth && (
+              <Panel style={{ padding: m ? '20px 16px' : 28 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: m ? '1fr' : '300px minmax(0, 1fr)', gap: m ? 18 : 32, alignItems: 'center' }}>
+                  <TodayLuckCard
+                    me={{ fp: result.pillars, sex: result.birth.sex, applyHapHwa: result.birth.applyHapHwa, label: '' }}
+                    onFlip={() => { setTodayPrefetch(true); track('saju_today_card_flip', { via: 'today' }); }} />
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 12, alignItems: m ? 'stretch' : 'flex-start', textAlign: m ? 'center' : 'left' }}>
+                    <p style={{ margin: 0, fontFamily: SERIF, fontSize: m ? 20 : 22, fontWeight: 700, color: INK.ink, lineHeight: 1.45, wordBreak: 'keep-all' }}>
+                      오늘의 운 카드부터 한 장
+                    </p>
+                    <p style={{ margin: 0, fontFamily: SANS, fontSize: 15, color: INK.ink70, lineHeight: 1.7, wordBreak: 'keep-all' }}>
+                      카드를 뒤집어 오늘 점수와 행운 색을 먼저 보고, 더 궁금하면 에너지·집중·주의 세 장으로 자세히 풀어 드려요.
+                    </p>
+                    {!todayOpen && (
+                      <button type="button"
+                        onClick={() => {
+                          setTodayOpen(true); setTab('ai');
+                          track('saju_today_reading_open', { prefetched: todayPrefetch });
+                          setTimeout(() => document.getElementById('saju-today-reading')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+                        }}
+                        style={{ minHeight: 48, padding: '0 22px', borderRadius: 10, border: 'none', cursor: 'pointer',
+                          background: INK.gold, color: 'var(--sj-on-gold)', fontFamily: SANS, fontSize: 16, fontWeight: 700 }}>
+                        오늘의 사주 풀이 보기
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </Panel>
+            )}
+            <IlganCard result={result} title={loggedIn || !result.birth ? heroTitle : null}
+              aside={<StockCard bare fp={result.pillars} sex={result.birth?.sex ?? null} applyHapHwa={result.birth?.applyHapHwa ?? false} m={m} />} />
+            {/* 재미있는 계산 도구를 위로 — 흐름 탭 맨 아래에 묻혀 있었다 (2026-12-22 사용자 의견) */}
+            <ImportantDayCard fp={result.pillars} sex={result.birth?.sex ?? null} applyHapHwa={result.birth?.applyHapHwa ?? false} m={m} />
             <RoastCard result={result} />
-            <StockCard fp={result.pillars} sex={result.birth?.sex ?? null} applyHapHwa={result.birth?.applyHapHwa ?? false} m={m} />
             <WonGukCard result={result} compact />
           </div>
 
@@ -2683,9 +2725,13 @@ function ResultView({ result, defaultType = 'full', cachedSections, cachedOldVoi
           <div style={{ marginTop: m ? 16 : 24 }}>
             {/* 풀이는 탭 선택과 무관하게 항상 마운트한다 — 만세력을 보는 동안 뒤에서 미리 생성된다.
                 탭을 눌러야 그때 부르면 사용자가 로딩을 처음부터 기다리게 된다. */}
-            <div style={{ display: tab === 'ai' ? 'flex' : 'none', flexDirection: 'column', gap: 10 }}>
+            {/* 겉 카드와 안의 풀이가 한 폭으로 붙게 — 예전엔 풀이만 760px 로 가운데 놓여 겉 카드 안에서 따로 놀았다 (2026-12-22).
+                오늘의 사주는 카드 3장이 가로로 서니 넓게, 긴 글 풀이는 읽기 좋은 폭으로 칸 전체를 줄인다 */}
+            <div style={{ display: tab === 'ai' ? 'flex' : 'none', flexDirection: 'column', gap: 10,
+              width: '100%', maxWidth: defaultType === 'today' ? undefined : 860, margin: '0 auto' }}>
               {(defaultType === 'love' || defaultType === 'career') && <TimingTimeline result={result} type={defaultType} />}
-              {defaultType === 'today' && result.birth && <DogamEntry />}
+              {mountReading && (
+              <div id="saju-today-reading" style={{ display: showReading ? 'block' : 'none', scrollMarginTop: m ? 80 : 100 }}>
               <Panel style={{ padding: m ? '16px 10px' : 28 }}>
                 {!loggedIn && result.birth
                   ? <PreviewGate type={defaultType ?? 'full'} onLogin={() => onLogin?.()} />
@@ -2694,6 +2740,8 @@ function ResultView({ result, defaultType = 'full', cachedSections, cachedOldVoi
                       result={result} onSections={onSections} titleInHero />}
                 {loggedIn && result.birth && <NextReadings type={defaultType ?? 'full'} />}
               </Panel>
+              </div>
+              )}
             </div>
             {/* exit 를 기다리지 않는다 — 탭을 누르면 바로 바뀌어야 한다 */}
             {tab !== 'ai' && (

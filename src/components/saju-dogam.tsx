@@ -49,7 +49,7 @@ const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
 const ME_KEY = 'saju:me:v1';
 const DOGAM_KEY = 'saju:dogam:v1';
 
-interface SavedMe { fp: FourPillars; sex: 'male' | 'female'; label: string; applyHapHwa?: boolean }
+export interface SavedMe { fp: FourPillars; sex: 'male' | 'female'; label: string; applyHapHwa?: boolean }
 
 /** 결과 화면이 부른다 — 도감과 오늘의 카드가 기준으로 삼을 사주 */
 export function rememberMyChart(me: SavedMe) {
@@ -484,6 +484,55 @@ export function SajuDogamPage() {
           </motion.div>
         )}
       </AnimatePresence>
+    </div>
+  );
+}
+
+/**
+ * 오늘의 사주 첫 화면 — 가벼운 오늘의 운 카드를 먼저 보여 주고, 자세한 풀이는 그다음에 고른다
+ * (2026-12-22 사용자 의견 "가볍고 엔터테인먼트적인 거 먼저, 그다음에 깊은 거"). 규칙 계산이라 API 비용이 없다.
+ * 도감 화면과 같은 카드·같은 기록(뒤집으면 도감에 한 장 쌓인다)을 쓴다.
+ */
+export function TodayLuckCard({ me, onFlip }: { me: SavedMe; onFlip?: () => void }) {
+  const [ready, setReady] = useState(false);
+  const [state, setState] = useState<DogamState>(() => parseDogam(null));
+  useEffect(() => { setState(loadDogam()); setReady(true); }, []);
+  const now = kstDate();
+  const todayKey = todayIso();
+  const weekday = new Date(Date.UTC(now.year, now.month - 1, now.day)).getUTCDay();
+  const calc = useMemo(() => {
+    const chart = analyzeChart(me.fp, { applyHapHwa: me.applyHapHwa ?? false });
+    const inp = flowInputFromChart(chart, me.sex);
+    const point = dayFlow(inp, now.year, now.month)[now.day - 1];
+    const hours = hourFlow(inp, now.year, now.month, now.day);
+    const bh = [...hours].sort((a, b) => b.scores.total - a.scores.total)[0];
+    return {
+      point,
+      lucky: luckyFor(chart.advanced.yongSin.yongsin, chart.advanced.strengths.scores),
+      bestHour: bh ? `${hourLabel(bh.hourRange)} (${bh.branch}시)` : null,
+    };
+  }, [me.fp, me.sex, me.applyHapHwa, now.year, now.month, now.day]);
+  const flipped = !!state.draws[todayKey];
+  const streak = streakOf(state, todayKey);
+  const got = collectionOf(state).got.size;
+  const flip = () => {
+    if (flipped) return;
+    const gz = gzIndex(calc.point.stem, calc.point.branch);
+    const next = addDraw(state, { date: todayKey, gz, score: calc.point.scores.total, tone: calc.point.tone.total });
+    setState(next);
+    saveDogam(next);
+    onFlip?.();
+  };
+  if (!ready) {
+    return <div aria-hidden style={{ width: '100%', maxWidth: 300, margin: '0 auto', aspectRatio: '300 / 440' }} />;
+  }
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <DailyCard today={{ month: now.month, day: now.day, weekday }} point={calc.point} flipped={flipped} onFlip={flip}
+        lucky={calc.lucky} bestHour={calc.bestHour} streak={streak.current} />
+      <Link href="/saju/dogam" style={{ alignSelf: 'center', fontFamily: SANS, fontSize: 13, color: INK.ink45, textDecoration: 'none' }}>
+        {got > 0 ? `연속 ${streak.current}일 · 도감 ${got}/60 · 도감 보기 ›` : '하루 한 장, 60갑자 카드를 모아요 · 도감 보기 ›'}
+      </Link>
     </div>
   );
 }
