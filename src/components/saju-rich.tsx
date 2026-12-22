@@ -96,31 +96,74 @@ function Swatch({ hex, size = 28 }: { hex: string; size?: number }) {
   );
 }
 
-/** 처방 카드 안 — 색 견본 · 숫자 · 방향 · 한 줄. */
-export function LuckyCardView({ lucky, m }: { lucky: LuckyCard; m: boolean }) {
-  const cells: { k: string; v: ReactNode }[] = [
-    { k: "색", v: <span style={{ display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}><Swatch hex={lucky.colorHex} size={22} />{lucky.color}</span> },
-    { k: "숫자", v: lucky.numbers.join(", ") },
-    { k: "방향", v: lucky.direction },
-  ];
+const DIR_DEG: Record<string, number | null> = { 북쪽: 0, 동쪽: 90, 남쪽: 180, 서쪽: 270, 가운데: null };
+
+/** 방향 나침반 — 바늘이 그 방향을 가리킨다. '가운데'면 바늘 없이 가운데 점. */
+function Compass({ dir, size }: { dir: string; size: number }) {
+  const deg = DIR_DEG[dir] ?? null;
   return (
-    <div style={{ marginTop: 18, padding: m ? "16px 16px" : "18px 20px", borderRadius: 12,
-      border: `1px solid ${INK.cardLine}`, background: INK.panel }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-        <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.accent }}>행운 카드</p>
-        <span style={{ fontFamily: SANS, fontSize: 12, color: INK.ink45 }}>
-          기준 · <b style={{ color: INK.ink, fontWeight: 700 }}>{lucky.element}</b>({OH_WORD[lucky.element]}) 기운
-        </span>
+    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden style={{ display: "block", flex: "0 0 auto" }}>
+      <circle cx="32" cy="32" r="29" fill="none" stroke={INK.cardLine} strokeWidth="1.5" />
+      <circle cx="32" cy="32" r="22" fill="none" stroke={INK.hair} strokeWidth="1" />
+      {["북", "동", "남", "서"].map((k, i) => {
+        const a = (i * 90 - 90) * Math.PI / 180;
+        return <text key={k} x={32 + Math.cos(a) * 25.5} y={32 + Math.sin(a) * 25.5 + 3} textAnchor="middle"
+          style={{ fontFamily: SANS, fontSize: 7.5, fill: INK.ink45 }}>{k}</text>;
+      })}
+      {deg === null
+        ? <circle cx="32" cy="32" r="6" fill={INK.gold} />
+        : <g transform={`rotate(${deg} 32 32)`}>
+            <path d="M32 11 L37 33 L32 30 L27 33 Z" fill={INK.gold} />
+            <path d="M32 53 L37 31 L32 34 L27 31 Z" fill={INK.ink28} />
+          </g>}
+      <circle cx="32" cy="32" r="2.2" fill={INK.bgRaise} stroke={INK.gold} strokeWidth="1" />
+    </svg>
+  );
+}
+
+/**
+ * 처방 카드 맨 끝 — 결과의 마무리. 색은 실제 견본으로, 숫자·방향은 크게 (2026-12-22 "왜케 하찮게 생겼냐").
+ * 금색 테두리 한 줄과 옅은 금빛 바탕만 쓴다 (왼쪽 색 띠 없음).
+ */
+export function LuckyCardView({ lucky, m }: { lucky: LuckyCard; m: boolean }) {
+  const cell = { display: "flex", flexDirection: "column" as const, alignItems: "center", gap: m ? 8 : 10,
+    padding: m ? "14px 6px 12px" : "18px 10px 16px", borderRadius: 12, background: INK.card, border: `1px solid ${INK.hair}`, minWidth: 0 };
+  const key = { fontFamily: SANS, fontSize: 12, color: INK.ink45, letterSpacing: 0.2 };
+  const big = { fontFamily: SERIF, fontWeight: 700, color: INK.ink, lineHeight: 1.1, wordBreak: "keep-all" as const, textAlign: "center" as const };
+  const icon = m ? 44 : 60;
+  return (
+    <div style={{ marginTop: 22, padding: m ? "18px 14px 16px" : "24px 24px 20px", borderRadius: 16,
+      border: `1px solid ${mix(INK.gold, 0.45)}`,
+      background: `radial-gradient(120% 90% at 50% 0%, ${mix(INK.gold, 0.10)}, transparent 70%), ${INK.bgRaise}` }}>
+      <div style={{ textAlign: "center" }}>
+        <p style={{ margin: 0, fontFamily: SANS, fontSize: 12.5, fontWeight: 700, letterSpacing: 1.5, color: INK.gold }}>행운 카드</p>
+        <p style={{ margin: "6px 0 0", fontFamily: SERIF, fontSize: m ? 18 : 21, fontWeight: 700, color: INK.ink, lineHeight: 1.4, wordBreak: "keep-all" }}>
+          {OH_WORD[lucky.element]} 기운을 곁에 두세요
+        </p>
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, marginTop: 12 }}>
-        {cells.map(c => (
-          <div key={c.k} style={{ padding: "10px 10px 11px", borderRadius: 10, background: INK.card, border: `1px solid ${INK.hair}` }}>
-            <div style={{ fontFamily: SANS, fontSize: 12, color: INK.ink45 }}>{c.k}</div>
-            <div style={{ fontFamily: SANS, fontSize: m ? 15.5 : 16.5, fontWeight: 700, color: INK.ink, marginTop: 6, wordBreak: "keep-all" }}>{c.v}</div>
-          </div>
-        ))}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: m ? 6 : 10, marginTop: m ? 14 : 18 }}>
+        <div style={cell}>
+          <span style={key}>색</span>
+          <Swatch hex={lucky.colorHex} size={icon} />
+          <span style={{ ...big, fontSize: m ? 18 : 22 }}>{lucky.color}</span>
+        </div>
+        <div style={cell}>
+          <span style={key}>숫자</span>
+          <span style={{ height: icon, display: "flex", alignItems: "center", fontFamily: SERIF, fontWeight: 700,
+            fontSize: m ? 34 : 46, color: INK.gold, letterSpacing: -0.5, lineHeight: 1 }}>
+            {lucky.numbers.join("·")}
+          </span>
+          <span style={{ ...big, fontSize: m ? 13 : 14, fontWeight: 500, color: INK.ink70, fontFamily: SANS }}>
+            날짜·번호 고를 때
+          </span>
+        </div>
+        <div style={cell}>
+          <span style={key}>방향</span>
+          <Compass dir={lucky.direction} size={icon} />
+          <span style={{ ...big, fontSize: m ? 18 : 22 }}>{lucky.direction}</span>
+        </div>
       </div>
-      <p style={{ margin: "12px 0 0", fontFamily: SANS, fontSize: 14, lineHeight: 1.65, color: INK.ink70, wordBreak: "keep-all" }}>
+      <p style={{ margin: m ? "14px 2px 0" : "16px 4px 0", fontFamily: SANS, fontSize: m ? 14 : 14.5, lineHeight: 1.7, color: INK.ink70, wordBreak: "keep-all", textAlign: "center" }}>
         {lucky.plainLine}
       </p>
     </div>
