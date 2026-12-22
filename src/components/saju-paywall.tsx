@@ -61,6 +61,20 @@ export function usePaywall(): PaywallState {
   return st;
 }
 
+/**
+ * 2027 정밀 풀이만 따로 여는 문 (2026-12-22, 사용자 결정 "켜").
+ * 사이트 전체 결제 모드(NEXT_PUBLIC_SAJU_PAYWALL)가 off 여도 이 상품만 fake 로 보여 준다 —
+ * 결제 버튼을 누르면 "아직 돈은 받지 않아요" 라고 말하고 샘플로 보낸다. 다른 사주 풀이에는 잠금이 생기지 않는다.
+ * 끄려면 NEXT_PUBLIC_REPORT2027_DOOR=off. 주소에 ?paywall=off 를 붙인 탭에서는 꺼진다.
+ * 누른 수는 site_events 의 saju_lock_view / saju_unlock_click / saju_checkout_* (product=report2027, mode=fake) 로 센다.
+ */
+export function useReport2027Paywall(): PaywallState {
+  const pw = usePaywall();
+  const doorOn = (process.env.NEXT_PUBLIC_REPORT2027_DOOR ?? "").trim() !== "off";
+  if (doorOn && pw.mode === "off" && !pw.forced) return { ...pw, mode: "fake", on: true };
+  return pw;
+}
+
 // ── 이 기기에서 연 상품 ──
 
 const OWNED_KEY = "saju:owned:v1";
@@ -479,7 +493,7 @@ export function BusinessFooter() {
 
 /** 2027 페이지 — 결제 모드일 때만, 종합 풀이의 올해·내년(신년운세)으로 보내는 한 줄 */
 export function NewYearOffer() {
-  const pw = usePaywall();
+  const pw = useReport2027Paywall();
   const logged = useRef(false);
   useEffect(() => {
     if (!pw.on || logged.current) return;

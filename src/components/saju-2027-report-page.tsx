@@ -14,7 +14,7 @@ import { INK } from "@/lib/saju-ink";
 import { track } from "@/lib/analytics";
 import { BirthDateInput } from "./saju-birth-input";
 import { GoldButton } from "./saju-compat-ui";
-import { CheckoutSheet, ev, usePaywall } from "./saju-paywall";
+import { CheckoutSheet, ev, useReport2027Paywall } from "./saju-paywall";
 import { MonthBars, Report2027Full, SANS, SERIF } from "./saju-2027-report";
 import { priceOf, won } from "@/lib/saju/paywall/catalog";
 import { PAYAPP_SCRIPT } from "@/lib/saju/paywall/payapp";
@@ -59,7 +59,7 @@ async function loadPayApp(): Promise<PayAppLite | null> {
 }
 
 export function Saju2027ReportPage() {
-  const pw = usePaywall();
+  const pw = useReport2027Paywall();
   const [f, setF] = useState({ year: "", month: "", day: "", hour: "" as string, sex: "" as "" | "male" | "female" });
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
