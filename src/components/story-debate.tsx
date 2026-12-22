@@ -127,7 +127,7 @@ export function StoryDebate({ debate, findArticle, openArticle }: Props) {
         양쪽의 가장 강한 논거를 같은 수만큼 놓았습니다. 근거 기사를 눌러 원문을 확인하세요.
       </p>
 
-      <div className="mt-4 rounded-2xl border border-line bg-card px-5 py-5">
+      <div className="mt-5">
         <p className="m-0 text-title font-bold leading-[1.45] tracking-[-0.02em] text-white">
           {debate.question}
         </p>
@@ -135,7 +135,7 @@ export function StoryDebate({ debate, findArticle, openArticle }: Props) {
           <p className="m-0 mt-2.5 text-small leading-[1.75] text-fg-3">{debate.background}</p>
         )}
         {debate.conclusion && (
-          <div className="mt-4 rounded-xl border border-positive-line bg-card px-4 py-3.5">
+          <div className="mt-4">
             <p className="m-0 text-small leading-[1.7] text-fg">
               <span className="mr-1.5 font-bold text-positive">결론:</span>
               {debate.conclusion.text}
@@ -152,11 +152,11 @@ export function StoryDebate({ debate, findArticle, openArticle }: Props) {
         )}
       </div>
 
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+      <div className="mt-6 grid gap-6 sm:grid-cols-2">
         {SIDES.map((s) => {
           const d = side(s);
           return (
-            <div key={s} className="rounded-2xl border border-line bg-card px-5 py-5">
+            <div key={s} className="border-t border-line pt-5">
               <div className="flex items-center gap-2">
                 <span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: SIDE_TONE[s] }} />
                 <span className="text-body font-bold text-white">{d.label}</span>
@@ -192,7 +192,7 @@ export function StoryDebate({ debate, findArticle, openArticle }: Props) {
 
       {/* 투표 */}
       {votes?.available !== false && !(closed && votes?.available && !votes.hidden && votes.total === 0) && (
-        <div className="mt-3 rounded-2xl border border-line bg-card px-5 py-5">
+        <div className="mt-8 border-t border-line pt-5">
           <p className="m-0 mb-1.5 text-caption font-semibold tracking-[0.02em] text-fg-3">독자 투표</p>
           <p className="m-0 text-small font-semibold text-fg">
             {closed ? "결론 전까지 독자들의 선택" : mine ? "고른 쪽을 바꾸려면 다른 쪽을 누르세요" : "어느 쪽 논거가 더 설득력 있나요?"}

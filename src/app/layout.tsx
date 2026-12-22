@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from "next";
+import { SiteFooter } from "@/components/site-footer";
+import { FooterSwitch } from "@/components/footer-switch";
 import { Geist, Geist_Mono, Noto_Serif_KR, IBM_Plex_Mono } from "next/font/google";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import { OrganizationJsonLd, WebsiteJsonLd } from "@/components/json-ld";
@@ -63,6 +65,7 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "any" },
+      { url: "/favicon.svg", type: "image/svg+xml" },
       { url: "/favicon-16x16.png", sizes: "16x16", type: "image/png" },
       { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
       { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
@@ -119,6 +122,7 @@ export default function RootLayout({
         <WebsiteJsonLd />
         <PoliticsSubNav />
         {children}
+        <FooterSwitch><SiteFooter /></FooterSwitch>
         <PageViewTracker />
         <ClarityScript />
       </body>

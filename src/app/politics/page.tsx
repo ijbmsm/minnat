@@ -74,13 +74,22 @@ export default async function Page() {
           </p>
         )}
 
+        {/* 매일 다시 올 이유 — 오늘의 정치 퀴즈 (2026-12-20) */}
+        <Link
+          href="/politics/quiz"
+          className="mt-4 flex items-center gap-3 rounded-2xl border border-line px-5 py-4 transition-colors hover:bg-raised"
+        >
+          <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-accent-soft text-small font-bold text-accent">Q</span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-body font-semibold text-fg">오늘의 정치 퀴즈 5문제</span>
+            <span className="block text-meta text-fg-3">요즘 사안, 누가 그랬을까? 매일 바뀌어요</span>
+          </span>
+          <span aria-hidden className="text-fg-3">›</span>
+        </Link>
+
         <PoliticsFeed events={latest} />
       </main>
 
-      <footer className="border-t border-line py-12 text-center">
-        <p className="text-xs tracking-[0.02em] text-fg-2">술자리 — 사회·제도의 반응을 측정합니다</p>
-        <p className="mt-2 text-caption text-fg-2">모든 점수의 근거는 투명하게 공개됩니다</p>
-      </footer>
     </>
   );
 }

@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { buildMatcher, segment, type Matcher } from "@/lib/glossary";
 import type { EasyText, GlossaryEntry } from "@/types";
+import { echoesTitle, whyAddsNothing } from "@/lib/echo";
 
 /**
  * 용어 풀이 — 밑줄 친 말을 누르면 아래에서 뜻이 올라온다.
@@ -100,6 +101,12 @@ export function GlossText({ text, only }: { text: string; only?: Set<string> }) 
   );
 }
 
+/** 서버 화면에서 쓰는 GlossText — Set 은 서버에서 넘길 수 없어 낱말 목록으로 받는다 */
+export function GlossTextFirst({ text, only }: { text: string; only: string[] }) {
+  const set = useMemo(() => new Set(only), [only]);
+  return <GlossText text={text} only={set} />;
+}
+
 function GlossarySheet({ entry, onClose }: { entry: GlossaryEntry | null; onClose: () => void }) {
   const close = useCallback(() => onClose(), [onClose]);
   useEffect(() => {
@@ -143,40 +150,58 @@ function GlossarySheet({ entry, onClose }: { entry: GlossaryEntry | null; onClos
  * 쉽게 보기 — 한 줄로 · 왜 중요해 · 다음엔.
  * tone="article" 은 기사 모달·기사 화면용으로 조금 작다.
  */
-export function EasyBlock({ easy, tone = "story" }: { easy: EasyText; tone?: "story" | "article" }) {
+export function EasyBlock({ easy, tone = "story", title }: { easy: EasyText; tone?: "story" | "article"; title?: string }) {
   const next = easy.next_kind === "none" ? "" : easy.next;
-  const firsts = useFirsts([easy.one_line, easy.why, next]);
+  // 같은 말은 한 번만 — 첫 줄이 제목을 되풀이하면 빼고, '왜 중요한가'에 새 사실이 없으면 뺀다 (2026-12-20 UX 목록 수정 2)
+  const oneLine = title && echoesTitle(easy.one_line, title) ? "" : easy.one_line;
+  const why = whyAddsNothing(easy.why, title, easy.one_line) ? "" : easy.why;
+  // 첫 화면 점선 밑줄은 두 개까지만 — 밑줄이 줄마다 있으면 학습지처럼 보인다 (2026-12-20 UX 점검)
+  const firsts = capFirsts(useFirsts([oneLine, why, next]), 2);
+  if (!oneLine && !why && !next) return null;
   const big = tone === "story";
-  const { matcher } = useGlossary();
+  // 상자·그라데이션·'밑줄 친 말을 누르면' 안내를 뺐다. 검색으로 처음 온 사람에게 챗봇 화면처럼 보였다
+  // (사용자 2026-12-20 "스팸 같은 사이트인가"). 머리말도 질문형 대신 이름으로
   return (
-    <section
-      aria-label="쉽게 보기"
-      className={`rounded-2xl border border-accent-line bg-[linear-gradient(180deg,rgba(211,162,74,0.08),rgba(211,162,74,0.02))] ${big ? "mt-8 px-5 py-5" : "mt-5 px-4 py-4"}`}
-    >
-      <p className="m-0 text-caption font-bold tracking-[0.06em] text-accent">쉽게 보기</p>
-      <p className={`prose-news m-0 mt-2 font-semibold text-white ${big ? "text-lead leading-[1.6]" : "text-body leading-[1.6]"}`}>
-        <GlossText text={easy.one_line} only={firsts[0]} />
-      </p>
-      <div className={big ? "mt-4" : "mt-3"}>
-        <p className="m-0 text-meta font-bold text-accent-muted">왜 중요해?</p>
-        <p className={`prose-news m-0 mt-1 text-fg-2 ${big ? "text-body leading-[1.75]" : "text-small leading-[1.7]"}`}>
-          <GlossText text={easy.why} only={firsts[1]} />
+    <section aria-label="쉽게 보기" className={big ? "mt-2" : "mt-5"}>
+      <p className="m-0 text-caption font-bold text-accent">쉽게 보기</p>
+      {oneLine && (
+        <p className={`prose-news m-0 mt-2 font-semibold text-white ${big ? "text-lead leading-[1.6]" : "text-body leading-[1.6]"}`}>
+          <GlossText text={oneLine} only={firsts[0]} />
         </p>
-      </div>
+      )}
+      {why && (
+        <div className={oneLine ? (big ? "mt-4" : "mt-3") : "mt-2"}>
+          <p className="m-0 text-meta font-bold text-fg-2">왜 중요한가</p>
+          <p className={`prose-news m-0 mt-1 text-fg-2 ${big ? "text-body leading-[1.75]" : "text-small leading-[1.7]"}`}>
+            <GlossText text={why} only={firsts[1]} />
+          </p>
+        </div>
+      )}
       {next && (
         <div className={big ? "mt-4" : "mt-3"}>
-          <p className="m-0 text-meta font-bold text-accent-muted">
-            다음엔?
-            {easy.next_kind === "procedure" && <span className="ml-1.5 font-normal text-accent-faint">이런 일의 보통 순서</span>}
+          <p className="m-0 text-meta font-bold text-fg-2">
+            앞으로
+            {easy.next_kind === "procedure" && <span className="ml-1.5 font-normal text-fg-3">이런 일의 보통 순서</span>}
           </p>
           <p className={`prose-news m-0 mt-1 text-fg-2 ${big ? "text-body leading-[1.75]" : "text-small leading-[1.7]"}`}>
             <GlossText text={next} only={firsts[2]} />
           </p>
         </div>
       )}
-      {matcher && firsts.some((s) => s.size > 0) && (
-        <p className="m-0 mt-4 text-caption text-accent-faint">밑줄 친 말을 누르면 뜻이 나와요</p>
-      )}
     </section>
   );
+}
+
+/** 앞에서부터 세어 모두 합쳐 n개 낱말만 남긴다 */
+export function capFirsts(sets: Set<string>[], n: number): Set<string>[] {
+  let left = n;
+  return sets.map((set) => {
+    const out = new Set<string>();
+    for (const t of set) {
+      if (left <= 0) break;
+      out.add(t);
+      left -= 1;
+    }
+    return out;
+  });
 }

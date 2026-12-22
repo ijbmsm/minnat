@@ -77,11 +77,11 @@ function Caption({ children }: { children: ReactNode }) {
   );
 }
 
-function Gz({ stem, branch, stemEl, branchEl, size }: { stem: string; branch: string; stemEl: Element; branchEl: Element; size: number }) {
+function Gz({ stem, branch, size }: { stem: string; branch: string; stemEl: Element; branchEl: Element; size: number }) {
   return (
     <span style={{ fontFamily: SERIF, fontSize: size, fontWeight: 500, lineHeight: 1, whiteSpace: "nowrap" }}>
-      <span style={{ color: EL_VAR[stemEl] }}>{stem}</span>
-      <span style={{ color: EL_VAR[branchEl] }}>{branch}</span>
+      <span>{stem}</span>
+      <span>{branch}</span>
     </span>
   );
 }
@@ -105,11 +105,11 @@ export function LuckyCardView({ lucky, m }: { lucky: LuckyCard; m: boolean }) {
   ];
   return (
     <div style={{ marginTop: 18, padding: m ? "16px 16px" : "18px 20px", borderRadius: 12,
-      border: `1px solid ${mix(INK.gold, 0x44)}`, background: mix(INK.gold, 0x0f) }}>
+      border: `1px solid ${INK.cardLine}`, background: INK.panel }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-        <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.gold }}>행운 카드</p>
+        <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.accent }}>행운 카드</p>
         <span style={{ fontFamily: SANS, fontSize: 12, color: INK.ink45 }}>
-          기준 · <b style={{ color: EL_VAR[lucky.element], fontWeight: 700 }}>{lucky.element}</b>({OH_WORD[lucky.element]}) 기운
+          기준 · <b style={{ color: INK.ink, fontWeight: 700 }}>{lucky.element}</b>({OH_WORD[lucky.element]}) 기운
         </span>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, marginTop: 12 }}>
@@ -185,7 +185,7 @@ function OhaengEvidence({ data, m }: { data: RichData; m: boolean }) {
       <Caption>내 여덟 글자 속 다섯 기운</Caption>
       <div style={{ marginTop: 12 }}><OhaengStackBar elements={data.elements} m={m} height={10} /></div>
       <p style={{ margin: "10px 0 0", fontFamily: SANS, fontSize: 13.5, lineHeight: 1.6, color: INK.ink70, wordBreak: "keep-all" }}>
-        <b style={{ color: EL_VAR[top.el], fontWeight: 700 }}>{top.el}({OH_WORD[top.el]})</b>{josa(OH_WORD[top.el], "이", "가")} 가장 많아요
+        <b style={{ color: INK.ink, fontWeight: 700 }}>{top.el}({OH_WORD[top.el]})</b>{josa(OH_WORD[top.el], "이", "가")} 가장 많아요
         {zero.length > 0 && <>, {zero.map(el => `${el}(${OH_WORD[el]})`).join("·")}{josa(OH_WORD[zero[zero.length - 1]], "은", "는")} 원래 글자에는 없어요</>}.
       </p>
     </div>
@@ -232,8 +232,7 @@ function RelationSinsal({ data, m }: { data: RichData; m: boolean }) {
       <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 10 }}>
         {items.map(s => (
           <div key={s.name} style={{ display: "flex", alignItems: m ? "flex-start" : "center", gap: 10, flexDirection: m ? "column" : "row" }}>
-            <span style={{ flex: "0 0 auto", fontFamily: SANS, fontSize: 13.5, fontWeight: 700, color: INK.ink,
-              border: `1px solid ${mix(INK.gold, 0x55)}`, background: mix(INK.gold, 0x14), borderRadius: 20, padding: "4px 12px" }}>
+            <span style={{ flex: "0 0 auto", fontFamily: SANS, fontSize: 13.5, fontWeight: 700, color: INK.ink, minWidth: 56 }}>
               {s.name}
             </span>
             <span style={{ fontFamily: SANS, fontSize: 14, lineHeight: 1.55, color: INK.ink70, wordBreak: "keep-all" }}>{s.line}</span>
@@ -378,9 +377,9 @@ export function DaeunStrip({ data, m }: { data: RichData; m: boolean }) {
           return (
             <div key={d.startAge} ref={cur ? nowRef : undefined}
               style={{ flex: `0 0 ${w}px`, boxSizing: "border-box", padding: "12px 10px 12px", borderRadius: 10,
-                border: `1px solid ${cur ? mix(INK.gold, 0x88) : INK.hair}`,
-                background: cur ? mix(INK.gold, 0x14) : INK.card, opacity: past ? 0.5 : 1, textAlign: "center" }}>
-              <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 700, color: cur ? INK.gold : INK.ink70 }}>
+                border: `1px solid ${cur ? INK.ink28 : INK.hair}`,
+                background: cur ? INK.panel : INK.card, opacity: past ? 0.5 : 1, textAlign: "center" }}>
+              <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 700, color: cur ? INK.ink : INK.ink70 }}>
                 {d.startAge}~{d.startAge + 9}세
               </div>
               <div style={{ fontFamily: MONO, fontSize: 11, color: INK.ink45, marginTop: 2 }}>
@@ -393,8 +392,7 @@ export function DaeunStrip({ data, m }: { data: RichData; m: boolean }) {
                 {DAEUN_PLAIN[ss]}
               </div>
               {cur && (
-                <span style={{ display: "inline-block", marginTop: 6, fontFamily: SANS, fontSize: 11.5, fontWeight: 700, color: INK.gold,
-                  border: `1px solid ${mix(INK.gold, 0x66)}`, borderRadius: 10, padding: "1px 8px" }}>지금</span>
+                <span style={{ display: "inline-block", marginTop: 6, fontFamily: SANS, fontSize: 11.5, fontWeight: 700, color: INK.gold }}>지금</span>
               )}
             </div>
           );

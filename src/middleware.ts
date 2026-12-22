@@ -64,6 +64,7 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    // 풀이 카드·PDF(/api/saju/card·pdf)는 로그인과 상관없는 공개 그림이라 뺀다 — 세션 쿠키를 붙이면 CDN 이 쥐지 못한다
+    "/((?!_next/static|_next/image|favicon.ico|api/saju/card/|api/saju/pdf/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };

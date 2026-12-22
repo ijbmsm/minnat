@@ -6,6 +6,8 @@ import { BRANCHES, BRANCH_DATA, STEMS, STEM_DATA, type Branch, type Element, typ
 import { DAY_MASTER_PROFILE, SIPSHIN_DESC } from './interpret';
 import { getBranchSipshin } from './sipshin';
 import type { Sipshin } from './constants';
+import { groupTraits } from './chart-traits';
+import type { RoastGroup } from './roast';
 
 /** 60갑자 — 일간·일지 음양이 같은 조합만 존재한다 */
 export const ALL_ILJU: string[] = STEMS.flatMap((s) =>
@@ -120,16 +122,27 @@ export const ME_DEFAULT_STYLE = 'ink';
 const ME_CARD_VERSION = '4';
 
 /** 공유 미리보기 이미지 주소 (1200×630) — 일주 두 글자만 넘긴다. 문구는 서버가 만든다. */
-export function iljuOgPath(stem: Stem, branch: Branch): string {
-  return `/api/saju/og?${new URLSearchParams({ variant: 'me', stem, branch, style: ME_DEFAULT_STYLE, v: ME_CARD_VERSION }).toString()}`;
+export function iljuOgPath(stem: Stem, branch: Branch, group?: RoastGroup | null): string {
+  return `/api/saju/og?${new URLSearchParams({ variant: 'me', stem, branch, style: ME_DEFAULT_STYLE, v: ME_CARD_VERSION, ...(group ? { g: group } : {}) }).toString()}`;
 }
 
 /** 스토리용 9:16 카드 (1080×1920) — 인스타·카톡 스토리에 꽉 차는 크기. 위아래 250px 은 앱이 덮어서 비워 둔다 */
-export function iljuStoryPath(stem: Stem, branch: Branch): string {
-  return `/api/saju/og?${new URLSearchParams({ variant: 'me', stem, branch, style: ME_DEFAULT_STYLE, fmt: 'tall', v: ME_CARD_VERSION }).toString()}`;
+export function iljuStoryPath(stem: Stem, branch: Branch, group?: RoastGroup | null): string {
+  return `/api/saju/og?${new URLSearchParams({ variant: 'me', stem, branch, style: ME_DEFAULT_STYLE, fmt: 'tall', v: ME_CARD_VERSION, ...(group ? { g: group } : {}) }).toString()}`;
 }
 
 /** 저장용 세로 카드 (1080×1350) — 인스타·프로필에 올리기 좋은 크기 */
-export function iljuCardPath(stem: Stem, branch: Branch): string {
-  return `/api/saju/og?${new URLSearchParams({ variant: 'me', stem, branch, style: ME_DEFAULT_STYLE, fmt: 'story', v: ME_CARD_VERSION }).toString()}`;
+export function iljuCardPath(stem: Stem, branch: Branch, group?: RoastGroup | null): string {
+  return `/api/saju/og?${new URLSearchParams({ variant: 'me', stem, branch, style: ME_DEFAULT_STYLE, fmt: 'story', v: ME_CARD_VERSION, ...(group ? { g: group } : {}) }).toString()}`;
+}
+
+/**
+ * 한 사람의 일주 카드 — 그림·별명은 일주로, 한 줄·키워드는 그 사람 여덟 글자 전체(가장 센 묶음)로.
+ * group 이 없으면(공개 일주 소개 페이지처럼 사람이 없을 때) 일주 기본 문구 그대로. (2026-12-22)
+ */
+export function iljuCardFor(stem: Stem, branch: Branch, group?: RoastGroup | null): IljuCard {
+  const c = iljuCard(stem, branch);
+  if (!group) return c;
+  const t = groupTraits(group);
+  return { ...c, vibe: t.line, keywords: [t.keywords[0], t.keywords[1], c.keywords[2] ?? c.keywords[0]] };
 }

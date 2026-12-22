@@ -7,7 +7,7 @@ import { computeFourPillars, fromKST } from '../engine';
 import { analyzeChart } from '../chart';
 import { flowInputFromChart, dayFlow, hourFlow } from '../flow';
 import {
-  importantDay, occasionDomain, parseIso, toIso, pickRange, dayDiff, BETTER_MARGIN, OCCASIONS, type YMD,
+  importantDay, dayByOccasion, occasionDomain, parseIso, toIso, pickRange, dayDiff, BETTER_MARGIN, OCCASIONS, type YMD,
 } from '../important-day';
 
 const index = getSeolgiIndex();
@@ -69,5 +69,24 @@ describe('중요한 날', () => {
     expect(toIso({ year: 2027, month: 3, day: 5 })).toBe('2027-03-05');
     expect(pickRange(today)).toEqual({ min: '2026-12-18', max: '2027-12-18' });
     expect(occasionDomain('money')).toBe('money');
+  });
+});
+
+describe("dayByOccasion", () => {
+  it("네 일에 같은 이유·시간은 한 번만, 일마다 다른 것만 각자 둔다", () => {
+    const r = dayByOccasion(inp, { year: 2026, month: 12, day: 29 }, today);
+    expect(r.items.map(x => x.occasion)).toEqual(OCCASIONS.map(o => o.key));
+    const sharedTexts = new Set(r.shared.map(x => x.text));
+    for (const it of r.items) {
+      for (const own of it.own) expect(sharedTexts.has(own.text)).toBe(false);
+      expect(it.tip.length).toBeGreaterThan(0);
+      // 각 일의 점수는 그날 그 영역 점수 그대로
+      expect(it.score).toBe(r.point.scores[it.domain]);
+    }
+    const top = Math.max(...r.items.map(x => x.score));
+    expect(r.items.find(x => x.occasion === r.best)!.score).toBe(top);
+    // 네 일이 같은 시간을 권하면 sharedHour 하나로 모은다
+    const hours = r.items.map(x => x.bestHour?.hourRange ?? null);
+    if (r.sharedHour) expect(hours.every(h => h === r.sharedHour)).toBe(true);
   });
 });

@@ -17,7 +17,7 @@ export const revalidate = 3600;
 
 const TITLE = "무료 만세력 조회 · 사주팔자 여덟 글자·오행·대운";
 const DESCRIPTION =
-  "생년월일시를 넣으면 사주팔자 여덟 글자와 십신·지장간·오행 개수, 신강·신약, 용신, 10년 대운과 세운까지 바로 나와요. 절기 시각과 진태양시로 계산하고, 음력·윤달도 됩니다. 로그인 없이 무료.";
+  "생년월일시를 넣으면 사주팔자 여덟 글자와 십신·지장간·오행 개수, 신강·신약, 용신, 10년 대운과 세운까지 바로 나와요. 절기 시각과 경도로 보정한 출생 시각으로 계산하고, 음력·윤달도 됩니다. 로그인 없이 무료.";
 
 export const metadata = pageMeta({
   title: TITLE,
@@ -106,6 +106,7 @@ export default function MansePage() {
             <Link href="/saju/today" style={{ color: INK.gold }}>오늘의 운세</Link> ·{" "}
             <Link href="/saju/compat" style={{ color: INK.gold }}>궁합</Link> ·{" "}
             <Link href="/saju/2027" style={{ color: INK.gold }}>2027 신년운세</Link> ·{" "}
+            <Link href="/saju/world" style={{ color: INK.gold }}>다른 나라에서 태어났다면</Link> ·{" "}
             <Link href="/developers" style={{ color: INK.gold }}>만세력 API·MCP</Link>
           </nav>
         </div>

@@ -42,7 +42,7 @@ const PARAMS: [string, string][] = [
   ["calendar", "solar(기본) 또는 lunar"],
   ["leap", "음력 윤달이면 true"],
   ["longitude", "출생지 경도. 기본 127.0(서울), 부산 129.0"],
-  ["correction", "true_solar(기본, 경도+균시차) · local_mean(경도만, 포스텔러 기본값과 같음) · standard(보정 없음)"],
+  ["correction", "local_mean(기본, 경도만 보정 · 포스텔러·갑술만세력과 같음) · true_solar(경도+균시차) · standard(보정 없음)"],
   ["day_boundary", "midnight(기본, 자정에 날이 바뀜) 또는 zi_hour(23시 자시부터 다음 날)"],
 ];
 
@@ -126,8 +126,8 @@ export default function DevelopersPage() {
           <h2 style={h2}>다른 만세력과 시주가 다를 때</h2>
           <p style={p}>
             연·월·일주는 절기 시각과 날짜만으로 정해져서 어느 만세력이든 같아요. 시주는 시각 보정 방식에 따라 갈려요.
-            기본값 <span style={code}>true_solar</span>는 경도와 균시차(계절마다 ±16분)를 함께 보정하고, 포스텔러 기본값은 경도만 보정해요.
-            포스텔러와 맞추려면 <span style={code}>correction=local_mean</span>을 넣으면 돼요.
+            기본값 <span style={code}>local_mean</span>은 포스텔러·갑술만세력처럼 경도만 보정해요(서울 약 -32분).
+            균시차(계절마다 ±16분)까지 넣는 진태양시가 필요하면 <span style={code}>correction=true_solar</span>를 넣으면 돼요. 대운 <span style={code}>startAge</span>는 다른 만세력이 보여 주는 대운수예요.
           </p>
 
           <p style={{ ...p, marginTop: 36, fontSize: 14 }}>

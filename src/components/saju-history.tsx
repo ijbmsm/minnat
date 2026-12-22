@@ -52,6 +52,8 @@ interface SajuHistoryProps {
   onlyWithItems?: boolean;
   /** 넓은 화면에서 가로로 나란히 (사주 홈) — 세로 목록이 카드 폭의 절반만 차지하던 것 */
   strip?: boolean;
+  /** 본 풀이가 있는지 부모에게 알린다 (사주 홈 배치를 바꾸려고) */
+  onHasItems?: (has: boolean) => void;
 }
 
 /** 최근 본 풀이 머리줄 — "모두 보기" 는 마이페이지의 전체 목록으로 간다 */
@@ -89,7 +91,7 @@ function useNarrow() {
   return n;
 }
 
-export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = false, heading = false, onlyWithItems = false, strip = false }: SajuHistoryProps) {
+export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = false, heading = false, onlyWithItems = false, strip = false, onHasItems }: SajuHistoryProps) {
   const isNarrow = useNarrow();
   const [status, setStatus] = useState<Status>('loading');
   const [items, setItems] = useState<SajuHistoryItem[]>([]);
@@ -100,7 +102,7 @@ export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = fal
   useEffect(() => {
     fetch(`/api/saju/history?limit=${manage ? PAGE : Math.min(maxItems * 4, 100)}`)
       .then(r => {
-        if (r.status === 401) { setStatus('unauthed'); return null; }
+        if (r.status === 401) { setStatus('unauthed'); onHasItems?.(false); return null; }
         return r.ok ? r.json() : null;
       })
       .then(d => {
@@ -108,8 +110,10 @@ export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = fal
         setItems(d?.items ?? []);
         setHasMore(Boolean(d?.hasMore));
         setStatus(d?.items?.length > 0 ? 'loaded' : 'empty');
+        onHasItems?.(d?.items?.length > 0);
       })
-      .catch(() => setStatus('empty'));
+      .catch(() => { setStatus('empty'); onHasItems?.(false); });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 알림 콜백이 바뀌어도 다시 불러올 필요는 없다
   }, [manage, maxItems]);
 
   const loadMore = useCallback(async () => {

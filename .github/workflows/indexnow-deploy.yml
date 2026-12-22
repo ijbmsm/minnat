@@ -1,0 +1,34 @@
+name: IndexNow (배포 직후)
+
+# 운영 배포가 끝나면 그 커밋에서 바뀐 페이지만 네이버·Bing IndexNow 에 알린다.
+# 예약 실행(indexnow.yml)은 GitHub 쪽에서 5~6시간씩 밀려서(12-18~12-20 실측), 새 페이지·바뀐 허브는
+# 배포 이벤트로 바로 보낸다. 기사(크롤러가 DB에 넣는 것)는 지금처럼 예약 실행이 맡는다.
+
+on:
+  deployment_status:
+
+jobs:
+  ping:
+    if: github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.deployment.sha }}
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 바뀐 페이지 주소 고르기
+        id: pick
+        run: |
+          echo "바뀐 파일:"; git diff --name-only HEAD~1 HEAD -- src/app
+          # [id] 같은 이름이 셸 글롭으로 풀리지 않게 -z / xargs -0 로 넘긴다
+          urls=$(git diff --name-only -z HEAD~1 HEAD -- src/app | xargs -0 -r node scripts/changed-routes.mjs | tr '\n' ' ')
+          echo "보낼 주소: $urls"
+          echo "urls=$urls" >> "$GITHUB_OUTPUT"
+      - if: steps.pick.outputs.urls != ''
+        run: node scripts/indexnow.mjs --extra-only
+        env:
+          INDEXNOW_EXTRA: ${{ steps.pick.outputs.urls }}

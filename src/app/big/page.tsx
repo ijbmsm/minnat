@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { IssueTabs } from "@/components/issue-tabs";
 import { Nav } from "@/components/nav";
 import { BreadcrumbJsonLd, ItemListJsonLd } from "@/components/json-ld";
 import { listBigStories, listNearBigStories } from "@/lib/big-stories";
@@ -35,6 +36,7 @@ export default async function Page() {
       <Nav />
       <main className="min-h-screen bg-canvas px-5 pb-28 text-fg">
         <div className="mx-auto w-full max-w-[680px] pt-28">
+          <IssueTabs active="big" />
           <h1 className="m-0 text-[32px] font-extrabold tracking-[-0.025em] text-white">큰 이슈</h1>
           <p className="mt-3 text-body leading-[1.8] text-fg-2">
             정치가 아니어도 많은 언론이 며칠에 걸쳐 다룬 일을 모읍니다. 무슨 일이 있었고 어떻게 흘러왔는지
@@ -59,7 +61,7 @@ export default async function Page() {
                       className="h-1.5 w-1.5 rounded-full"
                       style={{ backgroundColor: s.status === "ongoing" ? "var(--accent)" : "var(--fg-3)" }}
                     />
-                    {s.status === "ongoing" ? "진행중" : "지난 일"}
+                    {s.status === "ongoing" ? "진행 중" : "지난 일"}
                   </span>
                   <span className="text-fg-4">·</span>
                   <span className="text-fg-3">{s.category}</span>

@@ -11,11 +11,34 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
  */
 let client: SupabaseClient | null = null;
 
+/**
+ * 요청 하나가 기다리는 최대 시간.
+ *
+ * 2026-12-20 05:05~08:00Z: 크롤러가 처음 보는 사건·정치인 페이지를 한꺼번에 열어(ISR 첫 렌더)
+ * DB 요청이 5분에 5만 건까지 치솟았고, PostgREST 연결 풀이 바닥나(PGRST003) 응답이 오지 않았다.
+ * 이 클라이언트에는 시간 제한이 없어서 페이지 함수가 응답을 300초까지 기다리다 죽었다 — 3시간 동안
+ * "Task timed out after 300 seconds" 2,920번. 방문자 쪽 statement_timeout 이 3초라 정상 응답은
+ * 그 안에 오므로, 10초를 넘기면 끊고 각 조회의 빈 결과·재시도 경로로 넘긴다.
+ */
+export const PUBLIC_FETCH_TIMEOUT_MS = 10_000;
+
+/** 호출 쪽이 준 signal 은 그대로 살리고, 시간 제한만 덧붙인다 */
+export function fetchWithTimeout(timeoutMs: number, baseFetch: typeof fetch = fetch): typeof fetch {
+  return (input, init) => {
+    const timeout = AbortSignal.timeout(timeoutMs);
+    const signal = init?.signal ? AbortSignal.any([init.signal, timeout]) : timeout;
+    return baseFetch(input, { ...init, signal });
+  };
+}
+
 export function createPublicClient(): SupabaseClient {
   client ??= createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    { auth: { persistSession: false, autoRefreshToken: false } },
+    {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: { fetch: fetchWithTimeout(PUBLIC_FETCH_TIMEOUT_MS) },
+    },
   );
   return client;
 }

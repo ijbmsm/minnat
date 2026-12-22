@@ -45,7 +45,7 @@ const PROMISE_LABEL: Record<PromiseStatus, { label: string; color: string }> = {
   fulfilled: { label: "이행", color: "bg-green-500/15 text-green-400/70" },
   partial: { label: "부분이행", color: "bg-yellow-500/15 text-yellow-400/70" },
   broken: { label: "미이행", color: "bg-red-500/15 text-red-400/70" },
-  ongoing: { label: "진행중", color: "bg-blue-500/15 text-blue-400/70" },
+  ongoing: { label: "진행 중", color: "bg-blue-500/15 text-blue-400/70" },
   not_started: { label: "미착수", color: "bg-raised text-fg-2" },
   impossible: { label: "이행불가", color: "bg-raised text-fg-2" },
 };
@@ -96,6 +96,21 @@ function GdpBar({ value }: { value: number }) {
   );
 }
 
+// KST 날짜 (YYYY-MM-DD)
+function formatDay(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso.slice(0, 10);
+  return new Date(d.getTime() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
+function sourceHost(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^(www|m|mobile|biz)\./, "");
+  } catch {
+    return "";
+  }
+}
+
 function isCriminalStage(value: string): value is CriminalStage {
   return value in CRIMINAL_STAGE_LABEL;
 }
@@ -132,6 +147,11 @@ export default async function PresidentDetailPage({ params }: Props) {
   const fulfillRate = totalPromises > 0
     ? Math.round(((promiseCounts.fulfilled + promiseCounts.partial * 0.5) / totalPromises) * 100)
     : null;
+  const promiseCheckedOn = pres.promises
+    .map((p) => p.checked_at)
+    .filter((d): d is string => !!d)
+    .sort()
+    .at(-1);
 
   // 경제 평균
   const avgGdp = pres.economy.length > 0
@@ -466,9 +486,14 @@ export default async function PresidentDetailPage({ params }: Props) {
                 <span className="text-3xl font-bold tabular-nums text-white">{fulfillRate}%</span>
               )}
               <span className="mb-1 text-xs text-fg-2">
-                이행 {promiseCounts.fulfilled} · 부분이행 {promiseCounts.partial} · 미이행 {promiseCounts.broken}
+                이행 {promiseCounts.fulfilled} · 부분이행 {promiseCounts.partial}
+                {promiseCounts.ongoing > 0 && <> · 진행 중 {promiseCounts.ongoing}</>} · 미이행 {promiseCounts.broken}
               </span>
             </div>
+            <p className="-mt-3 mb-5 text-caption text-fg-2">
+              이행률은 (이행 + 부분이행×0.5) ÷ 전체 공약이다. 법 통과·시행·출범처럼 공식 절차가 끝난 것만 이행으로 센다.
+              {promiseCheckedOn && <> 확인일 {formatDay(promiseCheckedOn)}.</>}
+            </p>
 
             {/* 비율 바 */}
             <div className="mb-6">
@@ -527,6 +552,30 @@ export default async function PresidentDetailPage({ params }: Props) {
                           <div className="min-w-0 flex-1">
                             <p className="text-meta text-fg-2">{p.promise}</p>
                             {p.detail && <p className="mt-0.5 text-caption text-fg-2">{p.detail}</p>}
+                            {(p.source_url || p.status_changed_on) && (
+                              <p className="mt-1 text-tiny text-fg-2">
+                                {p.source_url && (
+                                  <a href={p.source_url} target="_blank" rel="noopener noreferrer nofollow" className="underline decoration-white/20 underline-offset-2 hover:text-white">
+                                    근거 {sourceHost(p.source_url)}
+                                  </a>
+                                )}
+                                {p.source_url && p.status_changed_on && " · "}
+                                {p.status_changed_on && <span className="tabular-nums">{p.status_changed_on}</span>}
+                              </p>
+                            )}
+                            {p.news && p.news.length > 0 && (
+                              <ul className="mt-1.5 space-y-0.5">
+                                {p.news.slice(0, 2).map((n) => (
+                                  <li key={n.url} className="truncate text-tiny text-fg-2">
+                                    <span className="tabular-nums">{n.published_at ? formatDay(n.published_at).slice(5) : ""}</span>{" "}
+                                    <a href={n.url} target="_blank" rel="noopener noreferrer nofollow" className="hover:text-white">
+                                      {n.title}
+                                    </a>
+                                    {n.source_name && <span> · {n.source_name}</span>}
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
                           </div>
                         </div>
                       );

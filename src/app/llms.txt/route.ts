@@ -2,6 +2,7 @@ import { listStories } from "@/lib/stories";
 import { SAJU_PAGES, type SajuPageKey } from "@/lib/saju-pages";
 import { SITE_URL } from "@/lib/seo";
 import { ALL_ILJU, iljuCard, parseIlju } from "@/lib/saju/ilju";
+import { SAMJAE_PATH, TTI, samjaeOf, ttiPagePath } from "@/lib/saju/zodiac-year";
 
 /**
  * /llms.txt — AI 검색·답변 엔진용 사이트 안내 (llmstxt.org 형식).
@@ -71,10 +72,22 @@ ${storyLines.length ? storyLines.join("\n") : "- (지금은 목록을 불러오�
 
 - [사주 홈](${SITE_URL}/saju): 생년월일시로 사주 원국을 계산하고 기능별 풀이를 제공
 ${SAJU_ORDER.map((k) => `- [${SAJU_PAGES[k].title}](${SITE_URL}/saju/${k}): ${SAJU_PAGES[k].description}`).join("\n")}
-- [무료 만세력](${SITE_URL}/saju/manse): 생년월일시로 사주팔자 여덟 글자와 십신·지장간·오행 개수, 신강·신약, 격국, 용신, 신살, 10년 대운과 세운을 표로 계산. 절기 시각(1880~2100)과 진태양시 기준, 음력·윤달 지원. AI 없이 브라우저에서 계산하고 로그인 없이 무료.
+- [무료 만세력](${SITE_URL}/saju/manse): 생년월일시로 사주팔자 여덟 글자와 십신·지장간·오행 개수, 신강·신약, 격국, 용신, 신살, 10년 대운과 세운을 표로 계산. 절기 시각(1880~2100)과 경도 보정 지역시 기준(포스텔러와 같은 방식, 균시차는 선택), 음력·윤달 지원. AI 없이 브라우저에서 계산하고 로그인 없이 무료.
 - [무료 만세력 API·MCP](${SITE_URL}/developers): 같은 계산을 키 없이 JSON으로 돌려주는 REST API(/api/v1/manse, /api/v1/day, /api/v1/ilju)와 MCP 서버(${SITE_URL}/api/mcp). AI 없이 계산만 하고, 결과를 보여 줄 때 출처 링크를 남겨 달라고 부탁해요.
 - [내 2027 신년운세 카드](${SITE_URL}/saju/2027): 생일만 넣으면 2027 정미년 키워드 하나, 좋은 달 둘, 연애·재물·일이 카드 3장으로. 로그인 없이 무료.
+- 2027 띠별 운세: ${TTI.map((t) => `[${t.name}](${SITE_URL}${ttiPagePath(2027, t.slug)})`).join(" · ")}. 띠와 2027 정미년의 전통 관계(합·충·형 등), 기운이 맞는 달과 부딪히는 달, 해당 출생 연도. AI 없이 계산하고 로그인 없이 무료.
+- [2027 삼재 띠](${SITE_URL}${SAMJAE_PATH(2027)}): 2027년 삼재에 드는 띠는 ${TTI.filter((t) => samjaeOf(t.branch, 2027)).map((t) => `${t.name}(${samjaeOf(t.branch, 2027)})`).join(", ")}. 삼재를 어떻게 세는지와 띠별 출생 연도.
+- [나라마다 다른 나](${SITE_URL}/saju/world): 같은 생년월일을 서양 별자리(태양·달·상승궁), 인도 베딕 점성술(라시·낙샤트라), 마야 촐킨, 수비학 생명수, 나라별 띠(한국 입춘·중국 설날·일본 1월 1일·베트남)로 비교하고, 15개 도시에서 태어났다면 사주 여덟 글자가 어떻게 바뀌는지 계산. AI 없이 브라우저에서 계산하고 로그인 없이 무료.
 - [단톡방 궁합](${SITE_URL}/saju/group): 3명부터 8명까지 생일만 넣으면 단톡방 사람들 궁합을 한 번에. 제일 잘 맞는 둘과 부딪히는 조합. 로그인 없이 무료.
+
+## Korean saju in English · 韓国式四柱推命（日本語）
+
+- [Free Korean Saju Reading (English)](${SITE_URL}/en/saju): Four Pillars, Day Master, five elements, chart strength, helpful element, current 10-year luck and this year, for births anywhere in the world (city time zone and longitude). Calculated in the browser, no AI, no sign-up.
+- [Today's Korean Saju Fortune (English)](${SITE_URL}/en/saju/today): today's day pillar and how it meets your Day Master.
+- [The 10 Day Masters (English)](${SITE_URL}/en/saju/day-master): Yang Wood to Yin Water, personality, work and love.
+- [無料 韓国式四柱推命（サジュ）](${SITE_URL}/ja/saju): 命式・日干・五行・身強身弱・用神・大運・今年の運勢。出生地の時差と経度で補正。登録不要。
+- [Group Chemistry (English)](${SITE_URL}/en/saju/group): a room for 3 to 8 friends. Best pair, landmine pair, who pays tonight, animal types, plus the Indian 36-point match. · [グループ相性（日本語）](${SITE_URL}/ja/saju/group)
+- [今日の運勢（日本語）](${SITE_URL}/ja/saju/today) · [日干10タイプ](${SITE_URL}/ja/saju/day-master)
 
 ## 60갑자 일주
 

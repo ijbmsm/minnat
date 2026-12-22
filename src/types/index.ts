@@ -88,6 +88,8 @@ export interface Politician {
   active: boolean;
   position_weight: number;
   created_at: string;
+  /** 실제 소속 정당명(057). 화면 표기는 partyLabel() 로 */
+  party_name?: string | null;
   party?: Party;
 }
 
@@ -243,6 +245,19 @@ export interface PresidentPromise {
   category: string | null;
   status: PromiseStatus;
   detail: string | null;
+  source_url?: string | null;
+  status_changed_on?: string | null;
+  checked_at?: string | null;
+  sort_order?: number | null;
+  news?: PromiseNews[];
+}
+
+export interface PromiseNews {
+  url: string;
+  title: string;
+  source_name: string | null;
+  published_at: string | null;
+  milestone: string | null;
 }
 
 export interface PresidentAppointment {

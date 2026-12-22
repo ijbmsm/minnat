@@ -8,6 +8,7 @@ import { buildStoryFlow, kstDate, normParty, type RawFlow } from "@/lib/story-fl
 import { outletName } from "@/lib/outlet-names";
 import { cleanEasy } from "@/lib/glossary";
 import { mediaCoverage, type Coverage } from "@/lib/media-coverage";
+import { pickPersonStory, type PersonNow, type PersonStoryRow } from "@/lib/person-now";
 
 export { deriveGrade, storyDuration, campBalance } from "@/lib/story-format";
 
@@ -249,9 +250,19 @@ export interface IssueStoryLink {
   title:  string;
   status: "ongoing" | "closed";
   blurb:  string | null;
+  /** 사안 상태 한 줄 ("진행 중", "1심 선고" 등). 없으면 null */
+  status_label?: string | null;
+  /** 사안에 든 기사 중 이 기사보다 늦게 나온 것, 최신순 (opts.after 를 줄 때만 채운다) */
+  later?: { id: string; title: string; published_at: string }[];
 }
 
-export async function getStoryForIssue(issueId: string): Promise<IssueStoryLink | null> {
+/** 기사 화면 '그 뒤' 칸에 쓰는 사안 속 이후 기사 수 */
+const STORY_LATER_ROWS = 3;
+
+export async function getStoryForIssue(
+  issueId: string,
+  opts: { after?: string } = {},
+): Promise<IssueStoryLink | null> {
   const supabase = createPublicClient();
   const { data: rows, error } = await supabase
     .from("storyline_articles")
@@ -264,20 +275,45 @@ export async function getStoryForIssue(issueId: string): Promise<IssueStoryLink 
   const ids = [...new Set(rows.map(r => r.storyline_id as string))];
   const { data: stories } = await supabase
     .from("storylines")
-    .select("slug, title, status, blurb, updated_at")
+    .select("id, slug, title, status, status_label, blurb, updated_at")
     .in("id", ids)
     .eq("hidden", false)
     .order("updated_at", { ascending: false })
     .limit(1);
   const s = stories?.[0];
   if (!s) return null;
-  return {
+  const link: IssueStoryLink = {
     slug: s.slug as string,
     title: s.title as string,
     status: s.status === "closed" ? "closed" : "ongoing",
     blurb: (s.blurb as string | null) ?? null,
+    status_label: (s.status_label as string | null) ?? null,
   };
+  if (opts.after) {
+    // 검색으로 옛 기사에 들어온 사람에게 "그 뒤" 를 보여 주려는 것 — 실패해도 기사는 열려야 한다
+    const { data: arts } = await supabase
+      .from("storyline_articles")
+      .select("issue_id, issues!inner(id, title, published_at)")
+      .eq("storyline_id", s.id as string)
+      .eq("hidden", false)
+      .not("chapter_id", "is", null)
+      .gt("issues.published_at", opts.after)
+      .limit(500);
+    const seen = new Set<string>([issueId]);
+    const later: { id: string; title: string; published_at: string }[] = [];
+    for (const row of (arts ?? []) as unknown as { issues?: IssueLite | IssueLite[] }[]) {
+      const it = Array.isArray(row.issues) ? row.issues[0] : row.issues;
+      if (!it || seen.has(it.id)) continue;
+      seen.add(it.id);
+      later.push({ id: it.id, title: it.title, published_at: it.published_at });
+    }
+    later.sort((a, b) => b.published_at.localeCompare(a.published_at));
+    link.later = later.slice(0, STORY_LATER_ROWS);
+  }
+  return link;
 }
+
+interface IssueLite { id: string; title: string; published_at: string }
 
 /**
  * 내려간 사안의 주소를 이어받은 사안.
@@ -376,4 +412,130 @@ export async function listOneSidedStories(): Promise<OneSidedStory[]> {
     if (c?.missing) out.push({ story: s, coverage: c });
   }
   return out;
+}
+
+/**
+ * 이어 보던 사안의 지금 상태 (2026-12-20) — 로그인 없이 "지난번 본 뒤 새 기사 N건" 을 보여 주려고.
+ * 기사 수는 storyline_articles(숨김 제외) 를 센 값 하나로만 비교한다(lib/story-memory).
+ * 내려간(hidden) 사안·없는 slug 는 결과에서 빠진다.
+ */
+export interface StoryUpdate {
+  slug: string;
+  title: string;
+  status: "ongoing" | "closed";
+  status_label: string;
+  article_count: number;
+  latest: { title: string; date: string } | null;
+}
+
+export async function getStoryUpdates(slugs: string[]): Promise<StoryUpdate[]> {
+  const list = [...new Set(slugs)].slice(0, 12);
+  if (list.length === 0) return [];
+  const supabase = createPublicClient();
+  const { data: found, error } = await supabase
+    .from("storylines")
+    .select("id, slug, title, status, status_label")
+    .in("slug", list)
+    .eq("hidden", false);
+  if (error) return [];
+  // 이 기기에 남은 옛 주소(별칭)도 지금 사안으로 읽는다 — 응답의 slug 는 요청한 그대로 둔다
+  const rows = [...(found ?? [])];
+  const missing = list.filter((s) => !rows.some((r) => r.slug === s));
+  if (missing.length > 0) {
+    const { data: al } = await supabase
+      .from("storyline_slug_aliases")
+      .select("alias, storylines!inner(id, slug, title, status, status_label, hidden)")
+      .in("alias", missing);
+    for (const a of (al ?? []) as unknown as { alias: string; storylines: { id: string; title: string; status: string; status_label: string | null; hidden: boolean } }[]) {
+      const st = Array.isArray(a.storylines) ? a.storylines[0] : a.storylines;
+      if (st && !st.hidden) rows.push({ ...st, slug: a.alias });
+    }
+  }
+  if (!rows.length) return [];
+
+  const ids = rows.map((r) => r.id as string);
+  const counts = new Map<string, number>();
+  const latest = new Map<string, { title: string; at: string }>();
+  const PAGE = 1000;
+  for (let from = 0; ; from += PAGE) {
+    const { data, error: e } = await supabase
+      .from("storyline_articles")
+      .select("id, storyline_id, issues(title, published_at)")
+      .in("storyline_id", ids)
+      .eq("hidden", false)
+      .order("id")
+      .range(from, from + PAGE - 1);
+    if (e || !data) break;
+    for (const r of data) {
+      const sid = r.storyline_id as string;
+      counts.set(sid, (counts.get(sid) ?? 0) + 1);
+      const iss = r.issues as unknown as { title: string; published_at: string } | { title: string; published_at: string }[] | null;
+      const one = Array.isArray(iss) ? iss[0] : iss;
+      if (one?.published_at) {
+        const cur = latest.get(sid);
+        if (!cur || one.published_at > cur.at) latest.set(sid, { title: one.title, at: one.published_at });
+      }
+    }
+    if (data.length < PAGE) break;
+  }
+
+  // 요청한 순서대로
+  const bySlug = new Map(rows.map((r) => [r.slug as string, r]));
+  const out: StoryUpdate[] = [];
+  for (const slug of list) {
+    const r = bySlug.get(slug);
+    if (!r) continue;
+    const id = r.id as string;
+    const l = latest.get(id);
+    out.push({
+      slug,
+      title: r.title as string,
+      status: r.status === "closed" ? "closed" : "ongoing",
+      status_label: (r.status_label as string | null) ?? "",
+      article_count: counts.get(id) ?? 0,
+      latest: l ? { title: l.title, date: kstDate(l.at) } : null,
+    });
+  }
+  return out;
+}
+
+
+/**
+ * 옛 기사 화면의 '지금은' — 제목에 나온 사람이 주인공인 진행 중 사안 (lib/person-now).
+ * 실패해도 기사는 열려야 하므로 null.
+ */
+export async function getPersonNowStory(
+  issue: { title: string; actor_name: string | null; published_at: string },
+  exclude?: string | null,
+): Promise<PersonNow | null> {
+  const supabase = createPublicClient();
+  const { data, error } = await supabase
+    .from("storylines")
+    .select("slug, title, status, updated_at, people, easy")
+    .eq("hidden", false)
+    .eq("status", "ongoing")
+    .order("updated_at", { ascending: false })
+    .limit(300);
+  if (error || !data) return null;
+  const rows: PersonStoryRow[] = (data as { slug: string; title: string; status: string; updated_at: string; people: { name: string }[] | null; easy: unknown }[])
+    .map((r) => ({ ...r, one_line: cleanEasy(r.easy)?.one_line ?? null }));
+  return pickPersonStory(rows, issue, exclude);
+}
+
+
+/**
+ * 옛 사안 주소(별칭) → 지금 주소 (supabase/054). 크롤러가 같은 사안을 다른 일로 다시 쓰면서 주소만 남았던 것을
+ * 고칠 때 옛 주소를 별칭으로 남긴다. 테이블이 없거나 실패하면 null — 원래대로 404/후계 사안 찾기로 간다.
+ */
+export async function resolveStoryAlias(slug: string): Promise<string | null> {
+  const supabase = createPublicClient();
+  const { data, error } = await supabase
+    .from("storyline_slug_aliases")
+    .select("storylines!inner(slug, hidden)")
+    .eq("alias", slug)
+    .maybeSingle();
+  if (error || !data) return null;
+  const s = (data as unknown as { storylines: { slug: string; hidden: boolean } | { slug: string; hidden: boolean }[] }).storylines;
+  const one = Array.isArray(s) ? s[0] : s;
+  return one && !one.hidden ? one.slug : null;
 }

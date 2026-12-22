@@ -15,6 +15,7 @@ import type { Sipshin } from './constants';
 import { nearDaeun } from './features/focus';
 import { kstYear, kstDate } from './time';
 import { VOICE_RULES, NATAL_BODY_RULE, TITLE_RULE } from './voice';
+import { chartTraits } from './chart-traits';
 
 // 렌즈(기능)별 정의는 features/ 로 옮겼다. 기존 import 경로를 위해 같은 이름으로 다시 내보낸다.
 export { loveFocusSignals, careerFocusSignals, HONGYEOM_MAP } from './features';
@@ -183,9 +184,17 @@ ${VOICE_RULES}
 섹션 구성:
 ${sections}`;
 
+  // 성향은 여덟 글자 전체에서 (화면 대표 카드와 같은 chart-traits.ts). 2026-12-22 — 예전엔 일간 이미지 한 줄만 있어
+  // 병화면 누구든 "분위기 메이커" 로 쓰였다.
+  const traits = chartTraits(dm.stem, adv.strengths.ratios, bodyStrength, dm.image);
   const user = `[차트 데이터]
 일간: ${dm.stem}(${dm.hanja}) · ${dm.element} · ${dm.yang ? '양' : '음'}
-이미지: ${dm.image}
+이미지: ${dm.image} (타고난 한 글자의 이미지일 뿐 — 성격은 아래 [성향 근거]부터)
+
+[성향 근거 — 여덟 글자 전체]
+가장 센 기운: ${traits.plain}
+한 줄: ${traits.line}
+키워드: ${traits.keywords.join(', ')}
 
 [격국 · 용신]
 격국: ${adv.geokGuk.name}${adv.geokGuk.projected ? ' (투간 확인)' : ' (추정)'}

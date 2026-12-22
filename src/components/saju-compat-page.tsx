@@ -13,6 +13,7 @@ import { COMPAT_SECTION_TITLES, COMPAT_SECTION_SUBTITLES } from "@/lib/saju/sect
 import { track } from "@/lib/analytics";
 import { PlainReadingBody } from "./saju-why-fold";
 import { Bokchae } from "./bokchae";
+import { GatedSections } from "./saju-paywall";
 import { INK } from "@/lib/saju-ink";
 import { InviteShareActions } from "./saju-invite-share";
 import { CompatPersonInput, CompatPlainPanel, CompatLockedGate, CompatPair, GoldButton, COMPAT_PERSON_DEFAULTS, compatFormError, SANS, type CompatPersonForm } from "./saju-compat-ui";
@@ -460,7 +461,9 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
 
               {/* AI 섹션 — 로그인 전엔 게이트, 로그인 후 로딩 중엔 스피너 */}
               {result
-                ? result.sections.map((s, i) => <SectionCard key={i} section={s} index={i} />)
+                ? <GatedSections reading="compat" sections={result.sections} numbered={false}
+                    subject={result.readingId ?? result.cacheKey ?? 'compat'}
+                    renderOpen={(s, i) => <SectionCard section={s} index={i} />} />
                 : loggedIn
                   ? <p role={error ? 'alert' : undefined} style={{ textAlign: 'center', fontFamily: SANS, fontSize: 15, lineHeight: 1.6, color: error ? '#c0453a' : INK.ink70, padding: '20px 0', margin: 0 }}>{loading ? (busyNote ? '아까 시작한 궁합을 마저 쓰고 있어요. 다시 누르지 않아도 돼요.' : '두 사람 풀이를 쓰고 있어요. 보통 30초쯤 걸려요.') : (error ?? '')}</p>
                   : <CompatLockedGate titles={COMPAT_SECTION_TITLES} subtitles={COMPAT_SECTION_SUBTITLES}

@@ -95,7 +95,8 @@ export function FollowButton({ issueId }: { issueId: string }) {
 export function CommentsSection({ issueId }: { issueId: string }) {
   const router = useRouter();
   const [data, setData] = useState<CommentsResponse | null>(null);
-  const [sort, setSort] = useState<CommentSort>("top");
+  // 정치 댓글은 공감순 베스트를 맨 위에 두지 않는다 — UX 기준 원칙 4 (네이버도 다수 여론처럼 읽히는 문제로 접음)
+  const [sort, setSort] = useState<CommentSort>("new");
   const [draft, setDraft] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -181,12 +182,12 @@ export function CommentsSection({ issueId }: { issueId: string }) {
   const canSubmit = !data.loggedIn || (draft.trim().length >= 2 && !submitting);
 
   return (
-    <section id="comments" className="mt-12 scroll-mt-20 border-t border-line pt-12" data-clarity-mask="true">
+    <section id="comments" className="scroll-mt-20 pt-12" data-clarity-mask="true">
       <div className="mb-6 flex items-baseline gap-3">
         <h2 className="section-title">댓글</h2>
         <span className="text-body font-semibold tabular-nums text-fg-2">{data.total}</span>
         <div className="ml-auto flex gap-1.5" role="tablist" aria-label="댓글 정렬">
-          {(["top", "new"] as const).map(s => (
+          {(["new", "top"] as const).map(s => (
             <button
               key={s}
               type="button"
@@ -342,8 +343,8 @@ export function ReactionPoll({ issueId }: { issueId: string }) {
   const campRows = CAMP_ROW.filter(c => data.byCamp[c.key]);
 
   return (
-    <section className="pt-12" aria-labelledby="reaction-title" data-clarity-mask="true">
-      <div className="rounded-2xl border border-line bg-card px-5 py-5">
+    <section className="mt-12 border-t border-line pt-12" aria-labelledby="reaction-title" data-clarity-mask="true">
+      <div>
         <div className="flex items-baseline gap-3">
           <h2 id="reaction-title" className="section-title">이 일, 어떻게 보세요?</h2>
           {voted && <span className="text-xs tabular-nums text-fg-3">{data.total.toLocaleString()}명 참여</span>}

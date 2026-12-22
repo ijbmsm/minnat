@@ -40,8 +40,8 @@ export function WhyFold({ children, compact = false }: { children: ReactNode; co
 export function ActionBox({ children, m = true }: { children: ReactNode; m?: boolean }) {
   return (
     <div style={{ marginTop: 14, padding: m ? "14px 16px" : "16px 18px", borderRadius: 10,
-      background: mix(INK.gold, 0x14) }}>
-      <p style={{ margin: "0 0 6px", fontFamily: SANS, fontSize: 12.5, fontWeight: 700, color: INK.gold }}>해볼 것</p>
+      background: INK.panel }}>
+      <p style={{ margin: "0 0 6px", fontFamily: SANS, fontSize: 12.5, fontWeight: 700, color: INK.accent }}>해볼 것</p>
       <p style={{ margin: 0, fontFamily: SANS, fontSize: m ? 15.5 : 16, color: INK.ink, lineHeight: 1.7,
         wordBreak: "keep-all", overflowWrap: "anywhere" }}>
         {children}

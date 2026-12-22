@@ -10,13 +10,13 @@ import { StoryDebate } from "./story-debate";
 import { StoryCommunity } from "./story-community";
 import { FlowMap } from "./flow-map";
 import { CountUp } from "./count-up";
-import { StoryQuiz } from "./story-quiz";
 import { StoryCoverage } from "./story-coverage";
 import type { CommunityBlock } from "@/lib/community-rules";
 import { GlossaryProvider, GlossText, useFirsts } from "./glossary";
 import type { Debate } from "@/lib/debate-rules";
 import { storyDuration } from "@/lib/story-format";
 import { track } from "@/lib/analytics";
+import { StoryVisitMark } from "@/components/story-memory";
 import { dayLabel, notThisYear, outletLine, partyColor, readingOrder, shortDate } from "@/lib/story-flow";
 import type { FlowBeat, FlowDay, GlossaryEntry, StoryArticle, Storyline } from "@/types";
 
@@ -303,7 +303,7 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
           휴대폰: 본문(한눈에 → 토론·쟁점·인물) → 흐름(최근 며칠) → 퀴즈·남은 기사 순서.
         */}
         <div className="mx-auto flex w-full max-w-[680px] flex-col pt-28 lg:grid lg:max-w-[1120px] lg:grid-cols-[minmax(0,1fr)_264px] lg:grid-rows-[auto_auto_1fr] lg:gap-x-14 xl:grid-cols-[minmax(0,700px)_288px] xl:justify-between">
-          <div className="min-w-0 lg:col-start-1 lg:row-start-1">
+          <div className="order-1 min-w-0 lg:order-none lg:col-start-1 lg:row-start-1">
           <div>
             <Link href={variant.backHref} className="text-meta text-fg-3 transition-colors hover:text-white">
               ← {variant.backLabel}
@@ -319,7 +319,7 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
                 style={{ backgroundColor: story.status === "ongoing" ? "var(--accent)" : "var(--fg-3)" }}
               />
               {variant.kicker && <>{variant.kicker} · </>}
-              {story.status === "ongoing" ? `진행중 · ${duration.label}` : `${variant.closedLabel} · ${duration.label}`}
+              {story.status === "ongoing" ? `진행 중 · ${duration.label}` : `${variant.closedLabel} · ${duration.label}`}
             </p>
             <h1
               className="m-0 mt-3 font-extrabold leading-[1.3] tracking-[-0.03em] text-fg"
@@ -330,6 +330,7 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
             <p className="m-0 mt-3 text-meta tabular-nums text-fg-3">
               {range && <>{range} · </>}기사 {stats.articles}건 · 언론사 {stats.outlets}곳
             </p>
+            <StoryVisitMark slug={story.slug} title={story.title} />
             <StoryCoverage articles={coverageArticles} slug={story.slug} />
             {variant.evidence && (
               <p className="m-0 mt-1 text-meta leading-[1.6] text-fg-3">{variant.evidence}</p>
@@ -351,8 +352,9 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
 
           </div>
 
-          {/* 본문 아래쪽 — 토론·쟁점·결말·인물 */}
-          <div className="min-w-0 lg:col-start-1 lg:row-start-2">
+          {/* 본문 아래쪽 — 토론·쟁점·결말·인물. 휴대폰에서는 날짜별 흐름 다음 (2026-12-20 UX 점검:
+              흐름이 5번째 화면쯤이라 '1분 요약 + 시간순' 짝이 끊겼다) */}
+          <div className="order-3 min-w-0 lg:order-none lg:col-start-1 lg:row-start-2">
           {debate && <StoryDebate debate={debate} findArticle={findArticle} openArticle={openFromDebate} />}
           {/* 쟁점 — 우리는 판단하지 않는다 */}
           {story.disputes.length > 0 && (
@@ -360,12 +362,12 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
               <h2 className="section-title">
                 {story.status === "closed" ? "판결 뒤에도 남은 쟁점" : "아직 안 끝난 쟁점"}
               </h2>
-              <div className="mt-4 flex flex-col gap-3">
+              <div className="mt-4 flex flex-col gap-6">
                 {story.disputes.map((d) => (
-                  <div key={d.question} className="rounded-2xl border border-line bg-card px-5 py-5">
+                  <div key={d.question} className="border-t border-line pt-5">
                     <p className="m-0 text-body font-bold leading-[1.5] text-white">{d.question}</p>
                     {[d.claim, d.counter].map((side, i) => (
-                      <div key={i} className="mt-3 rounded-xl bg-canvas px-4 py-3">
+                      <div key={i} className="mt-3">
                         <p className="m-0 text-caption font-bold text-fg-3">{i === 0 ? "한쪽 주장" : "반론"}</p>
                         <p className="m-0 mt-1 text-body leading-[1.75] text-fg-2">{side.text}</p>
                         <p className="m-0 mt-1 text-caption text-fg-3">{side.source}</p>
@@ -381,7 +383,7 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
 
           {/* 한눈에 카드가 이미 결말을 말하면 같은 내용을 두 번 싣지 않는다 */}
           {story.outcome && !summary?.now && (
-            <section className="mt-12 rounded-2xl border border-line bg-card px-5 py-5">
+            <section className="mt-12">
               <Label>결말</Label>
               <p className="m-0 mt-2 text-title font-bold leading-[1.4] tracking-[-0.02em] text-white">
                 {story.outcome.label}
@@ -410,7 +412,7 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
           {/* 날짜별 흐름 — 참고용. PC 에서는 오른쪽 끝 좁은 칸, 휴대폰에서는 본문 아래 */}
           <section
             aria-label="날짜별 흐름"
-            className="order-3 mt-12 lg:order-none lg:sticky lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:mt-0 lg:flex lg:max-h-[calc(100dvh_-_var(--rail-top)_-_20px)] lg:flex-col lg:self-start lg:top-[var(--rail-top)]"
+            className="order-2 mt-12 lg:order-none lg:sticky lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:mt-0 lg:flex lg:max-h-[calc(100dvh_-_var(--rail-top)_-_20px)] lg:flex-col lg:self-start lg:top-[var(--rail-top)]"
             style={{ "--rail-top": `${stickyTop + 16}px`, "--map-top": `${stickyTop}px` } as React.CSSProperties}
           >
             <h2 className="m-0 flex items-baseline gap-2 text-small font-bold text-fg-2">
@@ -438,9 +440,8 @@ function StoryPageInner({ story, variant = STORY_VARIANT, debate = null, communi
             </div>
           </section>
 
-          {/* 퀴즈·남은 기사 — 흐름을 본 뒤에 */}
+          {/* 남은 기사 — 흐름을 본 뒤에. 흐름 퀴즈는 2026-12-22 사용자 요청으로 뺐다 */}
           <div className="order-4 min-w-0 lg:order-none lg:col-start-1 lg:row-start-3">
-          <StoryQuiz days={flow.days} seed={story.slug} onJump={jumpToDay} />
 
           {/* 흐름에 안 쓴 기사·딴 얘기 기사 — 버리지 않고 접어 둔다 */}
           {(flow.rest.length > 0 || flow.off_topic.length > 0) && (
@@ -514,9 +515,9 @@ function StoryGlance({ story, summary, sidesLabel }: { story: Storyline; summary
       )}
 
       {story.figures.length > 0 && (
-        <div className="mt-5 grid grid-cols-3 gap-2">
+        <div className="mt-5 grid grid-cols-3 gap-4">
           {story.figures.slice(0, 3).map((f) => (
-            <div key={f.label} className="rounded-xl bg-card px-3 py-3">
+            <div key={f.label} className="py-1">
               <div className="text-title font-bold leading-none tracking-[-0.02em] tabular-nums text-white">
                 <CountUp value={f.value} />
               </div>
@@ -541,12 +542,11 @@ function StoryGlance({ story, summary, sidesLabel }: { story: Storyline; summary
       {sides.length > 0 && (
         <div className="mt-6">
           <Label>{sidesLabel}</Label>
-          <ul className="m-0 mt-2 grid list-none grid-cols-1 gap-2 p-0 sm:grid-cols-2">
+          <ul className="m-0 mt-1 list-none divide-y divide-line p-0">
             {sides.map((x, i) => (
               <li
                 key={x.who}
-                className="rounded-xl px-3.5 py-3"
-                style={{ backgroundColor: `color-mix(in srgb, ${partyColor(x.party)} 11%, var(--card))` }}
+                className="py-3"
               >
                 <p className="m-0 flex items-center gap-2 text-small font-bold text-white">
                   <Dot party={x.party} />
@@ -574,12 +574,12 @@ function StoryGlance({ story, summary, sidesLabel }: { story: Storyline; summary
       )}
 
       {(easy?.why || detailWhat) && (
-        <details className="group mt-6 rounded-xl border border-line">
-          <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-small text-fg-2 [&::-webkit-details-marker]:hidden">
+        <details className="group mt-6 border-y border-line">
+          <summary className="flex cursor-pointer list-none items-center gap-2 py-3 text-small text-fg-2 [&::-webkit-details-marker]:hidden">
             <span className="flex-1">{easy?.why ? "왜 중요한지 · 처음 경위" : "처음 경위"}</span>
             <span aria-hidden className="text-fg-3 transition-transform group-open:rotate-90">›</span>
           </summary>
-          <div className="flex flex-col gap-4 border-t border-line px-4 py-4">
+          <div className="flex flex-col gap-4 pb-4 pt-1">
             {easy?.why && (
               <div>
                 <p className="m-0 text-meta font-bold text-fg-3">왜 중요해?</p>
@@ -684,9 +684,11 @@ function Day({
       />
       <p className="m-0 text-caption font-bold tabular-nums text-accent">{dayLabel(day.date, withYear)}</p>
       <ul className="m-0 mt-1 flex list-none flex-col p-0">
-        {day.beats.map((b) => (
+        {day.beats.map((b, i) => (
           <li key={b.id}>
-            <BeatRow beat={b} onOpen={onOpen} only={firsts.get(b.id)} />
+            {/* 같은 날 같은 말에 대한 반응이 이어지면 '↳ … 말에 대한 반응' 라벨은 처음 한 번만.
+                네 줄 연속 같은 라벨이 반복돼 읽을 글자만 늘었다 (2026-12-20 UX 점검) */}
+            <BeatRow beat={b} onOpen={onOpen} only={firsts.get(b.id)} showReacts={i === 0 || reactsKey(day.beats[i - 1]) !== reactsKey(b)} />
           </li>
         ))}
       </ul>
@@ -694,11 +696,17 @@ function Day({
   );
 }
 
-function BeatRow({ beat, onOpen, only }: { beat: FlowBeat; onOpen: (id: string) => void; only?: Set<string> }) {
+/** 같은 반응 라벨인지 가르는 열쇠 — 날짜와 대상(사람 또는 말) */
+function reactsKey(beat: FlowBeat): string {
+  const r = beat.reacts_to;
+  return r ? `${r.date}|${r.who ?? r.text ?? ""}` : "";
+}
+
+function BeatRow({ beat, onOpen, only, showReacts = true }: { beat: FlowBeat; onOpen: (id: string) => void; only?: Set<string>; showReacts?: boolean }) {
   const first = beat.articles[0];
   const body = (
     <>
-      {beat.reacts_to && (
+      {beat.reacts_to && showReacts && (
         <span className="mb-0.5 block truncate text-tiny text-fg-3">
           ↳ {beat.reacts_to.date !== beat.date && `${shortDate(beat.reacts_to.date).replace(".", "월 ")}일 `}
           {beat.reacts_to.who ? `${beat.reacts_to.who} 말에 대한 반응` : `"${beat.reacts_to.text}"에 대한 반응`}

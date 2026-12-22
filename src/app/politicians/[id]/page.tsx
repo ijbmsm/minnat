@@ -1,6 +1,7 @@
 import { Nav } from "@/components/nav";
 import { IssueCard } from "@/components/issue-card";
 import { PersonJsonLd, BreadcrumbJsonLd } from "@/components/json-ld";
+import { partyLabel } from "@/lib/party-label";
 import { getPoliticianById, getIssuesByPolitician, getEventsByPolitician, countIssuesByPolitician } from "@/lib/data";
 import { CAMP_COLORS, CATEGORY_MAP, SOURCE_TIER_LABEL } from "@/lib/constants";
 import { calculateEventScore } from "@/lib/score";
@@ -26,7 +27,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const politician = await getPoliticianById(id);
   if (!politician) return { title: "정치인을 찾을 수 없습니다" };
-  const partyName = politician.party?.name ?? "";
+  const partyName = partyLabel(politician) ?? "";
   const desc = [politician.name, partyName, politician.position]
     .filter(Boolean)
     .join(" · ");
@@ -130,7 +131,7 @@ export default async function PoliticianPage({ params }: Props) {
       <PersonJsonLd
         name={politician.name}
         jobTitle={politician.position ?? undefined}
-        affiliation={politician.party?.name ?? undefined}
+        affiliation={partyLabel(politician) ?? undefined}
         url={`https://drinkplace.kr/politicians/${id}`}
       />
       <BreadcrumbJsonLd
@@ -155,7 +156,7 @@ export default async function PoliticianPage({ params }: Props) {
             <h1 className="text-2xl font-bold">{politician.name}</h1>
             <p className="flex items-center gap-1.5 text-sm text-fg-2">
               <span aria-hidden className="h-2 w-2 rounded-full" style={{ backgroundColor: colors.primary }} />
-              {politician.party?.name} · {politician.position}
+              {partyLabel(politician)} · {politician.position}
               {politician.region ? ` · ${politician.region}` : ""}
             </p>
           </div>

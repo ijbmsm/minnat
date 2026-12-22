@@ -4,10 +4,12 @@ import { analyzeChart } from '../chart';
 import { analyzeCompat } from '../compat';
 import { chemiOf } from '../chemi';
 import { groupResult, memberFacts, groupOgPath, groupTitle, type GroupMember } from '../group';
+import { moonFacts } from '../kundali';
 
 function member(id: string, y: number, m: number, d: number): GroupMember {
   const fp = calcSajuServer(y, m, d, null, 'male', 127, 0, 'midnight');
-  return { id, name: id, ...memberFacts(analyzeChart(fp)) };
+  // 정오 KST 의 달자리 (시각 모름과 같은 기준)
+  return { id, name: id, ...memberFacts(analyzeChart(fp)), moon: moonFacts(Date.UTC(y, m - 1, d, 3)) };
 }
 
 describe('group', () => {
@@ -46,5 +48,24 @@ describe('group', () => {
   it('title and og path', () => {
     expect(groupTitle('')).toBe('우리 단톡방');
     expect(groupOgPath('동기들', ms.slice(0, 2))).toContain('variant=group');
+  });
+
+  it('36점 궁합이 짝마다 붙고, 1등은 제일 높은 짝', () => {
+    const r = groupResult(ms)!;
+    for (const p of r.pairs) {
+      expect(p.kundali).not.toBeNull();
+      expect(p.kundali!.total).toBeGreaterThanOrEqual(0);
+      expect(p.kundali!.total).toBeLessThanOrEqual(36);
+    }
+    const top = Math.max(...r.pairs.map((p) => p.kundali!.total));
+    expect(r.kundaliBest!.kundali!.total).toBe(top);
+  });
+
+  it('달자리 없는 사람(055 전에 들어온 사람)이 있으면 그 짝만 36점이 빠진다', () => {
+    const old = ms.map((m, i) => (i === 0 ? { ...m, moon: null } : m));
+    const r = groupResult(old)!;
+    expect(r.pairs.filter((p) => p.kundali === null)).toHaveLength(3);
+    expect(r.kundaliBest).not.toBeNull();
+    expect(groupResult(ms.map((m) => ({ ...m, moon: null })))!.kundaliBest).toBeNull();
   });
 });

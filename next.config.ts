@@ -42,6 +42,12 @@ const nextConfig: NextConfig = {
         destination: "/issues",
         permanent: true,
       },
+      {
+        // 정치 브리핑 메일 실험은 2026-12-22 에 접었다 (메일 발송 계정 준비가 어려워 사용자 결정)
+        source: "/brief/:path*",
+        destination: "/politics",
+        permanent: false,
+      },
     ];
   },
   async headers() {

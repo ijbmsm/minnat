@@ -1,4 +1,5 @@
 import { ALL_ILJU } from "@/lib/saju/ilju";
+import { intlSitemapEntries, koAlternates } from "@/lib/saju/intl/sitemap";
 import type { MetadataRoute } from "next";
 import { getPoliticians, getPresidents } from "@/lib/data";
 import { listStories } from "@/lib/stories";
@@ -7,6 +8,7 @@ import { listRadarIssues } from "@/lib/radar";
 import { createPublicClient } from "@/lib/supabase/public";
 import { canonicalMap } from "@/lib/duplicates";
 import { isGoogleThin } from "@/lib/index-policy";
+import { SAMJAE_PATH, TTI, ttiPagePath } from "@/lib/saju/zodiac-year";
 
 const SITEMAP_LEAD_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -182,10 +184,10 @@ export async function buildSitemapParts(): Promise<{ core: MetadataRoute.Sitemap
 
   const core: MetadataRoute.Sitemap = [
     { url: baseUrl,                              lastModified: latestIssue, changeFrequency: "daily",   priority: 1.0 },
-    { url: `${baseUrl}/saju`,                   changeFrequency: "daily",   priority: 0.9 },
+    { url: `${baseUrl}/saju`,                   changeFrequency: "daily",   priority: 0.9, alternates: koAlternates(baseUrl, "/saju") },
     // 사주 풀이 5종 — 검색 유입의 실제 착지 페이지다. /saju 만 넣으면 이 키워드들이 잡히지 않는다.
     { url: `${baseUrl}/saju/full`,              changeFrequency: "weekly",  priority: 0.9 },
-    { url: `${baseUrl}/saju/today`,             changeFrequency: "daily",   priority: 0.9 },
+    { url: `${baseUrl}/saju/today`,             changeFrequency: "daily",   priority: 0.9, alternates: koAlternates(baseUrl, "/saju/today") },
     { url: `${baseUrl}/saju/love`,              changeFrequency: "weekly",  priority: 0.9 },
     { url: `${baseUrl}/saju/career`,            changeFrequency: "weekly",  priority: 0.8 },
     { url: `${baseUrl}/saju/compat`,            changeFrequency: "weekly",  priority: 0.8 },
@@ -193,13 +195,21 @@ export async function buildSitemapParts(): Promise<{ core: MetadataRoute.Sitemap
     { url: `${baseUrl}/saju/manse`,             changeFrequency: "daily",   priority: 0.8 },
     // 무료 만세력 API·MCP 문서 — 외부 서비스가 출처 링크를 남기는 곳
     { url: `${baseUrl}/developers`,             changeFrequency: "monthly", priority: 0.6 },
-    { url: `${baseUrl}/saju/group`,             changeFrequency: "monthly", priority: 0.6 },
+    { url: `${baseUrl}/saju/group`,             changeFrequency: "monthly", priority: 0.6, alternates: koAlternates(baseUrl, "/saju/group") },
     { url: `${baseUrl}/saju/2027`,              changeFrequency: "monthly", priority: 0.6 },
+    ...TTI.map((t) => ({ url: `${baseUrl}${ttiPagePath(2027, t.slug)}`, changeFrequency: "monthly" as const, priority: 0.6 })),
+    { url: `${baseUrl}${SAMJAE_PATH(2027)}`, changeFrequency: "monthly", priority: 0.6 },
+    // 세계 운세 — 서양 별자리·베딕·마야력·수비학, 다른 나라에서 태어났다면
+    { url: `${baseUrl}/saju/world`,             changeFrequency: "monthly", priority: 0.6 },
     // 60갑자 일주 카드 — "갑자일주" 같은 검색어의 착지 페이지이자 공유 링크
     ...ALL_ILJU.map((p) => ({ url: `${baseUrl}/saju/ilju/${encodeURIComponent(p)}`, changeFrequency: "monthly" as const, priority: 0.6 })),
+    // 영어·일본어 사주 (2026-12-21) — 해외에서 "korean saju", "韓国 四柱推命" 으로 들어오는 입구
+    ...intlSitemapEntries(baseUrl),
     { url: `${baseUrl}/politics`,               lastModified: latestIssue, changeFrequency: "daily",   priority: 0.9 },
     { url: `${baseUrl}/issues`,                 lastModified: latestIssue, changeFrequency: "daily",   priority: 0.9 },
     { url: `${baseUrl}/stories`,                lastModified: latestStory, changeFrequency: "weekly",  priority: 0.9 },
+    // 오늘의 정치 퀴즈 — 날마다 문제가 바뀐다
+    { url: `${baseUrl}/politics/quiz`,         lastModified: latestStory, changeFrequency: "daily",   priority: 0.6 },
     { url: `${baseUrl}/stories/one-sided`,      lastModified: latestStory, changeFrequency: "daily",   priority: 0.6 },
     { url: `${baseUrl}/big`,                    lastModified: latestBig,   changeFrequency: "daily",   priority: 0.8 },
     { url: `${baseUrl}/now`,                    lastModified: latestRadar, changeFrequency: "hourly",  priority: 0.9 },

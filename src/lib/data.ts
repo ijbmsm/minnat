@@ -1,9 +1,10 @@
+import { partyLabel } from "@/lib/party-label";
 import { createPublicClient } from "@/lib/supabase/public";
 import { queryWithRetry } from "@/lib/db-retry";
 import { SCORED_CATEGORIES } from "@/lib/constants";
 import { relateIssues, mergeJudged, queryTerms, REL_DEFAULTS, type Relation, type JudgedRow } from "@/lib/relations";
 import type { BoardCase } from "@/lib/camp-board";
-import type { Issue, IssueEvent, MemberIssue, Politician, ScoreSnapshot, PresidentProfile, PresidentFull, CreditEvent, SimilarCase, Camp } from "@/types";
+import type { Issue, IssueEvent, MemberIssue, Politician, ScoreSnapshot, PresidentProfile, PresidentFull, PresidentPromise, PromiseNews, CreditEvent, SimilarCase, Camp } from "@/types";
 
 export async function getIssues(options?: {
   camp?: string;
@@ -336,7 +337,8 @@ export async function getSimilarEvents(eventId: string): Promise<SimilarCase[]> 
   const { data, error } = await supabase
     .rpc("match_similar_events", {
       query_event_id: eventId,
-      match_count: 5,
+      // 같은 사람·같은 단계를 먼저 고르려고 후보를 넉넉히 받는다 (similar-rank.ts)
+      match_count: 10,
       // 임베딩이 로컬 mpnet 으로 바뀌며(034) 바닥 유사도가 높아졌다. 관련 없는 사건 쌍의
       // 중앙값이 0.44~0.52 라 예전 0.5 로는 아무거나 걸린다. 0.65 ≈ 다른 사건 p90.
       similarity_threshold: 0.65,
@@ -402,9 +404,27 @@ export async function getPresidentById(id: string): Promise<PresidentFull | null
     supabase.from("president_associates").select("*").eq("president_id", id).order("date", { ascending: true }).then(r => r.data ?? []),
     supabase.from("president_pardons").select("*").eq("president_id", id).order("pardon_date", { ascending: true }).then(r => r.data ?? []),
     supabase.from("president_economy").select("*").eq("president_id", id).order("year", { ascending: true }).then(r => r.data ?? []),
-    supabase.from("president_promises").select("*").eq("president_id", id).then(r => r.data ?? []),
+    supabase.from("president_promises").select("*").eq("president_id", id)
+      .order("sort_order", { ascending: true, nullsFirst: false }).then(r => r.data ?? []),
     supabase.from("president_appointments").select("*").eq("president_id", id).order("date", { ascending: true }).then(r => r.data ?? []),
   ]);
+
+  // 공약별 최근 관련 기사 (크롤러 promises.py 가 모은다). 표가 없거나 실패해도 공약은 그대로 보인다.
+  if (promises.length > 0) {
+    const { data: news } = await supabase
+      .from("promise_news")
+      .select("promise_id, url, title, source_name, published_at, milestone")
+      .in("promise_id", promises.map((p: { id: string }) => p.id))
+      .order("published_at", { ascending: false })
+      .limit(300);
+    const byPromise = new Map<string, PromiseNews[]>();
+    for (const n of (news ?? []) as (PromiseNews & { promise_id: string })[]) {
+      const list = byPromise.get(n.promise_id) ?? [];
+      if (list.length < 3) list.push(n);
+      byPromise.set(n.promise_id, list);
+    }
+    for (const p of promises as PresidentPromise[]) p.news = byPromise.get(p.id) ?? [];
+  }
 
   // 사법 기록 이벤트
   const politicianName = (profile as PresidentProfile).politician?.name;
@@ -562,11 +582,11 @@ export async function getIssueFigures(issue: Issue, flow: IssueFlow | null): Pro
   const supabase = createPublicClient();
 
   const [{ data: profiles }, { data: counts }] = await Promise.all([
-    supabase.from("politicians").select("id, name, position, party:parties(name)").in("name", names),
+    supabase.from("politicians").select("id, name, position, party_name, party:parties(name)").in("name", names),
     supabase.from("issues").select("actor_name").in("actor_name", names),
   ]);
 
-  type ProfileRow = { id: string; name: string; position: string | null; party: { name: string } | { name: string }[] | null };
+  type ProfileRow = { id: string; name: string; position: string | null; party_name?: string | null; party: { name: string } | { name: string }[] | null };
   const byName = new Map<string, ProfileRow>();
   for (const p of (profiles ?? []) as ProfileRow[]) byName.set(p.name, p);
 
@@ -583,7 +603,7 @@ export async function getIssueFigures(issue: Issue, flow: IssueFlow | null): Pro
       name: o.name,
       camp: o.camp,
       position: p?.position ?? null,
-      partyName: party?.name ?? null,
+      partyName: partyLabel(p) ?? party?.name ?? null,
       roleLine: o.roleLine,
       totalRecords: countByName.get(o.name) ?? 0,
       isSubject: o.isSubject,
