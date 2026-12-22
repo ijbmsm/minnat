@@ -333,13 +333,13 @@ type SysKey = "saju" | "west" | "india" | "maya" | "num" | "zodiac";
 
 /**
  * 대표 카드 고르기 — 이 사람에게 차이가 가장 큰 방식 (규칙, AI 없음).
- *   1) 나라마다 띠가 갈리면 띠 (1~2월생)
+ *   1) 나라마다 띠(해)가 갈리면 띠 (1~2월생). 이름만 다른 건(멧돼지·고양이) 치지 않는다
  *   2) 서양과 인도 별자리가 다르면 인도 별자리
  *   3) 별자리 경계라 나라·시각에 따라 갈리면 서양 별자리
  *   4) 아니면 한국 사주(일주)
  */
-function pickLead(otherAnimals: number, vedicShift: boolean, westTag: Tag): SysKey {
-  if (otherAnimals > 0) return "zodiac";
+function pickLead(otherYear: number, vedicShift: boolean, westTag: Tag): SysKey {
+  if (otherYear > 0) return "zodiac";
   if (vedicShift) return "india";
   if (westTag.changes !== false) return "west";
   return "saju";
@@ -371,7 +371,9 @@ function WorldResult({ res, onEdit, onFriend }: { res: Result; onEdit: (focusTim
   const vedicSign = world.vedic.sun.sign;
   const vedicShift = vedicSign !== sunSign;
   const profile = DAY_MASTER_PROFILE[fp.day.stem];
+  // 이름만 다른 경우(일본 멧돼지, 베트남 고양이·물소)와 해가 달라 띠 자체가 다른 경우를 나눈다
   const otherAnimals = zodiac.slice(1).filter(z => z.animal !== krAnimal);
+  const otherYear = zodiac.slice(1).filter(z => z.branch !== zodiac[0].branch);
 
   const sajuTag: Tag = !clockSim ? { changes: null, text: "시각 넣으면 비교" } : clockSim.rows.some(r => r.changed.count > 0) ? VARIES : SAME;
   const westTag: Tag = clockSim
@@ -380,8 +382,8 @@ function WorldResult({ res, onEdit, onFriend }: { res: Result; onEdit: (focusTim
   const indiaTag: Tag = clockSim
     ? (clockSim.rows.some(r => r.vedicSun.sign !== vedicSign) ? VARIES : SAME)
     : (world.vedic.sun.nearCusp ? { changes: null, text: "경계라 시각 따라 갈림" } : SAME);
-  const zodiacTag: Tag = otherAnimals.length ? VARIES : SAME;
-  const lead = pickLead(otherAnimals.length, vedicShift, westTag);
+  const zodiacTag: Tag = otherYear.length ? VARIES : otherAnimals.length ? { changes: false, text: "이름만 달라요" } : SAME;
+  const lead = pickLead(otherYear.length, vedicShift, westTag);
 
   async function share() {
     const w = res.world;
@@ -414,8 +416,8 @@ function WorldResult({ res, onEdit, onFriend }: { res: Result; onEdit: (focusTim
       ? <>그 나라 시계로 같은 날 같은 시각({pad2(birth.hour!)}:{pad2(birth.minute)})에 태어났다고 치고 계산했어요.</>
       : <>네가 태어난 바로 그 순간, 다른 도시에서 태어났다고 치고 계산했어요.</>;
   } else if (!hourKnown) {
-    headline = otherAnimals.length
-      ? <>한국에선 {krAnimal}띠, {otherAnimals.map(z => `${COUNTRY_KO[z.country]}에선 ${z.animal}띠`).join(", ")}예요</>
+    headline = otherYear.length
+      ? <>한국에선 {krAnimal}띠, {otherYear.map(z => `${COUNTRY_KO[z.country]}에선 ${z.animal}띠`).join(", ")}예요</>
       : vedicShift
         ? <>서양에선 {SIGNS[sunSign]}, 인도에선 <span style={{ color: INK.gold }}>{SIGNS[vedicSign]}</span>예요</>
         : <>서양·인도 별자리 모두 {SIGNS[sunSign]}, 띠도 나라마다 같은 {krAnimal}띠예요</>;
@@ -508,7 +510,7 @@ function WorldResult({ res, onEdit, onFriend }: { res: Result; onEdit: (focusTim
         label="나라마다 띠"
         big={<>{krAnimal}띠</>}
         line={otherAnimals.length
-          ? <>{otherAnimals.map(z => `${COUNTRY_KO[z.country]}에선 ${z.animal}띠`).join(", ")}예요. 띠가 바뀌는 날이 나라마다 달라서요.</>
+          ? <>{otherAnimals.map(z => `${COUNTRY_KO[z.country]}에선 ${z.animal}띠`).join(", ")}예요. {otherYear.length ? "띠가 바뀌는 날이 나라마다 달라서요." : "같은 해인데 부르는 동물 이름만 달라요."}</>
           : <>중국·일본·베트남에서도 같은 {krAnimal}띠예요.</>}
         what={<>띠가 바뀌는 날이 나라마다 달라요. 한국 사주는 입춘, 중국·베트남은 설날, 일본은 1월 1일에 바뀌어요. 그래서 1~2월생은 나라마다 띠가 다를 수 있어요. 베트남은 토끼 대신 고양이, 소 대신 물소예요.</>}
       >
