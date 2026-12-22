@@ -98,7 +98,7 @@ export function CompatPersonInput({ label, form, onChange, idPrefix, showName = 
         </label>
       </div>
       <p style={{ margin: '6px 0 0', fontFamily: SANS, fontSize: 12.5, color: INK.ink45, lineHeight: 1.5 }}>
-        {form.unknownHour ? '시간 없이 세 기둥으로 봐요. 점수는 그대로 나와요.' : '24시간으로 적어 주세요. 오후 3시면 15시예요.'}
+        {form.unknownHour ? '시간 없이 세 기둥으로 계산해요. 점수는 그대로 나와요.' : '24시간으로 적어 주세요. 오후 3시면 15시예요.'}
       </p>
 
       <p style={{ ...fieldLabel, marginTop: 14 }}>성별</p>
