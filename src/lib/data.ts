@@ -3,7 +3,7 @@ import { queryWithRetry } from "@/lib/db-retry";
 import { SCORED_CATEGORIES } from "@/lib/constants";
 import { relateIssues, mergeJudged, queryTerms, REL_DEFAULTS, type Relation, type JudgedRow } from "@/lib/relations";
 import type { BoardCase } from "@/lib/camp-board";
-import type { Issue, IssueEvent, MemberIssue, Politician, ScoreSnapshot, PresidentProfile, PresidentFull, CreditEvent, SimilarCase, Camp } from "@/types";
+import type { Issue, IssueEvent, MemberIssue, Politician, ScoreSnapshot, PresidentProfile, PresidentFull, PresidentPromise, PromiseNews, CreditEvent, SimilarCase, Camp } from "@/types";
 
 export async function getIssues(options?: {
   camp?: string;
@@ -403,9 +403,27 @@ export async function getPresidentById(id: string): Promise<PresidentFull | null
     supabase.from("president_associates").select("*").eq("president_id", id).order("date", { ascending: true }).then(r => r.data ?? []),
     supabase.from("president_pardons").select("*").eq("president_id", id).order("pardon_date", { ascending: true }).then(r => r.data ?? []),
     supabase.from("president_economy").select("*").eq("president_id", id).order("year", { ascending: true }).then(r => r.data ?? []),
-    supabase.from("president_promises").select("*").eq("president_id", id).then(r => r.data ?? []),
+    supabase.from("president_promises").select("*").eq("president_id", id)
+      .order("sort_order", { ascending: true, nullsFirst: false }).then(r => r.data ?? []),
     supabase.from("president_appointments").select("*").eq("president_id", id).order("date", { ascending: true }).then(r => r.data ?? []),
   ]);
+
+  // 공약별 최근 관련 기사 (크롤러 promises.py 가 모은다). 표가 없거나 실패해도 공약은 그대로 보인다.
+  if (promises.length > 0) {
+    const { data: news } = await supabase
+      .from("promise_news")
+      .select("promise_id, url, title, source_name, published_at, milestone")
+      .in("promise_id", promises.map((p: { id: string }) => p.id))
+      .order("published_at", { ascending: false })
+      .limit(300);
+    const byPromise = new Map<string, PromiseNews[]>();
+    for (const n of (news ?? []) as (PromiseNews & { promise_id: string })[]) {
+      const list = byPromise.get(n.promise_id) ?? [];
+      if (list.length < 3) list.push(n);
+      byPromise.set(n.promise_id, list);
+    }
+    for (const p of promises as PresidentPromise[]) p.news = byPromise.get(p.id) ?? [];
+  }
 
   // 사법 기록 이벤트
   const politicianName = (profile as PresidentProfile).politician?.name;

@@ -243,6 +243,19 @@ export interface PresidentPromise {
   category: string | null;
   status: PromiseStatus;
   detail: string | null;
+  source_url?: string | null;
+  status_changed_on?: string | null;
+  checked_at?: string | null;
+  sort_order?: number | null;
+  news?: PromiseNews[];
+}
+
+export interface PromiseNews {
+  url: string;
+  title: string;
+  source_name: string | null;
+  published_at: string | null;
+  milestone: string | null;
 }
 
 export interface PresidentAppointment {
