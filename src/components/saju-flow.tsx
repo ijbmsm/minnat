@@ -336,23 +336,24 @@ function DayResult({ r, m, onPick }: {
           const top = it.occasion === r.best;
           return (
             <li key={it.occasion} style={{ padding: '12px 0', borderTop: `1px solid ${INK.hair}` }}>
-              <div style={{ display: 'grid', gridTemplateColumns: m ? '6.6em 1fr auto' : '9em 1fr auto', alignItems: 'center', gap: m ? 10 : 14 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: m ? '7.4em minmax(0, 1fr) auto' : '10em minmax(0, 1fr) auto',
+                alignItems: 'center', columnGap: m ? 10 : 16, rowGap: 6, fontSize: 14 }}>
                 <span style={{ fontFamily: SANS, fontSize: m ? 13.5 : 14.5, fontWeight: top ? 700 : 500, color: top ? INK.ink : INK.ink70, wordBreak: 'keep-all', lineHeight: 1.3 }}>
                   {it.label}
                 </span>
-                <span aria-hidden style={{ position: 'relative', height: 8, borderRadius: 4, background: mix('var(--sj-ink)', 0.08), overflow: 'hidden' }}>
-                  <span style={{ position: 'absolute', inset: 0, width: `${it.score}%`, borderRadius: 4,
-                    background: top ? INK.accent : TONE_COLOR[it.tone] }} />
+                <span aria-hidden style={{ position: 'relative', height: 6, borderRadius: 3, background: mix('var(--sj-ink)', 0.07), overflow: 'hidden' }}>
+                  <span style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: `${it.score}%`, borderRadius: 3,
+                    background: top ? INK.accent : INK.ink28 }} />
                 </span>
-                <span style={{ display: 'flex', alignItems: 'baseline', gap: 4, minWidth: m ? 62 : 74, justifyContent: 'flex-end' }}>
-                  <b style={{ fontFamily: MONO, fontSize: m ? 18 : 20, color: top ? INK.accent : INK.ink, lineHeight: 1 }}>{it.score}</b>
+                <span style={{ display: 'flex', alignItems: 'baseline', gap: 4, minWidth: m ? 58 : 70, justifyContent: 'flex-end' }}>
+                  <b style={{ fontFamily: MONO, fontSize: m ? 17 : 19, color: top ? INK.accent : INK.ink, lineHeight: 1 }}>{it.score}</b>
                   <span style={{ fontFamily: SANS, fontSize: 12, color: INK.ink45, whiteSpace: 'nowrap' }}>{TONE_WORD[it.tone]}</span>
                 </span>
+                <p style={{ gridColumn: m ? '1 / -1' : '2 / -1', margin: 0, fontFamily: SANS, fontSize: 13.5, color: INK.ink70, lineHeight: 1.55, wordBreak: 'keep-all' }}>
+                  {it.tip}
+                  {!r.sharedHour && it.bestHour && <span style={{ color: INK.ink45 }}> {it.bestHour.hourRange}시가 가장 나아요.</span>}
+                </p>
               </div>
-              <p style={{ margin: '6px 0 0', paddingLeft: m ? 0 : 'calc(9em + 14px)', fontFamily: SANS, fontSize: 13.5, color: INK.ink70, lineHeight: 1.55, wordBreak: 'keep-all' }}>
-                {it.tip}
-                {!r.sharedHour && it.bestHour && <span style={{ color: INK.ink45 }}> {it.bestHour.hourRange}시가 가장 나아요.</span>}
-              </p>
             </li>
           );
         })}
