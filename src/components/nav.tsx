@@ -101,8 +101,8 @@ export function Nav() {
                 이슈
               </Link>
               {/* 검색으로 온 사람이 어떤 사이트인지 알 수 있게 — 넓은 화면에서만 (2026-12-20 UX 목록 추가 2).
-                  홈에서는 뺀다 (2026-12-22 사용자 요청) */}
-              {pathname !== "/" && (
+                  홈과 사주 페이지에서는 뺀다 (2026-12-22 사용자 요청) */}
+              {pathname !== "/" && !onSaju && (
                 <span className="ml-4 hidden text-caption text-fg-3 xl:inline">정치 기사를 편 가르지 않고 쉽게 풀어 기록해요</span>
               )}
             </div>
