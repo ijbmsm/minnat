@@ -24,7 +24,7 @@ export interface ChartTraits {
   keywords: [string, string, string];
   /** 한 문단 설명 — 타고난 글자(일간)와 실제 여덟 글자가 어떻게 다른지 */
   detail: string;
-  /** 묶음의 쉬운 이름 — "받아들이고 생각하는 기운(인성)" */
+  /** 묶음의 쉬운 이름 — "생각하고 받아들이는 힘(인성)". 괄호는 AI 프롬프트용, 화면 문장(detail)엔 괄호 없이 쓴다 */
   plain: string;
   /** 같은 묶음에서 나오는 조심할 점 한 줄 — 만세력 탭 '주의' (강점 줄과 같은 근거) */
   caution: string;
@@ -34,31 +34,31 @@ const GROUP: Record<RoastGroup, { line: string; keywords: [string, string]; plai
   비겁: {
     line: '남한테 기대기보다 내 방식대로 끝까지 가는 사람이에요.',
     keywords: ['주관', '자기 페이스'],
-    plain: '나와 같은 기운(비겁)',
+    plain: '내 뜻대로 밀고 가는 힘(비겁)',
     caution: '남의 말을 듣기 전에 내 방식부터 밀고 나가기 쉬워요.',
   },
   식상: {
     line: '머릿속에 있는 걸 말이나 결과물로 꺼낼 때 살아나는 사람이에요.',
     keywords: ['표현력', '호기심'],
-    plain: '밖으로 풀어내는 기운(식상)',
+    plain: '밖으로 풀어내는 힘(식상)',
     caution: '말이 먼저 나가서 나중에 수습할 일이 생기기 쉬워요.',
   },
   재성: {
     line: '눈앞의 일을 현실적으로 따져서 실속을 챙기는 사람이에요.',
     keywords: ['현실감', '실속'],
-    plain: '현실을 다루는 기운(재성)',
+    plain: '현실을 챙기는 힘(재성)',
     caution: '손익을 따지다가 사람 마음을 놓치기 쉬워요.',
   },
   관성: {
     line: '맡은 일은 끝까지 책임지고 선을 잘 지키는 사람이에요.',
     keywords: ['책임감', '원칙'],
-    plain: '나를 다잡는 기운(관성)',
+    plain: '나를 다잡는 힘(관성)',
     caution: '스스로를 너무 다그쳐서 쉬는 걸 자꾸 미루기 쉬워요.',
   },
   인성: {
     line: '먼저 듣고 오래 생각한 다음에 움직이는 사람이에요.',
     keywords: ['생각이 깊음', '배려'],
-    plain: '받아들이고 생각하는 기운(인성)',
+    plain: '생각하고 받아들이는 힘(인성)',
     caution: '생각이 길어져서 시작이 늦어지기 쉬워요.',
   },
 };
@@ -95,12 +95,15 @@ export function chartTraits(
   const g = GROUP[group];
   const dmEl = STEM_DATA[stem].element;
   const empty = ELEMENTS.filter(e => (ratios[e] ?? 0) <= 0);
-  const born = image ? `${image}(${stem}${dmEl})` : `${stem}${dmEl}`;
+  // 2026-12-22 외부 검토: "태양(병화) 글자를 타고났지만" 은 한국 사람이 안 쓰는 말이고,
+  // "받아들이고 생각하는 기운(인성)이 가장 커요" 는 "기운이 크다" 반복 + 괄호 용어라 해설서처럼 읽힌다.
+  const born = image ? `${image}에 비유하는 ${stem}${dmEl}` : `${stem}${dmEl}`;
+  const plainNoTerm = g.plain.replace(/\s*\([^)]*\)/g, '');
   const detail = group === '비겁'
-    ? `${born} 글자를 타고났고, 여덟 글자 전체에서도 ${g.plain}이 가장 커요.`
-    : `${born} 글자를 타고났지만, 여덟 글자 전체로 보면 ${g.plain}이 가장 커요.`;
+    ? `${born}의 성향을 타고났고, 여덟 글자 전체로 봐도 ${plainNoTerm}이 강한 편이에요.`
+    : `${born}의 성향이 있지만, 여덟 글자 전체로 보면 ${plainNoTerm}이 더 강한 편이에요.`;
   const emptyLine = empty.length
-    ? ` ${empty.map(e => `${e}(${OH_WORD[e]})`).join('·')} 기운은 비어 있어요.`
+    ? ` ${empty.map(e => `${OH_WORD[e]}(${e})`).join('·')} 기운은 비어 있어요.`
     : '';
   return {
     group,

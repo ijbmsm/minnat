@@ -157,6 +157,32 @@ const samhapWith = (a: Branch, b: Branch) => a !== b && SAMHAP.some(t => t.inclu
 /** 오행을 친구에게 말하듯 */
 export const ELEMENT_PLAIN: Record<Element, string> = { 목: '나무', 화: '불', 토: '흙', 금: '쇠', 수: '물' };
 
+/**
+ * 오행 이유 문장의 뒷부분 — 그 기운이 들어오면 실제로 뭐가 달라지는지.
+ * 2026-12-22 외부 검토: "부담스러운 불(화) 기운이 커져요" 는 해설서 말투에 무섭고 부정확하다.
+ * 무엇이 커지는지 대신 사람이 겪는 일로 말한다. 한 문장에 "기운" 은 한 번만 (copy-rules.ts).
+ */
+/** 받침 있으면 "과", 없으면 "와" — "불과 흙", "나무와 물" */
+export function josaGwa(word: string): string {
+  const c = word.charCodeAt(word.length - 1) - 0xac00;
+  return c >= 0 && c <= 11171 && c % 28 !== 0 ? '과' : '와';
+}
+
+const ELEMENT_GOOD: Record<Element, string> = {
+  목: '새로 시작하기 편해요',
+  화: '움직이기가 한결 가벼워요',
+  토: '마음이 차분히 자리 잡혀요',
+  금: '정리하고 마무리하기 편해요',
+  수: '머리가 맑아지고 여유가 생겨요',
+};
+const ELEMENT_BAD: Record<Element, string> = {
+  목: '일을 자꾸 벌이기 쉬워요',
+  화: '마음이 조금 앞서기 쉬워요',
+  토: '몸과 마음이 무거워지기 쉬워요',
+  금: '말끝이 날카로워지기 쉬워요',
+  수: '생각이 길어지기 쉬워요',
+};
+
 // ── 점수 ──
 
 interface Raw {
@@ -200,18 +226,18 @@ const CAREER: Record<BodyStrength, Table> = {
 const SIPSHIN_PLAIN: Record<'love' | 'money' | 'career', Partial<Record<Sipshin, [string, string]>>> = {
   // [플러스일 때, 마이너스일 때]
   love: {
-    정관: ['진지한 인연을 뜻하는 기운(정관)이 들어와요', ''],
-    편관: ['강하게 끌리는 인연 기운(편관)이 들어와요', ''],
-    정재: ['안정적인 인연을 뜻하는 기운(정재)이 들어와요', ''],
-    편재: ['설레는 만남 기운(편재)이 들어와요', ''],
+    정관: ['진지한 인연이 들어오기 쉬워요(정관)', ''],
+    편관: ['강하게 끌리는 사람이 나타나기 쉬워요(편관)', ''],
+    정재: ['편안하고 안정적인 인연이 들어오기 쉬워요(정재)', ''],
+    편재: ['설레는 만남이 생기기 쉬워요(편재)', ''],
     식신: ['표현이 부드러워져 매력이 잘 보여요(식신)', ''],
     상관: ['', '말이 날카로워져 다툼이 잦기 쉬워요(상관)'],
     겁재: ['', '경쟁자나 주변 간섭이 끼기 쉬워요(겁재)'],
     비견: ['', '내 고집이 세져 맞춰 주기 어려워요(비견)'],
   },
   money: {
-    정재: ['꾸준히 들어오는 돈 기운(정재)', '돈은 보이는데 지키기 버거워요(정재)'],
-    편재: ['큰돈·부수입 기운(편재)', '큰돈 욕심이 부담이 되기 쉬워요(편재)'],
+    정재: ['월급처럼 꾸준한 돈이 들어오는 흐름(정재)', '돈은 보이는데 지키기 버거워요(정재)'],
+    편재: ['부수입이 생길 여지가 커지는 흐름(편재)', '큰돈 욕심이 부담이 되기 쉬워요(편재)'],
     식신: ['재주가 돈으로 이어지는 흐름(식신)', '하고 싶은 일에 돈이 새기 쉬워요(식신)'],
     상관: ['아이디어가 수입이 되는 흐름(상관)', '씀씀이가 커지기 쉬워요(상관)'],
     비견: ['함께 버는 힘이 생겨요(비견)', '나눠 가질 사람이 늘어요(비견)'],
@@ -221,7 +247,7 @@ const SIPSHIN_PLAIN: Record<'love' | 'money' | 'career', Partial<Record<Sipshin,
     편관: ['', '나갈 돈·책임이 늘기 쉬워요(편관)'],
   },
   career: {
-    정관: ['자리·인정·승진을 뜻하는 기운(정관)', '조직 규칙이 답답하게 느껴져요(정관)'],
+    정관: ['자리·인정 얘기가 나오기 쉬운 흐름(정관)', '조직 규칙이 답답하게 느껴져요(정관)'],
     편관: ['큰 책임·도전 기회(편관)', '압박과 책임이 무겁기 쉬워요(편관)'],
     정인: ['배움·자격·윗사람 도움(정인)', '준비만 길어지기 쉬워요(정인)'],
     편인: ['전문 기술을 쌓기 좋은 흐름(편인)', '생각만 많아지기 쉬워요(편인)'],
@@ -263,8 +289,8 @@ function scoreRaw(inp: FlowInput, stem: Stem, branch: Branch): Raw {
   r.base += elDelta;
   const elText = (() => {
     const strongest = Math.abs(fB) >= Math.abs(fS) ? { f: fB, el: bEl } : { f: fS, el: sEl };
-    if (strongest.f >= 0.5) return `필요한 ${ELEMENT_PLAIN[strongest.el]}(${strongest.el}) 기운이 들어와요`;
-    if (strongest.f <= -0.5) return `부담스러운 ${ELEMENT_PLAIN[strongest.el]}(${strongest.el}) 기운이 커져요`;
+    if (strongest.f >= 0.5) return `필요한 ${ELEMENT_PLAIN[strongest.el]}(${strongest.el}) 기운이 들어와서 ${ELEMENT_GOOD[strongest.el]}`;
+    if (strongest.f <= -0.5) return `${ELEMENT_PLAIN[strongest.el]}(${strongest.el}) 기운이 세게 잡혀서 ${ELEMENT_BAD[strongest.el]}`;
     return '';
   })();
   if (elText) for (const d of FLOW_DOMAINS) r.reasons[d].push({ text: elText, delta: elDelta });
@@ -320,9 +346,9 @@ function scoreRaw(inp: FlowInput, stem: Stem, branch: Branch): Raw {
   }
   if (yearB && pairIn(CHUNG, branch, yearB)) push(r, 'total', -2, '집안이나 바깥 환경에 변동이 생기기 쉬워요');
 
-  if (pairIn(STEM_HAP, stem, inp.dayStem)) push(r, 'love', 8, '나(일간)와 합이 되는 기운이라 마음이 묶이기 쉬워요');
-  if (DOHWA_BRANCHES.has(branch)) push(r, 'love', 5, '끌림이 많아지는 도화 기운');
-  if (YEOKMA_BRANCHES.has(branch)) push(r, 'career', 3, '이동·출장·이직 기운(역마)');
+  if (pairIn(STEM_HAP, stem, inp.dayStem)) push(r, 'love', 8, '나와 잘 맞물리는 흐름이라 마음이 한 사람에게 묶이기 쉬워요(일간 합)');
+  if (DOHWA_BRANCHES.has(branch)) push(r, 'love', 5, '사람을 끄는 힘이 세져요(도화)');
+  if (YEOKMA_BRANCHES.has(branch)) push(r, 'career', 3, '이동·출장·이직 얘기가 생기기 쉬워요(역마)');
 
   // 영역 보정은 ±30 안에서
   for (const d of ['love', 'money', 'career'] as const) r.adj[d] = Math.max(-30, Math.min(30, r.adj[d]));
@@ -474,7 +500,7 @@ export function thisYearPromptBlock(inp: FlowInput, year: number, monthNow: numb
   const branchEl = BRANCH_DATA[yr.branch].element;
   const els = stemEl === branchEl
     ? `${ELEMENT_PLAIN[stemEl]} 기운`
-    : `${ELEMENT_PLAIN[stemEl]} 기운과 ${ELEMENT_PLAIN[branchEl]} 기운`;
+    : `${ELEMENT_PLAIN[stemEl]}${josaGwa(ELEMENT_PLAIN[stemEl])} ${ELEMENT_PLAIN[branchEl]} 기운`;
   const why = (p: FlowPoint, d: FlowDomain) => plainReason(p, d) || '큰 움직임 없음';
   const rest = monthFlow(inp, year).slice(Math.max(0, monthNow - 1));
   return [
@@ -489,8 +515,15 @@ const DOMAIN_KO: Record<FlowDomain, string> = { total: '전체', love: '연애',
 
 /** 이유 문구에서 괄호 속 명리 용어를 뺀다 — 풀이 본문에 용어가 새지 않게. */
 function plainReason(p: FlowPoint, d: FlowDomain): string {
-  const r = p.reasons[d][0]?.text ?? '';
-  return r.replace(/\s*\([^)]*\)/g, '').trim();
+  return plainText(p.reasons[d][0]?.text ?? '');
+}
+
+/**
+ * 이유 문장을 화면에 그릴 때 — 괄호 속 명리 용어("(정관)", "(화)", "(일지)")를 뺀다.
+ * 엔진 문장에는 괄호를 남겨 둔다 (AI 프롬프트가 쓰는 자료). 사람이 보는 곳은 전부 이걸 거친다.
+ */
+export function plainText(t: string): string {
+  return t.replace(/\s*\([^)]*\)/g, '').replace(/\s{2,}/g, ' ').trim();
 }
 
 /**

@@ -13,7 +13,7 @@
 import { STEM_DATA, type Element, type Sipshin } from './constants';
 import { getSipshin } from './sipshin';
 import {
-  ELEMENT_PLAIN, FLOW_DOMAINS, lifeFlow, monthFlow, yearFlow, yearPillarOf,
+  ELEMENT_PLAIN, FLOW_DOMAINS, josaGwa, plainText, lifeFlow, monthFlow, yearFlow, yearPillarOf,
   type FlowDomain, type FlowInput, type FlowPoint, type FlowTone,
 } from './flow';
 import { DAEUN_PLAIN, SEUN_PHRASE } from './plain-flow';
@@ -75,11 +75,9 @@ export interface Report2027Data {
   total: { best: number[]; worst: number };
 }
 
-/** "부담스러운 흙(토) 기운이 커져요" → "부담스러운 흙 기운이 커져요" (괄호 속 명리 용어를 뺀다) */
+/** "흙(토) 기운이 세게 잡혀서 …" → "흙 기운이 세게 잡혀서 …" (괄호 속 명리 용어를 뺀다, flow.plainText 와 같다) */
 export function plainFactText(t: string): string {
-  return t.replace(/\s*\([^)]*\)/g, '')
-    .replace(/끌림이 많아지는 도화 기운/g, '사람을 끄는 힘이 세지는 기운')
-    .replace(/\s{2,}/g, ' ').trim();
+  return plainText(t);
 }
 
 function factsOf(prefix: string, p: FlowPoint, d: FlowDomain): ReportFact[] {
@@ -95,7 +93,7 @@ function incomingOf(year: number): string {
   const s = STEM_DATA[p.stem].element;
   const bEl: Record<string, Element> = { 자: '수', 축: '토', 인: '목', 묘: '목', 진: '토', 사: '화', 오: '화', 미: '토', 신: '금', 유: '금', 술: '토', 해: '수' };
   const b = bEl[p.branch];
-  return s === b ? `${ELEMENT_PLAIN[s]} 기운` : `${ELEMENT_PLAIN[s]} 기운과 ${ELEMENT_PLAIN[b]} 기운`;
+  return s === b ? `${ELEMENT_PLAIN[s]} 기운` : `${ELEMENT_PLAIN[s]}${josaGwa(ELEMENT_PLAIN[s])} ${ELEMENT_PLAIN[b]} 기운`;
 }
 
 export function report2027Of(inp: FlowInput, opts: { hourKnown: boolean; year?: number }): Report2027Data {

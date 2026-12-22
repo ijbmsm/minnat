@@ -6,12 +6,16 @@ import { yearFlow, type FlowInput } from './flow';
 
 export type StockVerdict = 'bottom' | 'top' | 'rising' | 'falling' | 'flat';
 
+/**
+ * 2026-12-22 외부 검토: "저점 매수 구간"·"인생 최고점" 은 투자 권유·확정 예언처럼 읽혀서 유료 풀이 신뢰를 깎는다.
+ * 그림은 주가처럼 그리되, 말은 "점수가 이렇게 잡힌다" 는 참고 표현으로만 쓴다 (copy-rules.ts OVERCLAIM).
+ */
 export const STOCK_VERDICT: Record<StockVerdict, { label: string; line: string }> = {
-  bottom:  { label: '저점 매수 구간', line: '지금이 바닥 쪽이에요. 몇 년 안에 다시 올라가요.' },
-  top:     { label: '고점 구간',      line: '지금이 꼭대기 쪽이에요. 벌어 둔 걸 챙길 때예요.' },
-  rising:  { label: '상승 추세',      line: '앞으로 몇 년은 오르는 쪽이에요.' },
-  falling: { label: '조정 구간',      line: '몇 년은 숨 고르는 쪽이에요. 무리한 베팅은 쉬어요.' },
-  flat:    { label: '횡보 중',        line: '크게 오르지도 내리지도 않아요. 기초 체력 쌓을 때예요.' },
+  bottom:  { label: '다시 오르기 전 준비 구간', line: '지금이 낮은 쪽이고, 몇 년 안에 다시 오르는 흐름으로 잡혀요.' },
+  top:     { label: '높은 흐름 구간',          line: '지금이 높은 쪽이에요. 벌여 둔 일을 정리해 두기 좋아요.' },
+  rising:  { label: '오르는 흐름',            line: '앞으로 몇 년은 점수가 오르는 쪽으로 잡혀요.' },
+  falling: { label: '숨 고르는 구간',          line: '몇 년은 점수가 내려가는 쪽이에요. 큰 결정은 한 번 더 따져 봐요.' },
+  flat:    { label: '고른 흐름',              line: '크게 오르지도 내리지도 않아요. 하던 걸 다지기 좋은 때예요.' },
 };
 
 export interface StockPoint { year: number; age: number; score: number }

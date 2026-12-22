@@ -83,12 +83,13 @@ export function StockCard({ fp, sex: sexIn, applyHapHwa = false, m, bare = false
       <StockChart points={shown} now={s.now} peak={s.nextPeak} m={m || bare} />
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 10 }}>
-        <Stat label="다음 고점" value={`${s.nextPeak.year}년 · ${s.nextPeak.score}점`} />
-        <Stat label="인생 최고점" value={`${s.high.age}세 · ${s.high.score}점`} />
+        {/* 나이·점수를 붙여 쓰면 확정 예언처럼 읽힌다 (2026-12-22 외부 검토) — 시기만 "~무렵" 으로 */}
+        <Stat label="10년 안 가장 높은 해" value={`${s.nextPeak.year}년쯤`} />
+        <Stat label="가장 높은 흐름으로 잡힌 때" value={`${s.high.age}세 무렵`} />
       </div>
 
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 12 }}>
-        <span style={{ fontFamily: SANS, fontSize: 11, color: INK.ink45 }}>해마다 운 점수를 주가처럼 그렸어요. 재미로 보세요.</span>
+        <span style={{ fontFamily: SANS, fontSize: 11, color: INK.ink45 }}>해마다 운 점수를 주가처럼 그린 참고용 그림이에요. 미래를 정해 주는 숫자는 아니에요.</span>
         <CaptureMark />
       </div>
     </div>

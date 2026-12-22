@@ -6,6 +6,7 @@
  * 2줄: 오행 비율이 제일 낮은 오행 (같으면 목화토금수 순 앞쪽).
  * 3줄: 신강·신약·중화.
  * 건강·돈 사고·관계 파탄 같은 무서운 말은 쓰지 않는다. 재미용.
+ * 2026-12-22 외부 검토: "소주 세 병" 은 신뢰+재미 톤에서 혼자 커뮤니티 드립이 된다 — 재미는 일상 장면으로만 (copy-rules.ts MEME).
  */
 import { CONTROLS, ELEMENTS, GENERATES, STEM_DATA, type Element, type Stem } from './constants';
 
@@ -30,7 +31,7 @@ const LOW_LINE: Record<Element, string> = {
 export type BodyStrength = 'strong' | 'weak' | 'neutral';
 
 const BODY_LINE: Record<BodyStrength, string> = {
-  strong:  '고집 꺾으려면 소주 세 병은 필요해요.',
+  strong:  '고집을 꺾으려면 본인이 납득할 시간이 필요해요.',
   weak:    '"괜찮아"를 하루에 열 번은 말해요.',
   neutral: '어느 자리에 데려다 놔도 적당히 섞여요. 그게 제일 얄미워요.',
 };
