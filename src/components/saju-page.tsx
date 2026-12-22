@@ -162,7 +162,7 @@ interface DetailPayload {
 }
 
 // ── Context ──
-const SajuUICtx = createContext<{ m: boolean; openDetail: (p: DetailPayload) => void }>({
+export const SajuUICtx = createContext<{ m: boolean; openDetail: (p: DetailPayload) => void }>({
   m: false, openDetail: () => {},
 });
 
@@ -812,31 +812,8 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
                   subject={birth ? [birth.year, birth.month, birth.day, birth.hour ?? 'x', birth.minute ?? 'x', birth.sex].join('-') : 'shared'}
                   renderOpen={(s: ReadingSection, i: number) => <ReadingSectionCard section={s} index={i} rich={rich} />} />
               </>}
-          {birth && <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, marginTop: 12 }}>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
-              {initialType !== 'today' && reading.sections.length > 3 && (
-                <button onClick={() => document.getElementById('saju-sec-0')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-                  style={ACTION_BTN}>
-                  ↑ 처음으로
-                </button>
-              )}
-              {onShareReading ? (
-                <button onClick={onShareReading} style={{ ...ACTION_BTN, color: INK.ink, borderColor: INK.ink28 }}>
-                  풀이 공유 · PDF
-                </button>
-              ) : onShare && (
-                <button onClick={onShare} style={ACTION_BTN}>
-                  카드 공유
-                </button>
-              )}
-              <button onClick={() => load(true)} style={ACTION_BTN}>
-                ↻ 다시 풀이받기
-              </button>
-            </div>
-            <span style={{ fontSize: 13, color: INK.ink45, fontFamily: SERIF, textAlign: 'center', lineHeight: 1.6 }}>
-              사주 원국은 같고 해석 문장만 새로 씁니다{refreshCosts ? ' (크레딧 1개 소모)' : ''}
-            </span>
-          </div>}
+          {birth && <ReadingActions showTop={initialType !== 'today' && reading.sections.length > 3}
+            onShareReading={onShareReading} onShare={onShare} onRefresh={() => load(true)} refreshCosts={refreshCosts} />}
           {/* 공유받은 화면 — 이 풀이를 카드·PDF 로 간직 */}
           {!birth && onShareReading && (
             <div style={{ display: 'flex', justifyContent: 'center', marginTop: 12 }}>
@@ -846,6 +823,39 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
           <Bokchae type={initialType} />
         </motion.div>
       )}
+    </div>
+  );
+}
+
+/** 풀이 끝 버튼 줄 — 처음으로 · 공유 · 다시 풀이받기 */
+export function ReadingActions({ showTop, onShareReading, onShare, onRefresh, refreshCosts }: {
+  showTop: boolean; onShareReading?: () => void; onShare?: () => void; onRefresh: () => void; refreshCosts: boolean;
+}) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, marginTop: 12 }}>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+        {showTop && (
+          <button onClick={() => document.getElementById('saju-sec-0')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            style={ACTION_BTN}>
+            ↑ 처음으로
+          </button>
+        )}
+        {onShareReading ? (
+          <button onClick={onShareReading} style={{ ...ACTION_BTN, color: INK.ink, borderColor: INK.ink28 }}>
+            풀이 공유 · PDF
+          </button>
+        ) : onShare && (
+          <button onClick={onShare} style={ACTION_BTN}>
+            카드 공유
+          </button>
+        )}
+        <button onClick={onRefresh} style={ACTION_BTN}>
+          ↻ 다시 풀이받기
+        </button>
+      </div>
+      <span style={{ fontSize: 13, color: INK.ink45, fontFamily: SERIF, textAlign: 'center', lineHeight: 1.6 }}>
+        사주 원국은 같고 해석 문장만 새로 씁니다{refreshCosts ? ' (크레딧 1개 소모)' : ''}
+      </span>
     </div>
   );
 }
@@ -868,7 +878,7 @@ function splitRemedy(body: string): { text: string; remedy: string[] | null } {
   return { text, remedy: remedy.length ? remedy : null };
 }
 
-function ReadingSectionCard({ section, index, rich = null }: { section: ReadingSection; index: number; rich?: RichData | null }) {
+export function ReadingSectionCard({ section, index, rich = null }: { section: ReadingSection; index: number; rich?: RichData | null }) {
   const { m } = useContext(SajuUICtx);
   const { text, remedy: rawRemedy } = splitRemedy(section.body);
   // 라벨에 맞는 근거 그림 (오행 막대·올해 간지·관계 신살·대운 띠·행운 카드). 모르는 라벨이면 없다.
@@ -1006,7 +1016,7 @@ function ReadingSummary({ sections, type, lucky = null, titleInHero = false, fre
 }
 
 /** 목차 — 길어진 풀이를 훑고 원하는 데로 바로 갈 수 있게. */
-function ReadingToc({ sections, vertical = false }: { sections: ReadingSection[]; vertical?: boolean }) {
+export function ReadingToc({ sections, vertical = false }: { sections: ReadingSection[]; vertical?: boolean }) {
   const { m } = useContext(SajuUICtx);
   if (sections.length < 4) return null;
   const go = (i: number) => document.getElementById(`saju-sec-${i}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1273,7 +1283,7 @@ const NEXT_LINKS: Record<ReadingType, { href: string; seal: string; ko: string; 
   career: [{ href: '/saju/full', seal: '命', ko: '종합 사주', why: '전체 그림에서 다시' }, { href: '/saju/today', seal: '日', ko: '오늘의 사주', why: '오늘 결정해도 되는지' }],
   today:  [{ href: '/saju/compat?mode=invite', seal: '合', ko: '궁합', why: '오늘 둘은 어떤지' }, { href: '/saju/full', seal: '命', ko: '종합 사주', why: '올해 흐름 전체' }],
 };
-function NextReadings({ type }: { type: ReadingType }) {
+export function NextReadings({ type }: { type: ReadingType }) {
   const { m } = useContext(SajuUICtx);
   return (
     <div style={{ marginTop: 24 }}>
