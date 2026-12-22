@@ -639,7 +639,7 @@ function ira(word: string): string {
 /** 18:30 → "저녁 6시 30분" */
 function koTime(h: number, m: number): string {
   const mm = m ? ` ${m}분` : "";
-  if (h === 0) return `밤 12시${mm}`;
+  if (h === 0) return m ? `0시${mm}` : "자정";
   if (h <= 5) return `새벽 ${h}시${mm}`;
   if (h < 12) return `오전 ${h}시${mm}`;
   if (h === 12) return `낮 12시${mm}`;
@@ -649,6 +649,13 @@ function koTime(h: number, m: number): string {
 }
 
 /** 해가 있는 자리 — 10분 단위로 둥글려 '쯤' */
+function hasBatchim(w: string): boolean {
+  const c = w.charCodeAt(w.length - 1);
+  return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 !== 0;
+}
+function eunNeun(w: string): string { return w + (hasBatchim(w) ? "은" : "는"); }
+function ijiman(w: string): string { return hasBatchim(w) ? "이지만" : "지만"; }
+
 function koSun(h: number, m: number): string {
   let mm = Math.round(m / 10) * 10, hh = h;
   if (mm === 60) { mm = 0; hh = (hh + 1) % 24; }
@@ -680,6 +687,13 @@ function whyLine(r: WorldBirthRow, mode: WorldMode, birth: Birth): string {
   const before = r.local.month < birth.month || (r.local.month === birth.month && r.local.day < birth.day);
   const wrap = birth.month === 1 && r.local.month === 12; // 1월 1일생의 전날은 12월
   const dayWord = sameDay ? "" : (before !== wrap) || wrap ? "아직 전날 " : "벌써 다음 날 ";
+  // 그곳 날짜는 같은데 글자가 바뀌면 이유는 해 위치 — "레이캬비크는 자정이지만 해는 아직 전날 밤 10시 30분쯤 자리라"
+  if (sameDay && parts && r.solarTime) {
+    const a = r.local.hour * 60 + r.local.minute, b = r.solarTime.hour * 60 + r.solarTime.minute;
+    const sunDay = b - a > 720 ? "아직 전날 " : a - b > 720 ? "벌써 다음 날 " : "";
+    const t = koTime(r.local.hour, r.local.minute);
+    return `한국에서 태어난 그 순간, ${eunNeun(r.city.name)} ${t}${ijiman(t)} 해는 ${sunDay}${koSun(r.solarTime.hour, r.solarTime.minute)} 자리라, ${result}`;
+  }
   return `한국에서 태어난 그 순간, ${ga(r.city.name).slice(0, -1)}${/[가-힣]$/.test(r.city.name) && (r.city.name.charCodeAt(r.city.name.length - 1) - 0xac00) % 28 !== 0 ? "은" : "는"} ${dayWord}${ira(koTime(r.local.hour, r.local.minute))} ${result}`;
 }
 
