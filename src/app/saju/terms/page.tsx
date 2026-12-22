@@ -1,0 +1,82 @@
+import { Nav } from "@/components/nav";
+import { pageMeta } from "@/lib/seo";
+import { INK } from "@/lib/saju-ink";
+import { BusinessFooter } from "@/components/saju-paywall";
+import { PRODUCTS, won } from "@/lib/saju/paywall/catalog";
+
+/**
+ * 사주 유료 풀이 이용약관·환불 규정·개인정보 처리방침 (2026-12-22, 결제 준비 중 초안).
+ * 사업자 정보는 등록 뒤 환경변수로 채운다 (components/saju-paywall businessInfo).
+ * 실결제를 열기 전에 사람이 한 번 읽고 고친다 — 아직은 검색에 내지 않는다.
+ */
+export const metadata = pageMeta({
+  title: "사주 이용약관·환불 규정",
+  description: "술자리 사주 유료 풀이의 이용약관, 환불 규정, 개인정보 처리방침.",
+  path: "/saju/terms",
+  kicker: "사주",
+  noindex: true,
+});
+
+const SANS = 'var(--font-sans), "Apple SD Gothic Neo", sans-serif';
+const SERIF = 'var(--font-noto-serif-kr), "Apple SD Gothic Neo", serif';
+
+function H({ id, children }: { id?: string; children: React.ReactNode }) {
+  return <h2 id={id} style={{ margin: "32px 0 10px", fontFamily: SERIF, fontSize: 19, fontWeight: 700, color: INK.ink, scrollMarginTop: 80 }}>{children}</h2>;
+}
+function P({ children }: { children: React.ReactNode }) {
+  return <p style={{ margin: "0 0 10px", fontFamily: SANS, fontSize: 15, lineHeight: 1.75, color: INK.ink70, wordBreak: "keep-all" }}>{children}</p>;
+}
+function Li({ children }: { children: React.ReactNode }) {
+  return <li style={{ fontFamily: SANS, fontSize: 15, lineHeight: 1.75, color: INK.ink70, wordBreak: "keep-all" }}>{children}</li>;
+}
+
+export default function SajuTermsPage() {
+  const items = Object.values(PRODUCTS);
+  return (
+    <>
+      <Nav />
+      <main style={{ background: INK.bg, minHeight: "100dvh", padding: "24px 18px 64px" }}>
+        <article style={{ maxWidth: 640, margin: "0 auto" }}>
+          <h1 style={{ margin: 0, fontFamily: SERIF, fontSize: 24, fontWeight: 700, color: INK.ink }}>사주 이용약관·환불 규정</h1>
+          <P>지금은 결제를 받지 않아요. 아래 내용은 결제를 열 때 적용할 초안이에요.</P>
+
+          <H>1. 무엇을 파나요</H>
+          <P>생년월일로 계산한 사주 원국을 바탕으로 쓴 해석 글을 풀이 하나씩 팔아요. 묶음이나 정기 결제는 없어요.</P>
+          <ul style={{ margin: "0 0 10px", paddingLeft: 20 }}>
+            {items.map(p => <Li key={p.id}>{p.name}: {won(p.price)}</Li>)}
+          </ul>
+          <P>오늘의 사주, 만세력, 오행·대운 표, 풀이마다 앞부분 미리보기는 무료예요.</P>
+
+          <H>2. 사주 풀이의 성격</H>
+          <P>사주 풀이는 나를 돌아보는 참고용 해석이에요. 앞일을 정해서 말하지 않고, 건강·법률·투자·진로 결정을 대신하지 않아요. 중요한 결정은 전문가와 상의해 주세요.</P>
+
+          <H>3. 이용 기간</H>
+          <P>한 번 결제한 풀이는 같은 생년월일(궁합은 같은 두 사람)로 계속 다시 볼 수 있어요. 해석 문장을 새로 받아도 다시 결제하지 않아요.</P>
+
+          <H id="refund">4. 환불 규정</H>
+          <ul style={{ margin: "0 0 10px", paddingLeft: 20 }}>
+            <Li>결제한 뒤 풀이를 열지 않았다면 7일 안에 전액 환불해 드려요.</Li>
+            <Li>풀이를 연 뒤에는 디지털 콘텐츠를 이미 받은 것이라 단순 변심으로는 환불이 어려워요(전자상거래법 제17조 제2항 제5호). 결제 화면에서 이 내용을 미리 알려 드려요.</Li>
+            <Li>결제했는데 풀이가 나오지 않거나, 다른 생년월일로 나오는 등 잘못 나왔다면 전액 환불해 드려요.</Li>
+            <Li>환불은 결제한 수단으로 돌려드리고, 카드사 사정에 따라 3~7영업일 걸릴 수 있어요.</Li>
+          </ul>
+
+          <H>5. 미성년자</H>
+          <P>만 19세 미만이 법정대리인 동의 없이 결제했다면 본인이나 법정대리인이 취소할 수 있어요.</P>
+
+          <H id="privacy">6. 개인정보 처리방침</H>
+          <ul style={{ margin: "0 0 10px", paddingLeft: 20 }}>
+            <Li>받는 것: 생년월일·태어난 시각·성별, 적어 주신 경우 이름과 고민. 풀이를 쓰는 데만 써요.</Li>
+            <Li>로그인한 경우 풀이 기록이 계정에 저장되고, 마이페이지에서 지울 수 있어요. 이 기기에 기억한 생일은 화면에서 바로 지울 수 있어요.</Li>
+            <Li>카드 번호 등 결제 정보는 결제대행사가 처리하고 저희는 저장하지 않아요. 저희는 주문 번호·상품·금액·결제 상태만 남겨요.</Li>
+            <Li>이용 기록은 어떤 화면에서 멈추는지 보려는 통계로만 쓰고, 생년월일이나 이름은 넣지 않아요.</Li>
+            <Li>전자상거래법에 따라 계약·결제 기록은 5년, 소비자 불만 처리 기록은 3년 보관해요.</Li>
+          </ul>
+
+          <H>7. 사업자 정보</H>
+          <BusinessFooter />
+        </article>
+      </main>
+    </>
+  );
+}
