@@ -33,7 +33,7 @@ describe('2027 정밀 풀이 계산', () => {
   it('맛보기에는 글이 없고 계산값만 있다', () => {
     const t = teaserOf(sample());
     expect(t.totals).toHaveLength(12);
-    expect(t.lockedTitles.length).toBeGreaterThanOrEqual(5);
+    expect(t.lockedTitles.length).toBeGreaterThanOrEqual(4);
     expect(JSON.stringify(t)).not.toMatch(/해볼 것/);
   });
 

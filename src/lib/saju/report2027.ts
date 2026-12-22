@@ -197,25 +197,32 @@ export interface Report2027Teaser {
   best: number[];
   worst: number;
   /** 내 최고의 달 맛보기 — 분야별 점수와 그 달 가장 큰 이유 한 줄 */
-  taste: { month: number; scores: Record<FlowDomain, number>; reason: string | null };
+  taste: { month: number; scores: Record<FlowDomain, number>; reason: { domain: string; text: string } | null };
   /** 잠긴 편 제목 — 달 숫자는 가린다 (본문은 결제 뒤) */
   lockedTitles: { label: string; title: string }[];
 }
 
 export function teaserOf(r: Report2027Data): Report2027Teaser {
   const top = [...r.months].sort((a, b) => b.scores.total - a.scores.total || a.month - b.month)[0];
-  const reasons = FLOW_DOMAINS.flatMap(d => top.facts[d]).filter(f => f.delta > 0).sort((a, b) => b.delta - a.delta);
-  const dl = (d: ReportDomain) => ({ label: REPORT_DOMAIN_LABEL[d], title: '가장 좋은 달 ?월·?월, 조심할 달 ?월과 그 달에 할 것' });
+  // 근거 한 줄은 그 달 가장 높은 분야의 이유를 먼저 (6월 돈 80이면 돈 이유) — 없으면 그 달 가장 큰 이유
+  const lead = REPORT_DOMAINS.reduce((a, d) => (top.scores[d] > top.scores[a] ? d : a), 'career' as ReportDomain);
+  const pos = (fs: ReportFact[]) => fs.filter(f => f.delta > 0).sort((a, b) => b.delta - a.delta);
+  // 전체 칸과 같은 이유(오행 한 줄)는 분야마다 겹치니, 그 분야에만 있는 이유를 먼저 쓴다
+  const common = new Set(top.facts.total.map(f => f.text));
+  const own = pos(top.facts[lead]).filter(f => !common.has(f.text));
+  const reason = own[0]
+    ? { domain: REPORT_DOMAIN_LABEL[lead] as string, text: own[0].text }
+    : (pos(FLOW_DOMAINS.flatMap(d => top.facts[d]))[0] ? { domain: '전체', text: pos(FLOW_DOMAINS.flatMap(d => top.facts[d]))[0].text } : null);
   return {
     keyword: r.keyword, phrase: r.phrase, score: r.year1.score, topPercent: topPercentOf(r.year1.score),
     tone: r.year1.tone, hourKnown: r.hourKnown,
     totals: r.months.map(m => m.scores.total),
     best: r.total.best,
     worst: r.total.worst,
-    taste: { month: top.month, scores: top.scores, reason: reasons[0]?.text ?? null },
+    taste: { month: top.month, scores: top.scores, reason },
     lockedTitles: [
       { label: '열두 달', title: '달마다 일·돈·연애 점수와 그 달에 할 것' },
-      dl('career'), dl('money'), dl('love'),
+      { label: '일·돈·연애', title: '분야마다 가장 좋은 달 ?월·?월, 조심할 달 ?월' },
       { label: '바뀌는 때', title: '흐름이 ?월에 오르고 ?월에 꺾여요, 왜 그런지까지' },
       ...(r.decade ? [{ label: '10년 흐름', title: '지금 10년 중 2027이 어디쯤인지' }] : []),
     ],

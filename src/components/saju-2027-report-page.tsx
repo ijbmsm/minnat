@@ -303,7 +303,7 @@ function Taste({ taste }: { taste: Report2027Teaser["taste"] }) {
       </div>
       {taste.reason && (
         <p style={{ margin: "12px 0 0", fontFamily: SANS, fontSize: 14.5, color: INK.ink, lineHeight: 1.6, wordBreak: "keep-all" }}>
-          <span style={{ color: INK.ink45, fontWeight: 700 }}>계산 근거 </span>{taste.reason}
+          <span style={{ color: INK.ink45, fontWeight: 700 }}>계산 근거 · {taste.reason.domain} </span>{taste.reason.text}
         </p>
       )}
       <p style={{ margin: "8px 0 0", fontFamily: SANS, fontSize: 13.5, color: INK.ink70, lineHeight: 1.6, wordBreak: "keep-all" }}>
