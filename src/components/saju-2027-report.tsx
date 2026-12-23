@@ -5,12 +5,12 @@
  * 강조는 글자·숫자·라벨·막대 색으로 한다. 2026-12-23: 칸은 흰 바탕(bgRaise)+얇은 선, 좋은 달·해볼 것만 금색을 옅게 깐다.
  * PC(≥900px)에서는 열두 달을 두 줄로 펼친다.
  */
-import { SAJU_CARD, SAJU_STAT, SajuAccent, SajuKeywords, SajuSectionHead } from "./saju-ui";
+import { EL_COLOR, SAJU_CARD, SAJU_STAT, SajuAccent, SajuKeywords, SajuSectionHead } from "./saju-ui";
 import { INK, mix } from "@/lib/saju-ink";
 import { REPORT_DOMAINS, REPORT_DOMAIN_LABEL, factIndex, type Report2027Chart, type Report2027Data, type ReportDomain } from "@/lib/saju/report2027";
 import { STEM_DATA, BRANCH_DATA, type Element } from "@/lib/saju/constants";
 import { seyunPillar } from "@/lib/saju/chart";
-import { PillarTile, AnimalBadge, EL_VAR } from "./saju-visual";
+import { PillarTile, AnimalBadge } from "./saju-visual";
 import { OhaengStackBar } from "./saju-rich";
 import type { Line, Report2027Text } from "@/lib/saju/report2027-prompt";
 import { BodyPanel, Calendar2027, DaeunTable, MonthTable, PillarTable } from "./saju-2027-detail";
@@ -164,7 +164,7 @@ function ChartSection({ chart, incoming }: { chart: Report2027Chart; incoming: s
           <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 14 }}>
             <AnimalBadge branch={p.day.branch} size={52} />
             <p style={{ margin: 0, fontFamily: SERIF, fontSize: 14.5, lineHeight: 1.6, color: INK.ink70, wordBreak: "keep-all" }}>
-              나를 나타내는 글자는 <b style={{ color: EL_VAR[dm.element] }}>{p.day.stem}{p.day.branch}</b>{iyeyo(p.day.branch)}. {dm.image}{hasBatchim(dm.image) ? "을" : "를"} 닮은 기운이고, 동물로는 {BRANCH_DATA[p.day.branch].animal}{iyeyo(BRANCH_DATA[p.day.branch].animal)}.
+              나를 나타내는 글자는 <b style={{ color: EL_COLOR[dm.element] }}>{p.day.stem}{p.day.branch}</b>{iyeyo(p.day.branch)}. {dm.image}{hasBatchim(dm.image) ? "을" : "를"} 닮은 기운이고, 동물로는 {BRANCH_DATA[p.day.branch].animal}{iyeyo(BRANCH_DATA[p.day.branch].animal)}.
               {!p.hour && <span style={{ color: INK.ink45 }}> 태어난 시간 없이 계산해서 시주는 비어 있어요.</span>}
             </p>
           </div>

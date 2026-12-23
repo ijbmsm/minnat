@@ -22,7 +22,7 @@ import { STEM_DATA, type Element, type Stem } from "@/lib/saju/constants";
  * 오행 → 색 변수. saju-visual 의 EL_VAR 와 같은 값이지만 거기서 가져오지 않는다 —
  * saju-visual 은 "use client" 라 서버 화면(2027 샘플)에서 가져오면 값 대신 참조가 와서 강조색이 안 먹었다.
  */
-const EL_COLOR: Record<Element, string> = {
+export const EL_COLOR: Record<Element, string> = {
   목: "var(--sj-el-wood)", 화: "var(--sj-el-fire)", 토: "var(--sj-el-earth)", 금: "var(--sj-el-metal)", 수: "var(--sj-el-water)",
 };
 
