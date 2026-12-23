@@ -7,6 +7,7 @@ import { memoTTL } from "@/lib/memo-ttl";
 import { relateIssues, mergeJudged, queryTerms, REL_DEFAULTS, type Relation, type JudgedRow } from "@/lib/relations";
 import type { BoardCase } from "@/lib/camp-board";
 import type { Issue, IssueEvent, MemberIssue, Politician, ScoreSnapshot, PresidentProfile, PresidentFull, PresidentPromise, PromiseNews, CreditEvent, SimilarCase, Camp } from "@/types";
+import { throwIfDbDown } from "@/lib/db-errors";
 
 export async function getIssues(options?: {
   camp?: string;
@@ -52,6 +53,8 @@ export const getIssueById = cache(async (id: string): Promise<Issue | null> => {
 
   if (error) {
     console.error("[data] getIssueById error:", error.message);
+    // 없는 기록만 404. DB 가 막힌 거면 던져서 500 — 검색엔진이 페이지를 지우지 않게 (lib/db-errors)
+    throwIfDbDown(error, "getIssueById");
     return null;
   }
   return data as Issue;
@@ -88,6 +91,7 @@ export const getPoliticianById = cache(async (id: string): Promise<Politician | 
 
   if (error) {
     console.error("[data] getPoliticianById error:", error.message);
+    throwIfDbDown(error, "getPoliticianById");
     return null;
   }
   return data as Politician;

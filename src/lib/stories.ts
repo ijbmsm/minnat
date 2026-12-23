@@ -10,6 +10,7 @@ import { cleanEasy } from "@/lib/glossary";
 import { mediaCoverage, type Coverage } from "@/lib/media-coverage";
 import { memoTTL } from "@/lib/memo-ttl";
 import { pickPersonStory, type PersonNow, type PersonStoryRow } from "@/lib/person-now";
+import { throwIfDbDown } from "@/lib/db-errors";
 
 export { deriveGrade, storyDuration, campBalance } from "@/lib/story-format";
 
@@ -75,28 +76,35 @@ export async function getStory(slug: string): Promise<Storyline | null> {
     .eq("slug", slug)
     .eq("hidden", false)
     .maybeSingle<StoryRow>();
-  const story = withFlow.error
-    ? (await supabase
-        .from("storylines")
-        .select(STORY_COLUMNS)
-        .eq("slug", slug)
-        .eq("hidden", false)
-        .maybeSingle<StoryRow>()).data
-    : withFlow.data;
+  let story: StoryRow | null = withFlow.data;
+  if (withFlow.error) {
+    const plain = await supabase
+      .from("storylines")
+      .select(STORY_COLUMNS)
+      .eq("slug", slug)
+      .eq("hidden", false)
+      .maybeSingle<StoryRow>();
+    // 두 번 다 못 읽었으면 DB 문제다 — 404(없는 사안) 대신 던져서 500 (lib/db-errors)
+    throwIfDbDown(plain.error, "getStory");
+    story = plain.data;
+  }
   if (!story) return null;
 
-  const { data: chapterRows } = await supabase
+  const { data: chapterRows, error: chapterError } = await supabase
     .from("storyline_chapters")
     .select("id, position, when_label, title, body, link, link_is_causal, grade")
     .eq("storyline_id", story.id)
     .order("position");
+  // 장을 못 읽으면 '근거 기사 0건'으로 보여 noindex 가 붙는다 — 그러지 않게 던진다
+  throwIfDbDown(chapterError, "getStory chapters");
 
   const chapters = chapterRows ?? [];
-  const { data: articleRows } = await supabase
+  const { data: articleRows, error: articleError } = await supabase
     .from("storyline_articles")
     .select("id, chapter_id, issue_id, score, issues(id, title, summary, published_at, source_name, source_tier, category, criminal_stage, institutional_stage, verified, source_url, cross_verified_sources, actor_name, actor_party, camp, easy)")
     .eq("storyline_id", story.id)
     .eq("hidden", false);
+  throwIfDbDown(articleError, "getStory articles");
 
   const byChapter = new Map<string, StoryArticle[]>();
   for (const row of articleRows ?? []) {
