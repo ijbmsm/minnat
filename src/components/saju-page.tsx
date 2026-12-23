@@ -162,7 +162,7 @@ interface DetailPayload {
 }
 
 // ── Context ──
-const SajuUICtx = createContext<{ m: boolean; openDetail: (p: DetailPayload) => void }>({
+export const SajuUICtx = createContext<{ m: boolean; openDetail: (p: DetailPayload) => void }>({
   m: false, openDetail: () => {},
 });
 
@@ -812,31 +812,8 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
                   subject={birth ? [birth.year, birth.month, birth.day, birth.hour ?? 'x', birth.minute ?? 'x', birth.sex].join('-') : 'shared'}
                   renderOpen={(s: ReadingSection, i: number) => <ReadingSectionCard section={s} index={i} rich={rich} />} />
               </>}
-          {birth && <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, marginTop: 12 }}>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
-              {initialType !== 'today' && reading.sections.length > 3 && (
-                <button onClick={() => document.getElementById('saju-sec-0')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-                  style={ACTION_BTN}>
-                  ↑ 처음으로
-                </button>
-              )}
-              {onShareReading ? (
-                <button onClick={onShareReading} style={{ ...ACTION_BTN, color: INK.ink, borderColor: INK.ink28 }}>
-                  풀이 공유 · PDF
-                </button>
-              ) : onShare && (
-                <button onClick={onShare} style={ACTION_BTN}>
-                  카드 공유
-                </button>
-              )}
-              <button onClick={() => load(true)} style={ACTION_BTN}>
-                ↻ 다시 풀이받기
-              </button>
-            </div>
-            <span style={{ fontSize: 13, color: INK.ink45, fontFamily: SERIF, textAlign: 'center', lineHeight: 1.6 }}>
-              사주 원국은 같고 해석 문장만 새로 씁니다{refreshCosts ? ' (크레딧 1개 소모)' : ''}
-            </span>
-          </div>}
+          {birth && <ReadingActions showTop={initialType !== 'today' && reading.sections.length > 3}
+            onShareReading={onShareReading} onShare={onShare} onRefresh={() => load(true)} refreshCosts={refreshCosts} />}
           {/* 공유받은 화면 — 이 풀이를 카드·PDF 로 간직 */}
           {!birth && onShareReading && (
             <div style={{ display: 'flex', justifyContent: 'center', marginTop: 12 }}>
@@ -846,6 +823,46 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
           <Bokchae type={initialType} />
         </motion.div>
       )}
+    </div>
+  );
+}
+
+/**
+ * 풀이 끝 버튼 줄 — 주 버튼 하나(공유·PDF), 나머지는 작게 (2026-12-22 "왜케 하찮게 생겼냐").
+ */
+export function ReadingActions({ showTop, onShareReading, onShare, onRefresh, refreshCosts }: {
+  showTop: boolean; onShareReading?: () => void; onShare?: () => void; onRefresh: () => void; refreshCosts: boolean;
+}) {
+  const { m } = useContext(SajuUICtx);
+  const primary = onShareReading ? { label: '풀이 공유 · PDF 저장', on: onShareReading } : onShare ? { label: '카드 공유', on: onShare } : null;
+  const quiet: React.CSSProperties = { border: 'none', background: 'transparent', cursor: 'pointer', minHeight: 44, padding: '0 12px',
+    fontFamily: SANS, fontSize: 14.5, color: INK.ink70, textDecoration: 'underline', textUnderlineOffset: 4, textDecorationColor: INK.ink28 };
+  return (
+    <div style={{ marginTop: 20, padding: m ? '20px 16px 14px' : '26px 28px 18px', borderRadius: 16,
+      border: `1px solid ${INK.cardLine}`, background: INK.bgRaise, textAlign: 'center' }}>
+      <p style={{ margin: 0, fontFamily: SERIF, fontSize: m ? 17 : 19, fontWeight: 700, color: INK.ink, wordBreak: 'keep-all' }}>
+        풀이를 다 읽었어요
+      </p>
+      <p style={{ margin: '6px 0 0', fontFamily: SANS, fontSize: 14, color: INK.ink70, wordBreak: 'keep-all' }}>
+        사진·PDF로 저장해 두거나 친구에게 보낼 수 있어요.
+      </p>
+      {primary && (
+        <button type="button" onClick={primary.on}
+          style={{ marginTop: 16, width: '100%', maxWidth: 380, minHeight: 52, borderRadius: 12, border: 'none', cursor: 'pointer',
+            background: INK.gold, color: INK.onGold, fontFamily: SANS, fontSize: 16, fontWeight: 700 }}>
+          {primary.label}
+        </button>
+      )}
+      <div style={{ marginTop: 8, display: 'flex', gap: 4, justifyContent: 'center', flexWrap: 'wrap' }}>
+        <button type="button" onClick={onRefresh} style={quiet}>↻ 다시 풀이받기</button>
+        {showTop && (
+          <button type="button" onClick={() => document.getElementById('saju-sec-0')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            style={quiet}>↑ 처음으로</button>
+        )}
+      </div>
+      <p style={{ margin: '2px 0 0', fontFamily: SANS, fontSize: 12.5, color: INK.ink45, lineHeight: 1.6, wordBreak: 'keep-all' }}>
+        다시 풀이받기는 사주 원국은 그대로 두고 해석 문장만 새로 써요{refreshCosts ? ' (크레딧 1개)' : ''}.
+      </p>
     </div>
   );
 }
@@ -868,7 +885,7 @@ function splitRemedy(body: string): { text: string; remedy: string[] | null } {
   return { text, remedy: remedy.length ? remedy : null };
 }
 
-function ReadingSectionCard({ section, index, rich = null }: { section: ReadingSection; index: number; rich?: RichData | null }) {
+export function ReadingSectionCard({ section, index, rich = null }: { section: ReadingSection; index: number; rich?: RichData | null }) {
   const { m } = useContext(SajuUICtx);
   const { text, remedy: rawRemedy } = splitRemedy(section.body);
   // 라벨에 맞는 근거 그림 (오행 막대·올해 간지·관계 신살·대운 띠·행운 카드). 모르는 라벨이면 없다.
@@ -877,7 +894,10 @@ function ReadingSectionCard({ section, index, rich = null }: { section: ReadingS
   const remedyChips = extras.lucky && rawRemedy
     ? rawRemedy.filter(t => !/^(색|숫자|방향)\s*[:：]/.test(t))
     : rawRemedy;
-  const remedy = remedyChips && remedyChips.length ? remedyChips : null;
+  // "오늘 할 것: …" 은 알약이 아니라 행동 카드로 따로 (2026-12-22 "왜케 하찮게 생겼냐")
+  const todo = remedyChips?.find(t => /^오늘\s*할\s*것\s*[:：]/.test(t))?.replace(/^오늘\s*할\s*것\s*[:：]\s*/, '') ?? null;
+  const chips = remedyChips?.filter(t => !/^오늘\s*할\s*것\s*[:：]/.test(t)) ?? [];
+  const remedy = chips.length ? chips : null;
   // 빈 줄이 없으면 문장 2~3개씩 묶어 문단을 만든다 — 통으로 온 본문이 벽처럼 보이지 않게
   // 본문은 "본문 / 근거 / 해볼 것" 3문단으로 온다 (voice.ts). 근거는 접어 두고, 해볼 것은 따로 눈에 띄게.
   const { lead: bodyParas, why, action } = splitReadingBody(text, { hasRemedy: !!rawRemedy });
@@ -918,6 +938,7 @@ function ReadingSectionCard({ section, index, rich = null }: { section: ReadingS
         </WhyFold>
       )}
       {action && <ActionBox m={m}><PlainTermText text={action} used={used} /></ActionBox>}
+      {todo && <TodoCard text={todo} m={m} />}
       {extras.bottom}
       {remedy && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 18 }}>
@@ -931,6 +952,43 @@ function ReadingSectionCard({ section, index, rich = null }: { section: ReadingS
         </div>
       )}
     </section>
+  );
+}
+
+/** 오늘 할 것 — 해 봤으면 눌러 두는 행동 카드. 표시는 이 기기에 오늘 날짜로만 남는다. */
+function TodoCard({ text, m }: { text: string; m: boolean }) {
+  const key = `saju:todo-done:${new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10)}:${text.length}:${text.slice(0, 12)}`;
+  const [done, setDone] = useState(false);
+  useEffect(() => { try { setDone(localStorage.getItem(key) === '1'); } catch { /* 저장 못 하는 브라우저 */ } }, [key]);
+  const toggle = () => {
+    const next = !done;
+    setDone(next);
+    try { if (next) localStorage.setItem(key, '1'); else localStorage.removeItem(key); } catch { /* 무시 */ }
+  };
+  return (
+    <div style={{ marginTop: 18, padding: m ? '16px 16px' : '18px 20px', borderRadius: 14,
+      border: `1px solid ${INK.cardLine}`, background: INK.card,
+      display: 'flex', gap: m ? 12 : 16, alignItems: m ? 'flex-start' : 'center', flexDirection: m ? 'column' : 'row' }}>
+      <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start', flex: 1, minWidth: 0 }}>
+        <span aria-hidden style={{ flex: '0 0 auto', width: 40, height: 40, borderRadius: '50%', display: 'grid', placeItems: 'center',
+          background: 'rgb(var(--sj-gold-rgb) / 0.14)', color: INK.gold, fontFamily: SERIF, fontSize: 18, fontWeight: 700 }}>日</span>
+        <div style={{ minWidth: 0 }}>
+          <p style={{ margin: 0, fontFamily: SANS, fontSize: 12.5, fontWeight: 700, color: INK.gold, letterSpacing: 0.5 }}>오늘 할 것</p>
+          <p style={{ margin: '4px 0 0', fontFamily: SERIF, fontSize: m ? 17 : 18, fontWeight: 600, color: INK.ink, lineHeight: 1.55,
+            wordBreak: 'keep-all', overflowWrap: 'anywhere', textDecoration: done ? 'line-through' : 'none',
+            textDecorationColor: INK.ink45, opacity: done ? 0.6 : 1 }}>
+            {text}
+          </p>
+        </div>
+      </div>
+      <button type="button" onClick={toggle} aria-pressed={done}
+        style={{ flex: '0 0 auto', alignSelf: m ? 'stretch' : 'center', minHeight: 44, padding: '0 18px', borderRadius: 10, cursor: 'pointer',
+          fontFamily: SANS, fontSize: 14.5, fontWeight: 600,
+          border: `1px solid ${done ? INK.gold : INK.cardLine}`,
+          background: done ? 'rgb(var(--sj-gold-rgb) / 0.14)' : 'transparent', color: done ? INK.gold : INK.ink }}>
+        {done ? '✓ 해 봤어요' : '해 봤어요'}
+      </button>
+    </div>
   );
 }
 
@@ -1005,38 +1063,133 @@ function ReadingSummary({ sections, type, lucky = null, titleInHero = false, fre
   );
 }
 
-/** 목차 — 길어진 풀이를 훑고 원하는 데로 바로 갈 수 있게. */
-function ReadingToc({ sections, vertical = false }: { sections: ReadingSection[]; vertical?: boolean }) {
+/** 지금 읽고 있는 풀이 칸 — 화면 위 1/3 선을 지난 마지막 칸. 아직 첫 칸 위면 -1. */
+function useActiveSection(count: number): number {
+  const [active, setActive] = useState(-1);
+  useEffect(() => {
+    let raf = 0;
+    const read = () => {
+      raf = 0;
+      const line = window.innerHeight * 0.33;
+      let cur = -1;
+      for (let i = 0; i < count; i++) {
+        const el = document.getElementById(`saju-sec-${i}`);
+        if (el && el.getBoundingClientRect().top <= line) cur = i;
+      }
+      setActive(cur);
+    };
+    const on = () => { if (!raf) raf = requestAnimationFrame(read); };
+    read();
+    window.addEventListener('scroll', on, { passive: true });
+    window.addEventListener('resize', on);
+    return () => { window.removeEventListener('scroll', on); window.removeEventListener('resize', on); if (raf) cancelAnimationFrame(raf); };
+  }, [count]);
+  return active;
+}
+
+/**
+ * 목차 — 길어진 풀이를 훑고 원하는 데로 바로 갈 수 있게.
+ * 지금 읽는 칸·읽은 칸·남은 칸이 보이게 (2026-12-22 "1부터 11까지 범례 주는 저 부분 디자인이 문제").
+ */
+export function ReadingToc({ sections, vertical = false }: { sections: ReadingSection[]; vertical?: boolean }) {
   const { m } = useContext(SajuUICtx);
+  const active = useActiveSection(sections.length);
+  const chipRow = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (vertical || active < 0) return;
+    const row = chipRow.current;
+    const chip = row?.querySelector<HTMLElement>(`[data-toc="${active}"]`);
+    if (row && chip) row.scrollTo({ left: chip.offsetLeft - 16, behavior: 'smooth' });
+  }, [active, vertical]);
   if (sections.length < 4) return null;
   const go = (i: number) => document.getElementById(`saju-sec-${i}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  // PC 왼쪽 칸 — 칩 대신 세로 목록
+  const total = sections.length;
+  const readN = Math.max(0, active + 1);
+  const pct = Math.round((readN / total) * 100);
+  // PC 왼쪽 칸 — 세로 길(점과 선), 지금 읽는 칸은 제목까지
   if (vertical) return (
-    <nav aria-label="풀이 목차" style={{ display: 'flex', flexDirection: 'column', padding: '6px 0' }}>
-      {sections.map((s, i) => (
-        <button key={i} type="button" onClick={() => go(i)}
-          style={{ display: 'flex', alignItems: 'baseline', gap: 10, textAlign: 'left', cursor: 'pointer',
-            background: 'transparent', border: 'none', padding: '5px 4px', color: INK.ink70,
-            fontFamily: SANS, fontSize: 14, lineHeight: 1.45 }}>
-          <span style={{ flex: '0 0 22px', fontSize: 12, color: INK.ink45 }}>{String(i + 1).padStart(2, '0')}</span>
-          <span style={{ wordBreak: 'keep-all' }}>{s.label || s.title}</span>
-        </button>
-      ))}
+    <nav aria-label="풀이 목차" style={{ padding: '18px 18px 14px', borderRadius: 14, border: `1px solid ${INK.cardLine}`, background: INK.bgRaise }}>
+      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
+        <span style={{ fontFamily: SERIF, fontSize: 16, fontWeight: 700, color: INK.ink }}>풀이 {total}편</span>
+        <span style={{ fontFamily: SANS, fontSize: 12.5, color: active >= 0 ? INK.gold : INK.ink45, fontWeight: 600 }}>
+          {active >= 0 ? `${readN} / ${total} 읽는 중` : '처음부터 읽어 보세요'}
+        </span>
+      </div>
+      <div aria-hidden style={{ marginTop: 10, height: 4, borderRadius: 2, background: INK.hair, overflow: 'hidden' }}>
+        <div style={{ width: `${pct}%`, height: '100%', background: INK.gold, transition: 'width .3s ease' }} />
+      </div>
+      <ol style={{ listStyle: 'none', margin: '12px 0 0', padding: 0, position: 'relative' }}>
+        {/* 점을 잇는 세로선 */}
+        <span aria-hidden style={{ position: 'absolute', left: 13, top: 16, bottom: 16, width: 1, background: INK.cardLine }} />
+        {sections.map((s, i) => {
+          const isCur = i === active, isRead = i < active;
+          return (
+            <li key={i} style={{ position: 'relative' }}>
+              <button type="button" onClick={() => go(i)} aria-current={isCur ? 'location' : undefined}
+                style={{ display: 'flex', alignItems: 'flex-start', gap: 12, width: '100%', textAlign: 'left', cursor: 'pointer',
+                  border: 'none', borderRadius: 10, padding: isCur ? '9px 8px 10px 6px' : '7px 8px 7px 6px', margin: '1px 0',
+                  background: isCur ? 'rgb(var(--sj-gold-rgb) / 0.10)' : 'transparent' }}>
+                <span aria-hidden style={{ flex: '0 0 auto', marginTop: 2, width: 16, height: 16, borderRadius: '50%', boxSizing: 'border-box',
+                  display: 'grid', placeItems: 'center', position: 'relative', zIndex: 1,
+                  background: isRead ? INK.gold : INK.bgRaise,
+                  border: `1.5px solid ${isRead || isCur ? INK.gold : INK.ink28}` }}>
+                  {isCur && <span style={{ width: 6, height: 6, borderRadius: '50%', background: INK.gold }} />}
+                  {isRead && <span style={{ fontSize: 9, lineHeight: 1, color: INK.onGold, fontWeight: 700 }}>✓</span>}
+                </span>
+                <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+                  <span style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+                    <span style={{ fontFamily: SANS, fontSize: 11.5, color: isCur ? INK.gold : INK.ink45, fontVariantNumeric: 'tabular-nums' }}>
+                      {String(i + 1).padStart(2, '0')}
+                    </span>
+                    <span style={{ fontFamily: SANS, fontSize: 14.5, lineHeight: 1.4, wordBreak: 'keep-all',
+                      fontWeight: isCur ? 700 : 500, color: isCur ? INK.ink : isRead ? INK.ink70 : INK.ink }}>
+                      {s.label || s.title}
+                    </span>
+                  </span>
+                  {isCur && s.label && s.title && (
+                    <span style={{ fontFamily: SANS, fontSize: 12.5, lineHeight: 1.5, color: INK.ink70, wordBreak: 'keep-all',
+                      display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                      {s.title}
+                    </span>
+                  )}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
     </nav>
   );
+  // 폰 — 가로 칩. 읽는 칸은 금색으로 채우고, 읽은 칸은 ✓. 읽는 동안 위에 붙어 따라온다
   return (
-    <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 2, scrollbarWidth: 'none' }}>
-      {sections.map((s, i) => (
-        <button key={i}
-          onClick={() => document.getElementById(`saju-sec-${i}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-          style={{ flex: '0 0 auto', cursor: 'pointer', whiteSpace: 'nowrap',
-            fontFamily: SANS, fontSize: 14, color: INK.ink70,
-            border: `1px solid ${INK.cardLine}`, background: INK.card,
-            borderRadius: 20, minHeight: 40, padding: '0 14px' }}>
-          <span style={{ fontSize: 12, color: INK.ink45, marginRight: 6 }}>{String(i + 1).padStart(2, '0')}</span>
-          {s.label || s.title}
-        </button>
-      ))}
+    <div style={{ position: 'sticky', top: 56, zIndex: 5, padding: '10px 0 8px',
+      background: 'rgb(var(--sj-bg-rgb) / 0.94)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, margin: '0 2px 8px' }}>
+        <span style={{ fontFamily: SERIF, fontSize: 15, fontWeight: 700, color: INK.ink }}>풀이 {total}편</span>
+        <span style={{ fontFamily: SANS, fontSize: 12.5, fontWeight: 600, color: active >= 0 ? INK.gold : INK.ink45 }}>
+          {active >= 0 ? `${readN} / ${total}` : '눌러서 바로 가기'}
+        </span>
+      </div>
+      <div ref={chipRow} style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 2, scrollbarWidth: 'none' }}>
+        {sections.map((s, i) => {
+          const isCur = i === active, isRead = i < active;
+          return (
+            <button key={i} data-toc={i} type="button" onClick={() => go(i)} aria-current={isCur ? 'location' : undefined}
+              style={{ flex: '0 0 auto', cursor: 'pointer', whiteSpace: 'nowrap', fontFamily: SANS, fontSize: 14,
+                fontWeight: isCur ? 700 : 500, minHeight: 40, padding: '0 14px', borderRadius: 20,
+                border: `1px solid ${isCur ? INK.gold : INK.cardLine}`,
+                background: isCur ? INK.gold : INK.card, color: isCur ? INK.onGold : isRead ? INK.ink70 : INK.ink }}>
+              <span style={{ fontSize: 12, marginRight: 6, color: isCur ? INK.onGold : isRead ? INK.gold : INK.ink45 }}>
+                {isRead ? '✓' : String(i + 1).padStart(2, '0')}
+              </span>
+              {s.label || s.title}
+            </button>
+          );
+        })}
+      </div>
+      <div aria-hidden style={{ marginTop: 8, height: 3, borderRadius: 2, background: INK.hair, overflow: 'hidden' }}>
+        <div style={{ width: `${pct}%`, height: '100%', background: INK.gold, transition: 'width .3s ease' }} />
+      </div>
     </div>
   );
 }
@@ -1273,7 +1426,7 @@ const NEXT_LINKS: Record<ReadingType, { href: string; seal: string; ko: string; 
   career: [{ href: '/saju/full', seal: '命', ko: '종합 사주', why: '전체 그림에서 다시' }, { href: '/saju/today', seal: '日', ko: '오늘의 사주', why: '오늘 결정해도 되는지' }],
   today:  [{ href: '/saju/compat?mode=invite', seal: '合', ko: '궁합', why: '오늘 둘은 어떤지' }, { href: '/saju/full', seal: '命', ko: '종합 사주', why: '올해 흐름 전체' }],
 };
-function NextReadings({ type }: { type: ReadingType }) {
+export function NextReadings({ type }: { type: ReadingType }) {
   const { m } = useContext(SajuUICtx);
   return (
     <div style={{ marginTop: 24 }}>
