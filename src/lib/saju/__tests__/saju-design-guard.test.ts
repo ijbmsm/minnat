@@ -40,3 +40,11 @@ describe('사주 화면 디자인 검사 (공용 디자인 세트)', () => {
     expect(page).toMatch(/borderRadius: 14,\s*\n\s*background: 'var\(--sj-bg-raise\)', border: `1px solid \$\{INK\.cardLine\}`/);
   });
 });
+
+describe('공용 디자인 세트는 서버 화면에서도 쓴다', () => {
+  it('saju-ui.tsx 는 "use client" 모듈에서 값을 가져오지 않는다 (서버 화면에선 값 대신 참조가 온다)', () => {
+    const ui = readFileSync(join(process.cwd(), 'src/components/saju-ui.tsx'), 'utf8');
+    expect(ui).not.toMatch(/from "\.\/saju-visual"/);
+    expect(ui).not.toMatch(/^"use client"/m);
+  });
+});

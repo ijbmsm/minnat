@@ -16,8 +16,15 @@
  */
 import type { CSSProperties, ReactNode } from "react";
 import { INK } from "@/lib/saju-ink";
-import { STEM_DATA, type Stem } from "@/lib/saju/constants";
-import { EL_VAR } from "./saju-visual";
+import { STEM_DATA, type Element, type Stem } from "@/lib/saju/constants";
+
+/**
+ * 오행 → 색 변수. saju-visual 의 EL_VAR 와 같은 값이지만 거기서 가져오지 않는다 —
+ * saju-visual 은 "use client" 라 서버 화면(2027 샘플)에서 가져오면 값 대신 참조가 와서 강조색이 안 먹었다.
+ */
+const EL_COLOR: Record<Element, string> = {
+  목: "var(--sj-el-wood)", 화: "var(--sj-el-fire)", 토: "var(--sj-el-earth)", 금: "var(--sj-el-metal)", 수: "var(--sj-el-water)",
+};
 
 export const SAJU_SERIF = 'var(--font-noto-serif-kr), "Apple SD Gothic Neo", serif';
 export const SAJU_SANS = 'var(--font-sans), "Apple SD Gothic Neo", sans-serif';
@@ -37,7 +44,7 @@ export const SAJU_STAT: CSSProperties = { background: INK.panel, borderRadius: 1
 
 /** 일간 오행 색을 이 아래 화면의 강조색으로 정한다. stem 이 없으면 사이트 기본(금색, 라이트는 빨강) */
 export function SajuAccent({ stem, children, style }: { stem?: Stem | null; children: ReactNode; style?: CSSProperties }) {
-  const accent = stem ? EL_VAR[STEM_DATA[stem].element] : undefined;
+  const accent = stem ? EL_COLOR[STEM_DATA[stem].element] : undefined;
   return <div style={{ ...(accent ? { ["--sj-accent" as string]: accent } : {}), ...style } as CSSProperties}>{children}</div>;
 }
 
