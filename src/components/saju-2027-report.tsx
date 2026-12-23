@@ -6,7 +6,11 @@
  * PC(≥900px)에서는 열두 달을 두 줄로 펼친다.
  */
 import { INK, mix } from "@/lib/saju-ink";
-import { REPORT_DOMAINS, REPORT_DOMAIN_LABEL, factIndex, type Report2027Data, type ReportDomain } from "@/lib/saju/report2027";
+import { REPORT_DOMAINS, REPORT_DOMAIN_LABEL, factIndex, type Report2027Chart, type Report2027Data, type ReportDomain } from "@/lib/saju/report2027";
+import { STEM_DATA, BRANCH_DATA, type Element } from "@/lib/saju/constants";
+import { seyunPillar } from "@/lib/saju/chart";
+import { PillarTile, AnimalBadge, EL_VAR } from "./saju-visual";
+import { OhaengStackBar } from "./saju-rich";
 import type { Line, Report2027Text } from "@/lib/saju/report2027-prompt";
 
 export const SERIF = 'var(--font-noto-serif-kr), "Apple SD Gothic Neo", serif';
@@ -61,7 +65,7 @@ const P = ({ children, size = 15.5, color = INK.ink }: { children: React.ReactNo
 );
 
 /** 칸 — 회색 위 회색이 흐리다는 의견(2026-12-23)으로 흰 바탕(bgRaise)에 얇은 선. 왼쪽 색 테두리는 쓰지 않는다 */
-const card: React.CSSProperties = { background: INK.bgRaise, border: `1px solid ${INK.cardLine}`, borderRadius: 18, padding: "20px 20px" };
+const card: React.CSSProperties = { background: INK.card, border: `1px solid ${INK.cardLine}`, borderRadius: 18, padding: "20px 20px" };
 const goldTint = mix(INK.gold, 0.08);
 
 function Chip({ children, strong = false }: { children: React.ReactNode; strong?: boolean }) {
@@ -106,22 +110,110 @@ function MiniBars({ scores, top }: { scores: Record<ReportDomain, number>; top: 
   );
 }
 
-export function Report2027Full({ data, text, note }: { data: Report2027Data; text: Report2027Text; note?: string }) {
+const OH_WORD: Record<Element, string> = { 목: "나무", 화: "불", 토: "흙", 금: "쇠", 수: "물" };
+
+/**
+ * 내 2027 운의 바퀴 — 열두 달 점수를 둥근 그림으로 (코드로 그린 SVG, 생성 비용 없음).
+ * 1월이 12시 방향, 시계 방향. 좋은 달은 금색, 가장 낮은 달은 진한 회색.
+ */
+export function FortuneWheel({ totals, best, worst, score, size = 260 }: { totals: number[]; best: number[]; worst: number; score: number; size?: number }) {
+  const c = size / 2, r0 = size * 0.2, rMax = size * 0.44;
+  const max = Math.max(...totals, 70), min = Math.min(...totals, 30);
+  const len = (v: number) => r0 + 8 + ((v - min) / Math.max(1, max - min)) * (rMax - r0 - 8);
+  const wedge = (i: number, r: number) => {
+    const a0 = (i / 12) * Math.PI * 2 - Math.PI / 2 + 0.035, a1 = ((i + 1) / 12) * Math.PI * 2 - Math.PI / 2 - 0.035;
+    const p = (a: number, rr: number) => `${(c + Math.cos(a) * rr).toFixed(2)} ${(c + Math.sin(a) * rr).toFixed(2)}`;
+    return `M ${p(a0, r0)} L ${p(a0, r)} A ${r} ${r} 0 0 1 ${p(a1, r)} L ${p(a1, r0)} A ${r0} ${r0} 0 0 0 ${p(a0, r0)} Z`;
+  };
+  const label = (i: number) => {
+    const a = ((i + 0.5) / 12) * Math.PI * 2 - Math.PI / 2, rr = size * 0.485;
+    return { x: c + Math.cos(a) * rr, y: c + Math.sin(a) * rr };
+  };
+  return (
+    <svg viewBox={`0 0 ${size} ${size}`} width="100%" style={{ maxWidth: size, display: "block", margin: "0 auto" }} role="img"
+      aria-label={`2027 운의 바퀴. ${totals.map((v, i) => `${i + 1}월 ${v}점`).join(", ")}`}>
+      <circle cx={c} cy={c} r={rMax + 2} style={{ fill: "none", stroke: INK.hair }} strokeDasharray="2 4" />
+      <circle cx={c} cy={c} r={r0 + 8 + ((50 - min) / Math.max(1, max - min)) * (rMax - r0 - 8)} style={{ fill: "none", stroke: INK.cardLine }} />
+      {totals.map((v, i) => {
+        const m = i + 1, good = best.includes(m), bad = m === worst;
+        return <path key={m} d={wedge(i, len(v))} style={{ fill: good ? INK.gold : bad ? INK.ink45 : INK.ink28, opacity: good ? 1 : bad ? 0.9 : 0.55 }} />;
+      })}
+      {totals.map((_, i) => {
+        const { x, y } = label(i), good = best.includes(i + 1);
+        return <text key={i} x={x} y={y} textAnchor="middle" dominantBaseline="central" style={{ fontFamily: SANS, fontSize: size * 0.042, fontWeight: good ? 800 : 500, fill: good ? INK.gold : INK.ink45 }}>{i + 1}</text>;
+      })}
+      <circle cx={c} cy={c} r={r0 - 4} style={{ fill: INK.bgRaise, stroke: INK.cardLine }} />
+      <text x={c} y={c - size * 0.03} textAnchor="middle" dominantBaseline="central" style={{ fontFamily: SERIF, fontSize: size * 0.14, fontWeight: 700, fill: INK.gold }}>{score}</text>
+      <text x={c} y={c + size * 0.07} textAnchor="middle" dominantBaseline="central" style={{ fontFamily: SANS, fontSize: size * 0.04, fill: INK.ink45 }}>2027 점수</text>
+    </svg>
+  );
+}
+
+/** 내 여덟 글자 — 기존 사주 결과와 같은 기둥 타일·동물·오행 막대. 아래에 2027 들어오는 기운 */
+function ChartSection({ chart, incoming }: { chart: Report2027Chart; incoming: string }) {
+  const { pillars: p } = chart;
+  const dm = STEM_DATA[p.day.stem];
+  const se = seyunPillar(2027);
+  const top = chart.elements.reduce((a, b) => (b.count > a.count ? b : a));
+  const zero = chart.elements.filter(e => e.count === 0).map(e => e.el);
+  return (
+    <section>
+      <SectionHead id="r27-chart" kicker="내 여덟 글자" title="이 풀이는 이 사주로 계산했어요" />
+      <div className="r27-chart">
+        <div style={card}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0,1fr))", gap: 6 }}>
+            <PillarTile label="시주" stem={p.hour?.stem ?? null} branch={p.hour?.branch ?? null} />
+            <PillarTile label="일주 · 나" stem={p.day.stem} branch={p.day.branch} highlight />
+            <PillarTile label="월주" stem={p.month.stem} branch={p.month.branch} />
+            <PillarTile label="년주" stem={p.year.stem} branch={p.year.branch} />
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 14 }}>
+            <AnimalBadge branch={p.day.branch} size={52} />
+            <p style={{ margin: 0, fontFamily: SERIF, fontSize: 14.5, lineHeight: 1.6, color: INK.ink70, wordBreak: "keep-all" }}>
+              나를 나타내는 글자는 <b style={{ color: EL_VAR[dm.element] }}>{p.day.stem}{p.day.branch}</b>, {dm.image} 같은 {OH_WORD[dm.element]} 기운에 동물로는 {BRANCH_DATA[p.day.branch].animal}.
+              {!p.hour && <span style={{ color: INK.ink45 }}> 태어난 시간 없이 계산해서 시주는 비어 있어요.</span>}
+            </p>
+          </div>
+        </div>
+        <div style={{ ...card, display: "flex", flexDirection: "column", gap: 16 }}>
+          <div>
+            <p style={{ margin: "0 0 10px", fontFamily: SANS, fontSize: 13, fontWeight: 800, color: INK.ink70 }}>여덟 글자 속 다섯 기운</p>
+            <OhaengStackBar elements={chart.elements} m={false} height={10} />
+            <p style={{ margin: "10px 0 0", fontFamily: SANS, fontSize: 13.5, lineHeight: 1.6, color: INK.ink70, wordBreak: "keep-all" }}>
+              <b style={{ color: INK.ink }}>{OH_WORD[top.el]}</b> 기운이 가장 많아요{zero.length > 0 && <>, {zero.map(el => OH_WORD[el]).join("·")} 기운은 원래 글자에 없어요</>}.
+            </p>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 92px) 1fr", gap: 12, alignItems: "center", paddingTop: 14, borderTop: `1px solid ${INK.hair}` }}>
+            <PillarTile label="2027 정미년" stem={se.stem} branch={se.branch} size="sm" />
+            <div>
+              <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 800, color: INK.gold }}>2027에 들어오는 기운</p>
+              <p style={{ margin: "4px 0 0", fontFamily: SANS, fontSize: 14.5, lineHeight: 1.6, color: INK.ink, wordBreak: "keep-all" }}>{incoming}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function Report2027Full({ data, text, note, chart }: { data: Report2027Data; text: Report2027Text; note?: string; chart?: Report2027Chart }) {
   const facts = factIndex(data);
   const best = (m: Report2027Data["months"][number]) =>
     REPORT_DOMAINS.reduce((a, d) => (m.scores[d] > m.scores[a] ? d : a), "career" as ReportDomain);
   const topDomain = REPORT_DOMAINS.reduce((a, d) => (data.domains[d].score > data.domains[a].score ? d : a), "career" as ReportDomain);
-  const nav: [string, string][] = [["r27-flow", "열두 달 흐름"], ["r27-domains", "일·돈·연애"], ["r27-months", "달마다 할 것"], ...(text.decade && data.decade ? [["r27-decade", "10년 흐름"] as [string, string]] : [])];
+  const nav: [string, string][] = [...(chart ? [["r27-chart", "내 여덟 글자"] as [string, string]] : []), ["r27-flow", "열두 달 흐름"], ["r27-domains", "일·돈·연애"], ["r27-months", "달마다 할 것"], ...(text.decade && data.decade ? [["r27-decade", "10년 흐름"] as [string, string]] : [])];
   return (
     <article className="r27" style={{ display: "flex", flexDirection: "column", gap: 32 }}>
       <style>{`
         .r27-months { display: grid; grid-template-columns: 1fr; gap: 12px; }
         .r27-domains { display: grid; grid-template-columns: 1fr; gap: 12px; }
         .r27-hero { display: grid; grid-template-columns: 1fr; gap: 18px; }
+        .r27-chart { display: grid; grid-template-columns: 1fr; gap: 12px; }
         @media (min-width: 900px) {
           .r27-months { grid-template-columns: 1fr 1fr; }
           .r27-domains { grid-template-columns: repeat(3, 1fr); }
-          .r27-hero { grid-template-columns: minmax(0, 1fr) 200px; align-items: center; }
+          .r27-hero { grid-template-columns: minmax(0, 1fr) 280px; align-items: center; }
+          .r27-chart { grid-template-columns: 1fr 1fr; }
         }
       `}</style>
 
@@ -132,16 +224,13 @@ export function Report2027Full({ data, text, note }: { data: Report2027Data; tex
             <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 800, color: INK.gold, letterSpacing: 0.3 }}>나만의 2027 정밀 풀이</p>
             <h1 style={{ margin: "8px 0 0", fontFamily: SERIF, fontSize: 30, fontWeight: 700, lineHeight: 1.35, wordBreak: "keep-all" }}>{text.headline.t}</h1>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 16 }}>
+              <Chip>{TONE_WORD[data.year1.tone] ?? ""} · 50이 보통</Chip>
               <Chip>키워드 {data.keyword}</Chip>
               <Chip strong>좋은 달 {data.total.best.join("·")}월</Chip>
               <Chip>조심할 달 {data.total.worst}월</Chip>
             </div>
           </div>
-          <div style={{ textAlign: "center", background: INK.bgRaise, borderRadius: 18, padding: "18px 12px", border: `1px solid ${INK.cardLine}` }}>
-            <p style={{ margin: 0, fontFamily: SANS, fontSize: 12.5, fontWeight: 700, color: INK.ink45 }}>2027 점수</p>
-            <p style={{ margin: "2px 0 0", fontFamily: SERIF, fontSize: 56, fontWeight: 700, lineHeight: 1.1, color: INK.gold }}>{data.year1.score}</p>
-            <p style={{ margin: "4px 0 0", fontFamily: SANS, fontSize: 13, color: INK.ink70 }}>{TONE_WORD[data.year1.tone] ?? ""} · 50이 보통</p>
-          </div>
+          <FortuneWheel totals={data.months.map(m => m.scores.total)} best={data.total.best} worst={data.total.worst} score={data.year1.score} />
         </div>
         <ol style={{ margin: "22px 0 0", padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 10 }}>
           {text.summary.map((l, i) => (
@@ -160,6 +249,8 @@ export function Report2027Full({ data, text, note }: { data: Report2027Data; tex
             fontFamily: SANS, fontSize: 13.5, fontWeight: 700, color: INK.ink70, textDecoration: "none" }}>{label}</a>
         ))}
       </nav>
+
+      {chart && <ChartSection chart={chart} incoming={data.year1.incoming} />}
 
       <section>
         <SectionHead id="r27-flow" kicker="열두 달 흐름" title="언제 오르고 언제 쉬어 가는지" />

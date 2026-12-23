@@ -20,7 +20,7 @@ import { priceOf, won } from "@/lib/saju/paywall/catalog";
 import { PAYAPP_SCRIPT } from "@/lib/saju/paywall/payapp";
 import type { PayResult } from "@/lib/saju/paywall/adapter";
 import { REMEMBER_KEY, parseRemembered } from "@/lib/saju/remember";
-import type { Report2027Data, Report2027Teaser } from "@/lib/saju/report2027";
+import type { Report2027Chart, Report2027Data, Report2027Teaser } from "@/lib/saju/report2027";
 import { SITUATIONS, SITUATION_LABEL, type Report2027Text, type Situation } from "@/lib/saju/report2027-prompt";
 
 interface Person { year: number; month: number; day: number; hour: number | null; minute: number; sex: "male" | "female"; longitudeE: number; dayBoundaryRule: "midnight" }
@@ -69,7 +69,7 @@ export function Saju2027ReportPage() {
   const [person, setPerson] = useState<Person | null>(null);
   const [teaser, setTeaser] = useState<Report2027Teaser | null>(null);
   const [sheet, setSheet] = useState(false);
-  const [paid, setPaid] = useState<{ data: Report2027Data; text: Report2027Text } | null>(null);
+  const [paid, setPaid] = useState<{ data: Report2027Data; text: Report2027Text; chart?: Report2027Chart } | null>(null);
   const [waiting, setWaiting] = useState<string | null>(null);
   const [situation, setSituation] = useState<Situation | null>(null);
   const resultRef = useRef<HTMLDivElement>(null);
@@ -102,8 +102,8 @@ export function Saju2027ReportPage() {
           setTimeout(tick, PAID_WAIT_MS);
           return;
         }
-        const d = await res.json() as { data?: Report2027Data; text?: Report2027Text; error?: string };
-        if (res.ok && d.data && d.text) { setPaid({ data: d.data, text: d.text }); setWaiting(null); track("saju_pay_success", ev(pw, "report2027", { reading: "page", via: "payapp" })); return; }
+        const d = await res.json() as { data?: Report2027Data; text?: Report2027Text; chart?: Report2027Chart; error?: string };
+        if (res.ok && d.data && d.text) { setPaid({ data: d.data, text: d.text, chart: d.chart }); setWaiting(null); track("saju_pay_success", ev(pw, "report2027", { reading: "page", via: "payapp" })); return; }
         setWaiting(null);
         setErr(res.status === 402
           ? "아직 결제가 확인되지 않았어요. 결제했다면 이 화면을 새로고침해 주세요. 돈이 나갔는데 열리지 않으면 전액 돌려드려요."
@@ -177,7 +177,7 @@ export function Saju2027ReportPage() {
   }
 
   if (paid) {
-    return <Shell wide><Report2027Full data={paid.data} text={paid.text} /></Shell>;
+    return <Shell wide><Report2027Full data={paid.data} text={paid.text} chart={paid.chart} /></Shell>;
   }
 
   const price = priceOf("report2027", pw.variant);

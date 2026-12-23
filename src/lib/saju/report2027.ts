@@ -10,7 +10,7 @@
  * 무료 카드(wrapped.ts)와 같은 flow.ts 점수를 쓴다. 다른 점: 태어난 시간을 받고, 분야(일·돈·연애)마다
  * 열두 달 점수와 이유를 다 낸다. 무료 카드는 총운 좋은 달 둘·조심할 달 하나만 보여 준다.
  */
-import { STEM_DATA, type Element, type Sipshin } from './constants';
+import { STEM_DATA, type Branch, type Element, type Sipshin, type Stem } from './constants';
 import { getSipshin } from './sipshin';
 import {
   ELEMENT_PLAIN, FLOW_DOMAINS, josaGwa, plainText, lifeFlow, monthFlow, yearFlow, yearPillarOf,
@@ -182,6 +182,13 @@ export function factIndex(r: Report2027Data): Map<string, ReportFact> {
 /** 무료로 보여 주는 맛보기 — 계산값만, AI 없음. 결과 화면과 결제 화면이 쓴다.
  *  2026-12-22 토론(GPT·Gemini) 반영: 분야별 좋은 달·바뀌는 달은 숫자를 보내지 않는다 (무료가 결론을 다 주면 살 이유가 없다).
  *  대신 "내 최고의 달" 하나를 분야별 점수와 근거 한 줄까지 보여 준다 — 남의 샘플보다 내 값이 끌린다. */
+/** 정밀 풀이 화면에 보여 줄 원국·오행 — 기존 사주 결과와 같은 그림 조각에 넣는다 (2026-12-23 "원국·오행도 보여 줘") */
+export interface Report2027Chart {
+  pillars: { year: Report2027PillarLite; month: Report2027PillarLite; day: Report2027PillarLite; hour: Report2027PillarLite | null };
+  elements: { el: Element; count: number }[];
+}
+export type Report2027PillarLite = { stem: Stem; branch: Branch };
+
 export interface Report2027Teaser {
   keyword: string;
   phrase: string;

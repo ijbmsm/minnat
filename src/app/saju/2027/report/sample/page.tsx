@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Report2027Full } from "@/components/saju-2027-report";
 import { INK } from "@/lib/saju-ink";
 import { pageMeta } from "@/lib/seo";
-import { reportDataFor } from "@/lib/saju/report2027-server";
+import { report2027Chart, reportDataFor } from "@/lib/saju/report2027-server";
 import { validateReport } from "@/lib/saju/report2027-prompt";
 import { SAMPLE_BIRTH, SAMPLE_SITUATION, SAMPLE_TEXT } from "@/lib/saju/report2027-sample";
 import { SITUATION_LABEL } from "@/lib/saju/report2027-prompt";
@@ -36,7 +36,7 @@ export default function SamplePage() {
             내 풀이는 내 생일과 내가 고른 상황으로 새로 써요.{" "}
             <Link href="/saju/2027/report" style={{ color: INK.gold, fontWeight: 700 }}>내 것 보기 ›</Link>
           </p>
-          <Report2027Full data={data} text={text} />
+          <Report2027Full data={data} text={text} chart={report2027Chart({ ...SAMPLE_BIRTH, dayBoundaryRule: "midnight" })} />
         </div>
       </main>
     </>
