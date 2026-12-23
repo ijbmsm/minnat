@@ -15,7 +15,7 @@ export const SAMPLE_BIRTH = { year: 1995, month: 3, day: 14, hour: 9, minute: 0,
 export const SAMPLE_TEXT: Report2027Text = {
   headline: { t: '상반기에 힘을 몰아 쓰는 해', b: ['Y.turn.up', 'M06.total.score'] },
   summary: [
-    { t: '2027 정미년은 나에게 상관(말솜씨·새로운 시도)이 들어오는 해라, 말과 아이디어로 움직이기가 한결 가벼워요.', b: ['T.year', 'Y.total.0'] },
+    { t: '2027 정미년은 말솜씨와 새로운 시도에 힘이 실리는 해라, 말과 아이디어로 움직이기가 한결 가벼워요.', b: ['T.year', 'Y.total.0'] },
     { t: '좋은 때는 5월과 6월에 몰려 있고, 특히 6월은 일·돈·연애가 모두 1년 중 가장 높아요.', b: ['M05.total.score', 'M06.total.score', 'M06.money.score'] },
     { t: '8월부터 10월까지는 말끝이 날카로워지기 쉬운 때라, 새 일을 벌이기보다 하던 걸 지키는 게 편해요.', b: ['M08.total.0', 'M09.total.0', 'M10.total.0'] },
     { t: '그래서 올해는 상반기에 보여 줄 것을 준비해 두고, 6월에 한꺼번에 꺼내는 게 가장 좋아요.', b: ['Y.turn.up', 'M06.total.score'] },

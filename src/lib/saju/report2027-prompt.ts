@@ -175,6 +175,17 @@ function monthsOfIds(ids: string[], r: Report2027Data, factText: Map<string, str
  * 1.2.0: 용어는 <terms> 에 있는 것만, "용어(쉬운 뜻)" 꼴로, 그 용어의 T.* 근거를 달았을 때만 통과.
  * 그렇게 풀린 용어를 걷어 낸 나머지에 용어가 남으면 돌려준다.
  */
+/**
+ * 상관·정인은 일반어("상관없다", 사람 이름)와 겹쳐서 barnum 의 용어 목록에 없다.
+ * 풀이에서는 이름 꼴("상관(…)", "(정인)")로 쓸 때만 용어로 센다.
+ */
+const AMBIGUOUS_TERM_RE = /(상관|정인)(?=\s*\()|(?<=\()(상관|정인)(?=\))/gu;
+export function termsIn(text: string): string[] {
+  const out = new Set(findJargon(text));
+  for (const m of text.matchAll(AMBIGUOUS_TERM_RE)) out.add(m[1] ?? m[2]);
+  return [...out];
+}
+
 export function unexplainedJargon(line: Line, r: Report2027Data): string[] {
   const allowed = new Set<string>();
   const t = r.terms;
@@ -187,13 +198,13 @@ export function unexplainedJargon(line: Line, r: Report2027Data): string[] {
   }
   // 1.5.0 공통 기준(docs/saju-style.md §2): 쉬운 뜻 먼저, 이름은 괄호로 — "꾸준한 수입·살림(정재)"
   const rest = line.t.replace(/([^\s()]+)\s*\(([가-힣]{2,4})\)/g, (all, gloss: string, term: string) => {
-    const word = findJargon(term)[0];
-    if (word && word === term && allowed.has(word) && !findJargon(gloss).length) return gloss;
+    const word = termsIn(`(${term})`)[0];
+    if (word && word === term && allowed.has(word) && !termsIn(gloss).length) return gloss;
     return all;
   });
   // 그해 이름(정미년)은 T.year 를 단 문장에서 괄호 없이 써도 된다 — 병오년처럼 누구나 아는 말이라서
   const yearName = t && line.b.includes('T.year') ? `${t.year.stem}${t.year.branch}` : null;
-  return findJargon(rest).filter(w => w !== yearName);
+  return termsIn(rest).filter(w => w !== yearName);
 }
 
 /** 한 문장 검사 — 통과하면 null, 아니면 이유 */
@@ -296,12 +307,12 @@ export function validateReport(raw: unknown, r: Report2027Data): { text: Report2
     if (!l) { dropped.push({ where, text: '', why: '없음' }); return null; }
     let why = lineProblem(l, r, ctx, { tone });
     if (!why) {
-      const n = findJargon(l.t).length;
+      const n = termsIn(l.t).length;
       if (n && termCount + n > TERM_CAP) why = '용어 너무 많음';
       else termCount += n;
     }
     // 1.5.0 용어 자리: 제목·요약·분야 첫 문장·달 line·할 것엔 용어를 넣지 않는다 (근거 자리에서만)
-    if (!why && findJargon(l.t.replace(r.terms ? `${r.terms.year.stem}${r.terms.year.branch}` : '\u0000', '')).length) {
+    if (!why && termsIn(l.t.replace(r.terms ? `${r.terms.year.stem}${r.terms.year.branch}` : '\u0000', '')).length) {
       const isEvidence = /^(career|money|love)\.[1-9]$/.test(where) || /^month\.\d+\.more$/.test(where) || where === 'decade' || where.startsWith('turns.');
       if (!isEvidence) why = '용어 자리';
     }

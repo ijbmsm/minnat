@@ -96,6 +96,16 @@ describe('1.5.0 공통 기준 (docs/saju-style.md)', () => {
     expect(dropped.find(x => x.where === 'career.0')?.why).toBe('용어 자리');
     expect(validateReport(SAMPLE_TEXT, d).dropped).toEqual([]);
   });
+  it('상관·정인도 이름 꼴로 쓰면 용어로 센다 (요약엔 못 씀)', async () => {
+    const { validateReport, termsIn } = await import('../report2027-prompt');
+    const { reportDataFor } = await import('../report2027-server');
+    const { SAMPLE_TEXT, SAMPLE_BIRTH } = await import('../report2027-sample');
+    expect(termsIn('상관없어요')).toEqual([]);
+    const d = reportDataFor({ ...SAMPLE_BIRTH, dayBoundaryRule: 'midnight' });
+    const t = JSON.parse(JSON.stringify(SAMPLE_TEXT));
+    t.summary[0] = { t: '2027 정미년은 나에게 말솜씨·새로운 시도(상관)가 들어오는 해예요.', b: ['T.year', 'Y.total.0'] };
+    expect(validateReport(t, d).dropped.find(x => x.where === 'summary.0')?.why).toBe('용어 자리');
+  });
   it('채움 문장은 명사 끝을 해요체 문장으로 바꾼다', async () => {
     const { factSentence } = await import('../report2027-prompt');
     expect(factSentence('큰 책임·도전 기회')).toBe('큰 책임·도전 기회가 생기기 쉬워요');
