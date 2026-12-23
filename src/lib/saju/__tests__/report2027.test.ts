@@ -149,3 +149,15 @@ describe('페이앱 결제창이 막히지 않게', () => {
     expect(line).toContain('https://lite.payapp.kr');
   });
 });
+
+describe("payapp order params (2026-12-23 첫 시험)", () => {
+  it("sends the payment SMS and brings this tab back after it", async () => {
+    const fs = await import("node:fs");
+    const src = fs.readFileSync("src/app/api/pay/payapp/order/route.ts", "utf8");
+    expect(src).not.toMatch(/smsuse:\s*'n'/);
+    expect(src).toMatch(/redirect:\s*'self'/);
+    expect(src).toMatch(/redirecturl:/);
+    const page = fs.readFileSync("src/components/saju-2027-report-page.tsx", "utf8");
+    expect(page).toContain('"redirect", "redirecturl"');
+  });
+});

@@ -25,6 +25,8 @@ import { SITUATIONS, SITUATION_LABEL, type Report2027Text, type Situation } from
 
 interface Person { year: number; month: number; day: number; hour: number | null; minute: number; sex: "male" | "female"; longitudeE: number; dayBoundaryRule: "midnight" }
 const PENDING_KEY = "saju:report2027:pending";
+const PAID_WAIT_MS = 4000;
+const PAID_WAIT_TRIES = 150; // 4초 x 150 = 10분
 const PENDING_SIT_KEY = "saju:report2027:situation";
 const DOMAIN_ROWS = [["career", "일"], ["money", "돈"], ["love", "연애·관계"]] as const;
 
@@ -80,30 +82,49 @@ export function Saju2027ReportPage() {
     } catch { /* ignore */ }
   }, []);
 
-  // 결제하고 돌아온 경우 — 주문이 확인될 때까지 잠깐 기다렸다 연다
+  /** 결제한 주문이 확인될 때까지 기다렸다 연다. 문자 링크로 폰에서 결제하는 동안 기다리니 넉넉히 10분 본다 */
+  function waitForPaid(p: Person, order: string, sit: Situation | null) {
+    setPerson(p);
+    setErr(null);
+    setWaiting("폰으로 온 페이앱 문자에서 결제해 주세요. 결제가 끝나면 이 화면에서 풀이가 열려요.");
+    let tries = 0, stop = false;
+    const tick = async () => {
+      if (stop) return;
+      tries++;
+      try {
+        const res = await fetch("/api/saju/2027-report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ person: p, orderId: order, situation: sit }) });
+        if (res.status === 402 && tries < PAID_WAIT_TRIES) {
+          if (tries === 2) setWaiting("결제를 기다리는 중이에요. 폰 문자에서 결제하면 바로 이어서 열려요.");
+          setTimeout(tick, PAID_WAIT_MS);
+          return;
+        }
+        const d = await res.json() as { data?: Report2027Data; text?: Report2027Text; error?: string };
+        if (res.ok && d.data && d.text) { setPaid({ data: d.data, text: d.text }); setWaiting(null); track("saju_pay_success", ev(pw, "report2027", { reading: "page", via: "payapp" })); return; }
+        setWaiting(null);
+        setErr(res.status === 402
+          ? "아직 결제가 확인되지 않았어요. 결제했다면 이 화면을 새로고침해 주세요. 돈이 나갔는데 열리지 않으면 전액 돌려드려요."
+          : d.error ?? "결제 확인이 늦어지고 있어요. 이 화면을 새로고침해 주세요. 돈이 나갔는데 열리지 않으면 전액 돌려드려요.");
+      } catch {
+        if (tries < PAID_WAIT_TRIES) { setTimeout(tick, PAID_WAIT_MS); return; }
+        setWaiting(null);
+        setErr("네트워크가 끊겼어요. 이 화면을 새로고침해 주세요.");
+      }
+    };
+    tick();
+    return () => { stop = true; };
+  }
+
+  // 결제를 시작했거나 결제하고 돌아온 경우 (?order=) — 이 기기에 남긴 생일로 기다렸다 연다
   useEffect(() => {
     const order = new URLSearchParams(window.location.search).get("order");
     if (!order) return;
     let p: Person | null = null;
     try { p = JSON.parse(window.sessionStorage.getItem(PENDING_KEY) ?? "null") as Person | null; } catch { /* ignore */ }
-    if (!p) { setErr("결제한 생일을 이 기기에서 찾지 못했어요. 생일을 다시 넣어 주시면 열어 드려요."); return; }
+    // 문자 링크로 다른 기기(폰)에서 결제하고 넘어오면 생일이 없다 → 다시 넣으면 preview() 가 이어서 연다
+    if (!p) { setErr("결제한 생일을 다시 넣어 주시면 정밀 풀이를 열어 드려요."); return; }
     let sit: Situation | null = null;
     try { const v = window.sessionStorage.getItem(PENDING_SIT_KEY); sit = (SITUATIONS as readonly string[]).includes(v ?? "") ? v as Situation : null; } catch { /* ignore */ }
-    setPerson(p);
-    setWaiting("결제를 확인하고 풀이를 만드는 중이에요. 30초쯤 걸려요.");
-    let tries = 0, stop = false;
-    const tick = async () => {
-      if (stop) return;
-      tries++;
-      const res = await fetch("/api/saju/2027-report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ person: p, orderId: order, situation: sit }) });
-      if (res.status === 402 && tries < 20) { setTimeout(tick, 3000); return; }
-      const d = await res.json() as { data?: Report2027Data; text?: Report2027Text; error?: string };
-      if (res.ok && d.data && d.text) { setPaid({ data: d.data, text: d.text }); setWaiting(null); track("saju_pay_success", ev(pw, "report2027", { reading: "page", via: "payapp" })); return; }
-      setWaiting(null);
-      setErr(d.error ?? "결제 확인이 늦어지고 있어요. 이 화면을 새로고침해 주세요. 돈이 나갔는데 열리지 않으면 전액 돌려드려요.");
-    };
-    tick();
-    return () => { stop = true; };
+    return waitForPaid(p, order, sit);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function preview() {
@@ -117,6 +138,8 @@ export function Saju2027ReportPage() {
       const data = await res.json() as { teaser?: Report2027Teaser; error?: string };
       if (!res.ok || !data.teaser) { setErr(data.error ?? "다시 해 주세요."); return; }
       setPerson(p); setTeaser(data.teaser);
+      const order = new URLSearchParams(window.location.search).get("order");
+      if (order) { waitForPaid(p, order, situation); return; }
       track("saju_lock_view", ev(pw, "report2027", { reading: "page", place: "report", hour: p.hour !== null }));
       setTimeout(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
     } catch { setErr("네트워크가 끊겼어요. 다시 해 주세요."); }
@@ -140,9 +163,9 @@ export function Saju2027ReportPage() {
     if (!sdk) return { kind: "failed", reason: "sdk_load" };
     sdk.setDefault("userid", params.userid);
     sdk.setDefault("shopname", params.shopname);
-    for (const k of ["goodname", "price", "var1", "feedbackurl", "returnurl", "smsuse", "checkretry"]) if (params[k]) sdk.setParam(k, params[k]);
+    for (const k of ["goodname", "price", "var1", "feedbackurl", "returnurl", "redirect", "redirecturl", "smsuse", "checkretry"]) if (params[k]) sdk.setParam(k, params[k]);
     // 새 창(PayAppWindow) 대신 이 탭에서 결제창을 연다. 주문을 만든 뒤라 클릭과 떨어져 있어서 새 창은 팝업 차단에 걸리고,
-    // 폰에선 이 탭이 더 자연스럽다. 결제가 끝나면 returnurl(이 화면 ?order=)로 돌아와 위의 효과가 풀이를 연다.
+    // 폰에선 이 탭이 더 자연스럽다. 문자를 보낸 뒤엔 redirecturl(이 화면 ?order=)로 돌아와 위의 효과가 결제를 기다린다.
     sdk.setTarget("_self");
     sdk.call();
     return { kind: "cancelled" }; // 결제창이 떠 있는 동안 시트는 다시 누를 수 있게 둔다

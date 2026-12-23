@@ -41,7 +41,12 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       var1: orderId,
       feedbackurl: `${origin}/api/pay/payapp/feedback`,
       returnurl: `${origin}/saju/2027/report?order=${orderId}`,
-      smsuse: 'n',
+      // 결제창(PC 웹)은 폰번호를 받아 결제요청 문자를 보내고, 구매자는 문자 링크로 결제한다.
+      // 2026-12-23 첫 시험: smsuse=n 이라 문자가 안 갔다 → 기본값(y)로 둔다.
+      // 문자를 보낸 뒤 결제창은 원래 창을 닫으려 하는데, 이 탭(_self)에서 열었으니 닫히지 않고 확인 버튼이 먹통이 됐다.
+      // redirect=self + redirecturl 로 이 탭을 풀이 화면으로 돌려 결제가 끝날 때까지 기다리게 한다.
+      redirect: 'self',
+      redirecturl: `${origin}/saju/2027/report?order=${orderId}`,
       // 통보(feedbackurl)가 SUCCESS 를 못 받으면 5분마다 최대 10번 다시 보낸다 (문서: checkretry=y)
       checkretry: 'y',
     },
