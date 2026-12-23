@@ -189,7 +189,9 @@ export function Saju2027ReportPage() {
   );
 
   return (
-    <Shell>
+    <Shell wide>
+      <div className={teaser ? "mx-auto max-w-[560px] lg:grid lg:max-w-none lg:grid-cols-[380px_minmax(0,1fr)] lg:items-start lg:gap-10" : "mx-auto max-w-[560px]"}>
+      <div className={teaser ? "lg:sticky lg:top-20" : undefined}>
       <div style={{ textAlign: "center", padding: "24px 0 18px" }}>
         <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.gold }}>2027 정미년</p>
         <h1 style={{ margin: "6px 0 0", fontFamily: SERIF, fontSize: 27, fontWeight: 700, lineHeight: 1.35, wordBreak: "keep-all" }}>내 2027, 열두 달 계획표</h1>
@@ -230,9 +232,10 @@ export function Saju2027ReportPage() {
         <p style={{ margin: "10px 0 0", textAlign: "center", fontFamily: SANS, fontSize: 13, color: INK.ink45 }}>로그인 없이 돼요. 생일은 계산에만 써요.</p>
       </div>
       )}
+      </div>
 
       {teaser && (
-        <div ref={resultRef} style={{ marginTop: 24, display: "flex", flexDirection: "column", gap: 18, scrollMarginTop: 72 }}>
+        <div ref={resultRef} className="lg:!mt-6" style={{ marginTop: 24, display: "flex", flexDirection: "column", gap: 18, scrollMarginTop: 72 }}>
           <div>
             <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.ink45 }}>내 2027</p>
             <p style={{ margin: "4px 0 0", fontFamily: SERIF, fontSize: 22, fontWeight: 700, lineHeight: 1.4, wordBreak: "keep-all" }}>
@@ -256,7 +259,11 @@ export function Saju2027ReportPage() {
             </p>
           )}
 
-          <Taste taste={teaser.taste} />
+          <div className="grid gap-[18px] lg:grid-cols-2">
+            <Taste taste={teaser.taste} />
+            <LowMonth low={teaser.low} />
+          </div>
+          <DomainYear rows={teaser.domainYear} />
 
           <div style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 14, background: INK.card, padding: "18px 16px" }}>
             <p style={{ margin: 0, fontFamily: SERIF, fontSize: 19, fontWeight: 700, lineHeight: 1.45, wordBreak: "keep-all" }}>
@@ -310,6 +317,8 @@ export function Saju2027ReportPage() {
         </div>
       )}
 
+      </div>
+
       {sheet && teaser && (
         <CheckoutSheet product="report2027" pw={pw} reading="page" lockedTitles={teaser.lockedTitles}
           subjectNote="결제한 생일로 이 기기에서 다시 열 수 있어요."
@@ -351,10 +360,57 @@ function Taste({ taste }: { taste: Report2027Teaser["taste"] }) {
   );
 }
 
+/** 가장 낮은 달 — 왜 낮은지는 무료로, 그 달 피할 것은 정밀 풀이에 */
+function LowMonth({ low }: { low: Report2027Teaser["low"] }) {
+  return (
+    <div style={{ background: INK.panel, borderRadius: 14, padding: "16px 16px 14px" }}>
+      <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.ink45 }}>조심할 달 미리보기</p>
+      <p style={{ margin: "4px 0 0", fontFamily: SERIF, fontSize: 19, fontWeight: 700, lineHeight: 1.45, wordBreak: "keep-all" }}>
+        {low.month}월은 1년 중 점수가 가장 낮아요
+      </p>
+      {low.reason && (
+        <p style={{ margin: "12px 0 0", fontFamily: SANS, fontSize: 14.5, color: INK.ink, lineHeight: 1.6, wordBreak: "keep-all" }}>
+          <span style={{ color: INK.ink45, fontWeight: 700 }}>계산 근거 · 왜 낮은지 </span>{low.reason}
+        </p>
+      )}
+      <p style={{ margin: "8px 0 0", fontFamily: SANS, fontSize: 13.5, color: INK.ink70, lineHeight: 1.6, wordBreak: "keep-all" }}>
+        이 달에 미룰 일과 조심할 말, 분야마다 조심할 달은 정밀 풀이에 나와요.
+      </p>
+    </div>
+  );
+}
+
+/** 분야별 한 해 평균 — 어느 분야가 센 해인지만. 달은 정밀 풀이 몫 */
+function DomainYear({ rows }: { rows: Report2027Teaser["domainYear"] }) {
+  const lead = rows[0];
+  return (
+    <div style={{ background: INK.panel, borderRadius: 14, padding: "16px 16px 14px" }}>
+      <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.ink45 }}>2027 분야별 평균</p>
+      <p style={{ margin: "4px 0 0", fontFamily: SERIF, fontSize: 19, fontWeight: 700, lineHeight: 1.45, wordBreak: "keep-all" }}>
+        올해 가장 센 건 {lead.label}이에요
+      </p>
+      <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 12 }}>
+        {rows.map(r => (
+          <div key={r.domain} style={{ display: "grid", gridTemplateColumns: "72px 1fr 36px", alignItems: "center", gap: 10, fontFamily: SANS }}>
+            <span style={{ fontSize: 14, color: INK.ink70, fontWeight: 600 }}>{r.label}</span>
+            <span aria-hidden style={{ height: 8, borderRadius: 4, background: "rgb(var(--sj-ink-rgb, 0 0 0) / 0.08)", position: "relative", overflow: "hidden" }}>
+              <span style={{ position: "absolute", inset: 0, width: `${Math.max(4, Math.min(100, r.avg))}%`, borderRadius: 4, background: r === lead ? INK.gold : INK.ink45 }} />
+            </span>
+            <span style={{ fontSize: 15, fontWeight: 800, textAlign: "right", color: r === lead ? INK.gold : INK.ink }}>{r.avg}</span>
+          </div>
+        ))}
+      </div>
+      <p style={{ margin: "10px 0 0", fontFamily: SANS, fontSize: 13.5, color: INK.ink70, lineHeight: 1.6, wordBreak: "keep-all" }}>
+        분야마다 가장 좋은 달과 그 달에 할 것은 정밀 풀이에 나와요. 50이 보통이에요.
+      </p>
+    </div>
+  );
+}
+
 function Shell({ children, wide = false }: { children: React.ReactNode; wide?: boolean }) {
   return (
     <main style={{ minHeight: "100dvh", background: INK.bg, color: INK.ink, fontFamily: SERIF, paddingTop: 56, paddingBottom: 56 }}>
-      <div style={{ maxWidth: wide ? 980 : 560, margin: "0 auto", padding: "0 16px" }}>{children}</div>
+      <div style={{ maxWidth: wide ? 1040 : 560, margin: "0 auto", padding: "0 16px" }}>{children}</div>
     </main>
   );
 }
