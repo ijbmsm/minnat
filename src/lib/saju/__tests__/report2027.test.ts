@@ -82,7 +82,7 @@ describe('근거 검사기', () => {
   });
 
   it('근거에 없는 달을 말하면 지운다', () => {
-    expect(lineProblem({ t: '3월에 큰돈이 들어와.', b: ['M06.money.0'] }, d, [])).toMatch(/3월/);
+    expect(lineProblem({ t: '3월에 큰돈이 들어와.', b: ['M06.money.1'] }, d, [])).toMatch(/3월/);
   });
   it('없는 근거 id 는 지운다', () => {
     expect(lineProblem({ t: '좋은 해야.', b: ['M13.money.0'] }, d, [])).toMatch(/없는 근거/);

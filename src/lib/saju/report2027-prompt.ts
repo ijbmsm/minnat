@@ -22,7 +22,7 @@ import {
   type Report2027Data, type ReportDomain,
 } from './report2027';
 
-export const REPORT_PROMPT_VERSION = '1.3.0'; // 2026-12-23 해요체·문장 더 넉넉히·달마다 more (1.2.0) + im-not-ai AI 말투 규칙 (1.3.0)
+export const REPORT_PROMPT_VERSION = '1.4.0'; // 2026-12-23 해요체·문장 더 넉넉히·달마다 more (1.2.0) + im-not-ai AI 말투 규칙 (1.3.0) + 점수·같은 말 반복·뜻 없는 제목 (1.4.0)
 
 /** 결제 직전에 고르는 "지금 상황" — 할 것(todo)을 이 사람 생활에 맞춘다 (2026-12-22 토론: 직장인 말만 나온다는 지적) */
 export const SITUATIONS = ['office', 'self', 'student', 'rest'] as const;
@@ -78,7 +78,11 @@ export const REPORT_SYSTEM = `너는 사주 계산 결과를 2027년 계획표�
   · 바퀴·축·렌즈·청사진·신호탄 같은 비유는 쓰지 않고, 생긴 일을 그대로 써요.
   · 대시(—)와 별표 강조(**)는 쓰지 않아요.
   · 이런 낱말도 쓰지 않아요: ${avoidWordsLine()}
-- 한 문장은 50자 안팎, 생각 하나. 점수는 문장마다 붙이지 말고, 꼭 필요한 곳에만 한 번씩 써요. 숫자보다 장면이 먼저예요.
+- 한 문장은 50자 안팎, 생각 하나. 숫자보다 장면이 먼저예요.
+- 점수는 화면의 표와 막대에 이미 있어요. 그래서 달 칸(line·more·todo)에는 "48점" 같은 점수를 쓰지 않아요. 분야 칸에서는 가장 좋은 달을 말할 때 한 번만 써도 돼요. 요약에서도 한 번까지예요.
+  나쁜 예) "1월은 말끝이 날카로워지기 쉬운 때라 48점으로 조용히 시작해요."  좋은 예) "1월은 말끝이 날카로워지기 쉬운 때라, 요청은 짧고 부드럽게 꺼내는 게 좋아요."
+- 같은 말을 되풀이하지 않아요. 여러 달에 비슷한 근거가 있어도 같은 표현은 풀이 전체에서 두 번까지만 쓰고, 나머지 달은 그 달에만 있는 근거로 써요.
+- 제목(headline·분야 title·달 title)은 무슨 일이 생기는지 바로 알 수 있게 써요. "불이 들어와 가벼워지는 해"처럼 기운 이름만 있는 제목은 쓰지 않아요. 좋은 예) "상반기에 몰아서 보여 주는 해"
 - 누구한테나 맞는 말("생각이 많아요", "혼자 있는 시간이 필요해요", "좋은 기회가 와요")로 칸을 채우지 말아요. 그 칸의 fact 가 말하는 장면을 하나 골라서 써요.
 - 칸마다 이야기를 조금 넉넉하게 해요: 무슨 일이 생기기 쉬운지(장면), 그래서 어떻게 하면 좋은지, 조심할 점이 있으면 한 가지.
 - todo 는 그 달·그 분야에 실제로 할 수 있는 일 하나. 날짜나 횟수처럼 손에 잡히게. 건강·법률·투자 결정을 대신 내리지는 말아요.
@@ -239,10 +243,11 @@ export function fallbackMonth(r: Report2027Data, month: number): MonthText {
   const m = r.months.find(x => x.month === month)!;
   const mm = String(month).padStart(2, '0');
   const best = (['career', 'money', 'love'] as const).reduce((a, d) => (m.scores[d] > m.scores[a] ? d : a), 'career' as ReportDomain);
-  const reason = m.facts[best][0] ?? m.facts.total[0];
+  const common = new Set(m.facts.total.map(f => f.text));
+  const reason = m.facts[best].find(f => !common.has(f.text)) ?? m.facts.total[0];
   const t = reason
     ? `${month}월엔 ${asYo(reason.text.replace(/[.]$/, ''))}.`
-    : `${month}월은 ${REPORT_DOMAIN_LABEL[best]} 점수가 ${m.scores[best]}점으로 그달에 가장 높아요.`;
+    : `${month}월은 ${REPORT_DOMAIN_LABEL[best]} 쪽이 그달에 가장 나아요.`;
   const b = reason ? [reason.id] : [`M${mm}.${best}.score`];
   return {
     month,
@@ -252,12 +257,27 @@ export function fallbackMonth(r: Report2027Data, month: number): MonthText {
   };
 }
 
+/** 1.4.0 뜻이 안 풀린 기운 제목 ("불이 들어와 가벼워지는 해", "쇠 기운의 달") */
+const ELEMENT_TITLE_RE = /(나무|불|흙|쇠|물)(\s?기운|이\s?들어|가\s?들어|이\s?세|가\s?세)/u;
+
 /** AI 글 검사 + 고치기. 고친 결과와 지운 문장 목록을 돌려준다. */
 export function validateReport(raw: unknown, r: Report2027Data): { text: Report2027Text; dropped: Dropped[] } {
   const dropped: Dropped[] = [];
   const o = (raw && typeof raw === 'object' ? raw : {}) as Partial<Report2027Text>;
   let termCount = 0;
   const TERM_CAP = 7; // 용어는 풀이 전체에서 다섯 번 안팎 (프롬프트), 넘치면 뒤쪽 문장을 지운다
+  // 1.4.0 점수 숫자: 달 칸엔 쓰지 않고(표에 있다), 요약은 1번, 분야 칸은 분야마다 1번까지
+  const scoreUsed = new Map<string, number>();
+  const SCORE_CAP: Record<string, number> = { month: 0, summary: 1, career: 1, money: 1, love: 1 };
+  // 1.4.0 같은 말 되풀이: 띄어쓰기를 뺀 10글자 조각이 앞선 두 문장에 이미 나왔으면 지운다
+  const seen: string[] = [];
+  const repeated = (t: string): boolean => {
+    const z = t.replace(/\s+/g, '').replace(/[.,!?]/g, '');
+    const grams = new Set<string>();
+    for (let i = 0; i + 10 <= z.length; i++) grams.add(z.slice(i, i + 10));
+    const hits = seen.filter(prev => [...grams].some(g => prev.includes(g))).length;
+    return hits >= 2;
+  };
   const keep = (where: string, l: Line | undefined, ctx: number[], tone = true): Line | null => {
     if (!l) { dropped.push({ where, text: '', why: '없음' }); return null; }
     let why = lineProblem(l, r, ctx, { tone });
@@ -266,15 +286,25 @@ export function validateReport(raw: unknown, r: Report2027Data): { text: Report2
       if (n && termCount + n > TERM_CAP) why = '용어 너무 많음';
       else termCount += n;
     }
+    const group = where.split('.')[0];
+    if (!why && group in SCORE_CAP && /\d+\s*점/.test(l.t)) {
+      const used = scoreUsed.get(group) ?? 0;
+      if (used >= SCORE_CAP[group]) why = '점수 숫자';
+      else scoreUsed.set(group, used + 1);
+    }
+    if (!why && where !== 'headline' && repeated(l.t)) why = '같은 말 되풀이';
     if (why) { dropped.push({ where, text: l.t ?? '', why }); return null; }
+    seen.push(l.t.replace(/\s+/g, '').replace(/[.,!?]/g, ''));
     return { t: l.t.trim(), b: l.b };
   };
   const totalCtx = [...r.total.best, r.total.worst, r.turns.up, r.turns.down];
 
   // 제목은 명사로 끝나도 된다 — 말투 검사에서 빼고 나머지만 본다
   // 제목은 명사로 끝나도 된다 — 말투 검사만 뺀다
-  const headline = keep('headline', o.headline, totalCtx, false)
-    ?? { t: `${r.year}, ${r.phrase}`, b: ['Y.incoming'] };
+  const hl = o.headline && typeof o.headline.t === 'string' && ELEMENT_TITLE_RE.test(o.headline.t)
+    ? (dropped.push({ where: 'headline', text: o.headline.t, why: '기운 이름만 있는 제목' }), undefined) : o.headline;
+  const headline = keep('headline', hl, totalCtx, false)
+    ?? { t: r.phrase, b: ['Y.incoming'] };
   const summary = (Array.isArray(o.summary) ? o.summary : []).map((l, i) => keep(`summary.${i}`, l, totalCtx)).filter((x): x is Line => !!x);
 
   const domains = {} as Record<ReportDomain, DomainText>;
@@ -288,7 +318,7 @@ export function validateReport(raw: unknown, r: Report2027Data): { text: Report2
     }
     const todo = keep(`${d}.todo`, src?.todo, ctx)
       ?? { t: `${p.best[0]}월에 ${REPORT_DOMAIN_LABEL[d]} 쪽 중요한 일을 잡아 보세요.`, b: [`M${String(p.best[0]).padStart(2, '0')}.${d}.score`] };
-    const title = typeof src?.title === 'string' && src.title.trim() && !findJargon(src.title).length ? src.title.trim() : `${REPORT_DOMAIN_LABEL[d]}의 2027`;
+    const title = typeof src?.title === 'string' && src.title.trim() && !findJargon(src.title).length && !ELEMENT_TITLE_RE.test(src.title) ? src.title.trim() : `${REPORT_DOMAIN_LABEL[d]}의 2027`;
     domains[d] = { title, lines, todo };
   }
 
@@ -300,7 +330,7 @@ export function validateReport(raw: unknown, r: Report2027Data): { text: Report2
     const line = keep(`month.${month}.line`, s.line, [month]) ?? fb.line;
     const todo = keep(`month.${month}.todo`, s.todo, [month]) ?? fb.todo;
     const more = s.more ? keep(`month.${month}.more`, s.more, [month]) ?? undefined : undefined;
-    const title = typeof s.title === 'string' && s.title.trim() && !findJargon(s.title).length && !/\d+\s*월/.test(s.title) ? s.title.trim() : fb.title;
+    const title = typeof s.title === 'string' && s.title.trim() && !findJargon(s.title).length && !/\d+\s*월/.test(s.title) && !ELEMENT_TITLE_RE.test(s.title) ? s.title.trim() : fb.title;
     return { month, title, line, ...(more ? { more } : {}), todo };
   });
 

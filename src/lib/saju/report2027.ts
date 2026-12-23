@@ -183,7 +183,15 @@ export function factIndex(r: Report2027Data): Map<string, ReportFact> {
   const add = (f: ReportFact) => m.set(f.id, f);
   r.year1.facts.forEach(add);
   for (const d of REPORT_DOMAINS) r.domains[d].facts.forEach(add);
-  for (const mo of r.months) for (const d of FLOW_DOMAINS) mo.facts[d].forEach(add);
+  // 1.4.0: 같은 글(그달 오행 한 줄)이 전체·일·돈·연애 칸마다 똑같이 들어가 있었다 → AI 가 그대로 일곱 번 따라 썼다 (12-23 실제 생성).
+  // 그달 전체 칸에 있는 글은 분야 칸에서 빼고, 분야 칸에는 그 분야에만 있는 이유만 남긴다.
+  // 해 단위도 같다: 분야 칸에 Y.total 과 같은 글이 있으면 뺀다.
+  const yearTotal = new Set(r.year1.facts.filter(f => f.id.startsWith('Y.total')).map(f => f.text));
+  for (const [id, f] of m) if (!id.startsWith('Y.total') && id.startsWith('Y.') && yearTotal.has(f.text)) m.delete(id);
+  for (const mo of r.months) {
+    const total = new Set(mo.facts.total.map(f => f.text));
+    for (const d of FLOW_DOMAINS) for (const f of mo.facts[d]) if (d === 'total' || !total.has(f.text)) add(f);
+  }
   // 계산값 자체도 근거로 쓸 수 있게 id 를 준다
   add({ id: 'Y.score', text: `2027 전체 점수 ${r.year1.score}점 (50이 보통)`, delta: r.year1.score - 50 });
   add({ id: 'Y.incoming', text: `2027년에 들어오는 기운: ${r.year1.incoming}`, delta: 0 });
