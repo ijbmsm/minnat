@@ -316,7 +316,7 @@ export function Calendar2027({ calendar }: { calendar: CalendarMonth[] }) {
               if (next !== null) {
                 // 오른쪽(폰은 아래) 목록에서 그날 줄을 목록 칸 안에서만 보이게 맞춘다 (페이지는 그대로)
                 const li = document.getElementById(`r27-d-${next}`), box = li?.parentElement;
-                if (li && box) box.scrollTo({ top: li.offsetTop - box.offsetTop - 8, behavior: "smooth" });
+                if (li && box) box.scrollTo({ top: li.offsetTop - 8, behavior: "smooth" });
               }
             }} />)}
           </div>
