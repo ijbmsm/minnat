@@ -12,6 +12,7 @@ import { seyunPillar } from "@/lib/saju/chart";
 import { PillarTile, AnimalBadge, EL_VAR } from "./saju-visual";
 import { OhaengStackBar } from "./saju-rich";
 import type { Line, Report2027Text } from "@/lib/saju/report2027-prompt";
+import { BodyPanel, Calendar2027, DaeunTable, MonthTable, PillarTable } from "./saju-2027-detail";
 
 export const SERIF = 'var(--font-noto-serif-kr), "Apple SD Gothic Neo", serif';
 export const SANS = 'var(--font-sans), "Apple SD Gothic Neo", sans-serif';
@@ -192,6 +193,12 @@ function ChartSection({ chart, incoming }: { chart: Report2027Chart; incoming: s
           </div>
         </div>
       </div>
+      {chart.detail && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 12 }}>
+          <PillarTable pillars={chart.detail.pillars} />
+          <BodyPanel detail={chart.detail} elements={chart.elements} />
+        </div>
+      )}
     </section>
   );
 }
@@ -201,7 +208,15 @@ export function Report2027Full({ data, text, note, chart }: { data: Report2027Da
   const best = (m: Report2027Data["months"][number]) =>
     REPORT_DOMAINS.reduce((a, d) => (m.scores[d] > m.scores[a] ? d : a), "career" as ReportDomain);
   const topDomain = REPORT_DOMAINS.reduce((a, d) => (data.domains[d].score > data.domains[a].score ? d : a), "career" as ReportDomain);
-  const nav: [string, string][] = [...(chart ? [["r27-chart", "내 여덟 글자"] as [string, string]] : []), ["r27-flow", "열두 달 흐름"], ["r27-domains", "일·돈·연애"], ["r27-months", "달마다 할 것"], ...(text.decade && data.decade ? [["r27-decade", "10년 흐름"] as [string, string]] : [])];
+  const detail = chart?.detail;
+  const showDecade = !!(detail?.daeun.length || (text.decade && data.decade));
+  const nav: [string, string][] = [
+    ...(chart ? [["r27-chart", "내 여덟 글자"] as [string, string]] : []),
+    ["r27-flow", "열두 달 흐름"], ["r27-domains", "일·돈·연애"], ["r27-months", "달마다 할 것"],
+    ...(detail ? [["r27-days", "날마다 보기"] as [string, string]] : []),
+    ...(showDecade ? [["r27-decade", "10년 흐름"] as [string, string]] : []),
+  ];
+  const titleOf = new Map(text.months.map(mt => [mt.month, mt.title]));
   return (
     <article className="r27" style={{ display: "flex", flexDirection: "column", gap: 32 }}>
       <style>{`
@@ -209,7 +224,13 @@ export function Report2027Full({ data, text, note, chart }: { data: Report2027Da
         .r27-domains { display: grid; grid-template-columns: 1fr; gap: 12px; }
         .r27-hero { display: grid; grid-template-columns: 1fr; gap: 18px; }
         .r27-chart { display: grid; grid-template-columns: 1fr; gap: 12px; }
+        .r27-body { display: grid; grid-template-columns: 1fr; gap: 12px; }
+        .r27-cal { display: grid; grid-template-columns: 1fr; gap: 12px; align-items: start; }
+        @media (max-width: 420px) { .r27-cal-gz { font-size: 10.5px !important; } }
         @media (min-width: 900px) {
+          .r27-body { grid-template-columns: repeat(3, 1fr); }
+          .r27-cal { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+          .r27-cal-tabs { grid-template-columns: repeat(12, 1fr) !important; }
           .r27-months { grid-template-columns: 1fr 1fr; }
           .r27-domains { grid-template-columns: repeat(3, 1fr); }
           .r27-hero { grid-template-columns: minmax(0, 1fr) 280px; align-items: center; }
@@ -263,6 +284,12 @@ export function Report2027Full({ data, text, note, chart }: { data: Report2027Da
             </div>
           )}
         </div>
+        {detail && (
+          <div style={{ marginTop: 12 }}>
+            <MonthTable dayStem={chart!.pillars.day.stem} calendar={detail.calendar} best={data.total.best} worst={data.total.worst}
+              rows={data.months.map(m => ({ month: m.month, total: m.scores.total, career: m.scores.career, money: m.scores.money, love: m.scores.love, title: titleOf.get(m.month) ?? "" }))} />
+          </div>
+        )}
       </section>
 
       <section>
@@ -323,22 +350,35 @@ export function Report2027Full({ data, text, note, chart }: { data: Report2027Da
         </div>
       </section>
 
-      {text.decade && data.decade && (
+      {detail && (
         <section>
-          <SectionHead id="r27-decade" kicker="10년 흐름" title={`${data.decade.from}~${data.decade.to}년, ${data.decade.nth}번째 해`} />
-          <div style={card}>
-            <P>{text.decade.t}</P>
-            <div style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 14, fontFamily: SANS }}>
-              <div style={{ textAlign: "center" }}>
-                <p style={{ margin: 0, fontSize: 12.5, color: INK.ink45 }}>지금 10년</p>
-                <p style={{ margin: 0, fontFamily: SERIF, fontSize: 30, fontWeight: 700, color: INK.ink }}>{data.decade.score}</p>
+          <SectionHead id="r27-days" kicker="날마다 보기" title="2027 365일 달력" />
+          <Calendar2027 calendar={detail.calendar} />
+        </section>
+      )}
+
+      {showDecade && (
+        <section>
+          <SectionHead id="r27-decade" kicker="10년 흐름 · 대운"
+            title={data.decade ? `${data.decade.from}~${data.decade.to}년, ${data.decade.nth}번째 해` : "10년마다 바뀌는 큰 흐름"} />
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            {text.decade && data.decade && (
+              <div style={card}>
+                <P>{text.decade.t}</P>
+                <div style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 14, fontFamily: SANS }}>
+                  <div style={{ textAlign: "center" }}>
+                    <p style={{ margin: 0, fontSize: 12.5, color: INK.ink45 }}>지금 10년</p>
+                    <p style={{ margin: 0, fontFamily: SERIF, fontSize: 30, fontWeight: 700, color: INK.ink }}>{data.decade.score}</p>
+                  </div>
+                  <span aria-hidden style={{ fontSize: 20, color: INK.ink28 }}>→</span>
+                  <div style={{ textAlign: "center" }}>
+                    <p style={{ margin: 0, fontSize: 12.5, color: INK.ink45 }}>{data.decade.nextFrom}년부터</p>
+                    <p style={{ margin: 0, fontFamily: SERIF, fontSize: 30, fontWeight: 700, color: data.decade.nextScore > data.decade.score ? INK.gold : INK.ink }}>{data.decade.nextScore}</p>
+                  </div>
+                </div>
               </div>
-              <span aria-hidden style={{ fontSize: 20, color: INK.ink28 }}>→</span>
-              <div style={{ textAlign: "center" }}>
-                <p style={{ margin: 0, fontSize: 12.5, color: INK.ink45 }}>{data.decade.nextFrom}년부터</p>
-                <p style={{ margin: 0, fontFamily: SERIF, fontSize: 30, fontWeight: 700, color: data.decade.nextScore > data.decade.score ? INK.gold : INK.ink }}>{data.decade.nextScore}</p>
-              </div>
-            </div>
+            )}
+            {detail && detail.daeun.length > 0 && <DaeunTable rows={detail.daeun} />}
           </div>
         </section>
       )}

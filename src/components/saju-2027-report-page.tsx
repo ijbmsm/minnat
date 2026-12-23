@@ -36,11 +36,24 @@ const field = {
 };
 const labelS = { display: "block", fontFamily: SANS, fontSize: 14, fontWeight: 700, color: INK.ink, margin: "0 0 8px" };
 
-function hourLabel(h: number): string {
-  if (h === 0) return "0시 (밤 12시)";
-  if (h < 12) return `${h}시 (오전 ${h}시)`;
-  if (h === 12) return "12시 (낮 12시)";
-  return `${h}시 (오후 ${h - 12}시)`;
+/**
+ * 태어난 시간 — 시(時) 단위로 고른다 (2026-12-23 사용자: 대기업 운세처럼 지지 단위·조자시·야자시).
+ * 한국 표준시 기준 구간이고, 값은 구간 한가운데 시각이라 경도 보정(약 32분)을 해도 같은 시로 떨어진다.
+ */
+const SI_OPTIONS: { v: string; label: string; from: number; to: number }[] = [
+  { v: "0:45", label: "자시 · 조자시 (00:00~01:30)", from: 0, to: 90 },
+  ...["축", "인", "묘", "진", "사", "오", "미", "신", "유", "술", "해"].map((b, i) => {
+    const from = 91 + i * 120, to = from + 119, mid = from + 59;
+    const hm = (t: number) => `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
+    return { v: `${Math.floor(mid / 60)}:${mid % 60}`, label: `${b}시 (${hm(from)}~${hm(to)})`, from, to };
+  }),
+  { v: "23:45", label: "자시 · 야자시 (23:31~24:00)", from: 1411, to: 1439 },
+];
+
+/** 이 기기에 기억한 시각 → 고를 칸 값 */
+function siOptionOf(hour: number, minute: number): string {
+  const t = hour * 60 + minute;
+  return (SI_OPTIONS.find(o => t >= o.from && t <= o.to) ?? SI_OPTIONS[0]).v;
 }
 
 function payappConfiguredInBrowser(): boolean {
@@ -78,7 +91,7 @@ export function Saju2027ReportPage() {
   useEffect(() => {
     try {
       const r = parseRemembered(window.localStorage.getItem(REMEMBER_KEY));
-      if (r) setF({ year: String(r.year), month: String(r.month), day: String(r.day), hour: r.hour === null ? "x" : String(r.hour), sex: r.sex });
+      if (r) setF({ year: String(r.year), month: String(r.month), day: String(r.day), hour: r.hour === null ? "x" : siOptionOf(r.hour, r.minute ?? 0), sex: r.sex });
     } catch { /* ignore */ }
   }, []);
 
@@ -136,7 +149,8 @@ export function Saju2027ReportPage() {
     setTried(true);
     const y = parseInt(f.year, 10), m = parseInt(f.month, 10), d = parseInt(f.day, 10);
     if (!y || !m || !d || !f.sex || f.hour === "") return;
-    const p: Person = { year: y, month: m, day: d, hour: f.hour === "x" ? null : parseInt(f.hour, 10), minute: 0, sex: f.sex, longitudeE: 127.0, dayBoundaryRule: "midnight" };
+    const [hh, mi] = f.hour === "x" ? [null, 0] : f.hour.split(":").map(n => parseInt(n, 10));
+    const p: Person = { year: y, month: m, day: d, hour: hh, minute: mi ?? 0, sex: f.sex, longitudeE: 127.0, dayBoundaryRule: "midnight" };
     setBusy(true); setErr(null);
     try {
       const res = await fetch("/api/saju/2027-report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ person: p }) });
@@ -216,7 +230,7 @@ export function Saju2027ReportPage() {
         <select id="r-hour" value={f.hour} onChange={e => setF({ ...f, hour: e.target.value })} style={{ ...field, fontSize: 17 }}>
           <option value="">골라 주세요</option>
           <option value="x">몰라요</option>
-          {Array.from({ length: 24 }, (_, h) => <option key={h} value={String(h)}>{hourLabel(h)}</option>)}
+          {SI_OPTIONS.map(o => <option key={o.v} value={o.v}>{o.label}</option>)}
         </select>
         <div style={{ ...labelS, marginTop: 14 }}>성별</div>
         <div style={{ display: "flex", gap: 8 }}>{sexBtn("female", "여")}{sexBtn("male", "남")}</div>

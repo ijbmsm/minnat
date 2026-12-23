@@ -31,12 +31,12 @@ export function seyunPillar(year: number): Pillar {
 // ── 신살 테이블 ──
 
 // 역마살: 연지 기준
-const YEOKMA_MAP: Partial<Record<Branch, Branch>> = {
+export const YEOKMA_MAP: Partial<Record<Branch, Branch>> = {
   인:'신', 오:'신', 술:'신', 신:'인', 자:'인', 진:'인',
   사:'해', 유:'해', 축:'해', 해:'사', 묘:'사', 미:'사',
 };
 // 도화살: 연지 기준
-const DOHWA_MAP: Partial<Record<Branch, Branch>> = {
+export const DOHWA_MAP: Partial<Record<Branch, Branch>> = {
   인:'묘', 오:'묘', 술:'묘', 사:'오', 유:'오', 축:'오',
   신:'유', 자:'유', 진:'유', 해:'자', 묘:'자', 미:'자',
 };
@@ -50,7 +50,7 @@ const HWAGAE_MAP: Partial<Record<Branch, Branch>> = {
   신:'진', 자:'진', 진:'진', 해:'미', 묘:'미', 미:'미',
 };
 // 천을귀인: 일간 기준
-const GUI_MAP: Partial<Record<Stem, Branch[]>> = {
+export const GUI_MAP: Partial<Record<Stem, Branch[]>> = {
   갑:['축','미'], 무:['축','미'], 경:['축','미'],
   을:['자','신'], 기:['자','신'],
   병:['해','유'], 정:['해','유'],

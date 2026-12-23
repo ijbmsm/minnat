@@ -9,6 +9,7 @@ import { calcSajuServer } from './server';
 import type { Branch, Element, Stem } from './constants';
 
 import { analyzeChart } from './chart';
+import { report2027Detail } from './report2027-detail';
 import { flowInputFromChart } from './flow';
 import { callSajuLLM } from './llm';
 import { reserveLLMCall, releaseLLMCall } from './spend';
@@ -29,6 +30,7 @@ export function report2027Chart(p: ReportPerson): Report2027Chart {
   return {
     pillars: { year: lite(fp.year), month: lite(fp.month), day: lite(fp.day), hour: p.hour !== null && fp.hour ? lite(fp.hour) : null },
     elements: (['목', '화', '토', '금', '수'] as Element[]).map(el => ({ el, count: c.elements[el] })),
+    detail: report2027Detail(c, flowInputFromChart(c, p.sex)),
   };
 }
 

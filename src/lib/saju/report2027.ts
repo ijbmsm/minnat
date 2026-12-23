@@ -19,6 +19,7 @@ import {
 import { DAEUN_PLAIN, SEUN_PHRASE } from './plain-flow';
 import { WRAPPED_KEYWORD } from './wrapped';
 import { topPercentOf } from './report2027-percentile';
+import type { Report2027Detail } from './report2027-detail';
 
 export const REPORT_YEAR = 2027;
 export const REPORT_VERSION = '1.0.0';
@@ -186,6 +187,8 @@ export function factIndex(r: Report2027Data): Map<string, ReportFact> {
 export interface Report2027Chart {
   pillars: { year: Report2027PillarLite; month: Report2027PillarLite; day: Report2027PillarLite; hour: Report2027PillarLite | null };
   elements: { el: Element; count: number }[];
+  /** 원국 상세표·신강약·대운 표·일별 달력 (계산만, AI 없음). 2026-12-23 추가 — 예전 응답엔 없다 */
+  detail?: Report2027Detail;
 }
 export type Report2027PillarLite = { stem: Stem; branch: Branch };
 
