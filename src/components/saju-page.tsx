@@ -38,6 +38,8 @@ import { splitReadingBody } from "@/lib/saju/reading-body";
 import { isOldVoice } from "@/lib/saju/voice";
 import { WhyFold, ActionBox } from "./saju-why-fold";
 import { findTerms, segment } from "@/lib/glossary";
+import { unsungByDayStem, UNSUNG_PLAIN } from "@/lib/saju/unsung";
+import { josa } from "@/lib/saju/compat-plain";
 import { sajuTerm, sajuTermMatcher } from "@/lib/saju/plain-terms";
 import { Bokchae } from "./bokchae";
 import { GatedSections, usePaywall } from "./saju-paywall";
@@ -97,59 +99,62 @@ const JIJI_DATA: Record<string, { han: string; oh: string; animal: string }> = {
 };
 
 // ── 용어 사전 ──
-const GLOSS: Record<string, { sub: string; body: string }> = {
-  격국:         { sub: '格局', body: '사주 전체의 짜임새이자 그릇. 어떤 유형의 사람인지를 보는 큰 틀.' },
-  용신:         { sub: '用神', body: '사주의 균형을 잡아주는 약(藥) 같은 오행. 이 기운이 살아야 흐름이 풀림.' },
-  '용신 / 기신': { sub: '用神 / 忌神', body: '용신은 나를 돕는 오행, 기신은 그 반대로 흐름을 막는 오행.' },
-  기신:         { sub: '忌神', body: '용신을 해치는 오행. 이 기운이 강해지는 시기는 흐름이 막힘.' },
-  신강약:       { sub: '身强弱', body: '일간(나)의 힘이 센지 약한지. 신강은 주체가 강한 상태, 신약은 외부 기운에 쏠린 상태.' },
-  지장간:       { sub: '支藏干', body: '지지 속에 숨어있는 천간. 겉으론 보이지 않지만 속에서 작용하며 여기·중기·정기 순서로 흐름.' },
-  통근:         { sub: '通根', body: '천간이 지지에 뿌리를 내린 상태. 뿌리가 있을수록 그 기운이 안정되고 강해짐.' },
-  운성:         { sub: '十二運星', body: '천간이 지지를 만나 갖는 기운의 세기. 사람의 일생처럼 장생→목욕→관대→건록→제왕→쇠→병→사→묘→절→태→양 열두 단계로 순환.' },
-  사령신:       { sub: '司令神', body: '태어난 달 그 시점에 실제로 힘을 잡고 있는 기운. 월지 지장간 중 당령한 천간.' },
-  오행:         { sub: '五行', body: '목·화·토·금·수 다섯 기운. 이 다섯의 많고 적음이 사주의 색깔과 균형을 결정.' },
-  세운:         { sub: '歲運', body: '한 해 한 해의 운. 매년 들어오는 천간·지지가 사주 원국과 어떻게 만나는지를 봄.' },
-  대운:         { sub: '大運', body: '10년 단위로 바뀌는 큰 흐름. 인생의 계절과 같음.' },
-  천간:         { sub: '天干', body: '사주 네 기둥 위쪽 글자 네 자. 하늘의 기운이며 성격·의지·표현을 드러냄.' },
-  지지:         { sub: '地支', body: '사주 네 기둥 아래쪽 글자 네 자. 땅의 기운이며 환경·운·실제 삶을 담음.' },
+// 2026-12-23 기준(docs/saju-style.md §2): 사전은 lib/saju/plain-terms 하나. 여기선 그 뜻을 그대로 꺼내 쓰고,
+// 원국·만세력 칸을 눌렀을 때만 보이는 "더 알아보기" 블록만 따로 둔다. 예전 GLOSS·SIPSIN_GLOSS 의 "~함" 말투는 걷어 냈다.
+const GLOSS_KEYS: Record<string, { term: string; sub: string }> = {
+  격국: { term: '격국', sub: '格局' },
+  용신: { term: '용신', sub: '用神' },
+  '용신 / 기신': { term: '용신', sub: '用神 / 忌神' },
+  기신: { term: '기신', sub: '忌神' },
+  신강약: { term: '신강약', sub: '身强弱' },
+  지장간: { term: '지장간', sub: '支藏干' },
+  통근: { term: '통근', sub: '通根' },
+  운성: { term: '운성', sub: '十二運星 · 일간 기준' },
+  사령신: { term: '사령신', sub: '司令神' },
+  오행: { term: '오행', sub: '五行' },
+  세운: { term: '대운', sub: '歲運' },
+  대운: { term: '대운', sub: '大運' },
+  천간: { term: '천간', sub: '天干' },
+  합충: { term: '합충', sub: '合沖' },
+  공망: { term: '공망', sub: '空亡' },
+  지지: { term: '지지', sub: '地支' },
 };
+const GLOSS_BODY_OVERRIDE: Record<string, string> = {
+  '용신 / 기신': '용신은 사주의 균형을 잡아 주는 기운이에요. 기신은 반대로 그 균형을 더 흔드는 쪽이에요. 용신이 들어오는 때는 일이 잘 풀리고, 기신이 센 때는 무리하지 않는 게 좋아요.',
+  세운: '해마다 바뀌는 흐름이에요. 그해의 글자가 내 사주와 어떻게 만나는지로 한 해 분위기를 읽어요.',
+};
+const GLOSS: Record<string, { sub: string; body: string }> = Object.fromEntries(
+  Object.entries(GLOSS_KEYS).map(([k, v]) => [k, { sub: v.sub, body: GLOSS_BODY_OVERRIDE[k] ?? sajuTerm(v.term)?.short ?? '' }]),
+);
 
 // 클릭 시 추가 블록 (격국·용신기신·신강약)
 const GLOSS_EXTRA: Record<string, Array<{ label: string; text: string }>> = {
   격국: [
-    { label: '어떻게 정해지나', text: '월지(월주 지지)가 일간에 어떤 십신으로 작용하는지를 기준으로 결정됨.' },
-    { label: '격국 종류 예시', text: '식신격 · 상관격 · 편재격 · 정재격 · 편관격 · 정관격 · 편인격 · 정인격 (8 기본격). 여기에 건록격 · 양인격이 추가됨.' },
+    { label: '어떻게 정하나', text: '태어난 달의 아랫글자(월지)가 나(일간)에게 어떤 관계(십신)인지를 보고 정해요.' },
+    { label: '어떤 종류가 있나', text: '기본은 여덟 가지예요(식신격·상관격·편재격·정재격·편관격·정관격·편인격·정인격). 여기에 내 힘이 아주 센 건록격·양인격이 더해져요.' },
   ],
   '용신 / 기신': [
-    { label: '어떻게 찾나', text: '신강이면 일간을 약하게 할 오행(관·식상·재), 신약이면 일간을 보강할 오행(인성·비겁)이 용신이 됨.' },
-    { label: '오행별 용신 예시', text: '목 용신 → 성장·배움·확장 / 화 용신 → 표현·소통·활동 / 토 용신 → 현실 착지·안정·중재 / 금 용신 → 결단·정리·원칙 / 수 용신 → 사색·유연·지식' },
+    { label: '어떻게 찾나', text: '내 힘이 센 사주(신강)는 힘을 덜어 주는 쪽이, 약한 사주(신약)는 힘을 보태 주는 쪽이 용신이 돼요.' },
+    { label: '오행별로 보면', text: '나무가 용신이면 배우고 넓히는 일, 불이면 말하고 드러내는 일, 흙이면 자리 잡고 중재하는 일, 쇠면 정리하고 끊는 일, 물이면 생각하고 공부하는 일이 도움이 돼요.' },
   ],
   신강약: [
-    { label: '신강 (身强)', text: '일간을 돕는 기운(비겁·인성)이 많은 상태. 주체성이 강하고 추진력이 있으나 독단 경향도 있음.' },
-    { label: '신약 (身弱)', text: '일간을 도와주는 기운이 부족한 상태. 환경과 타인 영향을 크게 받음. 인성·비겁이 용신이 되기 쉬움.' },
-    { label: '중화 (中和)', text: '일간의 힘이 균형 잡힌 상태. 가장 유연하게 운을 활용할 수 있는 구조.' },
+    { label: '신강 (身强)', text: '나를 돕는 기운이 많은 상태예요. 밀어붙이는 힘이 좋은 대신 혼자 정해 버리기 쉬워요.' },
+    { label: '신약 (身弱)', text: '나를 돕는 기운이 적은 상태예요. 주변 영향을 많이 받아서 곁에 기댈 사람·환경이 중요해요.' },
+    { label: '중화 (中和)', text: '힘이 한쪽으로 쏠리지 않은 상태예요. 상황에 맞춰 유연하게 움직이기 쉬워요.' },
   ],
 };
 
-const SIPSIN_GLOSS: Record<string, string> = {
-  비견: '나와 같은 오행·음양. 자존심·독립심·경쟁심. 형제·동료에 해당하는 기운.',
-  겁재: '나와 같은 오행이지만 음양이 다름. 추진력·승부욕이 강하나 재물이 새기 쉬운 기운.',
-  식신: '내가 자연스럽게 내놓는 기운. 표현력·먹을복·꾸준함. 한 우물을 파는 재능.',
-  상관: '강한 표현력과 비판 정신. 재주가 많고 틀을 깨는 힘이 있으나 충돌도 잦음.',
-  편재: '넓게 흐르는 재물 기운. 융통성·사업 수완. 큰 돈을 굴리는 기질.',
-  정재: '착실히 모으는 재물 기운. 성실·안정. 내 몫을 지키는 성향.',
-  편관: '나를 강하게 누르는 압력. 결단력·카리스마가 있으나 스트레스와 함께 옴.',
-  정관: '책임·명예·규범. 스스로를 다스리는 기운. 직장·관직과 인연이 깊음.',
-  편인: '독특한 사고와 직관. 학문·기획·창작에서 남다른 관점을 만드는 기운.',
-  정인: '배움과 보호받는 기운. 인내·인덕. 꾸준히 받쳐주는 뿌리.',
-  일간: '사주의 주인공, 나 자신. 모든 해석의 기준점이 되는 글자.',
-};
+/** 십신·일간 뜻 — plain-terms 와 같은 문장 */
+const SIPSIN_GLOSS: Record<string, string> = Object.fromEntries(
+  ['비견', '겁재', '식신', '상관', '편재', '정재', '편관', '정관', '편인', '정인', '일간'].map(k => [k, sajuTerm(k)?.short ?? '']),
+);
 
+/** 기둥 자리 뜻 — plain-terms 의 연주·월주·일주·시주 */
 const ROLE_GLOSS: Record<string, string> = {
-  년주: '뿌리·조상·어린 시절. 내가 자란 배경의 자리.',
-  월주: '환경·사회·부모. 직업과 사회생활이 드러나는 자리.',
-  일주: '나 자신과 배우자. 사주의 중심 자리.',
-  시주: '활동·미래·자식. 말년과 결실의 자리.',
+  년주: sajuTerm('연주')?.short ?? '',
+  월주: sajuTerm('월주')?.short ?? '',
+  일주: sajuTerm('일주')?.short ?? '',
+  시주: sajuTerm('시주')?.short ?? '',
 };
 
 // ── DetailPayload 타입 ──
@@ -474,20 +479,7 @@ function buildUIResult(fp: FourPillars, birth: BirthParams | null): SajuUIResult
   };
 }
 
-// ── 12운성 ──
-const UNSUNG_NAMES = ['장생','목욕','관대','건록','제왕','쇠','병','사','묘','절','태','양'] as const;
-type Unsung = typeof UNSUNG_NAMES[number];
-const BRANCHES_12 = ['자','축','인','묘','진','사','오','미','신','유','술','해'] as const;
-const UNSUNG_YANG_START: Record<Element, number> = { 목:11, 화:2, 토:2, 금:5, 수:8 };
-const UNSUNG_YIN_START:  Record<Element, number> = { 목:6,  화:9, 토:9, 금:0, 수:3 };
-
-function getUnsung(stem: Stem, branch: Branch): Unsung {
-  const { yang, element } = STEM_DATA[stem];
-  const brIdx = BRANCHES_12.indexOf(branch as typeof BRANCHES_12[number]);
-  const start = yang ? UNSUNG_YANG_START[element] : UNSUNG_YIN_START[element];
-  const offset = yang ? (brIdx - start + 12) % 12 : (start - brIdx + 12) % 12;
-  return UNSUNG_NAMES[offset];
-}
+// 12운성은 lib/saju/unsung (일간 기준) 하나로 센다.
 
 // ── 공망 ──
 function getGongmang(dayGz: number): Branch[] {
@@ -613,7 +605,7 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
   };
 
   const load = useCallback(async (refresh = false) => {
-    if (!birth) { setErr('공유된 풀이입니다. 내 사주를 보시려면 아래에서 입력해 주세요.'); return; }
+    if (!birth) { setErr('친구가 공유한 풀이예요. 내 사주를 보려면 아래에 생일을 넣어 주세요.'); return; }
     setLoading(true); setErr(null); setLimitNote(null); setResumed(false);
     const payload = payloadOf(birth);
     const since = new Date().toISOString();
@@ -1224,7 +1216,8 @@ function TodayCards({ sections, todayPillar, streak, streakReward }: {
   const energyMatch = first.match(/에너지\s*([1-5])\s*\/\s*5/);
   const energy = energyMatch ? parseInt(energyMatch[1], 10) : null;
   const firstBody = energy !== null ? first.replace(/^\s*에너지\s*[1-5]\s*\/\s*5\.?\s*/, '') : first;
-  const ACCENT = ['rgb(var(--sj-gold-rgb) / 0.14)', 'color-mix(in srgb, var(--sj-el-wood) 14%, transparent)', 'color-mix(in srgb, var(--sj-el-fire) 14%, transparent)'];
+  // 2026-12-23 기준 §4: 다른 풀이 카드와 같은 바탕·선. 색은 금색 하나 (예전엔 종이색 고정 + 나무·불 색 상자라 다크 모드에서 혼자 튀었다)
+  const ACCENT = ['rgb(var(--sj-gold-rgb) / 0.10)', INK.panel, INK.panel];
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontFamily: SERIF, fontSize: 14, color: INK.ink70 }}>
@@ -1237,21 +1230,21 @@ function TodayCards({ sections, todayPillar, streak, streakReward }: {
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: m ? '1fr' : 'repeat(3, minmax(0, 1fr))', gap: 10 }}>
         {sections.slice(0, 3).map((sec, i) => (
-          <div key={i} style={{ padding: m ? '20px 18px' : 22, borderRadius: 12, background: 'rgba(250,248,243,0.95)', border: '1px solid var(--sj-paper-line)', display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div key={i} style={{ padding: m ? '20px 18px' : 22, borderRadius: 12, background: 'var(--sj-bg-raise)', border: `1px solid ${INK.cardLine}`, display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
               <div style={{ minWidth: 0 }}>
-                <p style={{ fontSize: 13, fontWeight: 600, color: '#8a6d2f', fontFamily: SERIF, margin: 0 }}>
+                <p style={{ fontSize: 13, fontWeight: 600, color: INK.accent, fontFamily: SANS, margin: 0 }}>
                   {sec.label ?? ['에너지', '집중', '주의'][i]}
                 </p>
                 {/* title 은 이제 라벨이 아니라 오늘을 한 줄로 찌르는 문장이다 */}
-                <h3 style={{ fontSize: m ? 18.5 : 18, fontWeight: 700, fontFamily: SERIF, color: '#211a11',
+                <h3 style={{ fontSize: m ? 18.5 : 18, fontWeight: 700, fontFamily: SERIF, color: INK.ink,
                   margin: '6px 0 0', lineHeight: 1.45, wordBreak: 'keep-all' }}>
                   {sec.title}
                 </h3>
               </div>
               {i === 0 && energy !== null && (
                 <span style={{ display: 'flex', gap: 3, flexShrink: 0, marginTop: 4 }} aria-label={`에너지 ${energy}/5`}>
-                  {[1,2,3,4,5].map(n => <span key={n} style={{ width: 8, height: 8, borderRadius: 4, background: n <= energy ? 'var(--sj-gold)' : 'rgba(120,100,60,0.18)' }} />)}
+                  {[1,2,3,4,5].map(n => <span key={n} style={{ width: 8, height: 8, borderRadius: 4, background: n <= energy ? 'var(--sj-gold)' : INK.hair }} />)}
                 </span>
               )}
             </div>
@@ -1260,7 +1253,7 @@ function TodayCards({ sections, todayPillar, streak, streakReward }: {
               {(() => {
                 const used = new Set<string>();
                 return splitParagraphs(i === 0 ? firstBody : sec.body).map((para, k, all) => (
-                  <p key={k} style={{ fontSize: m ? 16 : 15.5, color: '#2b2319', lineHeight: 1.8, wordBreak: 'keep-all',
+                  <p key={k} style={{ fontSize: m ? 16 : 15.5, color: INK.ink, lineHeight: 1.8, wordBreak: 'keep-all',
                     overflowWrap: 'anywhere', margin: k === all.length - 1 ? 0 : '0 0 0.9em' }}>
                     <PlainTermText text={para} used={used} />
                   </p>
@@ -1303,7 +1296,7 @@ function TodayCompatLine({ todayPillar }: { todayPillar?: ReadingResponse['today
   if (partner === null) {
     return (
       <Link href="/saju/compat?mode=invite" style={{ textDecoration: 'none', fontFamily: MONO, fontSize: 11, color: INK.ink45, textAlign: 'center', padding: '6px 0' }}>
-        궁합 상대를 저장해 두시면 여기에 &quot;오늘 둘은?&quot; 이 표시됩니다 →
+        궁합 상대를 저장해 두면 여기에 &quot;오늘 둘은?&quot;이 나와요 →
       </Link>
     );
   }
@@ -1312,16 +1305,16 @@ function TodayCompatLine({ todayPillar }: { todayPillar?: ReadingResponse['today
   const who = partner.name ?? '상대';
   const text =
     me === '충' || them === '충'
-      ? `오늘 일진이 ${me === '충' ? '내' : who + '님의'} 일지와 충입니다. 결정이나 다툼은 내일로 미루시는 편이 낫습니다.`
+      ? `오늘 날의 기운이 ${me === '충' ? '내' : who + '의'} 속마음 자리와 부딪혀요(충). 큰 결정이나 말다툼은 내일로 미루는 게 좋아요.`
     : me === '합' && them === '합'
-      ? `오늘 일진이 두 분의 일지와 모두 합입니다. 함께 결정하기 좋은 날입니다.`
+      ? `오늘 날의 기운이 두 사람의 속마음 자리와 모두 잘 맞물려요(합). 같이 정할 일이 있으면 오늘이 좋아요.`
     : me === '합' || them === '합'
-      ? `오늘은 ${me === '합' ? '내' : who + '님'} 쪽 기운이 잘 통하는 날입니다. 먼저 말을 꺼내기 좋습니다.`
-      : `오늘 일진은 두 분 다 무난합니다. 평소대로 하시면 됩니다.`;
+      ? `오늘은 ${me === '합' ? '내' : who} 쪽과 날의 기운이 잘 맞물려요(합). ${me === '합' ? '내가' : who + josa(who, '이', '가')} 먼저 말을 꺼내 보는 게 좋아요.`
+      : `오늘 날의 기운은 두 사람 모두와 무난해요. 평소대로 지내면 돼요.`;
   return (
     <Link href={`/saju/compat/${partner.readingId}`} style={{ textDecoration: 'none', display: 'flex', gap: 10, alignItems: 'center', padding: '10px 14px', borderRadius: 8, border: `1px solid ${INK.cardLine}`, background: INK.card }}>
       <span style={{ fontFamily: SERIF, fontSize: 16, color: INK.gold }}>合</span>
-      <span style={{ fontFamily: SERIF, fontSize: 13, color: INK.ink70, lineHeight: 1.5 }}>{who}와 오늘 · {text}</span>
+      <span style={{ fontFamily: SERIF, fontSize: 13, color: INK.ink70, lineHeight: 1.5 }}>{who}{josa(who, '과', '와')} 오늘 · {text}</span>
     </Link>
   );
 }
@@ -1402,7 +1395,7 @@ function TimingTimeline({ result, type }: { result: SajuUIResult; type: ReadingT
       {nowMark && (
         <p style={{ margin: '12px 0 0', fontFamily: SANS, fontSize: 13.5, color: INK.ink70, lineHeight: 1.65, wordBreak: 'keep-all' }}>
           한 칸이 10년이에요. 지금 {currentYear}년은 <b style={{ color: INK.ink, fontWeight: 600 }}>{nowMark.startAge}~{nowMark.startAge + 9}세 칸</b>({nowMark.startYear}~{nowMark.endYear}년)이고,
-          {' '}{nowMark.endYear < currentYear + 10 ? `${nowMark.endYear + 1}년부터 다음 칸으로 넘어가요.` : '이 칸이 한동안 이어져요.'}
+          {' '}{nowMark.endYear < currentYear + 10 ? `${nowMark.endYear + 1}년부터 다음 10년 흐름으로 넘어가요.` : '이 칸이 한동안 이어져요.'}
         </p>
       )}
       {hitYears.length > 0 && (
@@ -1461,9 +1454,9 @@ function CreditZeroPanel({ earn, type }: { earn: { key: string; text: string }[]
     <div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, filter: 'blur(2px)', opacity: 0.3, pointerEvents: 'none' }} aria-hidden>
         {titles.slice(0, 3).map((t, i) => (
-          <div key={i} style={{ padding: 14, borderRadius: 8, background: 'rgba(250,248,243,0.93)' }}>
-            <p style={{ fontSize: 11, color: 'rgba(120,100,60,0.7)', letterSpacing: 2, fontFamily: MONO, margin: '0 0 4px' }}>{t}</p>
-            <p style={{ fontSize: 14, fontWeight: 600, fontFamily: SERIF, color: '#241d14', margin: 0 }}>
+          <div key={i} style={{ padding: 14, borderRadius: 8, background: 'var(--sj-bg-raise)', border: `1px solid ${INK.cardLine}` }}>
+            <p style={{ fontSize: 11, color: INK.ink45, letterSpacing: 2, fontFamily: MONO, margin: '0 0 4px' }}>{t}</p>
+            <p style={{ fontSize: 14, fontWeight: 600, fontFamily: SERIF, color: INK.ink, margin: 0 }}>
               {SECTION_SUBTITLES[type][i] ?? ''}
             </p>
           </div>
@@ -1792,49 +1785,39 @@ function buildCoreDesc(
 ): string {
   const sip = dayBranchSipshin ?? '';
 
-  // 일지 절 — deterministic, 항상 단정. 격국과 인과 분리된 독립 구절로.
+  // 2026-12-23 기준(docs/saju-style.md): 해요체, 쉬운 뜻 먼저 → 용어는 괄호로 한 번.
+  // 일지 절 — 계산값이라 단정해도 된다.
   const SIPSHIN_JI: Partial<Record<string, string>> = {
-    비견: `${dayBranch}(비견)을 깔고 앉아 독립·자존의 기운이 강한`,
-    겁재: `${dayBranch}(겁재)와 함께 경쟁·추진의 에너지를 품은`,
-    식신: `${dayBranch}(식신)을 깔고 앉아 표현·재능으로 빛나는`,
-    상관: `${dayBranch}(상관)을 품어 자유·비범한 기질이 드러나는`,
-    편재: `${dayBranch}(편재)를 깔고 앉아 활동·재물 감각을 품은`,
-    정재: `${dayBranch}(정재)를 깔고 앉아 안정·성실의 기반을 둔`,
-    편관: `${dayBranch}(편관)을 품어 긴장·도전의 기운이 강한`,
-    정관: `${dayBranch}(정관)을 깔고 앉아 규범·명예 의식이 뚜렷한`,
-    편인: `${dayBranch}(편인)을 품어 직관·독창의 기운이 강한`,
-    정인: `${dayBranch}(정인)을 깔고 앉아 배움·보호의 기운이 강한`,
+    비견: '나와 같은 기운(비견)을 깔고 있어서 독립심과 자존심이 강해요',
+    겁재: '나와 겨루는 기운(겁재)을 깔고 있어서 승부욕과 추진력이 있어요',
+    식신: '자연스럽게 만들어 내는 기운(식신)을 깔고 있어서 표현과 재주가 살아나요',
+    상관: '날카롭게 표현하는 기운(상관)을 깔고 있어서 틀에 매이지 않는 기질이 보여요',
+    편재: '크게 굴리는 돈의 기운(편재)을 깔고 있어서 활동 범위가 넓고 돈 감각이 있어요',
+    정재: '차곡차곡 모으는 돈의 기운(정재)을 깔고 있어서 성실하고 안정을 중요하게 여겨요',
+    편관: '나를 세게 누르는 기운(편관)을 깔고 있어서 긴장 속에서 버티는 힘이 강해요',
+    정관: '규칙과 책임의 기운(정관)을 깔고 있어서 반듯하고 명예를 중요하게 여겨요',
+    편인: '남다른 생각의 기운(편인)을 깔고 있어서 직감과 독창성이 강해요',
+    정인: '나를 받쳐 주는 기운(정인)을 깔고 있어서 배우고 보살피는 성향이 강해요',
   };
-  const iljiClause = SIPSHIN_JI[sip] ?? `${dayBranch}(${sip})을 깔고 앉은`;
+  const iljiClause = SIPSHIN_JI[sip] ?? `속마음 자리에 ${sip} 기운을 깔고 있어요`;
 
-  // 신강약 절 — 임계값 기반 추정이므로 항상 hedge
+  // 신강약 절 — 임계값으로 정한 추정이라 "편" 으로 연다
   const BODY_CLAUSE: Record<string, string> = {
-    strong:  '신강한 편으로 보이는 구조',
-    weak:    '신약한 편으로 보이는 구조',
-    neutral: '중화에 가까운 구조',
+    strong:  '내 힘은 센 편(신강)이에요',
+    weak:    '내 힘은 약한 편(신약)이에요',
+    neutral: '내 힘은 한쪽으로 기울지 않은 편(중화)이에요',
   };
-  const bodyClause = BODY_CLAUSE[bodyStrength] ?? bodyStrength;
+  const bodyClause = BODY_CLAUSE[bodyStrength] ?? '';
 
-  // 격국 절 — 일지 절과 인과 분리된 독립 구절. confidence로 hedge.
   const GEOK_CHAR: Partial<Record<string, string>> = {
-    건록격: '자기 주도 기반',
-    양인격: '강한 의지·도전',
-    정인격: '배움과 확신이 드라이브',
-    편인격: '직관·독창이 드라이브',
-    식신격: '표현·창의가 드라이브',
-    상관격: '자유·비범함이 드라이브',
-    정재격: '성실·안정이 드라이브',
-    편재격: '넓은 활동이 드라이브',
-    정관격: '규범·명예가 드라이브',
-    편관격: '강한 추진이 드라이브',
+    건록격: '자기 힘으로 서는 것', 양인격: '강한 의지와 도전', 정인격: '배움과 확신', 편인격: '직감과 독창성',
+    식신격: '표현과 창의', 상관격: '틀을 깨는 재주', 정재격: '성실함과 안정', 편재격: '넓은 활동',
+    정관격: '규칙과 명예', 편관격: '강한 추진',
   };
-  const geokChar = GEOK_CHAR[geokGuk.name] ?? '';
-  const geokSuffix = geokChar ? ` — ${geokChar}` : '';
-  const geokClause = geokGuk.confidence === 'heuristic'
-    ? `${geokGuk.name} 성향${geokSuffix}`
-    : `${geokGuk.name}${geokSuffix}`;
+  const geokChar = GEOK_CHAR[geokGuk.name];
+  const geokClause = `사주의 큰 틀(격국)은 ${geokGuk.name}${geokGuk.confidence === 'heuristic' ? '에 가까워요' : '이에요'}${geokChar ? `. ${geokChar}${josa(geokChar, '이', '가')} 중심이에요` : ''}`;
 
-  return `${dm}${dayBranch} 일주 — ${iljiClause} 타입. ${bodyClause}, ${geokClause}.`;
+  return `${dm}${dayBranch} 일주예요. ${iljiClause}. ${bodyClause} ${geokClause}.`;
 }
 
 // ── IlganCard ──
@@ -2030,11 +2013,11 @@ function WonGukCard({ result, compact = false }: { result: SajuUIResult; compact
     head: '命式', han: '사주 여덟 글자', oh: null,
     chips: ['년주', '월주', '일주', '시주'],
     blocks: [
-      { label: '사주 여덟 글자란', text: '태어난 년·월·일·시를 각각 두 글자(천간·지지)로 나타낸 여덟 자. 이 여덟 글자가 사주의 뼈대.' },
-      { label: '일주(日柱) — 나 자신', text: '가장 중심이 되는 기둥. 천간(위)이 나의 본질·일간, 지지(아래)가 내면과 배우자 자리. 모든 해석의 기준.' },
-      { label: '월주(月柱) — 환경·사회', text: '자란 환경, 부모, 직업운이 드러나는 자리. 일간에 가장 큰 영향을 주는 기둥. 格(격)도 여기서 정함.' },
-      { label: '년주(年柱) — 뿌리·조상', text: '태어난 해의 기운. 집안 배경, 어린 시절, 조상의 덕을 읽는 자리.' },
-      { label: '시주(時柱) — 활동·미래', text: '태어난 시의 기운. 내 의지·활동 방향, 자식운, 말년운을 보는 자리.' },
+      { label: '사주 여덟 글자란', text: '태어난 해·달·날·시를 각각 두 글자(윗글자 천간, 아랫글자 지지)로 나타낸 여덟 자예요. 이 여덟 글자가 사주의 뼈대예요.' },
+      { label: '일주(日柱) — 나 자신', text: '가장 중심이 되는 기둥이에요. 윗글자(일간)가 나 자신, 아랫글자(일지)가 속마음과 배우자 자리예요. 모든 풀이가 여기서 시작해요.' },
+      { label: '월주(月柱) — 환경·사회', text: '자란 환경, 부모, 일하는 자리를 나타내요. 나에게 가장 큰 영향을 주는 기둥이라, 사주의 큰 틀(격국)도 여기서 정해요.' },
+      { label: '년주(年柱) — 뿌리·조상', text: '태어난 해의 기둥이에요. 집안 배경과 어린 시절을 나타내요.' },
+      { label: '시주(時柱) — 활동·미래', text: '태어난 시간의 기둥이에요. 하는 일의 방향, 자녀, 말년을 나타내요.' },
     ],
   };
 
@@ -2122,10 +2105,11 @@ function ManseTab({ result }: { result: SajuUIResult }) {
   const gongmang = getGongmang(fp.day.gz);
   const sinsal   = sinsalOf(fp);
 
+  // 2026-12-23 기준 §2: "갑기합→토(불화)" 같은 규칙 문자열 대신 사람 말 + 이름
   const hapParts: string[] = [];
-  hapChung.stemCombines.forEach(sc => hapParts.push(`${sc.a}${sc.b}합→${sc.transformed}${sc.formed ? '' : '(불화)'}`));
-  hapChung.branchHaps.forEach(bh => hapParts.push(`${bh.branches.join('')}${bh.type}→${bh.element}`));
-  hapChung.branchChungs.forEach(([a, b]) => hapParts.push(`${a}${b}충`));
+  hapChung.stemCombines.forEach(sc => hapParts.push(`${sc.a}·${sc.b} 끌어당김(합)${sc.formed ? `, ${sc.transformed} 기운으로 바뀜` : ''}`));
+  hapChung.branchHaps.forEach(bh => hapParts.push(`${bh.branches.join('·')} 뭉침(${bh.type}), ${bh.element} 기운`));
+  hapChung.branchChungs.forEach(([a, b]) => hapParts.push(`${a}·${b} 부딪힘(충)`));
 
   const [showExpert, setShowExpert] = useState(true);
 
@@ -2228,14 +2212,14 @@ function ManseTab({ result }: { result: SajuUIResult }) {
           <Panel style={{ padding: m ? '18px 0' : '22px 0' }}>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)' }}>
               {[
-                { l: '격국', v: geokGuk.name, s: geokGuk.confidence === 'deterministic' ? '확정' : '추정', c: INK.ink },
+                { l: '격국', v: geokGuk.name, s: `사주의 큰 틀 · ${geokGuk.confidence === 'deterministic' ? '확정' : '추정'}`, c: INK.ink },
                 { l: '용신 / 기신',
                   v: yongSin.yongsin
-                    ? `${yongSin.yongsin}${yongSin.present ? '' : '(원국 부재)'} / ${yongSin.gisin}`
+                    ? `${yongSin.yongsin}${yongSin.present ? '' : '(사주에 없음)'} / ${yongSin.gisin}`
                     : yongSin.label,
-                  s: yongSin.yongsin ? yongSin.label : '억부 부적용',
+                  s: yongSin.yongsin ? '균형을 잡는 쪽 / 흔드는 쪽' : '하나로 정하기 어려운 사주',
                   c: INK.ink },
-                { l: '신강약', v: bodyLabel, s: `일간 세력 ${selfRatio}%`, c: INK.ink },
+                { l: '신강약', v: bodyLabel, s: `내 편 기운 ${selfRatio}%`, c: INK.ink },
               ].map((item, i) => (
                 <div key={item.l} style={{ padding: m ? '2px 12px' : '4px 24px', borderLeft: i ? `1px solid ${INK.hair}` : 'none' }}>
                   <Term termKey={item.l} onOpen={openDetail}>
@@ -2264,10 +2248,12 @@ function ManseTab({ result }: { result: SajuUIResult }) {
             <div style={{ ...rowGrid, borderBottom: `1px solid ${INK.hair}` }}>
               <GutterTerm>운성</GutterTerm>
               {pillarsAll.map(p => {
-                const u = getUnsung(p.stem as Stem, p.branch as Branch);
+                // 일간 기준(봉법) — 사이트 전체가 같은 방식으로 센다 (lib/saju/unsung)
+                const u = unsungByDayStem(fp.day.stem, p.branch as Branch);
                 return (
                   <Cell key={p.label} isSelf={p.isSelf}>
                     <span style={{ fontSize: m ? 13 : 15, color: INK.ink70 }}>{u}</span>
+                    {!m && <span style={{ display: 'block', fontSize: 10.5, color: INK.ink45, marginTop: 3, wordBreak: 'keep-all' }}>{UNSUNG_PLAIN[u]}</span>}
                   </Cell>
                 );
               })}
@@ -2319,8 +2305,8 @@ function ManseTab({ result }: { result: SajuUIResult }) {
                   {strengths.salyeong.stem}({strengths.salyeong.element}) {POS_LABEL[strengths.salyeong.pos]}
                 </b>
               </span>
-              {hapParts.map((part, i) => <span key={i}>· {part}</span>)}
-              <span>· 공망 {gongmang.join(' · ')}</span>
+              {hapParts.length > 0 && <span>· <Term termKey="합충" onOpen={openDetail}>합충</Term> {hapParts.join(' / ')}</span>}
+              <span>· <Term termKey="공망" onOpen={openDetail}>공망</Term>(비어 있는 자리) {gongmang.join(' · ')}</span>
             </div>
           </Panel>
         </>
@@ -2331,11 +2317,11 @@ function ManseTab({ result }: { result: SajuUIResult }) {
 
 // ── OhaengTab ──
 const OH_MEAN: Record<string, string> = {
-  목: '배움·성장·확장의 기운. 나무처럼 위로 뻗으려 해.',
-  화: '표현·열정·예의 기운. 등불처럼 주변을 밝혀.',
-  토: '안정·중재·신뢰의 기운. 흩어진 걸 모아 현실로 굳혀.',
-  금: '결단·정리·원칙의 기운. 쇠처럼 끊고 다듬어.',
-  수: '지혜·유연·소통의 기운. 물처럼 낮은 곳으로 흘러.',
+  목: '배우고 자라고 넓히는 기운이에요. 나무처럼 위로 뻗으려 해요.',
+  화: '드러내고 표현하는 기운이에요. 등불처럼 주변을 밝혀요.',
+  토: '버티고 중재하는 기운이에요. 흩어진 걸 모아 현실로 만들어요.',
+  금: '정하고 정리하는 기운이에요. 쇠처럼 끊을 건 끊고 다듬어요.',
+  수: '생각하고 맞춰 가는 기운이에요. 물처럼 낮은 곳으로 흘러요.',
 };
 
 function OhaengTab({ result }: { result: SajuUIResult }) {
@@ -2356,11 +2342,13 @@ function OhaengTab({ result }: { result: SajuUIResult }) {
           <OhaengStackBar elements={elements} m={m} />
         </div>
         <p style={{ marginTop: 22, fontSize: m ? 14 : 15, lineHeight: 1.75, color: INK.ink70 }}>
-          <span style={{ color: INK.ink, fontWeight: 600 }}>{topEl.el}</span>이{' '}
-          {total > 0 ? Math.round((topEl.count / total) * 100) : 0}%로 두드러져.{' '}
+          <span style={{ color: INK.ink, fontWeight: 600 }}>{topEl.el}</span>{josa(topEl.el, '이', '가')}{' '}
+          {total > 0 ? Math.round((topEl.count / total) * 100) : 0}%로 가장 많아요.{' '}
           {yongSin.yongsin
-            ? <>용신 <span style={{ color: INK.ink, fontWeight: 600 }}>{yongSin.yongsin}</span>이{' '}살아야 흐름이 풀리니 이 기운을 의식적으로 키워봐.</>
-            : <>{yongSin.label} — {yongSin.reason}</>
+            ? <>균형을 잡아 주는 기운(<Term termKey="용신" onOpen={openDetail}>용신</Term>)은 <span style={{ color: INK.ink, fontWeight: 600 }}>{yongSin.yongsin}</span>{josa(yongSin.yongsin, '이에요', '예요')}. 이 기운을 쓰는 일을 일부러 늘리면 흐름이 풀리기 쉬워요.</>
+            : <>{/종격/.test(yongSin.label)
+                ? '한 기운이 압도적으로 많아서(종격), 그 흐름을 따라가는 쪽이 맞는 사주예요.'
+                : '다섯 가지가 한쪽으로 크게 기울지 않아서(중화), 균형을 잡아 줄 기운(용신)을 딱 하나로 고르기 어려운 사주예요.'}</>
           }
         </p>
       </Panel>
@@ -3391,7 +3379,7 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
       setError('분은 0~59 사이로 입력해주세요.'); setLoading(false); return;
     }
     if (form.sex !== 'male' && form.sex !== 'female') {
-      setError('성별을 골라 주세요. 대운이 흐르는 방향이 성별로 갈립니다.'); setLoading(false); return;
+      setError('성별을 골라 주세요. 10년 흐름(대운)이 흐르는 방향이 성별에 따라 달라져요.'); setLoading(false); return;
     }
     const sex: 'male' | 'female' = form.sex;
 
@@ -3400,7 +3388,7 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
         const solar = lunarToSolar(y, m, d, form.isLeapMonth);
         y = solar.year; m = solar.month; d = solar.day;
       } catch {
-        setError('음력 날짜 변환에 실패했습니다. 날짜를 확인해주세요.'); setLoading(false); return;
+        setError('음력 날짜를 바꾸지 못했어요. 날짜를 다시 확인해 주세요.'); setLoading(false); return;
       }
     }
 
@@ -3792,7 +3780,7 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
                   </div>
                   <p style={{ fontFamily: SANS, fontSize: 13, color: INK.ink45, lineHeight: 1.6, margin: '10px 0 0' }}>
                     {form.unknownHour
-                      ? '시간 없이도 풀이는 나와요. 시간이 들어가는 부분만 덜 구체적입니다.'
+                      ? '시간 없이도 풀이는 나와요. 시간이 들어가는 부분만 덜 구체적이에요.'
                       : '24시간으로 적어 주세요. 오후 3시면 15시예요. 모르면 \'모름\'에 체크해도 돼요.'}
                   </p>
                   {/* 정확한 시각은 모르고 '새벽쯤'만 아는 사람이 많다. 예시값(7·30)이 이미 채운 칸처럼 보이기도 했다
@@ -3973,8 +3961,8 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
                 {expandedInfo === 'zi_hour' && (
                   <div style={{ marginTop: 10, marginLeft: 48, display: 'flex', flexDirection: 'column', gap: 8 }}>
                     <p style={{ fontFamily: SERIF, fontSize: 12, color: INK.ink45, lineHeight: 1.7, margin: 0 }}>사주에서 하루가 언제 바뀌는지에 대한 두 가지 관법이 있어요.</p>
-                    <p style={{ fontFamily: SERIF, fontSize: 12, color: INK.ink45, lineHeight: 1.7, margin: 0 }}><span style={{ color: INK.ink70 }}>기본 (지역시 자정 기준)</span> — 출생지 경도로 보정한 시각이 자정을 넘는 순간 날짜가 바뀝니다.</p>
-                    <p style={{ fontFamily: SERIF, fontSize: 12, color: INK.ink45, lineHeight: 1.7, margin: 0 }}><span style={{ color: INK.ink70 }}>이 옵션 ON (자시설)</span> — 자시(보정한 시각 23:00~01:00) 전체를 다음날로 봅니다.</p>
+                    <p style={{ fontFamily: SERIF, fontSize: 12, color: INK.ink45, lineHeight: 1.7, margin: 0 }}><span style={{ color: INK.ink70 }}>기본 (지역시 자정 기준)</span> — 출생지 경도로 보정한 시각이 자정을 넘는 순간 날짜가 바뀌어요.</p>
+                    <p style={{ fontFamily: SERIF, fontSize: 12, color: INK.ink45, lineHeight: 1.7, margin: 0 }}><span style={{ color: INK.ink70 }}>이 옵션 ON (자시설)</span> — 자시(보정한 시각 23:00~01:00) 전체를 다음 날로 계산해요.</p>
                     <p style={{ fontFamily: SERIF, fontSize: 12, color: INK.ink28, lineHeight: 1.7, margin: 0 }}>모르겠으면 그냥 꺼두세요. 자정 전후 출생이 아니면 결과가 같아요.</p>
                   </div>
                 )}
@@ -4019,7 +4007,7 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
                 {expandedInfo === 'hapHwa' && (
                   <div style={{ marginTop: 10, marginLeft: 48, display: 'flex', flexDirection: 'column', gap: 8 }}>
                     <p style={{ fontFamily: SERIF, fontSize: 12, color: INK.ink45, lineHeight: 1.7, margin: 0 }}>사주 여덟 글자가 서로 만나 오행이 바뀌는 현상을 강도 계산에 반영해요.</p>
-                    <p style={{ fontFamily: SERIF, fontSize: 12, color: INK.ink45, lineHeight: 1.7, margin: 0 }}><span style={{ color: INK.ink70 }}>천간합화</span> — 甲·己가 만나면 둘 다 土로, 乙·庚은 金으로 바뀌는 식.</p>
+                    <p style={{ fontFamily: SERIF, fontSize: 12, color: INK.ink45, lineHeight: 1.7, margin: 0 }}><span style={{ color: INK.ink70 }}>천간합화</span> — 갑(甲)·기(己)가 만나면 둘 다 흙(土)으로, 을(乙)·경(庚)은 쇠(金)로 바뀌는 식이에요.</p>
                     <p style={{ fontFamily: SERIF, fontSize: 12, color: INK.ink45, lineHeight: 1.7, margin: 0 }}><span style={{ color: INK.ink70 }}>지지합</span> — 子·丑(土), 寅·亥(木) 같은 짝이 나란히 있으면 합쳐진 오행의 힘이 강해져요.</p>
                     <p style={{ fontFamily: SERIF, fontSize: 12, color: INK.ink28, lineHeight: 1.7, margin: 0 }}>학파마다 적용 방식이 달라 정답은 없고, 비교해보고 더 잘 맞는 쪽을 쓰세요.</p>
                   </div>

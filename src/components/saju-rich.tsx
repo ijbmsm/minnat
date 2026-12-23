@@ -189,12 +189,19 @@ export function LuckyRow({ lucky }: { lucky: LuckyCard }) {
 // ── 2. 오행 막대 ──
 
 /** 다섯 기운 비율 — 한 줄 막대 + 범례. 오행 탭과 오행 풀이 카드가 같이 쓴다. */
-export function OhaengStackBar({ elements, m, height = 12 }: { elements: { el: Element; count: number }[]; m: boolean; height?: number }) {
+export function OhaengStackBar({ elements, m, height = 12, nameOf, showCount = false }: {
+  elements: { el: Element; count: number }[]; m: boolean; height?: number;
+  /** 범례 이름 — 영어·일본어 화면은 바꿔 넣는다. 기본은 목·화·토·금·수 */
+  nameOf?: (el: Element) => string;
+  /** 비율 대신 글자 개수를 보인다 (만세력) */
+  showCount?: boolean;
+}) {
   const total = elements.reduce((s, e) => s + e.count, 0);
   const pct = (el: Element) => {
     const e = elements.find(x => x.el === el);
     return total > 0 && e ? (e.count / total) * 100 : 0;
   };
+  const countOf = (el: Element) => elements.find(x => x.el === el)?.count ?? 0;
   return (
     <div>
       <div role="img" aria-label={OH_ORDER.map(el => `${el} ${Math.round(pct(el))}%`).join(", ")}
@@ -206,10 +213,10 @@ export function OhaengStackBar({ elements, m, height = 12 }: { elements: { el: E
           <div key={el} style={{ flex: 1, minWidth: 0 }}>
             <div style={{ display: "flex", alignItems: "baseline", gap: 5 }}>
               <span style={{ width: 7, height: 7, borderRadius: "50%", background: EL_VAR[el], display: "inline-block" }} />
-              <span style={{ fontFamily: SANS, fontSize: m ? 13 : 14, fontWeight: 600, color: INK.ink }}>{el}</span>
-              {!m && <span style={{ fontSize: 11, color: INK.ink45, fontFamily: MONO }}>{Math.round(pct(el))}%</span>}
+              <span style={{ fontFamily: SANS, fontSize: m ? 13 : 14, fontWeight: 600, color: INK.ink }}>{nameOf ? nameOf(el) : el}</span>
+              {!m && <span style={{ fontSize: 11, color: INK.ink45, fontFamily: MONO }}>{showCount ? countOf(el) : `${Math.round(pct(el))}%`}</span>}
             </div>
-            {m && <div style={{ fontSize: 11, color: INK.ink45, fontFamily: MONO, marginLeft: 12 }}>{Math.round(pct(el))}%</div>}
+            {m && <div style={{ fontSize: 11, color: INK.ink45, fontFamily: MONO, marginLeft: 12 }}>{showCount ? countOf(el) : `${Math.round(pct(el))}%`}</div>}
           </div>
         ))}
       </div>

@@ -64,7 +64,7 @@ function BirthForm({ button, onDone }: { button: string; onDone: (code: string) 
       {tried && f.sex === "" && <p role="alert" style={{ margin: "10px 0 0", textAlign: "center", fontFamily: SANS, fontSize: 14, color: "#c0453a" }}>성별을 골라 주세요.</p>}
       {err && <p role="alert" style={{ margin: "10px 0 0", textAlign: "center", fontFamily: SANS, fontSize: 14, color: "#c0453a" }}>{err}</p>}
       <p style={{ margin: "10px 0 0", textAlign: "center", fontFamily: SANS, fontSize: 13, color: INK.ink45, wordBreak: "keep-all" }}>
-        로그인 없이 돼요. 생일은 계산에만 쓰고 저장 안 해요.
+        로그인 없이 볼 수 있어요. 생일은 계산에만 쓰고 저장하지 않아요.
       </p>
     </div>
   );
@@ -146,7 +146,7 @@ export function SajuWrappedPage({ code }: { code: string | null }) {
   if (!w || !code) {
     return (
       <Shell>
-        <Head title="내 2027, 카드 3장" sub="키워드 하나, 좋은 달 둘, 연애·재물·일. 생일만 넣으면 바로 나와요." />
+        <Head title="내 2027, 카드 3장" sub="키워드 하나, 좋은 달 둘, 일·돈·연애가 나와요. 생일만 넣으면 바로 볼 수 있어요." />
         <BirthForm button="2027 보기" onDone={open} />
       </Shell>
     );
@@ -160,7 +160,7 @@ export function SajuWrappedPage({ code }: { code: string | null }) {
     <Shell>
       <Head title={isMine ? "내 2027" : "친구의 2027"} sub={isMine
         ? (finePointer ? "‹ › 버튼이나 키보드 화살표로 넘겨 보세요. 카드 아래 '저장'으로 받을 수 있어요." : "옆으로 넘겨 보세요. 길게 눌러 저장해도 돼요.")
-        : `키워드는 '${l.keyword}'. 너도 생일 넣으면 바로 나와요.`} />
+        : `친구의 키워드는 '${l.keyword}'예요. 생일만 넣으면 내 것도 바로 나와요.`} />
       <div style={{ position: "relative" }}>
         <div ref={scroller} role="region" aria-roledescription="carousel" aria-label="2027 카드 3장" tabIndex={0}
           onKeyDown={e => {
@@ -173,7 +173,7 @@ export function SajuWrappedPage({ code }: { code: string | null }) {
           {([1, 2, 3] as const).map(n => (
             <div key={n} data-card={n} style={{ flex: "0 0 82%", scrollSnapAlign: "center", display: "flex", flexDirection: "column", alignItems: "stretch" }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={wrappedOgPath(code, n, "story")} alt={n === 1 ? `2027 키워드 ${l.keyword}` : n === 2 ? `2027 좋은 달 ${l.bestLine}` : "2027 연애·재물·일"}
+              <img src={wrappedOgPath(code, n, "story")} alt={n === 1 ? `2027 키워드 ${l.keyword}` : n === 2 ? `2027 좋은 달 ${l.bestLine}` : "2027 일·돈·연애"}
                 width={1080} height={1350} loading={n === 1 ? "eager" : "lazy"} draggable={false}
                 style={{ width: "100%", height: "auto", aspectRatio: "1080 / 1350", borderRadius: 14, border: `1px solid ${INK.cardLine}`, background: "#0a0807", pointerEvents: dragging ? "none" : undefined }} />
               {isMine && (

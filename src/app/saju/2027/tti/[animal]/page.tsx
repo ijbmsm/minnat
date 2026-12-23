@@ -36,7 +36,7 @@ export async function generateMetadata({ params }: { params: Promise<{ animal: s
   const recent = t.birthYears.slice(-4).map((y) => `${String(y).slice(2)}년생`).join("·");
   return pageMeta({
     title: `2027 ${tti.name} 운세 — 정미년과 ${summaryLine(t.relations)}, 좋은 달`,
-    description: `2027년 정미년 ${tti.name}(${recent}) 운세. 전통 명리로 본 ${tti.name}와 정미년의 관계, 기운이 맞는 달과 부딪히는 달. 생일을 넣으면 내 사주로 본 2027 카드도 무료로 나와요.`,
+    description: `2027년 정미년(붉은 양의 해) ${tti.name}(${recent}) 운세예요. 전통 명리로 본 ${tti.name}와 정미년의 관계, 기운이 맞는 달과 부딪히는 달을 정리했어요. 생일을 넣으면 내 사주로 본 2027 카드도 무료로 나와요.`,
     path: ttiPagePath(YEAR, tti.slug),
     kicker: "사주",
     keywords: [`2027 ${tti.name} 운세`, `2027년 ${tti.name}`, `정미년 ${tti.name}`, `${tti.name} 2027`, `${tti.name} 신년운세`, "2027 띠별 운세", ...t.birthYears.slice(-4).map((y) => `${y}년생 2027 운세`)],
@@ -84,7 +84,7 @@ export default async function TtiYearPage({ params }: { params: Promise<{ animal
       <Nav />
       <main style={{ minHeight: "100dvh", background: INK.bg, color: INK.ink, fontFamily: SERIF, padding: "76px 16px 56px" }}>
         <div style={{ maxWidth: 520, margin: "0 auto" }}>
-          <p style={{ margin: 0, textAlign: "center", fontFamily: SANS, fontSize: 13, fontWeight: 600, color: INK.ink45 }}>2027 정미년 · 띠별 운세</p>
+          <p style={{ margin: 0, textAlign: "center", fontFamily: SANS, fontSize: 13, fontWeight: 600, color: INK.ink45 }}>2027 정미년(붉은 양의 해) · 띠별 운세</p>
           <div style={{ display: "flex", justifyContent: "center", margin: "18px 0 8px" }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={animalPath(tti.branch)} alt={tti.animal} width={88} height={88} />
@@ -105,10 +105,10 @@ export default async function TtiYearPage({ params }: { params: Promise<{ animal
             <h2 style={h2}>삼재</h2>
             <p style={body}>
               {samjaeOf(tti.branch, YEAR)
-                ? <>2027년은 {tti.name}의 <b style={{ color: INK.gold }}>{samjaeOf(tti.branch, YEAR)}</b>이에요. 삼재 세 해 중 마지막이라 끝나 가는 해로 풀어요.</>
+                ? <>2027년은 {tti.name}의 <b style={{ color: INK.gold }}>{samjaeOf(tti.branch, YEAR)}</b>이에요. 삼재(조심할 세 해) 중 마지막이라 어려움이 끝나 가는 해예요.</>
                 : samjaeOf(tti.branch, YEAR + 1)
-                  ? <>2027년은 삼재가 아니고, 2028년에 <b>{samjaeOf(tti.branch, YEAR + 1)}</b>이 시작돼요.</>
-                  : <>2027년 {tti.name}는 삼재가 아니에요.</>}
+                  ? <>2027년은 삼재(조심할 세 해)가 아니고, 2028년에 <b>{samjaeOf(tti.branch, YEAR + 1)}</b>이 시작돼요.</>
+                  : <>2027년 {tti.name}는 삼재(조심할 세 해)가 아니에요.</>}
             </p>
             <p style={note}><Link href={SAMJAE_PATH(YEAR)} style={{ color: INK.ink70 }}>2027 삼재 띠 전체 보기</Link></p>
           </section>
@@ -122,7 +122,7 @@ export default async function TtiYearPage({ params }: { params: Promise<{ animal
               부딪히는 달 · <b>{t.roughMonths.length ? t.roughMonths.map(monthLabel).join(", ") : "없음"}</b>
             </p>
             <p style={note}>
-              달은 절기 기준이라 양력 그달 초 며칠은 앞 달 기운이에요. 맞는 달은 띠와 그달 지지가 합(육합·삼합)으로 묶이는 달, 부딪히는 달은 충인 달이에요.
+              달은 절기(계절이 바뀌는 날) 기준이라 양력 그달 초 며칠은 앞 달 기운이에요. 맞는 달은 내 띠와 그달의 띠 글자가 짝을 이루는 달(육합·삼합)이고, 부딪히는 달은 정면으로 맞서는 달(충)이에요.
             </p>
           </section>
 
@@ -139,7 +139,7 @@ export default async function TtiYearPage({ params }: { params: Promise<{ animal
             >
               생일 넣고 내 2027 카드 보기
             </Link>
-            <p style={note}>띠는 여덟 글자 중 한 글자라 같은 {tti.name}도 사람마다 달라요. 생일을 넣으면 내 사주로 본 키워드·좋은 달이 나와요. 로그인 없이 무료.</p>
+            <p style={note}>띠는 여덟 글자 중 한 글자라 같은 {tti.name}도 사람마다 달라요. 생일을 넣으면 내 사주로 본 키워드와 좋은 달이 나와요. 로그인 없이 무료예요.</p>
           </div>
 
           <nav aria-label="다른 띠 2027 운세" style={{ marginTop: 26, textAlign: "center" }}>

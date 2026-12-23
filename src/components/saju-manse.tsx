@@ -10,7 +10,9 @@ import { INK } from "@/lib/saju-ink";
 import { track } from "@/lib/analytics";
 import { BirthDateInput } from "./saju-birth-input";
 import { GoldButton, SANS, SERIF } from "./saju-compat-ui";
-import { EL_VAR } from "./saju-visual";
+import { EL_VAR, PillarColumns } from "./saju-visual";
+import { OhaengStackBar } from "./saju-rich";
+import { unsungByDayStem, UNSUNG_PLAIN } from "@/lib/saju/unsung";
 import { buildSeolgiIndex, type SeolgiIndex, type SeolgiRow } from "@/lib/saju/seolgi-loader";
 import { computeFourPillars, fromKST } from "@/lib/saju/engine";
 import { analyzeChart, seyunFacts, type ChartFacts } from "@/lib/saju/chart";
@@ -143,13 +145,13 @@ export function SajuManse() {
           <p style={{ margin: "8px 0 0", fontFamily: SANS, fontSize: 13, color: "var(--sj-el-fire)" }}>시각을 넣거나 &lsquo;시간을 몰라요&rsquo;를 골라 주세요.</p>
         )}
 
-        <div style={{ ...label, marginTop: 16 }}>성별 <span style={{ fontWeight: 400, color: INK.ink45 }}>(대운 방향에 써요)</span></div>
+        <div style={{ ...label, marginTop: 16 }}>성별 <span style={{ fontWeight: 400, color: INK.ink45 }}>(10년 흐름의 방향에 써요)</span></div>
         <div style={{ display: "flex", gap: 8 }}>
           <button type="button" style={toggle(f.sex === "female")} aria-pressed={f.sex === "female"} onClick={() => setF({ ...f, sex: "female" })}>여</button>
           <button type="button" style={toggle(f.sex === "male")} aria-pressed={f.sex === "male"} onClick={() => setF({ ...f, sex: "male" })}>남</button>
         </div>
         {tried && f.sex === "" && (
-          <p style={{ margin: "8px 0 0", fontFamily: SANS, fontSize: 13, color: "var(--sj-el-fire)" }}>성별을 골라 주세요. 대운이 흐르는 방향이 성별로 갈려요.</p>
+          <p style={{ margin: "8px 0 0", fontFamily: SANS, fontSize: 13, color: "var(--sj-el-fire)" }}>성별을 골라 주세요. 10년마다 바뀌는 흐름(대운)이 앞으로 갈지 뒤로 갈지가 성별로 갈려요.</p>
         )}
 
         <div style={{ marginTop: 18 }}>
@@ -163,6 +165,35 @@ export function SajuManse() {
 
       {res && <ManseResult res={res} onReading={goReading} />}
     </div>
+  );
+}
+
+/** 만세력 표 머리말 뜻 — 용어는 그대로 두고, 쉬운 뜻을 한 줄씩 붙인다 (docs/saju-style.md 2장) */
+const TABLE_LEGEND: [string, string][] = [
+  ["시주·일주·월주·년주", "태어난 시·날·달·해를 두 글자씩 적은 기둥이에요. 그중 일주가 나를 나타내요."],
+  ["천간", "기둥의 윗글자예요. 겉으로 드러나는 기운이에요."],
+  ["지지", "기둥의 아랫글자예요. 띠 동물이 이 글자에서 나와요."],
+  ["십신", "나와의 관계로 본 글자 성격이에요. 한자 위는 윗글자, 한자 아래는 아랫글자 기준이에요."],
+  ["지장간", "아랫글자 속에 숨은 기운이에요. 여기·중기·정기 순으로 뒤로 갈수록 힘이 세요."],
+  ["12운성", "그 자리에서 내 힘(일간)이 얼마나 센지를 사람의 일생에 빗댄 열두 단계예요. 일간 기준으로 세요."],
+];
+const CHART_LEGEND: [string, string][] = [
+  ["신강·신약", "나를 돕는 글자가 많으면 신강, 적으면 신약, 비슷하면 중화예요."],
+  ["격국", "태어난 달 글자를 중심으로 본 사주의 큰 틀이에요."],
+  ["용신·기신", "용신은 사주의 균형을 잡아 주는 기운이에요. 기신은 반대로 그 균형을 흔드는 쪽이에요."],
+  ["신살", "글자 조합에 붙는 전통 별명이에요."],
+];
+
+function Legend({ items }: { items: [string, string][] }) {
+  return (
+    <dl style={{ display: "grid", gridTemplateColumns: "auto 1fr", gap: "4px 10px", margin: "12px 0 2px", fontFamily: SANS, fontSize: 12.5, lineHeight: 1.6, color: INK.ink70, wordBreak: "keep-all" }}>
+      {items.map(([t, g]) => (
+        <div key={t} style={{ display: "contents" }}>
+          <dt style={{ color: INK.ink45, fontWeight: 600, whiteSpace: "nowrap" }}>{t}</dt>
+          <dd style={{ margin: 0 }}>{g}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -180,8 +211,7 @@ function ManseResult({ res, onReading }: { res: Result; onReading: () => void })
   const currentDaeun = [...daeun].reverse().find(dd => dd.startYear <= thisYear) ?? null;
   const seyun = seyunFacts(fp.day.stem, Array.from({ length: 10 }, (_, i) => thisYear + i));
   const body = advanced.bodyStrength === "strong" ? "신강" : advanced.bodyStrength === "weak" ? "신약" : "중화";
-  const maxEl = Math.max(...ELEMENTS.map(e => elements[e]), 1);
-  const th = { fontFamily: SANS, fontSize: 12, color: INK.ink45, fontWeight: 600, padding: "8px 4px", textAlign: "left" as const };
+    const th = { fontFamily: SANS, fontSize: 12, color: INK.ink45, fontWeight: 600, padding: "8px 4px", textAlign: "left" as const };
   const td = { textAlign: "center" as const, padding: "8px 4px", borderLeft: `1px solid ${INK.hair}` };
 
   return (
@@ -201,79 +231,46 @@ function ManseResult({ res, onReading }: { res: Result; onReading: () => void })
 
       {/* 원국표 */}
       <div style={{ ...card, padding: "6px 10px" }}>
-        <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed" }}>
-          <caption className="sr-only">사주 원국 — 시주, 일주, 월주, 년주</caption>
-          <thead>
-            <tr>
-              <th style={{ ...th, width: 56 }} />
-              {cols.map(p => <th key={p.palace} scope="col" style={{ ...th, textAlign: "center" }}>{p.palace}주</th>)}
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th scope="row" style={th}>십신</th>
-              {cols.map(p => <td key={p.palace} style={{ ...td, fontFamily: SANS, fontSize: 12.5, color: INK.ink70 }}>{p.sipshinStem ?? "일간(나)"}</td>)}
-            </tr>
-            <tr>
-              <th scope="row" style={th}>천간</th>
-              {cols.map(p => (
-                <td key={p.palace} style={{ ...td, fontFamily: SERIF, fontSize: 30, fontWeight: 600, lineHeight: 1.1, background: p.palace === "일" ? "rgb(var(--sj-gold-rgb) / 0.05)" : undefined }}>
-                  <ElText el={p.stemElement}>{STEM_DATA[p.stem].hanja}</ElText>
-                  <div style={{ fontFamily: SANS, fontSize: 12, fontWeight: 500, color: INK.ink70 }}>{p.stem} · {p.stemElement}</div>
-                </td>
-              ))}
-            </tr>
-            <tr>
-              <th scope="row" style={th}>지지</th>
-              {cols.map(p => (
-                <td key={p.palace} style={{ ...td, fontFamily: SERIF, fontSize: 30, fontWeight: 600, lineHeight: 1.1, background: p.palace === "일" ? "rgb(var(--sj-gold-rgb) / 0.05)" : undefined }}>
-                  <ElText el={p.branchElement}>{BRANCH_DATA[p.branch].hanja}</ElText>
-                  <div style={{ fontFamily: SANS, fontSize: 12, fontWeight: 500, color: INK.ink70 }}>{p.branch} · {BRANCH_DATA[p.branch].animal}</div>
-                </td>
-              ))}
-            </tr>
-            <tr>
-              <th scope="row" style={th}>십신</th>
-              {cols.map(p => <td key={p.palace} style={{ ...td, fontFamily: SANS, fontSize: 12.5, color: INK.ink70 }}>{p.sipshinBranch}</td>)}
-            </tr>
-            <tr>
-              <th scope="row" style={th}>지장간</th>
-              {cols.map(p => (
-                <td key={p.palace} style={{ ...td, fontFamily: SANS, fontSize: 12, color: INK.ink70, lineHeight: 1.5 }}>
-                  {(JIJANGGAN[p.branch] ?? []).map(j => <div key={j.pos + j.stem}>{j.stem}<span style={{ color: INK.ink45 }}> {POS_KO[j.pos] ?? ""}</span></div>)}
-                </td>
-              ))}
-            </tr>
-          </tbody>
-        </table>
+        <PillarColumns
+          ariaLabel="사주 원국 — 시주, 일주, 월주, 년주"
+          gutter={52}
+          cols={cols.map(p => ({
+            key: p.palace, label: `${p.palace}주`, stem: p.stem, branch: p.branch, isSelf: p.palace === "일",
+            top: p.sipshinStem ?? "일간(나)", stemSub: `${p.stem} · ${p.stemElement}`,
+            branchSub: `${p.branch} · ${BRANCH_DATA[p.branch].animal}`, bottom: p.sipshinBranch ?? "",
+          }))}
+          extraRows={[
+            { label: "지장간", cells: cols.map(p => (JIJANGGAN[p.branch] ?? []).map(j => <div key={j.pos + j.stem}>{j.stem}<span style={{ color: INK.ink45 }}> {POS_KO[j.pos] ?? ""}</span></div>)) },
+            // 12운성 — 사이트 전체가 일간 기준(lib/saju/unsung)
+            { label: "12운성", cells: cols.map(p => { const u = unsungByDayStem(fp.day.stem, p.branch); return <span key={p.palace}>{u}<span style={{ display: "block", color: INK.ink45, fontSize: 11 }}>{UNSUNG_PLAIN[u]}</span></span>; }) },
+          ]}
+        />
+        <Legend items={TABLE_LEGEND} />
       </div>
 
       {/* 오행 · 신강신약 · 격국 · 용신 */}
       <div style={{ ...card, marginTop: 12 }}>
         <h3 style={{ fontFamily: SANS, fontSize: 15, fontWeight: 700, margin: "0 0 10px" }}>오행 개수 <span style={{ fontWeight: 400, color: INK.ink45, fontSize: 13 }}>글자 {elementTotal}개 기준</span></h3>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 8, alignItems: "end" }}>
-          {ELEMENTS.map(e => (
-            <div key={e} style={{ textAlign: "center", fontFamily: SANS }}>
-              <div style={{ height: 56, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
-                <div aria-hidden style={{ width: 22, height: `${Math.max(4, (elements[e] / maxEl) * 56)}px`, borderRadius: 4, background: EL_VAR[e], opacity: elements[e] ? 0.85 : 0.2 }} />
-              </div>
-              <div style={{ marginTop: 6, fontSize: 18, fontWeight: 700, color: EL_VAR[e] }}>{elements[e]}</div>
-              <div style={{ fontSize: 12.5, color: INK.ink70 }}>{e}</div>
-            </div>
-          ))}
-        </div>
+        <p style={{ margin: "-4px 0 10px", fontFamily: SANS, fontSize: 12.5, color: INK.ink70, lineHeight: 1.6, wordBreak: "keep-all" }}>
+          나무(목)·불(화)·흙(토)·쇠(금)·물(수) 다섯 기운이 여덟 글자에 몇 개씩 있는지 센 거예요.
+        </p>
+        <OhaengStackBar elements={ELEMENTS.map(e => ({ el: e, count: elements[e] }))} m showCount />
         <dl style={{ display: "grid", gridTemplateColumns: "auto 1fr", gap: "6px 12px", margin: "16px 0 0", fontFamily: SANS, fontSize: 14 }}>
           <dt style={{ color: INK.ink45 }}>신강·신약</dt><dd style={{ margin: 0 }}>{body}</dd>
           <dt style={{ color: INK.ink45 }}>격국</dt><dd style={{ margin: 0 }}>{advanced.geokGuk.name}</dd>
           <dt style={{ color: INK.ink45 }}>용신</dt><dd style={{ margin: 0 }}>{advanced.yongSin.yongsin ? <ElText el={advanced.yongSin.yongsin}>{advanced.yongSin.yongsin}</ElText> : "중화"}{advanced.yongSin.gisin ? <> · 기신 <ElText el={advanced.yongSin.gisin}>{advanced.yongSin.gisin}</ElText></> : null}</dd>
           {sinsal.length > 0 && (<><dt style={{ color: INK.ink45 }}>신살</dt><dd style={{ margin: 0 }}>{Array.from(new Set(sinsal.map(s => s.name))).join(" · ")}</dd></>)}
         </dl>
+        <Legend items={sinsal.length > 0 ? CHART_LEGEND : CHART_LEGEND.slice(0, 3)} />
       </div>
 
       {/* 대운 */}
       {daeun.length > 0 && (
         <div style={{ ...card, marginTop: 12 }}>
-          <h3 style={{ fontFamily: SANS, fontSize: 15, fontWeight: 700, margin: "0 0 10px" }}>대운 <span style={{ fontWeight: 400, color: INK.ink45, fontSize: 13 }}>숫자는 대운수 · 올해 만 {age}세</span></h3>
+          <h3 style={{ fontFamily: SANS, fontSize: 15, fontWeight: 700, margin: "0 0 10px" }}>대운 <span style={{ fontWeight: 400, color: INK.ink45, fontSize: 13 }}>올해 만 {age}세</span></h3>
+          <p style={{ margin: "-4px 0 10px", fontFamily: SANS, fontSize: 12.5, color: INK.ink70, lineHeight: 1.6, wordBreak: "keep-all" }}>
+            10년마다 바뀌는 큰 흐름이에요. 맨 위 숫자(대운수)는 그 흐름이 시작되는 나이이고, 아래 두 줄은 그 글자가 나에게 어떤 관계(십신)인지예요.
+          </p>
           <div style={{ display: "flex", gap: 6, overflowX: "auto", paddingBottom: 4, scrollbarWidth: "thin" }}>
             {daeun.map(dd => {
               const now = currentDaeun?.startYear === dd.startYear;
@@ -297,6 +294,9 @@ function ManseResult({ res, onReading }: { res: Result; onReading: () => void })
       {/* 세운 */}
       <div style={{ ...card, marginTop: 12 }}>
         <h3 style={{ fontFamily: SANS, fontSize: 15, fontWeight: 700, margin: "0 0 10px" }}>세운 <span style={{ fontWeight: 400, color: INK.ink45, fontSize: 13 }}>올해부터 10년</span></h3>
+        <p style={{ margin: "-4px 0 10px", fontFamily: SANS, fontSize: 12.5, color: INK.ink70, lineHeight: 1.6, wordBreak: "keep-all" }}>
+          해마다 바뀌는 그해의 기운이에요. 아래 두 줄은 그해 글자가 나에게 어떤 관계인지예요.
+        </p>
         <div style={{ display: "flex", gap: 6, overflowX: "auto", paddingBottom: 4, scrollbarWidth: "thin" }}>
           {seyun.map(s => (
             <div key={s.year} style={{ flex: "0 0 64px", textAlign: "center", borderRadius: 10, padding: "8px 2px",

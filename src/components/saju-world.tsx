@@ -303,7 +303,7 @@ function SysCard({ glyph, label: l, big, bigColor, line, what, tag, lead, wide, 
       {children}
       <details style={{ marginTop: "auto", paddingTop: 8 }}>
         <summary style={{ cursor: "pointer", listStyle: "none", fontFamily: SANS, fontSize: 13, color: INK.gold, minHeight: 32, display: "flex", alignItems: "center" }}>
-          이게 뭐야? ›
+          이게 뭐예요? ›
         </summary>
         <div style={{ fontFamily: SANS, fontSize: 13.5, color: INK.ink70, lineHeight: 1.7, wordBreak: "keep-all", paddingBottom: 4 }}>{what}</div>
       </details>
@@ -347,7 +347,7 @@ function pickLead(otherYear: number, vedicShift: boolean, westTag: Tag): SysKey 
 }
 
 const SAME: Tag = { changes: false, text: "어디서나 그대로" };
-const VARIES: Tag = { changes: true, text: "나라마다 바뀜" };
+const VARIES: Tag = { changes: true, text: "나라마다 달라요" };
 
 function WorldResult({ res, onEdit, onFriend }: { res: Result; onEdit: (focusTime?: boolean) => void; onFriend: () => void }) {
   const { fp, world, zodiac, birth } = res;
@@ -379,15 +379,15 @@ function WorldResult({ res, onEdit, onFriend }: { res: Result; onEdit: (focusTim
   const nameOnly = zodiac.slice(1).filter(z => !meaningful(z) && z.animal !== krAnimal);
 
   // 카드의 '그대로 / 바뀜'은 지금 고른 계산 기준(sim)으로. 바뀌면 어느 도시에서 무엇으로 바뀌는지 카드에 한 줄로 보여 준다
-  const sajuTag: Tag = !sim ? { changes: null, text: "시각 넣으면 비교" } : sim.rows.some(r => r.changed.count > 0) ? VARIES : SAME;
+  const sajuTag: Tag = !sim ? { changes: null, text: "시각을 넣으면 비교해요" } : sim.rows.some(r => r.changed.count > 0) ? VARIES : SAME;
   const westDiff = sim?.rows.find(r => r.sun.sign !== sunSign) ?? null;
   const indiaDiff = sim?.rows.find(r => r.vedicSun.sign !== vedicSign) ?? null;
   const westTag: Tag = sim
     ? (westDiff ? VARIES : SAME)
-    : (world.western.sun.nearCusp ? { changes: null, text: "경계라 시각 따라 갈림" } : SAME);
+    : (world.western.sun.nearCusp ? { changes: null, text: "경계라 시각에 따라 갈려요" } : SAME);
   const indiaTag: Tag = sim
     ? (indiaDiff ? VARIES : SAME)
-    : (world.vedic.sun.nearCusp ? { changes: null, text: "경계라 시각 따라 갈림" } : SAME);
+    : (world.vedic.sun.nearCusp ? { changes: null, text: "경계라 시각에 따라 갈려요" } : SAME);
   const zodiacTag: Tag = otherYear.length ? VARIES : SAME;
   const lead = pickLead(otherYear.length, vedicShift, westTag);
 
@@ -451,7 +451,7 @@ function WorldResult({ res, onEdit, onFriend }: { res: Result; onEdit: (focusTim
         big={<Link href={`/saju/ilju/${encodeURIComponent(fp.day.stem + fp.day.branch)}`} style={{ color: "inherit", textDecoration: "none" }}>{fp.day.stem}{fp.day.branch}일주</Link>}
         bigColor={EL_VAR[dayEl]}
         line={profile.vibe}
-        what={<>태어난 해·달·날·시를 글자 두 개씩, 모두 여덟 글자로 바꿔 봐요. 그중 <b>태어난 날의 두 글자(일주)</b>가 &lsquo;나&rsquo;를 나타내요. 띠는 입춘(2월 4일쯤)에 바뀌어요.</>}
+        what={<>태어난 해·달·날·시를 글자 두 개씩, 모두 여덟 글자로 바꿔 적어요. 그중 <b>태어난 날의 두 글자(일주)</b>가 &lsquo;나&rsquo;를 나타내요. 띠는 입춘(2월 4일쯤)에 바뀌어요.</>}
       >
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
           {profile.keyword.map(k => (
@@ -570,7 +570,7 @@ function WorldResult({ res, onEdit, onFriend }: { res: Result; onEdit: (focusTim
       {/* 방식 카드: 대표 1 + 보조 5 */}
       <h2 style={{ fontFamily: SERIF, fontSize: wide ? 24 : 20, fontWeight: 600, margin: wide ? `48px 0 ${sim ? 4 : 14}px` : `36px 0 ${sim ? 4 : 14}px` }}>같은 생일, 방식마다 이렇게 나와요</h2>
       {sim && <p style={{ margin: "0 0 14px", fontFamily: SANS, fontSize: 14, color: INK.ink45, lineHeight: 1.6, wordBreak: "keep-all" }}>
-        &lsquo;그대로 / 바뀜&rsquo;은 위에서 고른 기준({mode === "clock" ? "같은 날 같은 시각" : "같은 순간"})으로 15개 도시를 계산한 결과예요.
+        &lsquo;어디서나 그대로 / 나라마다 달라요&rsquo; 표시는 위에서 고른 기준({mode === "clock" ? "같은 날 같은 시각" : "같은 순간"})으로 15개 도시를 계산한 결과예요.
       </p>}
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12 }}>
         {cards[lead](true)}
@@ -710,13 +710,13 @@ function meaningLine(home: FourPillars, r: WorldBirthRow): string | null {
   const out: string[] = [];
   if (anyDiff(d.day)) {
     const kw = DAY_MASTER_PROFILE[r.fp.day.stem].keyword.slice(0, 2).join("·");
-    out.push(`나를 나타내는 일주가 ${home.day.stem}${home.day.branch}에서 ${ro(r.fp.day.stem + r.fp.day.branch)} 바뀌어요. 그곳에서 태어났다면 ${kw}${/[가-힣]$/.test(kw) && (kw.charCodeAt(kw.length - 1) - 0xac00) % 28 !== 0 ? "이" : "가"} 두드러지는 사람이에요.`);
+    out.push(`나를 나타내는 일주(태어난 날의 두 글자)가 ${home.day.stem}${home.day.branch}에서 ${ro(r.fp.day.stem + r.fp.day.branch)} 바뀌어요. 그곳에서 태어났다면 ${kw}${/[가-힣]$/.test(kw) && (kw.charCodeAt(kw.length - 1) - 0xac00) % 28 !== 0 ? "이" : "가"} 두드러지는 사람이에요.`);
   }
   if (anyDiff(d.hour) && home.hour && r.fp.hour) {
     const hb = home.hour.branch, nb = r.fp.hour.branch;
     out.push(hb !== nb
       ? `태어난 시가 ${hb}시(${HOUR_RANGE[hb]})에서 ${nb}시(${HOUR_RANGE[nb]})로 옮겨 가서, 말년·자녀 자리가 바뀌어요.`
-      : `시 글자가 ${home.hour.stem}${hb}에서 ${ro(r.fp.hour.stem + nb)} 바뀌어서, 말년·자녀 자리가 바뀌어요.`);
+      : `태어난 시의 두 글자(시주)가 ${home.hour.stem}${hb}에서 ${ro(r.fp.hour.stem + nb)} 바뀌어서, 말년·자녀 자리가 바뀌어요.`);
   }
   if (anyDiff(d.month)) out.push(`계절을 보는 달 글자도 ${home.month.stem}${home.month.branch}에서 ${ro(r.fp.month.stem + r.fp.month.branch)} 바뀌어요.`);
   if (anyDiff(d.year)) out.push(`띠 글자도 ${home.year.branch}에서 ${ro(r.fp.year.branch)} 바뀌어요.`);
@@ -812,7 +812,7 @@ function HeroNoTime({ zodiac, sunSign, vedicSign, wide, meaningful }: { zodiac: 
         <div style={{ fontFamily: SANS, fontSize: 13.5, color: CREAM70, marginBottom: 8 }}>내 별자리</div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8 }}>
           {tile("west", "서양", SIGNS[sunSign], SIGN_LINE[sunSign], false)}
-          {tile("india", "인도", SIGNS[vedicSign], vedicSign !== sunSign ? SIGN_LINE[vedicSign] : "인도식으로 봐도 같은 자리", vedicSign !== sunSign)}
+          {tile("india", "인도", SIGNS[vedicSign], vedicSign !== sunSign ? SIGN_LINE[vedicSign] : "인도식으로 봐도 같은 자리예요", vedicSign !== sunSign)}
         </div>
       </div>
     </div>
@@ -873,7 +873,7 @@ function Hero({ wide, birthLabel, headline, sub, onEdit, sim, mode, birth, onMod
 
           <div style={{ marginTop: wide ? 24 : 18, paddingTop: wide ? 18 : 14, borderTop: `1px solid ${CREAM_HAIR}` }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
-              <span style={{ fontFamily: SANS, fontSize: 13.5, color: CREAM70 }}>{changedRows.length ? "다른 도시도 눌러 봐요" : "도시를 눌러 봐요"}</span>
+              <span style={{ fontFamily: SANS, fontSize: 13.5, color: CREAM70 }}>{changedRows.length ? "다른 도시도 눌러 보세요" : "도시를 눌러 보세요"}</span>
               <div role="group" aria-label="계산 기준" style={{ display: "inline-flex", gap: 2, padding: 3, borderRadius: 999, border: `1px solid ${CREAM_HAIR}` }}>
                 <button type="button" style={seg(mode === "instant")} aria-pressed={mode === "instant"} onClick={() => onMode("instant")}>같은 순간</button>
                 <button type="button" style={seg(mode === "clock")} aria-pressed={mode === "clock"} onClick={() => onMode("clock")}>같은 날 같은 시각</button>
@@ -921,7 +921,7 @@ function FullTable({ sim, wide }: { sim: WorldBirthResult; wide: boolean }) {
         {sim.rows.length}곳 전부 여덟 글자로 보기
       </summary>
       <ul style={{ listStyle: "none", margin: "4px 0 0", padding: 0, borderTop: `1px solid ${INK.hair}`, display: "grid", gridTemplateColumns: wide ? "repeat(2, minmax(0, 1fr))" : "minmax(0, 1fr)", columnGap: 24 }}>
-        {[{ id: "home", name: "한국", country: "지금 네 사주", fp: sim.home.fp, diff: NO_DIFF, extra: `첫인상 별자리 ${SIGNS[sim.home.rising.sign]}` },
+        {[{ id: "home", name: "한국", country: "지금 내 사주", fp: sim.home.fp, diff: NO_DIFF, extra: `첫인상 별자리 ${SIGNS[sim.home.rising.sign]}` },
           ...sim.rows.map(r => ({
             id: r.city.id, name: r.city.name, country: r.city.country, fp: r.fp, diff: r.changed,
             extra: `현지 ${koTime(r.local.hour, r.local.minute)}${r.solarTime ? `, 해는 ${koSun(r.solarTime.hour, r.solarTime.minute)} 자리` : ""} · 첫인상 별자리 ${SIGNS[r.rising.sign]}`,

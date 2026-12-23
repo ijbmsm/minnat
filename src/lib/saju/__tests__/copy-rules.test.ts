@@ -131,3 +131,29 @@ describe('검사기 자체', () => {
     expect(VOICE_RULES).toContain(COPY_PROMPT_RULES);
   });
 });
+
+// 2026-12-23 기준(docs/saju-style.md): 사주 화면 고정 문구는 해요체 하나, im-not-ai(MIT) 가 "바꾼다" 고 한 낱말 없음
+describe('말투 기준 — 해요체·번역투', async () => {
+  const { STYLE_EXCLUDE, styleIssuesOf } = await import('./style-scan');
+  const { findSpeechIssues } = await import('../speech');
+  it('사주 화면 소스의 모든 완결 문장이 해요체이고 AI 티 낱말이 없다', () => {
+    const bad: string[] = [];
+    for (const f of sajuSourceFiles(ROOT, STYLE_EXCLUDE)) {
+      for (const p of koreanPieces(f)) {
+        const is = styleIssuesOf(p.text);
+        if (is.length) bad.push(`${p.file.replace(ROOT + '/', '')}:${p.line} ${is.join(' | ')}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+  it('검사기가 실제로 잡는다', () => {
+    expect(findSpeechIssues('오늘 일진이 내 일지와 충입니다.').map(i => i.kind)).toEqual(['합쇼체']);
+    expect(findSpeechIssues('고집과 방향성이 강함.').map(i => i.kind)).toEqual(['명사형']);
+    expect(findSpeechIssues('쇠처럼 끊고 다듬어.').map(i => i.kind)).toEqual(['반말']);
+    expect(findSpeechIssues('큰 나무처럼 곧게 자란다.').map(i => i.kind)).toEqual(['해라체']);
+    expect(findSpeechIssues('오래 편하게 가는 사이로 봐요.').map(i => i.kind)).toEqual(['봐요체']);
+    expect(findSpeechIssues('태어난 해의 두 글자.')).toHaveLength(1);
+    expect(findSpeechIssues('태어난 해의 기운.').map(i => i.kind)).toEqual(['끊긴 문장']);
+    expect(findSpeechIssues('오래 편하게 가는 사이예요. 같이 정하면 좋아요.')).toEqual([]);
+  });
+});

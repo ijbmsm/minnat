@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { STEM_DATA, BRANCH_DATA, type Stem, type Branch, type Element } from "@/lib/saju/constants";
 import { INK } from "@/lib/saju-ink";
 import { animalPath } from "@/lib/saju/animals";
@@ -155,6 +155,95 @@ export function PillarTile({
       {cell(stem ?? null, s?.element ?? null, s ? `${s.hanja} · ${s.element}` : null, true)}
       {cell(branch ?? null, b?.element ?? null, b ? `${b.hanja} · ${b.animal}` : null, false)}
     </span>
+  );
+}
+
+// ── 원국 표 한 장 — 만세력·영어/일본어 풀이가 같이 쓴다 (docs/saju-style.md §4 "사주 기둥") ──
+
+export interface PillarCol {
+  key: string;
+  /** 머리 글씨 (시주·일주…) */
+  label: string;
+  stem: Stem | null;
+  branch: Branch | null;
+  /** 일주 — 옅은 금색 바탕 */
+  isSelf?: boolean;
+  /** 천간 위 작은 글씨 (보통 천간 십신) */
+  top?: string;
+  /** 천간 아래 작은 글씨 (이름·오행) */
+  stemSub?: string;
+  /** 지지 아래 작은 글씨 (이름·동물) */
+  branchSub?: string;
+  /** 맨 아래 작은 글씨 (보통 지지 십신) */
+  bottom?: string;
+}
+
+export interface PillarExtraRow {
+  label: string;
+  cells: ReactNode[];
+}
+
+/**
+ * 시·일·월·년 네 칸. 한자는 오행 색 글자, 일주 칸만 옅은 금색 바탕. 칸 색칠·왼쪽 색 테두리는 쓰지 않는다.
+ * gutter 를 주면 왼쪽에 줄 이름(십신·천간…)이 붙는다.
+ */
+export function PillarColumns({ cols, extraRows = [], gutter, serif = SERIF, ariaLabel }: {
+  cols: PillarCol[];
+  extraRows?: PillarExtraRow[];
+  /** 왼쪽 줄 이름 칸 너비(px). 없으면 줄 이름 없이 네 칸만 */
+  gutter?: number;
+  serif?: string;
+  ariaLabel?: string;
+}) {
+  const grid: CSSProperties = { display: "grid", gridTemplateColumns: `${gutter ? `${gutter}px ` : ""}repeat(${cols.length}, 1fr)` };
+  const self = (c: PillarCol): CSSProperties => ({ background: c.isSelf ? "rgb(var(--sj-gold-rgb) / 0.06)" : "transparent" });
+  const small: CSSProperties = { fontFamily: "var(--font-sans, sans-serif)", fontSize: 12, color: INK.ink70, lineHeight: 1.4, wordBreak: "keep-all" };
+  const big = (el: Element | null): CSSProperties => ({ fontFamily: serif, fontSize: 30, fontWeight: 600, lineHeight: 1.15, color: el ? EL_VAR[el] : INK.ink28 });
+  const gut = (t: string) => gutter ? <div style={{ ...small, color: INK.ink45, fontWeight: 600, padding: "8px 4px", alignSelf: "center" }}>{t}</div> : null;
+  const line = `1px solid ${INK.hair}`;
+  return (
+    <div role="table" aria-label={ariaLabel} style={{ borderTop: line, borderBottom: line }}>
+      <div role="row" style={{ ...grid, borderBottom: line }}>
+        {gutter ? <div /> : null}
+        {cols.map(c => (
+          <div role="columnheader" key={c.key} style={{ ...self(c), ...small, textAlign: "center", padding: "8px 2px", color: c.isSelf ? INK.ink : INK.ink45, fontWeight: c.isSelf ? 700 : 500 }}>{c.label}</div>
+        ))}
+      </div>
+      <div role="row" style={grid}>
+        {gut("천간")}
+        {cols.map(c => {
+          const s = c.stem ? STEM_DATA[c.stem] : null;
+          return (
+            <div role="cell" key={c.key} style={{ ...self(c), textAlign: "center", padding: "10px 2px 6px" }}>
+              <div style={{ ...small, color: INK.ink45, minHeight: 17 }}>{c.top ?? ""}</div>
+              <div style={big(s?.element ?? null)}>{s ? s.hanja : "?"}</div>
+              {c.stemSub && <div style={small}>{c.stemSub}</div>}
+            </div>
+          );
+        })}
+      </div>
+      <div role="row" style={grid}>
+        {gut("지지")}
+        {cols.map(c => {
+          const b = c.branch ? BRANCH_DATA[c.branch] : null;
+          return (
+            <div role="cell" key={c.key} style={{ ...self(c), textAlign: "center", padding: "6px 2px 10px" }}>
+              <div style={big(b?.element ?? null)}>{b ? b.hanja : "?"}</div>
+              {c.branchSub && <div style={small}>{c.branchSub}</div>}
+              <div style={{ ...small, color: INK.ink45, minHeight: 17, marginTop: 2 }}>{c.bottom ?? ""}</div>
+            </div>
+          );
+        })}
+      </div>
+      {extraRows.map(r => (
+        <div role="row" key={r.label} style={{ ...grid, borderTop: line }}>
+          {gut(r.label)}
+          {r.cells.map((cell, i) => (
+            <div role="cell" key={cols[i]?.key ?? i} style={{ ...(cols[i] ? self(cols[i]) : {}), ...small, textAlign: "center", padding: "8px 2px" }}>{cell}</div>
+          ))}
+        </div>
+      ))}
+    </div>
   );
 }
 

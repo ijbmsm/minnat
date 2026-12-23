@@ -42,11 +42,11 @@ const FOCUS_SMALL: Record<string, string> = {
 
 // ── SAJU_TYPES ──
 const SAJU_TYPES = [
-  { id: 'full',   href: '/saju/full',   seal: '命', ko: '종합 사주',   tagline: '성격·연애·직업부터 올해 운세까지 한 번에.', featured: true },
-  { id: 'today',  href: '/saju/today',  seal: '日', ko: '오늘의 사주', tagline: '오늘 일진으로 보는 하루의 흐름.' },
-  { id: 'love',   href: '/saju/love',   seal: '緣', ko: '연애운',      tagline: '내 연애 패턴과 잘 맞는 상대 유형.' },
-  { id: 'career', href: '/saju/career', seal: '財', ko: '직업·재물운', tagline: '어울리는 일의 방향과 돈이 모이는 방식.' },
-  { id: 'compat', href: '/saju/compat', seal: '合', ko: '궁합',        tagline: '두 사람이 끌리는 이유와 부딪히는 이유.' },
+  { id: 'full',   href: '/saju/full',   seal: '命', ko: '종합 사주',   tagline: '성격·연애·직업부터 올해 운세까지 한 번에 볼 수 있어요.', featured: true },
+  { id: 'today',  href: '/saju/today',  seal: '日', ko: '오늘의 사주', tagline: '오늘 날의 기운(일진)이 내 사주와 만나 하루가 어떻게 흐를지 알려 줘요.' },
+  { id: 'love',   href: '/saju/love',   seal: '緣', ko: '연애운',      tagline: '내 연애 패턴과 잘 맞는 상대 유형을 알려 줘요.' },
+  { id: 'career', href: '/saju/career', seal: '財', ko: '직업·재물운', tagline: '어울리는 일의 방향과 돈이 모이는 방식을 알려 줘요.' },
+  { id: 'compat', href: '/saju/compat', seal: '合', ko: '궁합',        tagline: '두 사람이 끌리는 이유와 부딪히는 이유가 나와요.' },
 ];
 
 // ── CreditCoin — 있음/없음이 한눈에 갈리는 아이콘 ──
@@ -87,12 +87,12 @@ function CreditBadge({ loggedIn, credits, align = 'right' }: {
     fontFamily: SERIF, fontSize: 14, lineHeight: 1.5, color: INK.ink70, margin: 0,
   };
   if (loggedIn === null) return <p style={{ ...note, opacity: 0 }} aria-hidden>·</p>;
-  if (!loggedIn) return <p style={note}>원국은 로그인 없이 · 풀이는 로그인 후 무료</p>;
+  if (!loggedIn) return <p style={note}>타고난 여덟 글자(원국)는 로그인 없이 볼 수 있고, 풀이는 로그인하면 무료예요.</p>;
   if (!credits) return <p style={{ ...note, opacity: 0 }} aria-hidden>·</p>;
   if (credits.free) {
     return (
       <p style={note}>
-        모든 풀이 무료
+        모든 풀이가 무료예요.
       </p>
     );
   }
@@ -109,8 +109,8 @@ function CreditBadge({ loggedIn, credits, align = 'right' }: {
   const n = credits.balance;
   const has = n > 0;
   const tipText = has
-    ? `풀이 한 편에 크레딧 1개를 씁니다.\n자정마다 ${credits.dailyCap}개까지 자동으로 채워집니다.`
-    : `자정에 ${credits.dailyCap}개가 채워집니다.\n궁합 초대·공유로 더 모을 수 있습니다.`;
+    ? `풀이 한 편에 크레딧 1개를 써요.\n자정마다 ${credits.dailyCap}개까지 저절로 채워져요.`
+    : `자정에 ${credits.dailyCap}개가 채워져요.\n궁합 초대나 공유로 더 모을 수 있어요.`;
 
   return (
     <div style={{ position: 'relative' }}

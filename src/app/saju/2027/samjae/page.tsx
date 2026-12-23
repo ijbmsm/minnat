@@ -18,7 +18,7 @@ const yearsOf = (branch: (typeof TTI)[number]) => ttiYear(branch, YEAR).birthYea
 
 export const metadata = pageMeta({
   title: `2027 삼재 띠 — ${now.map((t) => t.name).join("·")} 날삼재`,
-  description: `2027년 정미년 삼재는 ${now.map((t) => `${t.name}(${yearsOf(t)})`).join(", ")}이고 날삼재(나가는 삼재)예요. 2028년 들삼재는 ${next.map((t) => t.name).join("·")}. 띠별로 정리했어요.`,
+  description: `2027년 정미년 삼재는 ${now.map((t) => `${t.name}(${yearsOf(t)})`).join(", ")}이고 날삼재(나가는 삼재)예요. 2028년 들삼재는 ${next.map((t) => t.name).join("·")}예요. 띠별로 정리했어요.`,
   path: SAMJAE_PATH(YEAR),
   kicker: "사주",
   keywords: ["2027 삼재", "2027년 삼재 띠", "정미년 삼재", "날삼재", "2028 삼재", ...now.map((t) => `${t.name} 삼재`)],
@@ -60,7 +60,7 @@ export default function Samjae2027Page() {
       <Nav />
       <main style={{ minHeight: "100dvh", background: INK.bg, color: INK.ink, fontFamily: SERIF, padding: "76px 16px 56px" }}>
         <div style={{ maxWidth: 520, margin: "0 auto" }}>
-          <p style={{ margin: 0, textAlign: "center", fontFamily: SANS, fontSize: 13, fontWeight: 600, color: INK.ink45 }}>2027 정미년</p>
+          <p style={{ margin: 0, textAlign: "center", fontFamily: SANS, fontSize: 13, fontWeight: 600, color: INK.ink45 }}>2027 정미년(붉은 양의 해)</p>
           <h1 style={{ margin: "8px 0 0", textAlign: "center", fontSize: 26, fontWeight: 700 }}>2027 삼재 띠</h1>
           <p style={{ margin: "12px 0 0", textAlign: "center", fontSize: 20, fontWeight: 700, color: INK.gold }}>
             {now.map((t) => t.name).join(" · ")}
@@ -71,7 +71,7 @@ export default function Samjae2027Page() {
             <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>삼재가 뭐예요</h2>
             <p style={body}>
               전통적으로 띠마다 아홉 해 주기로 세 해씩 조심하라고 본 시기예요. 첫해를 들삼재, 둘째 해를 눌삼재, 셋째 해를 날삼재라고 불러요.
-              2027년은 돼지·토끼·양띠의 셋째 해라 삼재가 끝나 가는 해로 풀어요.
+              2027년은 돼지·토끼·양띠의 셋째 해라 삼재가 끝나 가는 해예요.
             </p>
           </section>
 
@@ -101,7 +101,7 @@ export default function Samjae2027Page() {
             >
               생일 넣고 내 2027 카드 보기
             </Link>
-            <p style={note}>삼재는 띠 하나로 보는 풀이예요. 생일을 넣으면 내 사주로 본 2027 키워드와 좋은 달이 나와요. 로그인 없이 무료.</p>
+            <p style={note}>삼재는 띠 하나로 보는 풀이예요. 생일을 넣으면 내 사주로 본 2027 키워드와 좋은 달이 나와요. 로그인 없이 무료예요.</p>
           </div>
         </div>
       </main>

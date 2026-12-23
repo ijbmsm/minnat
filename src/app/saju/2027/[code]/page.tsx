@@ -13,7 +13,7 @@ export async function generateMetadata({ params }: { params: Promise<{ code: str
   const l = wrappedLines(w);
   const c = iljuCard(w.stem, w.branch);
   const title = `${c.nickname}의 2027 키워드는 '${l.keyword}'`;
-  const description = "좋은 달 둘이랑 연애·재물·일도 나와요 · 생일만 넣으면 내 것도 바로";
+  const description = "좋은 달 둘이랑 일·돈·연애도 나와요. 생일만 넣으면 내 것도 바로 볼 수 있어요.";
   const url = `https://drinkplace.kr/saju/2027/${code}`;
   const image = `https://drinkplace.kr${wrappedOgPath(code, 1, "og")}`;
   return {

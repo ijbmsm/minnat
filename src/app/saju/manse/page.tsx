@@ -17,7 +17,7 @@ export const revalidate = 3600;
 
 const TITLE = "무료 만세력 조회 · 사주팔자 여덟 글자·오행·대운";
 const DESCRIPTION =
-  "생년월일시를 넣으면 사주팔자 여덟 글자와 십신·지장간·오행 개수, 신강·신약, 용신, 10년 대운과 세운까지 바로 나와요. 절기 시각과 경도로 보정한 출생 시각으로 계산하고, 음력·윤달도 됩니다. 로그인 없이 무료.";
+  "생년월일시를 넣으면 사주팔자 여덟 글자와 십신·지장간·오행 개수, 신강·신약, 용신, 10년 대운과 세운까지 바로 나와요. 절기 시각과 경도로 보정한 출생 시각으로 계산하고, 음력·윤달도 넣을 수 있어요. 로그인 없이 무료예요.";
 
 export const metadata = pageMeta({
   title: TITLE,
@@ -58,7 +58,7 @@ export default function MansePage() {
         <div style={{ maxWidth: 560, margin: "0 auto", padding: "0 16px" }}>
           <h1 style={{ fontFamily: SERIF, fontSize: 30, fontWeight: 600, margin: "8px 0 8px", lineHeight: 1.25 }}>무료 만세력</h1>
           <p style={{ fontFamily: SANS, fontSize: 15, lineHeight: 1.7, color: INK.ink70, margin: "0 0 20px", wordBreak: "keep-all" }}>
-            생년월일시로 사주팔자 여덟 글자를 뽑아 보는 계산표예요. 십신·지장간·오행부터 대운·세운까지 한 화면에 나오고, 로그인 없이 무료예요.
+            태어난 해·달·날·시를 두 글자씩, 모두 여덟 글자(사주팔자)로 바꿔 주는 계산표예요. 글자마다 나와의 관계, 속에 숨은 기운, 10년마다 바뀌는 흐름까지 한 화면에 나와요. 로그인 없이 무료예요.
           </p>
 
           <SajuManse />
@@ -80,7 +80,7 @@ export default function MansePage() {
               ))}
             </div>
             <p style={{ fontFamily: SANS, fontSize: 14, color: INK.ink70, lineHeight: 1.7, margin: "10px 0 0", wordBreak: "keep-all" }}>
-              오늘 일진은 {ilju}일이에요. <Link href={`/saju/ilju/${encodeURIComponent(ilju)}`} style={{ color: INK.gold }}>{ilju}일주는 어떤 성격일까</Link> ·{" "}
+              오늘 날의 글자 짝(일진)은 {ilju}일이에요. <Link href={`/saju/ilju/${encodeURIComponent(ilju)}`} style={{ color: INK.gold }}>{ilju}일주는 어떤 성격일까</Link> ·{" "}
               <Link href="/saju/today" style={{ color: INK.gold }}>오늘 일진이 내 사주와 만나면</Link>
             </p>
           </section>
