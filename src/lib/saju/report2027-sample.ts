@@ -85,7 +85,7 @@ export const SAMPLE_TEXT: Report2027Text = {
       todo: { t: '8월에 새로 맡는 일은 하나만 받고, 나머지는 9월 이후로 미뤄 보세요.', b: ['M08.career.1', 'M09.career.score'] } },
     { month: 9, title: '일은 쉬고 사람은 가까워져요',
       line: { t: '9월은 일 점수가 49점으로 가장 낮은 달이라 쉬어 가기에 좋아요.', b: ['M09.career.score'] },
-      more: { t: '대신 가까운 사람과 잘 맞물려서 사이가 한층 가까워지기 쉬워요.', b: ['M09.love.1', 'M09.love.score'] },
+      more: { t: '대신 가까운 사람과 잘 맞아서 사이가 한층 가까워지기 쉬워요.', b: ['M09.love.1', 'M09.love.score'] },
       todo: { t: '휴가는 9월에 쓰고, 일보다 가까운 사람에게 시간을 내 보세요.', b: ['M09.career.score', 'M09.love.1'] } },
     { month: 10, title: '자리가 흔들리는 달',
       line: { t: '10월은 전체 45점으로 1년 중 가장 낮고, 이사나 관계 변화가 생기기 쉬워요.', b: ['M10.total.score', 'M10.total.1'] },

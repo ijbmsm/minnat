@@ -139,7 +139,7 @@ export function FortuneWheel({ totals, best, worst, score, size = 260 }: { total
   };
   return (
     <svg viewBox={`0 0 ${size} ${size}`} width="100%" style={{ maxWidth: size, display: "block", margin: "0 auto" }} role="img"
-      aria-label={`2027 운의 바퀴. ${totals.map((v, i) => `${i + 1}월 ${v}점`).join(", ")}`}>
+      aria-label={`2027 열두 달 점수. ${totals.map((v, i) => `${i + 1}월 ${v}점`).join(", ")}`}>
       <circle cx={c} cy={c} r={rMax + 2} style={{ fill: "none", stroke: INK.hair }} strokeDasharray="2 4" />
       <circle cx={c} cy={c} r={r0 + 8 + ((50 - min) / Math.max(1, max - min)) * (rMax - r0 - 8)} style={{ fill: "none", stroke: INK.cardLine }} />
       {totals.map((v, i) => {

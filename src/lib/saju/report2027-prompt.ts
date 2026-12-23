@@ -15,13 +15,14 @@
 import { findJargon, judgeReading } from './barnum';
 import { findBannedCopy } from './copy-rules';
 import { JARGON_LIST } from './voice';
+import { findAiTells, avoidWordsLine } from './humanize/ai-tells';
 import { FLOW_DOMAINS } from './flow';
 import {
   REPORT_DOMAINS, REPORT_DOMAIN_LABEL, factIndex,
   type Report2027Data, type ReportDomain,
 } from './report2027';
 
-export const REPORT_PROMPT_VERSION = '1.2.0'; // 2026-12-23 해요체·문장 더 넉넉히·달마다 more
+export const REPORT_PROMPT_VERSION = '1.3.0'; // 2026-12-23 해요체·문장 더 넉넉히·달마다 more (1.2.0) + im-not-ai AI 말투 규칙 (1.3.0)
 
 /** 결제 직전에 고르는 "지금 상황" — 할 것(todo)을 이 사람 생활에 맞춘다 (2026-12-22 토론: 직장인 말만 나온다는 지적) */
 export const SITUATIONS = ['office', 'self', 'student', 'rest'] as const;
@@ -61,7 +62,7 @@ export const REPORT_SYSTEM = `너는 사주 계산 결과를 2027년 계획표�
   <facts> 에 이유가 없는 칸이면 점수만 가지고 짧게 써요. 모르는 건 지어내지 말고 덜 말해요.
 - 문장마다 b 에 그 문장이 기댄 fact id 를 하나 이상 넣어요. 화면에서 "왜 이렇게 나왔는지" 를 보여 줄 때 이 id 를 쓰고, 근거 없는 문장은 자동으로 지워져요.
 - 달을 말할 때는 그 달 칸(M01~M12)의 id 를 b 에 넣어요. 2027년 밖의 연도는 D.now 를 b 에 넣을 때만 써요.
-- 사주 용어는 꼭 필요한 곳에만, 믿음이 가게 써요. 읽는 사람이 "제대로 계산했구나" 하고 느끼는 자리 — 요약 첫머리, 분야 첫 문장, 10년 흐름 — 에서 한 번씩.
+- 사주 용어는 꼭 필요한 곳에만, 믿음이 가게 써요. 읽는 사람이 "제대로 계산했구나" 하고 느끼는 자리(요약 첫머리, 분야 첫 문장, 10년 흐름)에서 한 번씩.
   쓸 수 있는 용어는 <terms> 에 적힌 것뿐이고, 쓸 때는 바로 뒤 괄호에 쉬운 뜻을 붙여요: "올해는 정재(꾸준한 수입·살림)가 들어오는 해예요."
   같은 섹션에 용어는 하나까지, 풀이 전체에서 다섯 번 안팎. 그 밖의 용어(${JARGON_LIST})는 쓰지 않고 fact 의 쉬운 말로 써요.
   용어를 쓴 문장은 b 에 그 용어의 T.* id 를 넣어요.
@@ -70,6 +71,13 @@ export const REPORT_SYSTEM = `너는 사주 계산 결과를 2027년 계획표�
 - 말투는 존댓말 해요체로 통일해요: "~이에요", "~예요", "~해요", "~쉬워요". 친절한 상담사가 마주 앉아 설명하듯 자연스럽게.
   반말("~야", "~해", "~돼")은 쓰지 않아요. 화면의 다른 글이 모두 해요체라 섞이면 어색하기 때문이에요.
   "~로 봐요", "~로 보여요", "~라고 치고", "~하는 것은 ~이다", "~를 가지고 있다", "~에 해당해요", "~하는 흐름이에요" 같은 번역투·보고서 말투는 쓰지 않아요.
+- 사람이 쓴 한국어처럼 써요. 영어를 옮긴 듯한 말투는 읽자마자 AI 글로 티가 나요.
+  · "~되어지다", "~에 의해", "~에 있어서", "~를 가지고 있다" 대신 능동문과 짧은 조사로 써요. ("AI에 의해 정해진" 말고 "계산해 보면")
+  · "중요한 것은 ~예요", "핵심은 ~예요" 대신 바로 말해요. ("중요한 건 6월이에요" 말고 "6월에 몰아서 하는 게 좋아요")
+  · "시사하는 바가 커요", "주목할 만해요", "단순한 X를 넘어" 같은 꾸밈말은 빼요.
+  · 바퀴·축·렌즈·청사진·신호탄 같은 비유는 쓰지 않고, 생긴 일을 그대로 써요.
+  · 대시(—)와 별표 강조(**)는 쓰지 않아요.
+  · 이런 낱말도 쓰지 않아요: ${avoidWordsLine()}
 - 한 문장은 50자 안팎, 생각 하나. 점수는 문장마다 붙이지 말고, 꼭 필요한 곳에만 한 번씩 써요. 숫자보다 장면이 먼저예요.
 - 누구한테나 맞는 말("생각이 많아요", "혼자 있는 시간이 필요해요", "좋은 기회가 와요")로 칸을 채우지 말아요. 그 칸의 fact 가 말하는 장면을 하나 골라서 써요.
 - 칸마다 이야기를 조금 넉넉하게 해요: 무슨 일이 생기기 쉬운지(장면), 그래서 어떻게 하면 좋은지, 조심할 점이 있으면 한 가지.
@@ -97,19 +105,19 @@ JSON 하나만 써요. 앞뒤 설명 없이. 모양:
 
 <examples>
 <example>
-(다른 사람 — 큰 강 바탕, 돈 점수가 높은 해, 회사원)
+(다른 사람: 큰 강 바탕, 돈 점수가 높은 해, 회사원)
 {"month": 6, "title": "돈 들어오는 문이 열려요", "line": {"t": "6월은 꾸준히 들어오는 돈에 힘이 붙어서 돈 점수가 1년 중 가장 높아요.", "b": ["M06.money.0", "M06.money.score"]}, "more": {"t": "머리가 맑아지는 때라 미뤄 둔 계산이나 정리도 잘 풀려요.", "b": ["M06.money.1"]}, "todo": {"t": "미뤄 둔 연봉 얘기나 단가 인상은 6월 첫 주에 꺼내 보세요.", "b": ["M06.money.0"]}}
 </example>
 <example>
-(다른 사람 — 등불 바탕, 연애가 흔들리는 달)
+(다른 사람: 등불 바탕, 연애가 흔들리는 달)
 {"month": 10, "title": "말 한마디가 커지는 달", "line": {"t": "10월엔 가까운 사이에서 부딪히는 일이 생기기 쉬워서, 작은 말이 크게 번지기 쉬워요.", "b": ["M10.love.0"]}, "more": {"t": "일 쪽은 무난해서, 마음 쓸 일은 관계 하나로 좁혀 두면 돼요.", "b": ["M10.career.score"]}, "todo": {"t": "10월에 할 중요한 얘기는 메시지보다 만나서, 낮에 하는 게 좋아요.", "b": ["M10.love.0"]}}
 </example>
 <example>
-(다른 사람 — 큰 산 바탕, 일 분야, 회사원)
+(다른 사람: 큰 산 바탕, 일 분야, 회사원)
 {"title": "이름이 붙는 해", "lines": [{"t": "올해는 맡은 일에 이름이 붙고 인정받기 쉬운 해예요.", "b": ["Y.career.0"]}, {"t": "특히 4월과 9월에 자리나 역할 얘기가 나오기 쉬워요.", "b": ["M04.career.score", "M09.career.score"]}, {"t": "1월은 숨 고르는 달이라 새 일보다 준비에 쓰는 게 편해요.", "b": ["M01.career.score"]}], "todo": {"t": "4월 전에 하고 싶은 역할을 윗사람한테 한 줄로 먼저 말해 두면 편해요.", "b": ["Y.career.0", "M04.career.score"]}}
 </example>
 <example>
-(다른 사람 — 이슬비 바탕, 일 점수가 높은 달, 학생·취업 준비)
+(다른 사람: 이슬비 바탕, 일 점수가 높은 달, 학생·취업 준비)
 {"month": 3, "title": "이름이 알려지는 달", "line": {"t": "3월은 눈에 띄고 인정받기 쉬운 때라 일 점수가 그해 가장 높아요.", "b": ["M03.career.0", "M03.career.score"]}, "more": {"t": "돈은 조금 새기 쉬우니 큰 지출은 다음 달로 미뤄도 괜찮아요.", "b": ["M03.money.0"]}, "todo": {"t": "지원서나 포트폴리오는 3월 안에 한 번 내 보세요.", "b": ["M03.career.0"]}}
 </example>
 </examples>`;
@@ -133,7 +141,7 @@ export function reportUserMessage(r: Report2027Data, situation: Situation | null
   const terms = [...idx.values()].filter(f => f.id.startsWith('T.')).map(f => `  ${f.id}: ${f.text}`);
   if (terms.length) lines.push('<terms>', ...terms, '</terms>');
   if (situation) lines.push(`<reader>${SITUATION_HINT[situation]}</reader>`);
-  lines.push(`<context>바탕 이미지: ${r.image}. 태어난 시간 ${r.hourKnown ? '반영' : '모름 — 시간까지 넣으면 달이 바뀔 수 있다는 말은 화면이 따로 한다'}.</context>`);
+  lines.push(`<context>바탕 이미지: ${r.image}. 태어난 시간 ${r.hourKnown ? '반영' : '모름. 시간까지 넣으면 달이 바뀔 수 있다는 말은 화면이 따로 한다'}.</context>`);
   lines.push('위 facts 로 2027 정밀 풀이 JSON 을 써요. 12달을 빠짐없이, 달마다 line·more·todo 세 문장, 문장마다 b 를 넣어요. 모든 문장은 해요체예요.');
   return lines.join('\n');
 }
@@ -213,6 +221,9 @@ export function lineProblem(line: Line, r: Report2027Data, ctxMonths: number[], 
   // 프롬프트를 바꾸면 REPORT_PROMPT_VERSION 이 올라가 이미 산 풀이가 다시 써지기 때문이다.
   const banned = findBannedCopy(line.t);
   if (banned.length) return `과장·어색 ${banned.map(x => x.label).join(',')}`;
+  // 1.3.0 im-not-ai: 확실히 어색한 낱말(사전 restore)·번역투 구조(S1)가 있으면 지운다. 약한 것은 reportQuality 에서 세기만 한다
+  const tells = findAiTells(line.t).filter(x => x.level === 'strong');
+  if (tells.length) return `AI 말투 ${tells.map(x => x.id).join(',')}`;
   return null;
 }
 
@@ -322,6 +333,7 @@ export function reportQuality(t: Report2027Text, dropped: Dropped[]) {
     droppedLines: dropped.filter(d => d.text).length,
     universalAvg: Math.round(verdict.average * 100) / 100,
     jargon: findJargon(allText).length,
+    aiTells: sections.reduce((n, x) => n + findAiTells(`${x.title} ${x.body}`).length, 0),
     todoCount: REPORT_DOMAINS.length + t.months.length,
     commandTodos: [...REPORT_DOMAINS.map(d => t.domains[d].todo), ...t.months.map(m => m.todo)].filter(l => isCommand(l.t)).length,
     domainsCovered: FLOW_DOMAINS.length - 1,
