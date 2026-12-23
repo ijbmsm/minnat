@@ -86,15 +86,19 @@ export function Saju2027ReportPage() {
   function waitForPaid(p: Person, order: string, sit: Situation | null) {
     setPerson(p);
     setErr(null);
-    setWaiting("폰으로 온 페이앱 문자에서 결제해 주세요. 결제가 끝나면 이 화면에서 풀이가 열려요.");
+    setWaiting("결제를 확인하는 중이에요.");
     let tries = 0, stop = false;
     const tick = async () => {
       if (stop) return;
       tries++;
+      // 결제가 확인되면 같은 요청 안에서 AI가 풀이를 써서 30초~1분 걸린다. 결제 전(402)은 바로 돌아오니
+      // 요청이 몇 초 넘게 걸리면 쓰는 중이라고 바꿔 보여 준다 (12-23 첫 결제: 쓰는 동안 '문자에서 결제해 주세요'가 떠서 헷갈림)
+      const slow = setTimeout(() => setWaiting("결제가 확인됐어요. 내 계산값으로 정밀 풀이를 쓰는 중이에요. 1분쯤 걸려요."), 2500);
       try {
         const res = await fetch("/api/saju/2027-report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ person: p, orderId: order, situation: sit }) });
+        clearTimeout(slow);
         if (res.status === 402 && tries < PAID_WAIT_TRIES) {
-          if (tries === 2) setWaiting("결제를 기다리는 중이에요. 폰 문자에서 결제하면 바로 이어서 열려요.");
+          setWaiting("폰으로 온 페이앱 문자에서 결제해 주세요. 결제가 끝나면 이 화면에서 바로 열려요.");
           setTimeout(tick, PAID_WAIT_MS);
           return;
         }
@@ -105,6 +109,7 @@ export function Saju2027ReportPage() {
           ? "아직 결제가 확인되지 않았어요. 결제했다면 이 화면을 새로고침해 주세요. 돈이 나갔는데 열리지 않으면 전액 돌려드려요."
           : d.error ?? "결제 확인이 늦어지고 있어요. 이 화면을 새로고침해 주세요. 돈이 나갔는데 열리지 않으면 전액 돌려드려요.");
       } catch {
+        clearTimeout(slow);
         if (tries < PAID_WAIT_TRIES) { setTimeout(tick, PAID_WAIT_MS); return; }
         setWaiting(null);
         setErr("네트워크가 끊겼어요. 이 화면을 새로고침해 주세요.");
@@ -195,8 +200,14 @@ export function Saju2027ReportPage() {
         </p>
       </div>
 
-      {waiting && <p role="status" style={{ textAlign: "center", fontFamily: SANS, fontSize: 15, color: INK.ink70 }}>{waiting}</p>}
-
+      {waiting ? (
+        <div role="status" style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 14, background: INK.card, padding: "28px 18px", textAlign: "center" }}>
+          <p style={{ margin: 0, fontFamily: SERIF, fontSize: 19, fontWeight: 700, lineHeight: 1.5, wordBreak: "keep-all" }}>{waiting}</p>
+          <p style={{ margin: "10px 0 0", fontFamily: SANS, fontSize: 13.5, color: INK.ink45, lineHeight: 1.6, wordBreak: "keep-all" }}>
+            이 화면을 닫지 말고 기다려 주세요. 닫았다면 같은 주소를 다시 열면 이어서 열려요.
+          </p>
+        </div>
+      ) : (
       <div style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 14, background: INK.card, padding: "18px 16px" }}>
         <label htmlFor="r-birth" style={labelS}>생일 8자리</label>
         <BirthDateInput id="r-birth" year={f.year} month={f.month} day={f.day} minYear={1900} forceShowError={tried}
@@ -220,6 +231,7 @@ export function Saju2027ReportPage() {
         {err && <p role="alert" style={{ margin: "10px 0 0", textAlign: "center", fontFamily: SANS, fontSize: 14, color: "#c0453a" }}>{err}</p>}
         <p style={{ margin: "10px 0 0", textAlign: "center", fontFamily: SANS, fontSize: 13, color: INK.ink45 }}>로그인 없이 돼요. 생일은 계산에만 써요.</p>
       </div>
+      )}
       </div>
 
       {teaser && (
