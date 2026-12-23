@@ -93,12 +93,19 @@ export const getPoliticianById = cache(async (id: string): Promise<Politician | 
   return data as Politician;
 });
 
+/**
+ * 사건(event)에 묶이지 않은 기록만 가져온다. 인물 페이지는 이것만 쓴다.
+ * 예전엔 그 인물의 기록을 전부(이재명 2,115건, 약 4.8MB) 받아 화면에서 걸렀다.
+ * 전체 6,484건 중 묶이지 않은 건 301건뿐이라, DB 에서 거르면 전송량이 95% 가량 준다
+ * (2026-12-23 Supabase 무료 전송량 초과로 사이트가 막힌 뒤).
+ */
 export async function getIssuesByPolitician(name: string): Promise<Issue[]> {
   const supabase = createPublicClient();
   const { data, error } = await supabase
     .from("issues")
     .select("*")
     .eq("actor_name", name)
+    .is("event_id", null)
     .order("published_at", { ascending: false });
 
   if (error) {
