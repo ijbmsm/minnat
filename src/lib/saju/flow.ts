@@ -326,7 +326,7 @@ function scoreRaw(inp: FlowInput, stem: Stem, branch: Branch): Raw {
   const yearB = at('년');
   if (dayB) {
     if (pairIn(YUKHAP, branch, dayB)) {
-      push(r, 'love', 12, '배우자 자리(일지)와 합이 돼서 가까워지기 쉬워요');
+      push(r, 'love', 12, '배우자 자리(일지)와 잘 맞물려서 가까워지기 쉬워요');
       push(r, 'total', 3, '');
     } else if (samhapWith(branch, dayB)) {
       push(r, 'love', 5, '배우자 자리(일지)와 손발이 맞아요');
@@ -341,7 +341,7 @@ function scoreRaw(inp: FlowInput, stem: Stem, branch: Branch): Raw {
       push(r, 'career', -8, '일하는 자리(월지)와 부딪혀서 이직이나 부서 이동 같은 변화가 생기기 쉬워요');
       push(r, 'total', -3, '');
     } else if (pairIn(YUKHAP, branch, monthB)) {
-      push(r, 'career', 6, '일하는 자리(월지)와 합이 돼서 자리 잡기 좋아요');
+      push(r, 'career', 6, '일하는 자리(월지)와 잘 맞물려서 자리 잡기 좋아요');
     }
   }
   if (yearB && pairIn(CHUNG, branch, yearB)) push(r, 'total', -2, '집안이나 바깥 환경에 변동이 생기기 쉬워요');

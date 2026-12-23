@@ -13,10 +13,10 @@
 import { STEM_DATA, type Branch, type Element, type Sipshin, type Stem } from './constants';
 import { getSipshin } from './sipshin';
 import {
-  ELEMENT_PLAIN, FLOW_DOMAINS, josaGwa, plainText, lifeFlow, monthFlow, yearFlow, yearPillarOf,
+  ELEMENT_PLAIN, FLOW_DOMAINS, josaGwa, plainText, lifeFlow, monthFlow, monthPillarOf, yearFlow, yearPillarOf,
   type FlowDomain, type FlowInput, type FlowPoint, type FlowTone,
 } from './flow';
-import { DAEUN_PLAIN, SEUN_PHRASE } from './plain-flow';
+import { DAEUN_PLAIN, SEUN_PHRASE, SIPSHIN_PLAIN } from './plain-flow';
 import { WRAPPED_KEYWORD } from './wrapped';
 import { topPercentOf } from './report2027-percentile';
 import type { Report2027Detail } from './report2027-detail';
@@ -74,6 +74,16 @@ export interface Report2027Data {
   /** 총운이 전달보다 가장 크게 오르는 달·내리는 달 (흐름이 바뀌는 때) */
   turns: { up: number; down: number };
   total: { best: number[]; worst: number };
+  /**
+   * 1.2.0~ 풀이에 "꼭 필요한 곳에만" 쓸 수 있는 사주 용어와 그 쉬운 뜻 (2026-12-23 사용자: 용어를 쓰되 믿음직스럽게, 잘 풀어서).
+   * 예전 저장분엔 없다.
+   */
+  terms?: {
+    year: { stem: Stem; branch: Branch; sipshin: Sipshin };
+    months: { month: number; stem: Stem; branch: Branch; sipshin: Sipshin }[];
+    body: '신강' | '신약' | '중화';
+    decade: { stem: Stem; branch: Branch; sipshin: Sipshin } | null;
+  };
 }
 
 /** "흙(토) 기운이 세게 잡혀서 …" → "흙 기운이 세게 잡혀서 …" (괄호 속 명리 용어를 뺀다, flow.plainText 와 같다) */
@@ -158,6 +168,12 @@ export function report2027Of(inp: FlowInput, opts: { hourKnown: boolean; year?: 
     domains,
     turns: { up, down },
     total: { best: [rt[0].month, rt[1].month].sort((a, b) => a - b), worst: rt[rt.length - 1].month },
+    terms: {
+      year: { ...yearPillarOf(year), sipshin },
+      months: months.map(m => { const p = monthPillarOf(year, m.month); return { month: m.month, ...p, sipshin: getSipshin(inp.dayStem, p.stem) }; }),
+      body: inp.bodyStrength === 'strong' ? '신강' : inp.bodyStrength === 'weak' ? '신약' : '중화',
+      decade: idx >= 0 ? { stem: inp.daeun[idx].stem, branch: inp.daeun[idx].branch, sipshin: getSipshin(inp.dayStem, inp.daeun[idx].stem) } : null,
+    },
   };
 }
 
@@ -173,6 +189,14 @@ export function factIndex(r: Report2027Data): Map<string, ReportFact> {
   add({ id: 'Y.incoming', text: `2027년에 들어오는 기운: ${r.year1.incoming}`, delta: 0 });
   add({ id: 'Y.turn.up', text: `${r.turns.up}월에 전달보다 가장 크게 올라요`, delta: 1 });
   add({ id: 'Y.turn.down', text: `${r.turns.down}월에 전달보다 가장 크게 내려가요`, delta: -1 });
+  // 1.2.0 용어 근거 — 용어 옆에 쉬운 뜻을 같이 둔다
+  if (r.terms) {
+    const t = r.terms;
+    add({ id: 'T.year', text: `2027 ${t.year.stem}${t.year.branch}년의 윗글자는 나에게 ${t.year.sipshin}(${SIPSHIN_PLAIN[t.year.sipshin]})`, delta: 0 });
+    for (const x of t.months) add({ id: `T.M${mm(x.month)}`, text: `${x.month}월(${x.stem}${x.branch}월)의 윗글자는 나에게 ${x.sipshin}(${SIPSHIN_PLAIN[x.sipshin]})`, delta: 0 });
+    add({ id: 'T.body', text: `${t.body}(${t.body === '신강' ? '내 힘이 센 편' : t.body === '신약' ? '기댈 힘이 필요한 편' : '균형 잡힌 편'})`, delta: 0 });
+    if (t.decade) add({ id: 'T.decade', text: `지금 대운(10년 흐름)은 ${t.decade.stem}${t.decade.branch}, 나에게 ${t.decade.sipshin}(${SIPSHIN_PLAIN[t.decade.sipshin]})`, delta: 0 });
+  }
   if (r.decade) add({ id: 'D.now', text: `${r.decade.from}~${r.decade.to}년 10년 중 ${r.decade.nth}번째 해, ${r.decade.phrase}`, delta: 0 });
   for (const mo of r.months) for (const d of FLOW_DOMAINS) {
     add({ id: `M${mm(mo.month)}.${d}.score`, text: `${mo.month}월 ${d === 'total' ? '전체' : REPORT_DOMAIN_LABEL[d as ReportDomain]} ${mo.scores[d]}점`, delta: mo.scores[d] - 50 });

@@ -45,7 +45,7 @@ export async function generateReport2027(p: ReportPerson, userId: string | null,
   const data = reportDataFor(p);
   await reserveLLMCall(userId);
   try {
-    const res = await callSajuLLM({ label: 'report:2027', system: REPORT_SYSTEM, user: reportUserMessage(data, situation), maxTokens: 9000 });
+    const res = await callSajuLLM({ label: 'report:2027', system: REPORT_SYSTEM, user: reportUserMessage(data, situation), maxTokens: 10000 });
     const raw = parseReportJson(res.text);
     const { text, dropped } = validateReport(raw, data);
     return { data, text, dropped, quality: reportQuality(text, dropped) };

@@ -7,6 +7,7 @@ import { factIndex, report2027Of, teaserOf } from '../report2027';
 import { fallbackMonth, isCommand, lineProblem, reportQuality, reportUserMessage, validateReport } from '../report2027-prompt';
 import { shareAtLeast, topPercentOf } from '../report2027-percentile';
 import { SAMPLE_BIRTH, SAMPLE_TEXT } from '../report2027-sample';
+import { reportDataFor } from '../report2027-server';
 import { checkFeedback, payappState } from '../paywall/payapp';
 
 const dataFor = (y: number, m: number, d: number, h: number | null, s: 'male' | 'female') => {
@@ -25,7 +26,7 @@ describe('2027 정밀 풀이 계산', () => {
     const r = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
     for (let i = 0; i < 120; i++) {
       const d = dataFor(1960 + Math.floor(r() * 50), 1 + Math.floor(r() * 12), 1 + Math.floor(r() * 28), r() < 0.3 ? null : Math.floor(r() * 24), r() < 0.5 ? 'male' : 'female');
-      for (const f of factIndex(d).values()) expect(findJargon(f.text), f.text).toEqual([]);
+      for (const f of factIndex(d).values()) if (!f.id.startsWith('T.')) expect(findJargon(f.text), f.text).toEqual([]);
       expect(d.months).toHaveLength(12);
     }
   });
@@ -61,6 +62,9 @@ describe('근거 검사기', () => {
     expect(isCommand('손대지 마.')).toBe(true);
     expect(isCommand('6월에 몰아 잡는 게 좋아.')).toBe(false);
     expect(isCommand('먼저 손 들어 봐.')).toBe(false);
+    expect(isCommand('6월에 몰아 잡는 게 좋아요.')).toBe(false);
+    expect(isCommand('5월 첫 주에 시작해 보세요.')).toBe(false);
+    expect(isCommand('6월에 몰아 잡으세요.')).toBe(true);
   });
 
   it('고른 상황은 프롬프트에 들어가고, 안 고르면 빠진다', () => {
@@ -72,7 +76,7 @@ describe('근거 검사기', () => {
     const { dropped, text } = validateReport(SAMPLE_TEXT, d);
     expect(dropped).toEqual([]);
     const q = reportQuality(text, dropped);
-    expect(q.jargon).toBe(0);
+    expect(q.jargon).toBeLessThanOrEqual(7); // 1.2.0: 풀어 쓴 용어만, 몇 군데
     expect(q.commandTodos).toBe(0);
     expect(q.universalAvg).toBeLessThanOrEqual(0.5);
   });
@@ -159,5 +163,42 @@ describe("payapp order params (2026-12-23 첫 시험)", () => {
     expect(src).toMatch(/redirecturl:/);
     const page = fs.readFileSync("src/components/saju-2027-report-page.tsx", "utf8");
     expect(page).toContain('"redirect", "redirecturl"');
+  });
+});
+
+describe('말투 (1.2.0 해요체)', () => {
+  const d = reportDataFor({ ...SAMPLE_BIRTH, dayBoundaryRule: 'midnight' });
+  it('반말이나 "~로 봐요" 로 끝나면 지운다', () => {
+    expect(lineProblem({ t: '6월은 돈이 제일 좋아.', b: ['M06.money.score'] }, d, [6])).toBe('말투');
+    expect(lineProblem({ t: '6월은 좋은 달로 봐요.', b: ['M06.money.score'] }, d, [6])).toBe('말투');
+    expect(lineProblem({ t: '6월은 돈이 가장 좋아요.', b: ['M06.money.score'] }, d, [6])).toBeNull();
+  });
+  it('제목 한 줄은 명사로 끝나도 된다', () => {
+    const { text } = validateReport({ ...SAMPLE_TEXT, headline: { t: '상반기에 힘을 몰아 쓰는 해', b: ['Y.turn.up'] } }, d);
+    expect(text.headline.t).toBe('상반기에 힘을 몰아 쓰는 해');
+  });
+  it('샘플은 달마다 문장 셋(line·more·todo)이 다 남는다', () => {
+    const { text } = validateReport(SAMPLE_TEXT, d);
+    expect(text.months.every(m => m.more)).toBe(true);
+    expect(text.summary.length).toBeGreaterThanOrEqual(3);
+  });
+});
+
+
+describe('용어는 풀어서만 (1.2.0)', () => {
+  const d = reportDataFor({ ...SAMPLE_BIRTH, dayBoundaryRule: 'midnight' });
+  it('T 근거를 달고 괄호로 풀면 통과, 아니면 지운다', () => {
+    expect(lineProblem({ t: '2월은 편인(독특한 생각·직감)이 들어오는 달이에요.', b: ['T.M02'] }, d, [2])).toBeNull();
+    expect(lineProblem({ t: '2월은 편인이 들어오는 달이에요.', b: ['T.M02'] }, d, [2])).toMatch(/용어/);
+    expect(lineProblem({ t: '2월은 편인(독특한 생각·직감)이 들어오는 달이에요.', b: ['M02.total.score'] }, d, [2])).toMatch(/용어/);
+    expect(lineProblem({ t: '2월은 정재(꾸준한 수입)가 들어오는 달이에요.', b: ['T.M02'] }, d, [2])).toMatch(/용어/);
+    expect(lineProblem({ t: '정미년은 좋은 해예요.', b: ['T.year'] }, d, [])).toBeNull();
+  });
+  it('샘플의 용어는 다섯 번 안팎', () => {
+    const { text } = validateReport(SAMPLE_TEXT, d);
+    const all = [text.headline, ...text.summary, ...Object.values(text.domains).flatMap(x => [...x.lines, x.todo]), ...text.months.flatMap(m => [m.line, ...(m.more ? [m.more] : []), m.todo]), ...(text.decade ? [text.decade] : [])].map(l => l.t).join(' ');
+    const n = findJargon(all).length;
+    expect(n).toBeGreaterThanOrEqual(3);
+    expect(n).toBeLessThanOrEqual(7);
   });
 });

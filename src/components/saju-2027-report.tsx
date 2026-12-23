@@ -53,7 +53,7 @@ function Why({ line, facts }: { line: Line; facts: Map<string, { text: string }>
   if (!list.length) return null;
   return (
     <details style={{ marginTop: 4 }}>
-      <summary style={{ cursor: "pointer", fontFamily: SANS, fontSize: 12.5, color: INK.ink45, listStyle: "none" }}>왜 이렇게 봤나 ›</summary>
+      <summary style={{ cursor: "pointer", fontFamily: SANS, fontSize: 12.5, color: INK.ink45, listStyle: "none" }}>왜 이렇게 나왔나요 ›</summary>
       <ul style={{ margin: "6px 0 0", padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 3 }}>
         {[...new Set(list)].map(t => <li key={t} style={{ fontFamily: SANS, fontSize: 12.5, color: INK.ink70, lineHeight: 1.5 }}>· {t}</li>)}
       </ul>
@@ -113,6 +113,13 @@ function MiniBars({ scores, top }: { scores: Record<ReportDomain, number>; top: 
 
 const OH_WORD: Record<Element, string> = { 목: "나무", 화: "불", 토: "흙", 금: "쇠", 수: "물" };
 
+/** 받침 있으면 "이에요", 없으면 "예요" */
+function hasBatchim(word: string): boolean {
+  const c = word.charCodeAt(word.length - 1) - 0xac00;
+  return c >= 0 && c <= 11171 && c % 28 !== 0;
+}
+function iyeyo(word: string): string { return hasBatchim(word) ? "이에요" : "예요"; }
+
 /**
  * 내 2027 운의 바퀴 — 열두 달 점수를 둥근 그림으로 (코드로 그린 SVG, 생성 비용 없음).
  * 1월이 12시 방향, 시계 방향. 좋은 달은 금색, 가장 낮은 달은 진한 회색.
@@ -171,7 +178,7 @@ function ChartSection({ chart, incoming }: { chart: Report2027Chart; incoming: s
           <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 14 }}>
             <AnimalBadge branch={p.day.branch} size={52} />
             <p style={{ margin: 0, fontFamily: SERIF, fontSize: 14.5, lineHeight: 1.6, color: INK.ink70, wordBreak: "keep-all" }}>
-              나를 나타내는 글자는 <b style={{ color: EL_VAR[dm.element] }}>{p.day.stem}{p.day.branch}</b>, {dm.image} 같은 {OH_WORD[dm.element]} 기운에 동물로는 {BRANCH_DATA[p.day.branch].animal}.
+              나를 나타내는 글자는 <b style={{ color: EL_VAR[dm.element] }}>{p.day.stem}{p.day.branch}</b>{iyeyo(p.day.branch)}. {dm.image}{hasBatchim(dm.image) ? "을" : "를"} 닮은 기운이고, 동물로는 {BRANCH_DATA[p.day.branch].animal}{iyeyo(BRANCH_DATA[p.day.branch].animal)}.
               {!p.hour && <span style={{ color: INK.ink45 }}> 태어난 시간 없이 계산해서 시주는 비어 있어요.</span>}
             </p>
           </div>
@@ -181,7 +188,7 @@ function ChartSection({ chart, incoming }: { chart: Report2027Chart; incoming: s
             <p style={{ margin: "0 0 10px", fontFamily: SANS, fontSize: 13, fontWeight: 800, color: INK.ink70 }}>여덟 글자 속 다섯 기운</p>
             <OhaengStackBar elements={chart.elements} m={false} height={10} />
             <p style={{ margin: "10px 0 0", fontFamily: SANS, fontSize: 13.5, lineHeight: 1.6, color: INK.ink70, wordBreak: "keep-all" }}>
-              <b style={{ color: INK.ink }}>{OH_WORD[top.el]}</b> 기운이 가장 많아요{zero.length > 0 && <>, {zero.map(el => OH_WORD[el]).join("·")} 기운은 원래 글자에 없어요</>}.
+              <b style={{ color: INK.ink }}>{OH_WORD[top.el]}</b> 기운이 가장 많{zero.length > 0 ? <>고, {zero.map(el => OH_WORD[el]).join("과 ")} 기운은 하나도 없어요</> : "아요"}.
             </p>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 92px) 1fr", gap: 12, alignItems: "center", paddingTop: 14, borderTop: `1px solid ${INK.hair}` }}>
@@ -341,9 +348,12 @@ export function Report2027Full({ data, text, note, chart }: { data: Report2027Da
                   </div>
                 </div>
                 <MiniBars scores={m.scores} top={top} />
-                <div style={{ marginTop: 12 }}><P size={15}>{mt.line.t}</P></div>
+                <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 4 }}>
+                  <P size={15}>{mt.line.t}</P>
+                  {mt.more && <P size={15} color={INK.ink70}>{mt.more.t}</P>}
+                </div>
                 <Todo line={mt.todo} />
-                <Why line={{ t: "", b: [...mt.line.b, ...mt.todo.b].filter(id => !id.endsWith(".score")) }} facts={facts} />
+                <Why line={{ t: "", b: [...mt.line.b, ...(mt.more?.b ?? []), ...mt.todo.b].filter(id => !id.endsWith(".score")) }} facts={facts} />
               </div>
             );
           })}
