@@ -91,6 +91,20 @@ describe('PDF 쪽 나누기', () => {
     expect(flat(pages.flat())).toBe(flat(blocks));
   });
 
+  it('"해볼 것" 한 줄이 다음 쪽 맨 위로 홀로 떨어지지 않는다', () => {
+    // 문단 길이를 조금씩 바꿔 가며 쪽 경계가 여러 자리에 걸리게 한다
+    for (let pad = 0; pad < 40; pad++) {
+      const many = Array.from({ length: 11 }, (_, i) => ({
+        ...SECS[i % SECS.length], label: `L${i}`,
+        body: SECS[i % SECS.length].body.replace(/^/, '가나다라 마바사. '.repeat(pad % 9 + i % 3)),
+      }));
+      for (const page of paginate(pdfBlocks(many))) {
+        const first = page[0];
+        expect(first.kind === 'para' && (first.tone === 'action' || first.tone === 'remedy')).toBe(false);
+      }
+    }
+  });
+
   it('제목이 쪽 맨 끝에 홀로 남지 않는다', () => {
     const many = Array.from({ length: 11 }, (_, i) => ({ ...SECS[i % SECS.length], label: `L${i}` }));
     for (const page of paginate(pdfBlocks(many))) expect(page[page.length - 1].kind).toBe('para');
