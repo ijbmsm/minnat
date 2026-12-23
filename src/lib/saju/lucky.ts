@@ -67,7 +67,7 @@ export function luckyFor(
     numbers: t.numbers,
     direction: t.direction,
     plainLine: source === 'yongsin'
-      ? `${t.plain}은 내 사주의 균형을 잡아 줘요. 곁에 두면 흐름이 한결 부드러워져요.`
-      : `${t.plain}은 내 사주에서 비교적 옅어요. 곁에 두면 부족한 기운이 채워져요.`,
+      ? `${t.plain}은 내 사주의 균형을 잡아 주는 쪽이에요. 옷이나 소품으로 곁에 두면 마음을 다잡는 데 도움이 되기 쉬워요.`
+      : `${t.plain}은 내 사주에서 비교적 옅은 쪽이에요. 옷이나 소품으로 곁에 두고 비어 있는 쪽을 떠올려 보는 게 좋아요.`,
   };
 }

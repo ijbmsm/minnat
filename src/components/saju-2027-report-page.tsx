@@ -30,7 +30,7 @@ const PENDING_KEY = "saju:report2027:pending";
 const PAID_WAIT_MS = 4000;
 const PAID_WAIT_TRIES = 150; // 4초 x 150 = 10분
 const PENDING_SIT_KEY = "saju:report2027:situation";
-const DOMAIN_ROWS = [["career", "일"], ["money", "돈"], ["love", "연애·관계"]] as const;
+const DOMAIN_ROWS = [["career", "일"], ["money", "돈"], ["love", "연애"]] as const;
 
 const field = {
   width: "100%", boxSizing: "border-box" as const, border: `1px solid ${INK.cardLine}`, borderRadius: 10,
@@ -128,7 +128,7 @@ export function Saju2027ReportPage() {
         clearTimeout(slow);
         if (tries < PAID_WAIT_TRIES) { setTimeout(tick, PAID_WAIT_MS); return; }
         setWaiting(null);
-        setErr("네트워크가 끊겼어요. 이 화면을 새로고침해 주세요.");
+        setErr("인터넷 연결이 잠깐 끊겼어요. 이 화면을 새로고침해 주세요.");
       }
     };
     tick();
@@ -164,7 +164,7 @@ export function Saju2027ReportPage() {
       if (order) { waitForPaid(p, order, situation); return; }
       track("saju_lock_view", ev(pw, "report2027", { reading: "page", place: "report", hour: p.hour !== null }));
       setTimeout(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
-    } catch { setErr("네트워크가 끊겼어요. 다시 해 주세요."); }
+    } catch { setErr("인터넷 연결이 잠깐 끊겼어요. 다시 눌러 주세요."); }
     finally { setBusy(false); }
   }
 

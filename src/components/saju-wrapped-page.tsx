@@ -41,7 +41,7 @@ function BirthForm({ button, onDone }: { button: string; onDone: (code: string) 
       if (!res.ok || !data.code) { setErr(data.error ?? "다시 해 주세요."); return; }
       track("saju_wrapped_make", { via: "form" });
       onDone(data.code);
-    } catch { setErr("네트워크가 끊겼어요. 다시 해 주세요."); }
+    } catch { setErr("인터넷 연결이 잠깐 끊겼어요. 다시 눌러 주세요."); }
     finally { setBusy(false); }
   }
 

@@ -13,6 +13,8 @@
  */
 import { parseJsonArrayLoose } from './json-repair';
 import { polishCopy } from './copy-rules';
+import { fitSections } from './writing-standard';
+import { SAJU_ERROR } from './error-copy';
 
 export interface ParsedSection { label?: string; title: string; body: string }
 
@@ -40,6 +42,19 @@ export function parseSections(raw: string): ParsedSection[] {
     .filter(s => s.title || s.body);
   if (sections.length === 0) throw new Error('파싱된 섹션 없음');
   return sections;
+}
+
+/**
+ * 파싱 + 칸 기준 맞추기 (writing-standard.ts). 칸 하나가 이상해도 풀이 전체를 버리지 않는다.
+ * 저장된 원문(캐시)도 다시 읽을 때 같은 기준으로 맞춰진다.
+ */
+export function parseFittedSections(labels: string[], logLabel: string): (raw: string) => ParsedSection[] {
+  return (raw: string) => {
+    const { sections, notes } = fitSections(parseSections(raw), labels);
+    if (notes.length) console.info(`[saju fit] ${logLabel} ${notes.map(n => `${n.label}:${n.what}`).join(' / ').slice(0, 400)}`);
+    if (sections.length === 0) throw new Error('파싱된 섹션 없음');
+    return sections;
+  };
 }
 
 export type PipelineError = { ok: false; status: number; body: Record<string, unknown> };
@@ -101,7 +116,8 @@ export async function generateSections<S>(d: GenerateDeps<S>): Promise<{ ok: tru
   } catch (err) {
     await d.releaseLLM();
     await d.onFail?.();
-    return { ok: false, status: 502, body: { error: `AI 해석 실패: ${err instanceof Error ? err.message : err}` } };
+    console.error(`[saju] AI 호출 실패: ${err instanceof Error ? err.message : err}`);
+    return { ok: false, status: 502, body: { error: SAJU_ERROR.aiFailed } };
   }
 
   let sections: S[];
@@ -109,7 +125,8 @@ export async function generateSections<S>(d: GenerateDeps<S>): Promise<{ ok: tru
     sections = d.parse(raw);
   } catch {
     await d.onFail?.();
-    return { ok: false, status: 502, body: { error: 'AI 응답 파싱 실패', raw } };
+    console.error(`[saju] AI 응답 파싱 실패: ${raw.slice(0, 200)}`);
+    return { ok: false, status: 502, body: { error: SAJU_ERROR.aiFailed } };
   }
 
   await d.cacheSet(d.cacheKey, raw, d.cacheTtl);

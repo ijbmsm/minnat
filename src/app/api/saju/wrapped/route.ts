@@ -11,6 +11,7 @@ import { calcSajuServer } from '@/lib/saju/server';
 import { analyzeChart } from '@/lib/saju/chart';
 import { flowInputFromChart } from '@/lib/saju/flow';
 import { wrappedCode, wrappedOf } from '@/lib/saju/wrapped';
+import { SAJU_ERROR } from '@/lib/saju/error-copy';
 
 const Body = z.object({ person: PersonSchema });
 const limiter = createLimiter('saju-wrapped', 120, '1 d');
@@ -20,11 +21,11 @@ export interface WrappedResponse { code: string }
 export async function POST(req: NextRequest): Promise<NextResponse> {
   let body: z.infer<typeof Body>;
   try { body = Body.parse(await req.json()); }
-  catch { return NextResponse.json({ error: '잘못된 요청 형식' }, { status: 400 }); }
+  catch { return NextResponse.json({ error: SAJU_ERROR.badRequest }, { status: 400 }); }
 
   const ipHash = await ipHashFrom(req.headers);
   if (!(await checkRateLimit(limiter, ipHash ?? 'noip')).allowed) {
-    return NextResponse.json({ error: '오늘은 여기까지예요. 내일 다시 해 주세요.' }, { status: 429 });
+    return NextResponse.json({ error: '오늘은 여기까지예요. 내일 다시 열려요.' }, { status: 429 });
   }
 
   const p = body.person;

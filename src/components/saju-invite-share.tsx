@@ -24,7 +24,7 @@ export function InviteShareActions({ path, hookLine, place, text: textOverride, 
     try { await navigator.clipboard.writeText(url("link")); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* ignore */ }
   }
   async function share() {
-    const text = textOverride ?? `${hookLine} — 생년월일만 넣으면 우리 궁합이 바로 나와`;
+    const text = textOverride ?? `내 사주에 "${hookLine}" 이렇게 나왔는데, 생년월일만 넣으면 우리 궁합도 바로 나와`;
     if (typeof navigator.share === "function") {
       track(event, { via: "sheet", place });
       try { await navigator.share({ title, text, url: url("link") }); return; } catch { /* 취소 */ return; }

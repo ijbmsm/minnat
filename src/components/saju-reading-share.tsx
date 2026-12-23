@@ -102,7 +102,7 @@ export function ReadingShareSheet({ readingId, type, pillar, version, mine, hasC
       }
       const r = await deliver("image", path, readingFileName(pillar, type, "png"), `${typeLabel} 카드`, "image/png");
       if (r === "shared" || r === "saved") track("saju_share_image", { ...props, what: "reading", via: r, fmt: imageFmt });
-      if (r === "failed") setFailed("카드를 만들지 못했어요. 잠시 뒤에 다시 해 주세요.");
+      if (r === "failed") setFailed("카드를 만들지 못했어요. 잠시 뒤에 다시 눌러 주세요.");
     } finally { setBusy(null); }
   }
 
@@ -118,7 +118,7 @@ export function ReadingShareSheet({ readingId, type, pillar, version, mine, hasC
       }
       const r = await deliver("pdf", readingPdfPath(readingId, version), readingFileName(pillar, type, "pdf"), `${typeLabel} 풀이`, "application/pdf");
       if (r === "shared" || r === "saved") track("saju_share_pdf", { ...props, via: r });
-      if (r === "failed") setFailed("PDF를 만들지 못했어요. 잠시 뒤에 다시 해 주세요.");
+      if (r === "failed") setFailed("PDF를 만들지 못했어요. 잠시 뒤에 다시 눌러 주세요.");
     } finally { setBusy(null); }
   }
 

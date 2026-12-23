@@ -16,11 +16,13 @@ import { cacheGet, cacheSet, cacheDel } from '@/lib/saju/cache';
 import { chargeForReading, refundCredit, maybeRewardReferrer, isSajuFree } from '@/lib/saju/credits';
 import { reserveLLMCall, releaseLLMCall, MonthlyCapError } from '@/lib/saju/spend';
 import { computeCompat, saveCompatReading, findSeenCompat, PersonSchema, RelationSchema, COMPAT_MAX_TOKENS, type CompatPerson } from '@/lib/saju/compat-server';
-import { parseSections, runPaidReading } from '@/lib/saju/pipeline';
+import { parseFittedSections, runPaidReading } from '@/lib/saju/pipeline';
+import { COMPAT_FEATURE } from '@/lib/saju/features';
 import { generationLock } from '@/lib/saju/generating';
 
 export const maxDuration = 120;
 import type { ReadingCredit } from '@/app/api/saju/reading/route';
+import { SAJU_ERROR } from '@/lib/saju/error-copy';
 
 // ── 요청 스키마 ──
 
@@ -56,18 +58,18 @@ export interface CompatResponse {
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
   if (!process.env.ANTHROPIC_API_KEY) {
-    return NextResponse.json({ error: 'ANTHROPIC_API_KEY 미설정' }, { status: 503 });
+    return NextResponse.json({ error: SAJU_ERROR.notReady }, { status: 503 });
   }
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: '로그인이 필요합니다.' }, { status: 401 });
+  if (!user) return NextResponse.json({ error: SAJU_ERROR.login }, { status: 401 });
 
   let body: z.infer<typeof RequestSchema>;
   try {
     body = RequestSchema.parse(await req.json());
   } catch {
-    return NextResponse.json({ error: '잘못된 요청 형식' }, { status: 400 });
+    return NextResponse.json({ error: SAJU_ERROR.badRequest }, { status: 400 });
   }
   const { personA, personB, relation, tier, refresh } = body;
   const a: CompatPerson = personA;
@@ -77,7 +79,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   try {
     computed = computeCompat(a, b, relation, tier);
   } catch (err) {
-    return NextResponse.json({ error: `사주 계산 오류: ${err instanceof Error ? err.message : err}` }, { status: 500 });
+    return NextResponse.json({ error: SAJU_ERROR.calc, detail: String(err instanceof Error ? err.message : err).slice(0, 120) }, { status: 500 });
   }
   const { fpA, fpB, analysis, cacheKey, seenPattern, system, user: userMsg } = computed;
   // 같은 두 사람·같은 관계는 해가 바뀌어도, 점수 기준이 바뀌어도 다시 무료 (예전 키로 본 것도 포함)
@@ -102,7 +104,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       if (!c.ok) return c;
       return { ok: true, credit: { via: c.via, balance: c.balance, free: isSajuFree() }, refundable: c.via === 'credit' };
     },
-    creditMessage: '크레딧을 다 썼어. 상대에게 초대 링크를 보내면 크레딧 없이 둘 다 볼 수 있어.',
+    creditMessage: SAJU_ERROR.creditCompat,
     refund: () => refundCredit(user.id, cacheKey),
     reserveLLM: async () => {
       try { await reserveLLMCall(user.id); return 'ok'; }
@@ -110,7 +112,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     },
     releaseLLM: () => releaseLLMCall(user.id),
     callLLM: async () => (await callSajuLLM({ label: `compat:${relation}`, system, user: userMsg, maxTokens: COMPAT_MAX_TOKENS })).text,
-    parse: parseSections,
+    parse: parseFittedSections(COMPAT_FEATURE.sections.map(s => s.label), `compat:${relation}`),
     save,
     rewardReferrer: () => { void maybeRewardReferrer(user.id); },
   });

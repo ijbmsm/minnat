@@ -9,6 +9,7 @@ import { BRANCHES, SIPSHIN, STEMS, type Branch, type Sipshin, type Stem } from '
 import { getSipshin } from './sipshin';
 import { monthFlow, yearFlow, yearPillarOf, type FlowDomain, type FlowInput, type FlowTone } from './flow';
 import { SEUN_PHRASE } from './plain-flow';
+import { GRADE_PHRASE, TONE_GRADE } from './writing-standard';
 
 export const WRAPPED_YEAR = 2027;
 /** 이 기기에서 내가 만든 카드 코드 (내 카드면 저장·보내기, 남의 카드면 "내 것도 보기") */
@@ -121,19 +122,14 @@ export const WRAPPED_KEYWORD: Record<Sipshin, string> = {
 
 /** 그해 총운 한 단어 */
 export const WRAPPED_TONE_WORD: Record<FlowTone, string> = {
-  대길: '잘 풀리는 해',
-  길: '괜찮은 해',
-  평: '무난한 해',
-  주의: '숨 고르는 해',
+  대길: GRADE_PHRASE['아주 좋음'].year,
+  길: GRADE_PHRASE['좋음'].year,
+  평: GRADE_PHRASE['보통'].year,
+  주의: GRADE_PHRASE['조심'].year,
 };
 
 /** 분야별 칸에 붙는 말 */
-export const WRAPPED_DOMAIN_TONE: Record<FlowTone, string> = {
-  대길: '아주 좋음',
-  길: '좋음',
-  평: '무난',
-  주의: '살살',
-};
+export const WRAPPED_DOMAIN_TONE: Record<FlowTone, string> = TONE_GRADE;
 
 export const WRAPPED_DOMAIN_LABEL: Record<WrappedDomain, string> = { love: '연애', money: '돈', career: '일' };
 /** 화면에 늘어놓는 순서 (일 · 돈 · 연애). 코드 순서(WRAPPED_DOMAINS)는 그대로 둔다 */

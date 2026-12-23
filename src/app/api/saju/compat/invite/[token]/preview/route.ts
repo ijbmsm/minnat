@@ -9,6 +9,7 @@ import { computeCompat, PersonSchema } from '@/lib/saju/compat-server';
 import type { CompatAnalysis } from '@/lib/saju/compat';
 import { memberFacts } from '@/lib/saju/group';
 import { situationsOf, drinkRoleTitle, type Situation } from '@/lib/saju/situations';
+import { SAJU_ERROR } from '@/lib/saju/error-copy';
 
 const RequestSchema = z.object({ person: PersonSchema });
 
@@ -37,7 +38,7 @@ export async function POST(
 
   let body: z.infer<typeof RequestSchema>;
   try { body = RequestSchema.parse(await req.json()); }
-  catch { return NextResponse.json({ error: '잘못된 요청 형식' }, { status: 400 }); }
+  catch { return NextResponse.json({ error: SAJU_ERROR.badRequest }, { status: 400 }); }
 
   try {
     const { analysis, chartA, chartB } = computeCompat(invite.person_a, body.person, invite.relation);
@@ -45,6 +46,6 @@ export async function POST(
     const res: InvitePreviewResponse = { analysis, situations: situationsOf(fa, fb), roles: { a: role(fa), b: role(fb) } };
     return NextResponse.json(res);
   } catch (err) {
-    return NextResponse.json({ error: `사주 계산 오류: ${err instanceof Error ? err.message : err}` }, { status: 500 });
+    return NextResponse.json({ error: SAJU_ERROR.calc, detail: String(err instanceof Error ? err.message : err).slice(0, 120) }, { status: 500 });
   }
 }

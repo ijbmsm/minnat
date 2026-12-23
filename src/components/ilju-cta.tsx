@@ -32,7 +32,7 @@ export function IljuCta({ pillar }: { pillar: string }) {
     setBusy(false);
     if (r === "shared" || r === "saved") track("ilju_share", { pillar, via: r });
     if (r === "saved") setNote("이미지를 저장했어요. 스토리에 올려 보세요.");
-    if (r === "failed") setNote("이미지를 못 만들었어요. 잠시 뒤 다시 해 주세요.");
+    if (r === "failed") setNote("이미지를 못 만들었어요. 잠시 뒤 다시 눌러 주세요.");
   }
 
   return (

@@ -26,7 +26,7 @@ export const REPORT_VERSION = '1.0.0';
 
 export type ReportDomain = Exclude<FlowDomain, 'total'>;
 export const REPORT_DOMAINS: readonly ReportDomain[] = ['career', 'money', 'love'];
-export const REPORT_DOMAIN_LABEL: Record<ReportDomain, string> = { career: '일', money: '돈', love: '연애·관계' };
+export const REPORT_DOMAIN_LABEL: Record<ReportDomain, string> = { career: '일', money: '돈', love: '연애' };
 
 /** 근거 한 줄 — AI 에게 넘기는 유일한 재료 */
 export interface ReportFact {
@@ -203,7 +203,7 @@ export function factIndex(r: Report2027Data): Map<string, ReportFact> {
     // 1.5.0 공통 기준: 쉬운 뜻 먼저, 이름은 괄호로 (docs/saju-style.md §2)
     add({ id: 'T.year', text: `2027 ${t.year.stem}${t.year.branch}년의 윗글자는 나에게 ${SIPSHIN_PLAIN[t.year.sipshin]}(${t.year.sipshin})`, delta: 0 });
     for (const x of t.months) add({ id: `T.M${mm(x.month)}`, text: `${x.month}월(${x.stem}${x.branch}월)의 윗글자는 나에게 ${SIPSHIN_PLAIN[x.sipshin]}(${x.sipshin})`, delta: 0 });
-    add({ id: 'T.body', text: `${t.body === '신강' ? '내 힘이 센 편' : t.body === '신약' ? '기댈 힘이 필요한 편' : '균형 잡힌 편'}(${t.body})`, delta: 0 });
+    add({ id: 'T.body', text: `${t.body === '신강' ? '내 힘이 센 편' : t.body === '신약' ? '내 힘이 약한 편' : '균형 잡힌 편'}(${t.body})`, delta: 0 });
     if (t.decade) add({ id: 'T.decade', text: `지금 10년 흐름(대운)은 ${t.decade.stem}${t.decade.branch}, 나에게 ${SIPSHIN_PLAIN[t.decade.sipshin]}(${t.decade.sipshin})`, delta: 0 });
   }
   if (r.decade) add({ id: 'D.now', text: `${r.decade.from}~${r.decade.to}년 10년 중 ${r.decade.nth}번째 해, ${r.decade.phrase}`, delta: 0 });

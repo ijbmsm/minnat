@@ -14,11 +14,12 @@ import { PillarTile, AnimalBadge } from "./saju-visual";
 import { OhaengStackBar } from "./saju-rich";
 import type { Line, Report2027Text } from "@/lib/saju/report2027-prompt";
 import { BodyPanel, Calendar2027, DaeunTable, MonthTable, PillarTable } from "./saju-2027-detail";
+import { TONE_GRADE } from "@/lib/saju/writing-standard";
 
 export const SERIF = 'var(--font-noto-serif-kr), "Apple SD Gothic Neo", serif';
 export const SANS = 'var(--font-sans), "Apple SD Gothic Neo", sans-serif';
 
-const TONE_WORD: Record<string, string> = { 대길: "아주 좋음", 길: "좋음", 평: "보통", 주의: "조심" };
+const TONE_WORD: Record<string, string> = TONE_GRADE;
 
 /** 열두 달 막대 — 좋은 달은 금색, 조심할 달은 숫자만 진하게 */
 export function MonthBars({ totals, best, worst, caption }: { totals: number[]; best: number[]; worst: number; caption?: string }) {
@@ -325,7 +326,7 @@ export function Report2027Full({ data, text, note, chart }: { data: Report2027Da
                   <span style={{ flex: "0 0 auto", width: 52, height: 52, borderRadius: 999, display: "flex", alignItems: "center", justifyContent: "center",
                     fontFamily: SERIF, fontSize: 20, fontWeight: 700, background: good ? INK.accent : INK.panel, color: good ? INK.onGold : INK.ink }}>{mt.month}월</span>
                   <div style={{ minWidth: 0 }}>
-                    {(good || bad) && <p style={{ margin: "0 0 2px", fontFamily: SANS, fontSize: 12, fontWeight: 800, color: good ? INK.accent : INK.ink45 }}>{good ? "좋은 달" : "쉬어 갈 달"} · 전체 {m.scores.total}점</p>}
+                    {(good || bad) && <p style={{ margin: "0 0 2px", fontFamily: SANS, fontSize: 12, fontWeight: 800, color: good ? INK.accent : INK.ink45 }}>{good ? "좋은 달" : "조심할 달"} · 전체 {m.scores.total}점</p>}
                     {!good && !bad && <p style={{ margin: "0 0 2px", fontFamily: SANS, fontSize: 12, fontWeight: 700, color: INK.ink45 }}>전체 {m.scores.total}점</p>}
                     <p style={{ margin: 0, fontFamily: SERIF, fontSize: 18, fontWeight: 700, lineHeight: 1.4, wordBreak: "keep-all" }}>{mt.title}</p>
                   </div>

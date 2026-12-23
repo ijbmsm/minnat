@@ -248,7 +248,7 @@ export function SajuGroupPage({ group, example }: { group: GroupView | null; isN
       saveMine(data.token, { memberId: data.memberId, memberKey: data.memberKey });
       track("saju_group_create", {});
       router.push(data.path);
-    } catch { setErr("네트워크가 끊겼어요. 다시 해 주세요."); }
+    } catch { setErr("인터넷 연결이 잠깐 끊겼어요. 다시 눌러 주세요."); }
     finally { setBusy(false); }
   }
 
@@ -299,7 +299,7 @@ export function SajuGroupPage({ group, example }: { group: GroupView | null; isN
       setMine(readMine());
       track("saju_group_join", { n: group!.members.length + 1 });
       router.refresh();
-    } catch { setErr("네트워크가 끊겼어요. 다시 해 주세요."); }
+    } catch { setErr("인터넷 연결이 잠깐 끊겼어요. 다시 눌러 주세요."); }
     finally { setBusy(false); }
   }
 
