@@ -326,13 +326,13 @@ function scoreRaw(inp: FlowInput, stem: Stem, branch: Branch): Raw {
   const yearB = at('년');
   if (dayB) {
     if (pairIn(YUKHAP, branch, dayB)) {
-      push(r, 'love', 12, '배우자 자리(일지)와 잘 맞아서 가까워지기 쉬워요');
+      push(r, 'love', 12, '연인·배우자와 마음이 잘 맞아 가까워지기 쉬워요');
       push(r, 'total', 3, '');
     } else if (samhapWith(branch, dayB)) {
-      push(r, 'love', 5, '배우자 자리(일지)와 손발이 맞아요');
+      push(r, 'love', 5, '연인·배우자와 손발이 잘 맞아요');
     }
     if (pairIn(CHUNG, branch, dayB)) {
-      push(r, 'love', -10, '배우자 자리(일지)와 부딪혀서 관계가 크게 바뀔 수 있어요');
+      push(r, 'love', -10, '연인·배우자와 부딪혀서 관계가 크게 바뀔 수 있어요');
       push(r, 'total', -4, '내 자리(일지)가 흔들려서 이사나 관계 변화가 생기기 쉬워요');
     }
   }
