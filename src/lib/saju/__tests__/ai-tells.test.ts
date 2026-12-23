@@ -113,3 +113,38 @@ describe('1.5.0 공통 기준 (docs/saju-style.md)', () => {
     expect(factSentence('성과가 보상으로 이어져요')).toBe('성과가 보상으로 이어져요');
   });
 });
+
+describe('1.5.1 빈칸 채우기 (계산값 문장)', () => {
+  it('흐름이 바뀌는 때가 비면 오르는 달·내려가는 달 두 문장을 채운다', async () => {
+    const { validateReport } = await import('../report2027-prompt');
+    const { reportDataFor } = await import('../report2027-server');
+    const { SAMPLE_TEXT, SAMPLE_BIRTH } = await import('../report2027-sample');
+    const { factIndex } = await import('../report2027');
+    const d = reportDataFor({ ...SAMPLE_BIRTH, dayBoundaryRule: 'midnight' });
+    const t = JSON.parse(JSON.stringify(SAMPLE_TEXT));
+    t.turns = [];
+    const { text } = validateReport(t, d);
+    expect(text.turns.length).toBe(2);
+    expect(text.turns[0].t).toContain(`${d.turns.up}월에 전달보다 가장 크게 올라요`);
+    expect(text.turns[1].t).toContain(`${d.turns.down}월에는`);
+    const ids = new Set(factIndex(d).keys());
+    for (const l of text.turns) for (const id of l.b) expect(ids.has(id)).toBe(true);
+  });
+  it('달 more 가 빠지면 line 에 안 쓴 근거로 채운다', async () => {
+    const { validateReport } = await import('../report2027-prompt');
+    const { reportDataFor } = await import('../report2027-server');
+    const { SAMPLE_TEXT, SAMPLE_BIRTH } = await import('../report2027-sample');
+    const { factIndex } = await import('../report2027');
+    const d = reportDataFor({ ...SAMPLE_BIRTH, dayBoundaryRule: 'midnight' });
+    const t = JSON.parse(JSON.stringify(SAMPLE_TEXT));
+    for (const m of t.months) delete m.more;
+    const { text } = validateReport(t, d);
+    const ids = new Set(factIndex(d).keys());
+    for (const m of text.months) {
+      expect(m.more, `${m.month}월`).toBeTruthy();
+      expect(m.more!.t).toMatch(/요\.$/);
+      for (const id of m.more!.b) expect(ids.has(id)).toBe(true);
+      expect(m.line.b).not.toContain(m.more!.b[0]);
+    }
+  });
+});

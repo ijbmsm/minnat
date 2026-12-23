@@ -19,7 +19,7 @@ import { findAiTells, avoidWordsLine } from './humanize/ai-tells';
 import { FLOW_DOMAINS } from './flow';
 import {
   REPORT_DOMAINS, REPORT_DOMAIN_LABEL, factIndex,
-  type Report2027Data, type ReportDomain,
+  type Report2027Data, type ReportDomain, type ReportFact,
 } from './report2027';
 
 export const REPORT_PROMPT_VERSION = '1.5.0'; // 2026-12-23 해요체·문장 더 넉넉히·달마다 more (1.2.0) + im-not-ai AI 말투 규칙 (1.3.0) + 점수·같은 말 반복·뜻 없는 제목 (1.4.0) + 사이트 공통 기준 docs/saju-style.md 맞춤 (1.5.0)
@@ -282,6 +282,50 @@ export function fallbackMonth(r: Report2027Data, month: number): MonthText {
   };
 }
 
+/** 그달 근거 중 화면 근거(factIndex)에 들어가는 것만 — 분야 근거가 그달 전체 근거와 같으면 index 에서 빠진다 */
+function monthFacts(r: Report2027Data, month: number): { f: ReportFact; d: string }[] {
+  const m = r.months.find(x => x.month === month);
+  if (!m) return [];
+  const total = new Set(m.facts.total.map(f => f.text));
+  const out: { f: ReportFact; d: string }[] = [];
+  for (const d of ['total', 'career', 'money', 'love'] as const) {
+    for (const f of m.facts[d]) if (d === 'total' || !total.has(f.text)) out.push({ f, d });
+  }
+  // 기운 이름이 들어간 근거("쇠 기운이 세게 잡혀서")는 뒤로 — 쉬운 장면 문장이 먼저
+  return out.sort((a, b) => Number(/기운/.test(a.f.text)) - Number(/기운/.test(b.f.text)));
+}
+
+/**
+ * 1.5.1 달 more 가 빠졌을 때 채우는 문장 — line 에 안 쓴 근거 하나 (2026-12-23 세 번째 실제 풀이에서 7월 more 가 빠져 빈칸이 보였다)
+ */
+export function fallbackMore(r: Report2027Data, month: number, used: string[]): Line | null {
+  const usedSet = new Set(used);
+  const pick = monthFacts(r, month).find(x => !usedSet.has(x.f.id) && x.d !== 'total')
+    ?? monthFacts(r, month).find(x => !usedSet.has(x.f.id));
+  if (!pick) return null;
+  const head = pick.d === 'total' ? '' : `${REPORT_DOMAIN_LABEL[pick.d as ReportDomain]} 쪽은 `;
+  return { t: `${head}${factSentence(pick.f.text)}.`, b: [pick.f.id] };
+}
+
+/**
+ * 1.5.1 "흐름이 바뀌는 때" 가 비었을 때 채우는 두 문장 — 가장 크게 오르는 달·내려가는 달과 그 달 근거.
+ * 세 번 뽑은 실제 풀이에서 AI 가 turns 를 세 번 다 비웠다. 결제 화면이 "?월에 오르고 ?월에 꺾여요, 왜 그런지까지" 라고 약속하는 칸이라 비우면 안 된다.
+ */
+export function fallbackTurns(r: Report2027Data): Line[] {
+  const out: Line[] = [];
+  // 쉬운 장면 문장(기운 이름 없는 것)을 먼저, 그 안에서 점수를 가장 많이 움직인 근거
+  const plainFirst = (a: { f: ReportFact }, b: { f: ReportFact }) => Number(/기운/.test(a.f.text)) - Number(/기운/.test(b.f.text));
+  const up = monthFacts(r, r.turns.up).filter(x => x.f.delta > 0).sort((a, b) => plainFirst(a, b) || b.f.delta - a.f.delta)[0];
+  const down = monthFacts(r, r.turns.down).filter(x => x.f.delta < 0).sort((a, b) => plainFirst(a, b) || a.f.delta - b.f.delta)[0];
+  out.push(up
+    ? { t: `${r.turns.up}월에 전달보다 가장 크게 올라요. ${factSentence(up.f.text)}.`, b: ['Y.turn.up', up.f.id] }
+    : { t: `${r.turns.up}월에 전달보다 가장 크게 올라요.`, b: ['Y.turn.up'] });
+  out.push(down
+    ? { t: `${r.turns.down}월에는 전달보다 가장 크게 내려가요. ${factSentence(down.f.text)}.`, b: ['Y.turn.down', down.f.id] }
+    : { t: `${r.turns.down}월에는 전달보다 가장 크게 내려가요.`, b: ['Y.turn.down'] });
+  return out;
+}
+
 /** 1.4.0 뜻이 안 풀린 기운 제목 ("불이 들어와 가벼워지는 해", "쇠 기운의 달") */
 const ELEMENT_TITLE_RE = /(나무|불|흙|쇠|물)(\s?기운|이\s?들어|가\s?들어|이\s?세|가\s?세)/u;
 
@@ -359,12 +403,14 @@ export function validateReport(raw: unknown, r: Report2027Data): { text: Report2
     const fb = fallbackMonth(r, month);
     const line = keep(`month.${month}.line`, s.line, [month]) ?? fb.line;
     const todo = keep(`month.${month}.todo`, s.todo, [month]) ?? fb.todo;
-    const more = s.more ? keep(`month.${month}.more`, s.more, [month]) ?? undefined : undefined;
+    const more = (s.more ? keep(`month.${month}.more`, s.more, [month]) : null)
+      ?? fallbackMore(r, month, [...line.b, ...todo.b]) ?? undefined;
     const title = typeof s.title === 'string' && s.title.trim() && !findJargon(s.title).length && !/\d+\s*월/.test(s.title) && !ELEMENT_TITLE_RE.test(s.title) ? s.title.trim() : fb.title;
     return { month, title, line, ...(more ? { more } : {}), todo };
   });
 
-  const turns = (Array.isArray(o.turns) ? o.turns : []).map((l, i) => keep(`turns.${i}`, l, [r.turns.up, r.turns.down])).filter((x): x is Line => !!x);
+  const aiTurns = (Array.isArray(o.turns) ? o.turns : []).map((l, i) => keep(`turns.${i}`, l, [r.turns.up, r.turns.down])).filter((x): x is Line => !!x);
+  const turns = aiTurns.length ? aiTurns : fallbackTurns(r);
   const decade = r.decade && o.decade ? keep('decade', o.decade, []) : null;
 
   return { text: { headline, summary, domains, months, turns, decade }, dropped };
