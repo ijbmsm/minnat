@@ -133,16 +133,16 @@ function PassItOn({ form, relation }: { form: PersonForm; relation: InvitePublic
     try {
       const res = await fetch('/api/saju/compat/invite', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ person, relation }) });
       const data = await res.json() as InviteCreateResponse & { error?: string };
-      if (!res.ok) { setErr(data.error ?? '오류'); return; }
+      if (!res.ok) { setErr(data.error ?? '링크를 만들지 못했어요. 잠시 뒤 다시 눌러 주세요.'); return; }
       track('saju_invite_create', { relation, place: 'invite_received', open: data.open });
       setMine(data);
-    } catch { setErr('네트워크 오류'); }
+    } catch { setErr('인터넷 연결이 잠깐 끊겼어요. 다시 눌러 주세요.'); }
     finally { setBusy(false); }
   }
   return (
     <div style={{ border: `1px solid rgb(var(--sj-gold-rgb) / 0.35)`, borderRadius: 14, background: 'rgb(var(--sj-gold-rgb) / 0.06)', padding: '18px 16px' }}>
       <p style={{ margin: 0, fontFamily: SANS, fontSize: 16, fontWeight: 700, color: INK.ink }}>
-        {mine ? '내 링크 나왔어요' : '나도 단톡방에 던져 보기'}
+        {mine ? '내 링크 나왔어요' : '나도 단톡방에 던져 보세요'}
       </p>
       <p style={{ margin: '6px 0 12px', fontFamily: SANS, fontSize: 14, lineHeight: 1.6, color: INK.ink70, wordBreak: 'keep-all' }}>
         {mine ? '받은 사람이 생일만 넣으면 나랑 케미가 바로 나와요. 내 생년월일은 안 보여요.' : '방금 넣은 생일로 내 링크를 만들어요. 친구들이 누군지 알아보게 이름만 적어 주세요.'}
@@ -163,7 +163,7 @@ function PassItOn({ form, relation }: { form: PersonForm; relation: InvitePublic
           window.location.href = '/saju/group';
         }}
         style={{ display: 'block', margin: '12px auto 0', padding: '4px 0', border: 'none', background: 'none', cursor: 'pointer', fontFamily: SANS, fontSize: 14, color: INK.ink70, textDecoration: 'underline' }}>
-        여럿이면 단톡방 궁합으로
+        여럿이면 단톡방 궁합이 더 재밌어요
       </button>
     </div>
   );
@@ -207,11 +207,11 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
     try {
       const res = await fetch(`/api/saju/compat/invite/${token}/preview`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ person }) });
       const data = await res.json() as InvitePreviewResponse & { error?: string };
-      if (!res.ok) { setError(data.error ?? '오류'); return; }
+      if (!res.ok) { setError(data.error ?? '결과를 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.'); return; }
       setAnalysis(data.analysis);
       if (data.situations && data.roles) setExtras({ situations: data.situations, roles: data.roles });
       track('saju_preview_view', { type: 'invite' });
-    } catch { setError('네트워크 오류'); }
+    } catch { setError('인터넷 연결이 잠깐 끊겼어요. 다시 눌러 주세요.'); }
     finally { setLoading(false); }
   }, [form, token, loggedIn, needSex]);
 
@@ -225,7 +225,7 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
     try {
       const res = await fetch(`/api/saju/compat/invite/${token}/accept`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ person }) });
       const data = await res.json() as CompatResponse & { error?: string; message?: string };
-      if (!res.ok) { setError(data.message ?? data.error ?? '오류'); return; }
+      if (!res.ok) { setError(data.message ?? data.error ?? '풀이를 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.'); return; }
       setResult(data); setAnalysis(data.analysis);
       track('saju_invite_accept', { relation: invite?.relation ?? 'lover' });
       // 로그인하고 바로 수락하면 미리보기를 안 거친다 — 상황별 궁합만 따로 받아 온다 (LLM 없음)
@@ -233,7 +233,7 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
         .then((r) => r.ok ? r.json() as Promise<InvitePreviewResponse> : null)
         .then((d) => { if (d?.situations && d.roles) setExtras({ situations: d.situations, roles: d.roles }); })
         .catch(() => { /* 없어도 된다 */ });
-    } catch { setError('네트워크 오류'); }
+    } catch { setError('인터넷 연결이 잠깐 끊겼어요. 다시 눌러 주세요.'); }
     finally { setLoading(false); }
   }, [form, token, invite, needSex]);
 

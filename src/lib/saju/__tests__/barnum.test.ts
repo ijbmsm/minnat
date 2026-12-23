@@ -155,10 +155,18 @@ describe('풀이 프롬프트 — 이 차트만의 근거를 실제로 넘긴다
     expect(love).not.toContain('[올해 20');
   });
 
-  it('말투 규칙: 본문·근거 어디에도 용어 금지 — "문단에 하나까지" 허용이 없다', () => {
-    expect(VOICE_RULES).not.toContain('문단에 하나까지');
-    expect(VOICE_RULES).toContain('어디에도 명리 용어를 하나도 쓰지 마');
+  // 2026-12-23 사용자: "용어를 안쓰라는게 아냐. 용어를 쓰되 써야할곳에만 딱 믿음직스럽게 쓰고, 잘 풀어서 설명해주고."
+  it('말투 규칙: 제목·본문·해볼 것은 용어 0개, 근거만 두 개까지 쉬운 뜻 먼저', () => {
+    expect(VOICE_RULES).toContain('제목·본문·해볼 것에는 명리 용어를 쓰지 마');
+    expect(VOICE_RULES).toContain('근거 문단에서는 근거가 되는 용어를 두 개까지');
+    expect(VOICE_RULES).toContain('쉬운 뜻을 먼저 말하고 이름은 괄호로 한 번만');
     expect(VOICE_RULES).toContain('귀인');
+  });
+
+  it('말투 규칙: 해요체 하나, im-not-ai 번역투 규칙이 붙어 있다', () => {
+    expect(VOICE_RULES).toContain('해요체로 써');
+    expect(VOICE_RULES).not.toContain('반말로 써');
+    expect(VOICE_RULES).toContain('[번역투·AI 티 금지');
   });
 
   it('정해진 달 이유에 명리 용어 괄호가 새지 않는다', () => {

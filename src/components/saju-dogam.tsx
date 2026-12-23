@@ -212,7 +212,7 @@ function DailyCard({ today, point, flipped, onFlip, lucky, bestHour, streak }: {
                   </div>
                 )}
                 {bestHour && <div>오늘 가장 좋은 시간: <b style={{ color: INK.ink }}>{bestHour}</b></div>}
-                {streak > 1 && <div style={{ color: INK.gold }}>{streak}일째 이어서 뽑는 중</div>}
+                {streak > 1 && <div style={{ color: INK.gold }}>{streak}일째 이어서 뽑고 있어요</div>}
               </div>
             </>
           )}
@@ -368,7 +368,7 @@ export function SajuDogamPage() {
         <Panel style={{ padding: m ? 22 : 30, textAlign: 'center' }}>
           <div style={{ fontFamily: SERIF, fontSize: 56, color: INK.gold }}>命</div>
           <p style={{ fontFamily: SANS, fontSize: 16, color: INK.ink, lineHeight: 1.7, margin: '10px 0 0', wordBreak: 'keep-all' }}>
-            내 사주를 한 번 보면 오늘의 운 카드가 열려요. 하루 한 장 뒤집어 60갑자 카드를 모아 보세요.
+            내 사주를 한 번 보면 오늘의 운 카드가 열려요. 하루 한 장 뒤집어 날마다 바뀌는 60가지 글자 짝(60갑자) 카드를 모아 보세요.
           </p>
           <Link href="/saju/today" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 48, marginTop: 18, padding: '0 24px', borderRadius: 10,
             background: INK.gold, color: INK.onGold, fontFamily: SANS, fontSize: 16, fontWeight: 700, textDecoration: 'none' }}>
@@ -435,15 +435,15 @@ export function SajuDogamPage() {
                 <span aria-hidden style={{ fontFamily: SERIF, fontSize: 24, color: INK.gold, width: 34, textAlign: 'center' }}>命</span>
                 <div style={{ fontFamily: SANS, fontSize: 14.5, color: INK.ink, lineHeight: 1.55, wordBreak: 'keep-all' }}>
                   {myDayIn === 0
-                    ? <>오늘이 <b style={{ color: INK.gold }}>나의 날</b>이에요. 오늘 일진이 내 일주({gzName(calc.myGz)})와 같아요.</>
-                    : <>다음 <b>나의 날</b>(일진이 내 일주 {gzName(calc.myGz)}{josa(gzName(calc.myGz), '과', '와')} 같은 날)까지 <b style={{ color: INK.gold }}>{myDayIn}일</b> ({(() => { const [, mm, dd] = shiftDate(todayKey, myDayIn).split('-').map(Number); return `${mm}월 ${dd}일`; })()})</>}
+                    ? <>오늘이 <b style={{ color: INK.gold }}>나의 날</b>이에요. 오늘의 글자 짝(일진)이 내가 태어난 날의 글자 짝(일주, {gzName(calc.myGz)})과 같아요.</>
+                    : <>다음 <b>나의 날</b>까지 <b style={{ color: INK.gold }}>{myDayIn}일</b> 남았어요 ({(() => { const [, mm, dd] = shiftDate(todayKey, myDayIn).split('-').map(Number); return `${mm}월 ${dd}일`; })()}). 그날의 글자 짝(일진)이 내가 태어난 날의 글자 짝(일주, {gzName(calc.myGz)}){josa(gzName(calc.myGz), '과', '와')} 같은 날이에요.</>}
                 </div>
               </div>
               {nextGoldenIn !== null && calc.nextGolden && (
                 <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
                   <span aria-hidden style={{ fontFamily: SERIF, fontSize: 24, color: INK.gold, width: 34, textAlign: 'center' }}>金</span>
                   <div style={{ fontFamily: SANS, fontSize: 14.5, color: INK.ink, lineHeight: 1.55 }}>
-                    다음 <b>황금 카드</b>가 나올 날: {calc.nextGolden.month}월 {calc.nextGolden.day}일 <b style={{ color: INK.gold }}>({nextGoldenIn}일 뒤)</b>
+                    다음 <b>황금 카드</b>는 {calc.nextGolden.month}월 {calc.nextGolden.day}일에 나와요 <b style={{ color: INK.gold }}>({nextGoldenIn}일 뒤)</b>
                   </div>
                 </div>
               )}
@@ -456,7 +456,7 @@ export function SajuDogamPage() {
       <Panel style={{ padding: m ? '18px 14px' : '22px 24px' }}>
         <H2 right={<span style={{ fontFamily: MONO, fontSize: 14, color: INK.gold }}>{got.size} / 60</span>}>60갑자 일진 도감</H2>
         <p style={{ margin: '-6px 0 14px', fontFamily: SANS, fontSize: 13, color: INK.ink45, lineHeight: 1.6, wordBreak: 'keep-all' }}>
-          날마다 그날의 간지 카드가 한 장씩 모여요. 60일이 지나야 한 바퀴예요. 금테는 &lsquo;아주 좋음&rsquo; 날에 뽑은 황금 카드, 命은 내 일주예요.
+          날마다 그날의 글자 짝(간지) 카드가 한 장씩 모여요. 글자 짝은 60가지라 60일이 지나야 한 바퀴예요. 금테는 &lsquo;아주 좋음&rsquo; 날에 뽑은 황금 카드이고, 命 표시는 내가 태어난 날과 같은 카드예요.
         </p>
         <DexGrid got={got} golden={golden} todayGz={todayGz} myGz={calc.myGz} m={m} />
       </Panel>

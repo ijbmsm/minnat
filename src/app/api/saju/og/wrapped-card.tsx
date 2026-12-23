@@ -1,12 +1,12 @@
 /**
  * 2027 Wrapped 카드 3장 — 먹물 일주 그림 위에 얹는다.
- *   n=1 내 2027 키워드 · n=2 좋은 달·조심할 달 · n=3 연애·재물·일
+ *   n=1 내 2027 키워드 · n=2 좋은 달·조심할 달 · n=3 일·돈·연애
  * fmt=og 1200×630 (링크 미리보기) · fmt=story 1080×1350 (저장·스토리).
  * 문구는 전부 wrapped.ts 표에서 나온다. 링크로 받은 건 숫자 코드뿐이다.
  */
 import type { IljuCard } from '@/lib/saju/ilju';
 import {
-  WRAPPED_DOMAIN_LABEL, WRAPPED_DOMAIN_TONE, WRAPPED_DOMAINS, wrappedLines, type WrappedData,
+  WRAPPED_DOMAIN_LABEL, WRAPPED_DOMAIN_TONE, WRAPPED_DOMAIN_ORDER, wrappedLines, type WrappedData,
 } from '@/lib/saju/wrapped';
 
 const GLOW: Record<string, string> = {
@@ -31,7 +31,7 @@ export interface WrappedCardInput {
 export function wrappedCardText(w: WrappedData): string {
   const l = wrappedLines(w);
   return [
-    l.phrase, l.toneWord, l.monthsNote, '내 키워드 총운 좋은 달 조심할 달 분야별 이 제일 월 · / drinkplace.kr 0123456789',
+    l.phrase, l.toneWord, l.monthsNote, '내 키워드 총운 좋은 달 조심할 달 분야별 이 가장 좋아요 월 · / drinkplace.kr 0123456789',
     ...Object.values(WRAPPED_DOMAIN_TONE),
   ].join(' ');
 }
@@ -130,7 +130,7 @@ function Domains({ w, c, fmt, serif }: WrappedCardInput) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column' }}>
       <Label fmt={fmt}>2027 분야별</Label>
-      {WRAPPED_DOMAINS.map((d, i) => {
+      {WRAPPED_DOMAIN_ORDER.map((d, i) => {
         const x = w.domains[d];
         const good = x.tone === '대길' || x.tone === '길';
         return (
@@ -140,7 +140,7 @@ function Domains({ w, c, fmt, serif }: WrappedCardInput) {
           }}>
             <span style={{ fontFamily: serif, fontSize: story ? 58 : 40, color: TEXT, width: story ? 190 : 130 }}>{WRAPPED_DOMAIN_LABEL[d]}</span>
             <span style={{ fontSize: story ? 46 : 32, fontWeight: 700, color: good ? glow : TEXT, width: story ? 300 : 170 }}>{WRAPPED_DOMAIN_TONE[x.tone]}</span>
-            <span style={{ fontSize: story ? 34 : 24, color: MUTED }}>{`${x.month}월이 제일`}</span>
+            <span style={{ fontSize: story ? 34 : 24, color: MUTED }}>{`${x.month}월이 가장 좋아요`}</span>
           </div>
         );
       })}

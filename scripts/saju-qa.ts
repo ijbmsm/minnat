@@ -10,7 +10,10 @@
  *   (d) 타이밍 섹션에 연도·나이 없음 → warn
  *   (e) 같은 타입 샘플 간 문자 2-gram 코사인 유사도 > 0.55 → 몰개성 warn (임베딩 API 없이)
  *   (f) 누구에게나 맞는 문장 (barnum.ts) — 섹션당 3개 이상 또는 풀이 전체 평균 0.5개 초과 → fail, 차트에 묶인 문장이 하나도 없는 섹션 → warn ("올해" 섹션은 fail)
- *   (g) 본문 명리 용어 (barnum.findJargon) — 본문·근거·해볼 것 어디든 하나라도 → fail
+ *   (g) 명리 용어 (barnum.findJargon) — 제목·본문·해볼 것에 하나라도 → fail. 근거 문단은 두 개까지,
+ *       쉬운 뜻 뒤 괄호 이름으로만 (2026-12-23 사용자: "용어를 쓰되 써야할곳에만… 잘 풀어서") → 넘거나 괄호 밖이면 warn
+ *   (i) 해요체 아닌 문장 (speech.ts) → fail
+ *   (j) AI 티 낱말 (humanize-ko.ts, im-not-ai MIT) → warn
  *   (h) 과장·투자 비유·밈·어색한 말 (copy-rules.findBannedCopy) → fail, "기운" 섹션당 3번 이상 → warn
  */
 import { readdirSync, readFileSync } from 'fs';
@@ -19,6 +22,9 @@ import { calcSajuServer } from '../src/lib/saju/server';
 import { buildFactSheet } from '../src/lib/saju/factsheet';
 import { HONGYEOM_MAP, type ReadingType } from '../src/lib/saju/prompt';
 import { judgeReading, findJargon, UNIVERSAL_PER_SECTION, UNIVERSAL_AVG_LIMIT } from '../src/lib/saju/barnum';
+import { splitReadingBody } from '../src/lib/saju/reading-body';
+import { findSpeechIssues } from '../src/lib/saju/speech';
+import { findAiTells } from '../src/lib/saju/humanize-ko';
 import { findBannedCopy, giunCount, GIUN_PER_BLOCK } from '../src/lib/saju/copy-rules';
 
 interface Sample {
@@ -104,10 +110,28 @@ function check(sample: Sample): Finding[] {
     else if (!v.anchored) out.push({ file: sample.file, level: v.label === '올해' ? 'fail' : 'warn', rule: 'f.차트근거없음', detail: `"${v.label}" 에 이 차트만의 문장이 없음` });
   }
 
-  // (g) 본문 명리 용어 — 근거 문단도 포함해 어디에도 쓰면 안 된다
+  // (g) 명리 용어 — 제목·본문·해볼 것은 0개, 근거 문단은 쉬운 뜻 뒤 괄호로 두 개까지
   for (const s of sample.sections) {
-    const j = findJargon(`${s.title}\n${s.body}`);
-    if (j.length) out.push({ file: sample.file, level: 'fail', rule: 'g.명리용어', detail: `"${s.label ?? s.title}" — ${j.join(', ')}` });
+    const parts = splitReadingBody(s.body);
+    const front = [s.title, ...parts.lead, parts.action ?? ''].join('\n');
+    const j = findJargon(front);
+    if (j.length) out.push({ file: sample.file, level: 'fail', rule: 'g.명리용어', detail: `"${s.label ?? s.title}" 본문 — ${j.join(', ')}` });
+    const why = parts.why.join('\n');
+    const wj = findJargon(why);
+    const bare = wj.filter(t => !new RegExp(`\\(${t}\\)`).test(why));
+    if (wj.length > 2 || bare.length) out.push({ file: sample.file, level: 'warn', rule: 'g.근거용어', detail: `"${s.label ?? s.title}" 근거 — ${wj.length}개${bare.length ? `, 괄호 밖: ${bare.join(', ')}` : ''}` });
+  }
+
+  // (i) 해요체 (docs/saju-style.md §1)
+  for (const s of sample.sections) {
+    const sp = findSpeechIssues(`${s.body}`);
+    if (sp.length) out.push({ file: sample.file, level: 'fail', rule: 'i.말투', detail: `"${s.label ?? s.title}" — ${sp.slice(0, 3).map(x => `${x.kind}: ${x.sentence.slice(0, 30)}`).join(' / ')}` });
+  }
+
+  // (j) 번역투·AI 티 낱말 (im-not-ai)
+  for (const s of sample.sections) {
+    const t = findAiTells(`${s.title}\n${s.body}`).filter(x => x.id !== 'X-14');
+    if (t.length) out.push({ file: sample.file, level: 'warn', rule: 'j.AI티', detail: `"${s.label ?? s.title}" — ${t.map(x => x.hit).join(', ')}` });
   }
 
   // (h) 과장·투자 비유·밈·어색한 말, "기운" 되풀이 (copy-rules.ts)

@@ -241,10 +241,10 @@ export function ashtakoota(a: MoonFacts, b: MoonFacts): KundaliMatch {
 
 /** 36점 → 한 줄. 인도에서 흔히 쓰는 구간(18점 미만은 결혼 궁합으론 비추천)을 친구 말투로 */
 export function kundaliLine(total: number): string {
-  if (total >= 32) return '인도식으론 거의 만점이에요. 오래 편하게 가는 사이로 봐요.';
+  if (total >= 32) return '인도식으론 거의 만점이에요. 오래 편하게 가는 사이예요.';
   if (total >= 25) return '인도식으로도 잘 맞는 사이예요.';
   if (total >= 18) return '인도식 합격선(18점)은 넘었어요.';
-  return '인도식 합격선(18점) 아래예요. 그래도 친구는 하면 돼요.';
+  return '인도식 합격선(18점) 아래예요. 그래도 친구로 지내기엔 충분해요.';
 }
 
 /** 점수에서 제일 크게 깎인 항목 — "왜 이 점수냐"에 한 줄로 답할 때 */

@@ -22,18 +22,35 @@ export function parseIlju(raw: string): { stem: Stem; branch: Branch } | null {
   return { stem: v[0] as Stem, branch: v[1] as Branch };
 }
 
-/** 일지 십신 → 일주 성향 한 구절 (일지 = 내가 깔고 앉은 자리) */
+/** 일지 십신 → 일주 성향 한 구절 (일지 = 내가 깔고 앉은 자리). 해요체 (docs/saju-style.md) */
 const SEAT_LINE: Record<Sipshin, string> = {
-  비견: '내 편을 깔고 앉아 누구에게도 기대지 않는다',
-  겁재: '승부욕을 깔고 앉아 지는 걸 못 참는다',
-  식신: '재능을 깔고 앉아 하고 싶은 걸 해야 빛난다',
-  상관: '자유를 깔고 앉아 틀에 갇히면 숨이 막힌다',
-  편재: '큰돈 감각을 깔고 앉아 판을 크게 벌린다',
-  정재: '성실함을 깔고 앉아 차곡차곡 쌓아 올린다',
-  편관: '긴장을 깔고 앉아 위기에서 오히려 강해진다',
-  정관: '원칙을 깔고 앉아 선을 넘지 않는다',
-  편인: '직관을 깔고 앉아 남들이 못 보는 걸 본다',
-  정인: '배움을 깔고 앉아 알아야 움직인다',
+  비견: '내 편을 깔고 앉아 남에게 잘 기대지 않아요',
+  겁재: '승부욕을 깔고 앉아 지는 걸 잘 못 참아요',
+  식신: '재능을 깔고 앉아 하고 싶은 걸 할 때 빛나요',
+  상관: '자유를 깔고 앉아 틀에 갇히면 답답해해요',
+  편재: '큰돈 감각을 깔고 앉아 일을 크게 벌이는 편이에요',
+  정재: '성실함을 깔고 앉아 차곡차곡 쌓아 가요',
+  편관: '긴장을 깔고 앉아 위기에서 오히려 강해져요',
+  정관: '원칙을 깔고 앉아 선을 잘 넘지 않아요',
+  편인: '직관을 깔고 앉아 남들이 못 보는 걸 봐요',
+  정인: '배움을 깔고 앉아 알고 나서야 움직여요',
+};
+
+/**
+ * 공유 카드 "잘하는 것 / 조심할 것" 줄에 쓰는 짧은 말 (명사 묶음 라벨).
+ * 예전엔 strength·weakness 첫 구절을 잘라 썼는데, 그 글이 해요체 문장이 되면서 따로 둔다. (2026-12-23)
+ */
+const STRENGTH_SHORT: Record<Stem, string> = {
+  갑: '추진력, 정직함, 의리', 을: '사교성, 공감 능력, 눈치', 병: '활기, 리더십, 밝은 기운',
+  정: '집중력, 꼼꼼함, 진심', 무: '믿음직함, 인내, 포용력', 기: '실용성, 배려심, 성실함',
+  경: '결단력, 정의감, 추진력', 신: '완성도, 미적 감각, 자기관리', 임: '창의성, 기획력, 적응력',
+  계: '공감, 직관력, 섬세함',
+};
+const WEAKNESS_SHORT: Record<Stem, string> = {
+  갑: '굽히지 않는 고집', 을: '드러내지 않는 속마음', 병: '앞서가는 충동',
+  정: '많은 걱정, 오래가는 상처', 무: '변화를 꺼리는 마음', 기: '지나친 걱정',
+  경: '서툰 공감 표현', 신: '쉽게 다치는 자존심', 임: '변덕, 약한 끈기',
+  계: '자꾸 미루는 결정',
 };
 
 export interface IljuCard {
@@ -60,7 +77,7 @@ export interface IljuCard {
   cycleNo: number;
   /** 천간합 + 지지 육합이 함께 맞는 일주 (천합지합) — 일주마다 정확히 하나 */
   match: string;
-  /** 강점·약점 첫 구절 (카드용 짧은 말) */
+  /** 강점·약점 짧은 말 (카드용 라벨) */
   strengthShort: string;
   weaknessShort: string;
 }
@@ -77,11 +94,6 @@ export function cycleNo(stem: Stem, branch: Branch): number {
   const s = STEMS.indexOf(stem), b = BRANCHES.indexOf(branch);
   for (let n = 0; n < 60; n++) if (n % 10 === s && n % 12 === b) return n + 1;
   return 0;
-}
-
-/** 첫 문장(마침표 앞)만 — "활기, 리더십, 긍정 에너지. 주변을…" → "활기, 리더십, 긍정 에너지" */
-function firstClause(t: string): string {
-  return t.split('.')[0].trim();
 }
 
 export function iljuCard(stem: Stem, branch: Branch): IljuCard {
@@ -107,8 +119,8 @@ export function iljuCard(stem: Stem, branch: Branch): IljuCard {
     nickname: `${ELEMENT_COLOR_WORD[sd.element]} ${bd.animal}`,
     cycleNo: cycleNo(stem, branch),
     match: `${STEM_HAP[stem]}${BRANCH_HAP[branch]}`,
-    strengthShort: firstClause(p.strength),
-    weaknessShort: firstClause(p.weakness),
+    strengthShort: STRENGTH_SHORT[stem],
+    weaknessShort: WEAKNESS_SHORT[stem],
   };
 }
 
@@ -119,7 +131,7 @@ export function iljuCard(stem: Stem, branch: Branch): IljuCard {
  */
 export const ME_DEFAULT_STYLE = 'ink';
 /** 디자인·문구가 바뀌면 올린다 — 카톡·CDN 이 옛 이미지를 계속 쓰지 않게 */
-const ME_CARD_VERSION = '4';
+const ME_CARD_VERSION = '5';
 
 /** 공유 미리보기 이미지 주소 (1200×630) — 일주 두 글자만 넘긴다. 문구는 서버가 만든다. */
 export function iljuOgPath(stem: Stem, branch: Branch, group?: RoastGroup | null): string {

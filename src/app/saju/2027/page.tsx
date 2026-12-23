@@ -7,8 +7,8 @@ import { NewYearOffer } from "@/components/saju-paywall";
 import { SAMJAE_PATH, TTI, ttiPagePath } from "@/lib/saju/zodiac-year";
 
 export const metadata = pageMeta({
-  title: "내 2027, 카드 3장 — 키워드·좋은 달·연애 재물 일",
-  description: "생일만 넣으면 2027 정미년 키워드 하나, 좋은 달 둘, 연애·재물·일이 카드 3장으로 나와요. 로그인 없이, 무료.",
+  title: "내 2027, 카드 3장 — 키워드·좋은 달·일 돈 연애",
+  description: "생일만 넣으면 2027 정미년(붉은 양의 해) 키워드 하나, 좋은 달 둘, 일·돈·연애가 카드 3장으로 나와요. 로그인 없이 무료예요.",
   path: "/saju/2027",
   kicker: "사주",
   keywords: ["2027 운세", "2027 정미년", "2027 신년운세", "내년 운세", "사주 카드"],

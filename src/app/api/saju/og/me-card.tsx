@@ -53,7 +53,7 @@ export function meCardText(c: IljuCard): string {
   return [
     c.pillar, c.hanja, c.nickname, c.vibe, c.keywords.join(''), c.match, c.strengthShort, c.weaknessShort,
     ELEM_WORD[c.element], ELEM_HANJA[c.element], c.animal, c.image,
-    '일주 찰떡궁합 기운 잘하는 것 조심할 것 닮은 특기 약점 별명 증명서 타고난 의 日柱 No. / 60 갑자 번째 drinkplace.kr # · “”() , 0123456789',
+    '일주 찰떡궁합 기운 잘하는 것 조심할 것 닮은 특기 약점 별명 증명서 타고난 의 日柱 No. / 60 갑자 번째 중 태어난 날의 두 글자로 본 나 drinkplace.kr # · “”() , 0123456789',
   ].join('');
 }
 
@@ -113,7 +113,7 @@ function animalStory({ c, animal, display, body }: MeCardInput) {
       </div>
       <div style={{ display: 'flex', flex: 1 }} />
       <div style={{ display: 'flex', width: '100%', borderTop: '2px solid #ffffff1f', paddingTop: 26 }}>
-        <Cell k="기운" v={`${ELEM_WORD[c.element]} ${ELEM_HANJA[c.element]}`} />
+        <Cell k="타고난 기운" v={`${ELEM_WORD[c.element]} ${ELEM_HANJA[c.element]}`} />
         <Cell k="찰떡 궁합" v={`${c.match} 일주`} mid />
         <Cell k="닮은 것" v={c.image} />
       </div>
@@ -240,7 +240,7 @@ function sealOg({ c, display, body }: MeCardInput) {
 function idFields(c: IljuCard): [string, string][] {
   return [
     ['일주', `${c.pillar} (${c.hanja})`],
-    ['타고난 기운', `${ELEM_WORD[c.element]} ${ELEM_HANJA[c.element]}`],
+    ['타고난 기운', `${ELEM_WORD[c.element]}의 기운 ${ELEM_HANJA[c.element]}`],
     ['특기', c.strengthShort],
     ['약점', c.weaknessShort],
     ['찰떡 궁합', `${c.match} 일주`],
@@ -268,8 +268,9 @@ function idStory({ c, animal, display, body }: MeCardInput) {
     }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
         <span style={{ fontFamily: display, fontSize: 64, color: col }}>일주 증명서</span>
-        <span style={{ fontSize: 30, color: MUTED }}>No.{c.cycleNo} / 60</span>
+        <span style={{ fontSize: 30, color: MUTED }}>60갑자 중 {c.cycleNo}번째</span>
       </div>
+      <span style={{ fontSize: 26, color: MUTED, marginTop: 6 }}>태어난 날의 두 글자(일주)로 본 나</span>
       <div style={{ display: 'flex', marginTop: 40, alignItems: 'flex-end' }}>
         <Photo c={c} animal={animal} w={320} />
         <div style={{ display: 'flex', flexDirection: 'column', marginLeft: 44, flex: 1 }}>
@@ -301,7 +302,7 @@ function idOg({ c, animal, display, body }: MeCardInput) {
     }}>
       <Photo c={c} animal={animal} w={360} />
       <div style={{ display: 'flex', flexDirection: 'column', flex: 1, marginLeft: 52 }}>
-        <span style={{ fontSize: 28, color: MUTED }}>일주 증명서 · No.{c.cycleNo}</span>
+        <span style={{ fontSize: 28, color: MUTED }}>일주 증명서 · 태어난 날로 본 나</span>
         <span style={{ fontFamily: display, fontSize: nickSize(c, 110), color: col, lineHeight: 1.05, marginTop: 8, whiteSpace: 'nowrap' }}>{c.nickname}</span>
         <div style={{ display: 'flex', flexDirection: 'column', marginTop: 22 }}>
           {idFields(c).filter(([k]) => k !== '타고난 기운').map(([k, v]) => (

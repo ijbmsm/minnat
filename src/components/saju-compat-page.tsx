@@ -233,7 +233,7 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
 
   async function deleteSaved() {
     if (!saved) return;
-    if (!window.confirm('이 궁합 기록과 상대 출생정보를 삭제할까?')) return;
+    if (!window.confirm('이 궁합 기록과 상대 출생정보를 지울까요?')) return;
     const res = await fetch(`/api/saju/readings/${saved.id}`, { method: 'DELETE' });
     if (res.ok) router.push('/saju');
   }
@@ -269,10 +269,10 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
         body: JSON.stringify({ relation, person: { year: y, month: m, day: d, hour: formA.unknownHour ? null : toNum(formA.hour), sex: sexA, name: formA.name || undefined, longitudeE: 127.0 } }),
       });
       const data = await res.json() as InviteCreateResponse & { error?: string };
-      if (!res.ok) { setError(data.error ?? '오류'); return; }
+      if (!res.ok) { setError(data.error ?? '링크를 만들지 못했어요. 잠시 뒤 다시 눌러 주세요.'); return; }
       track('saju_invite_create', { relation, place: 'compat', open: data.open });
       setInvite(data);
-    } catch { setError('네트워크 오류'); }
+    } catch { setError('인터넷 연결이 잠깐 끊겼어요. 다시 눌러 주세요.'); }
     finally { setLoading(false); }
   }, [formA, formB, relation]);
 
@@ -299,7 +299,7 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
       const fpB = calcLocal(index, { year: yB, month: mB, day: dB, hour: formB.unknownHour ? null : toNum(formB.hour), sex: sexB });
       setLocal({ analysis: analyzeCompat(fpA, fpB, { relation, sexA, sexB }).analysis });
     } catch (e) {
-      setError(`계산 오류: ${e instanceof Error ? e.message : '알 수 없는 오류'}`);
+      setError(`계산하다 문제가 생겼어요. ${e instanceof Error ? e.message : '입력을 한 번 더 확인해 주세요.'}`);
       setLoading(false);
       return;
     }
@@ -340,13 +340,13 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
       const data = await res.json() as CompatResponse & { error?: string; message?: string };
       if (!res.ok) {
         if (res.status === 402) { track('saju_credit_zero', { type: 'compat' }); setCreditZero(true); return; }
-        setError(data.message ?? data.error ?? '오류가 발생했습니다.');
+        setError(data.message ?? data.error ?? '풀이를 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.');
         return;
       }
       track('saju_reading_view', { type: 'compat', cached: data.cached });
       setResult(data);
     } catch {
-      setError('네트워크 오류가 발생했습니다.');
+      setError('인터넷 연결이 잠깐 끊겼어요. 다시 눌러 주세요.');
     } finally {
       setLoading(false);
     }
@@ -430,7 +430,7 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
 
             <p style={{ textAlign: 'center', fontFamily: SANS, fontSize: 13, color: INK.ink45, margin: 0, lineHeight: 1.6, wordBreak: 'keep-all' }}>
               {mode === 'invite'
-                ? (loggedIn ? '상대가 생년월일을 입력하면 두 분 다 무료로 결과를 보십니다.' : '로그인 없이 바로 만들 수 있어요.') + ' 상대에게 내 생년월일은 보이지 않습니다.'
+                ? (loggedIn ? '상대가 생년월일을 넣으면 두 사람 다 무료로 결과를 볼 수 있어요.' : '로그인 없이 바로 만들 수 있어요.') + ' 상대에게 내 생년월일은 보이지 않아요.'
                 : '점수와 분석은 바로 나와요. 글로 쓴 풀이는 로그인하면 무료로 볼 수 있어요.'}
             </p>
           </div>

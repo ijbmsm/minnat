@@ -34,7 +34,7 @@ export const STOCK_LINES: Array<{ re: RegExp; label: string }> = [
 ];
 
 /** "~할 때가 있지?", "~잖아" 처럼 동의를 구하는 말끝 — 근거 없이 쓰면 공감형 보편 문장이다. */
-const AGREE_TAG = /(있지|않아|그렇지|편이지|많지|하지)\s*\?\s*$|잖아\s*[.!?]?\s*$/;
+const AGREE_TAG = /(있지|않아|그렇지|편이지|많지|하지)(요)?\s*\?\s*$|(있죠|많죠|그렇죠|하죠|편이죠|않나요)\s*\?\s*$|잖아(요)?\s*[.!?]?\s*$/;
 
 /**
  * 성격을 평서문으로 단정하는 말끝 — "~하는 편이야", "~하는 쪽이야", "~하는 사람이 너야", "~스타일이야".
@@ -57,7 +57,7 @@ const ANCHOR_PATTERNS: RegExp[] = [
 ];
 
 const CARRY_OVER = /^(그래서|그러니|그러다 보니|그 때문에|그래서인지)/;
-const SUGGESTION = /봐\s*[.!]?\s*$/;
+const SUGGESTION = /(봐|봐요|보세요|게 좋아요)\s*[.!]?\s*$/;
 
 export function splitSentences(text: string): string[] {
   return text

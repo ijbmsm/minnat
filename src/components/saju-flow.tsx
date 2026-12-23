@@ -129,7 +129,7 @@ function LifeGraph({ points, domain, birthYear, thisYear, m }: {
   const best = points.reduce((b, p, i) => (p.scores[domain] > points[b].scores[domain] ? i : b), 0);
   return (
     <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img"
-      aria-label={`10년 단위 ${FLOW_DOMAIN_LABEL[domain]} 흐름. 가장 높은 칸은 만 ${points[best].year - birthYear}세부터`}>
+      aria-label={`10년 단위 ${FLOW_DOMAIN_LABEL[domain]} 흐름이에요. 가장 높은 때는 만 ${points[best].year - birthYear}세부터예요`}>
       <line x1={padX} x2={W - padX} y1={y(50)} y2={y(50)} stroke="var(--sj-hair)" strokeDasharray="3 4" />
       <motion.path d={area} fill={mix(INK.accent, 0.1)}
         initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6 }} />

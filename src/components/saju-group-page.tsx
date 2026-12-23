@@ -157,7 +157,7 @@ function IndiaBest({ r, ms }: { r: NonNullable<ReturnType<typeof groupResult>>; 
   return (
     <p style={{ margin: "6px 0 0", fontFamily: SANS, fontSize: 14, lineHeight: 1.55, color: INK.ink70, wordBreak: "keep-all" }}>
       {same
-        ? "인도식으로 봐도 이 둘이 1등이에요. "
+        ? "인도식으로 따져도 이 둘이 1등이에요. "
         : <>인도식 1등은 <b style={{ color: INK.ink }}>{ms[kb.a].name} · {ms[kb.b].name}</b> ({k36(kb)}). </>}
       {kundaliLine(kb.kundali.total)}
     </p>
@@ -215,8 +215,8 @@ function Results({ ms }: { ms: GroupMember[] }) {
         </div>
       )}
       <p style={{ margin: 0, textAlign: "center", fontFamily: SANS, fontSize: 12.5, lineHeight: 1.6, color: INK.ink45, wordBreak: "keep-all" }}>
-        %는 일주랑 오행으로 계산한 재미용 숫자예요. 1:1 케미 링크랑 같은 계산이에요.
-        {r.pairs.some(p => p.kundali) && <><br />36점은 인도 쿤달리(아쉬타 쿠타) 방식이에요. 태어난 순간 달이 있던 자리로 8가지를 봐요. 원래 결혼 궁합이라 친구 사이엔 재미로 보면 돼요.</>}
+        %는 태어난 날의 기둥(일주)과 나무·불·흙·쇠·물 다섯 기운(오행)이 얼마나 잘 맞는지로 낸 재미용 숫자예요. 1:1 케미 링크와 같은 계산이에요.
+        {r.pairs.some(p => p.kundali) && <><br />36점은 인도에서 결혼 궁합 볼 때 쓰는 방식(쿤달리, 아쉬타 쿠타)이에요. 태어난 순간 달이 있던 자리로 여덟 가지를 따져요. 친구 사이엔 재미로 보면 돼요.</>}
         {r.pairs.some(p => p.kundali?.unsure) && <><br />&quot;약&quot;이 붙은 건 시각을 몰라서 정오로 계산한 점수예요. 달은 하루에 한 칸쯤 움직여서, 태어난 시각에 따라 점수가 바뀔 수 있어요. 시각을 넣고 들어오면 더 정확해요.</>}
         {r.pairs.some(p => !p.kundali) && <><br />36점이 없는 짝은 인도식 계산이 생기기 전에 들어온 사람이 있어서예요. 다시 들어오면 나와요.</>}
       </p>
@@ -243,7 +243,7 @@ export function SajuGroupPage({ group, example }: { group: GroupView | null; isN
     try {
       const res = await fetch("/api/saju/group", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: title.trim() || undefined, name: f.name.trim(), person }) });
       const data = await res.json() as GroupCreateResponse & { error?: string };
-      if (!res.ok) { setErr(data.error ?? "다시 해 주세요."); return; }
+      if (!res.ok) { setErr(data.error ?? "잠깐 문제가 생겼어요. 다시 눌러 주세요."); return; }
       saveMine(data.token, { memberId: data.memberId, memberKey: data.memberKey });
       track("saju_group_create", {});
       router.push(data.path);
@@ -255,7 +255,7 @@ export function SajuGroupPage({ group, example }: { group: GroupView | null; isN
   if (!group) {
     return (
       <Shell>
-        <Head title="단톡방 궁합" sub={`${GROUP_MIN}명부터 ${GROUP_MAX}명까지. 제일 잘 맞는 둘, 인도식 36점 궁합, 지뢰 조합, 오늘 술값 낼 사람, 각자 동물 유형이 나와요.`} />
+        <Head title="단톡방 궁합" sub={`${GROUP_MIN}명부터 ${GROUP_MAX}명까지 들어올 수 있어요. 제일 잘 맞는 둘, 인도식 36점 궁합, 지뢰 조합, 오늘 술값 낼 사람, 각자 동물 유형이 나와요.`} />
         <MemberForm withTitle button="방 만들기" busy={busy} err={err} onSubmit={create} />
         {example && example.length >= GROUP_MIN && (
           <>
@@ -293,7 +293,7 @@ export function SajuGroupPage({ group, example }: { group: GroupView | null; isN
     try {
       const res = await fetch(`/api/saju/group/${token}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: f.name.trim(), person }) });
       const data = await res.json() as GroupJoinResponse & { error?: string };
-      if (!res.ok) { setErr(data.error ?? "다시 해 주세요."); return; }
+      if (!res.ok) { setErr(data.error ?? "잠깐 문제가 생겼어요. 다시 눌러 주세요."); return; }
       saveMine(token, { memberId: data.memberId, memberKey: data.memberKey });
       setMine(readMine());
       track("saju_group_join", { n: group!.members.length + 1 });

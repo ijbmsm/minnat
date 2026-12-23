@@ -317,10 +317,10 @@ export function zodiacByCountry(
   const cn = yearBranchOf(lunarYear);
   const jp = yearBranchOf(birth.year);
   return [
-    { country: 'kr', branch: kr, animal: ANIMAL_KR[kr], rule: '입춘에 해가 바뀜' },
-    { country: 'cn', branch: cn, animal: ANIMAL_KR[cn], rule: '설날에 해가 바뀜' },
-    { country: 'jp', branch: jp, animal: ANIMAL_JP[jp], rule: '1월 1일에 해가 바뀜' },
-    { country: 'vn', branch: cn, animal: ANIMAL_VN[cn], rule: '설날(뗏)에 해가 바뀜' },
+    { country: 'kr', branch: kr, animal: ANIMAL_KR[kr], rule: '입춘에 해가 바뀌어요' },
+    { country: 'cn', branch: cn, animal: ANIMAL_KR[cn], rule: '설날에 해가 바뀌어요' },
+    { country: 'jp', branch: jp, animal: ANIMAL_JP[jp], rule: '1월 1일에 해가 바뀌어요' },
+    { country: 'vn', branch: cn, animal: ANIMAL_VN[cn], rule: '설날(뗏)에 해가 바뀌어요' },
   ];
 }
 
