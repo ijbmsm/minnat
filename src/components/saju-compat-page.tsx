@@ -15,6 +15,7 @@ import { PlainReadingBody } from "./saju-why-fold";
 import { Bokchae } from "./bokchae";
 import { GatedSections } from "./saju-paywall";
 import { INK } from "@/lib/saju-ink";
+import { SAJU_CARD_FRAME } from "@/components/saju-ui";
 import { InviteShareActions } from "./saju-invite-share";
 import { CompatPersonInput, CompatPlainPanel, CompatLockedGate, CompatPair, GoldButton, COMPAT_PERSON_DEFAULTS, compatFormError, SANS, type CompatPersonForm } from "./saju-compat-ui";
 
@@ -182,7 +183,7 @@ function InviteLinkCard({ inv, onReset }: { inv: InviteCreateResponse; onReset: 
 // ── 크레딧 소진 (궁합) ──
 function CompatCreditZero({ onInvite }: { onInvite: () => void }) {
   return (
-    <div style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 14, background: INK.card, padding: '20px 18px' }}>
+    <div style={{ ...SAJU_CARD_FRAME, padding: '20px 18px' }}>
       <p style={{ margin: 0, fontFamily: SANS, fontSize: 16, fontWeight: 700, color: INK.ink }}>오늘 볼 수 있는 풀이를 다 봤어요</p>
       <p style={{ margin: '6px 0 14px', fontFamily: SANS, fontSize: 14, color: INK.ink70, lineHeight: 1.6, wordBreak: 'keep-all' }}>
         궁합은 방법이 하나 더 있어요. 상대에게 초대 링크를 보내면

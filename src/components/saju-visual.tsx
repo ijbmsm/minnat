@@ -134,7 +134,7 @@ export function PillarTile({
         flexDirection: "column",
         gap: sm ? 4 : 5,
         padding: sm ? 4 : 5,
-        borderRadius: sm ? 11 : 13,
+        borderRadius: sm ? 11 : 12,
         background: "transparent",
         boxShadow: highlight ? `inset 0 0 0 1px ${INK.ink28}` : "none",
         minWidth: 0,

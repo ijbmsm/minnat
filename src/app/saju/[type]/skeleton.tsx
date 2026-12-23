@@ -36,7 +36,7 @@ export default function Skeleton() {
         <Sk w={260} h={18} br={4} style={{ marginBottom: 40 }} />
 
         {/* Form card */}
-        <div style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 16, padding: '28px 28px 24px', background: INK.card }}>
+        <div style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 14, padding: '28px 28px 24px', background: INK.card }}>
           {/* Two column on desktop */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>
             {/* Left col */}

@@ -3,6 +3,7 @@ import { Nav } from "@/components/nav";
 import { BreadcrumbJsonLd } from "@/components/json-ld";
 import { pageMeta, jsonLd, SITE_URL } from "@/lib/seo";
 import { INK } from "@/lib/saju-ink";
+import { SAJU_CARD_FRAME } from "@/components/saju-ui";
 import { SAMJAE_PATH, TTI, samjaeOf, ttiPagePath, ttiYear } from "@/lib/saju/zodiac-year";
 
 /**
@@ -42,7 +43,7 @@ export default function Samjae2027Page() {
       },
     ],
   };
-  const card = { marginTop: 22, border: `1px solid ${INK.cardLine}`, borderRadius: 14, background: INK.card, padding: "20px 18px" } as const;
+  const card = { marginTop: 22, ...SAJU_CARD_FRAME, padding: "20px 18px" } as const;
   const body = { margin: "10px 0 0", fontSize: 16, lineHeight: 1.75, color: INK.ink, wordBreak: "keep-all" } as const;
   const note = { margin: "12px 0 0", fontFamily: SANS, fontSize: 13, lineHeight: 1.65, color: INK.ink45, wordBreak: "keep-all" } as const;
 

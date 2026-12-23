@@ -112,6 +112,7 @@ export function FreeToolArt({ id, size = 72 }: { id: FreeToolId; size?: number }
   return (
     <span aria-hidden style={{
       position: "relative", display: "block", width: size, height: size, flexShrink: 0,
+      /* saju-ui: 그림 — 도구 아이콘 그림 (남색 비단 액자) */
       borderRadius: 12, overflow: "hidden", background: `radial-gradient(120% 90% at 50% 0%, #1c2236 0%, ${NAVY} 70%)`,
       border: `1px solid ${FRAME}`,
     }}>
@@ -154,7 +155,7 @@ export function SajuFreeTools({ columns = 1, small = false }: { columns?: 1 | 2;
             <Link href={t.href} className="sj-tool-row" style={{
               display: "flex", alignItems: "center", gap: small ? 12 : 16,
               padding: small ? 8 : 10, paddingRight: small ? 12 : 16,
-              border: `1px solid ${INK.hair}`, borderRadius: 16, textDecoration: "none", minHeight: 48,
+              border: `1px solid ${INK.hair}`, borderRadius: 12, textDecoration: "none", minHeight: 48,
             }}>
               <FreeToolArt id={t.id} size={art} />
               <span style={{ flex: 1, minWidth: 0 }}>

@@ -22,6 +22,7 @@ import {
 } from "@/lib/saju/flow";
 import { kstDate } from "@/lib/saju/time";
 import { INK, mix } from "@/lib/saju-ink";
+import { SAJU_CARD_FRAME } from "@/components/saju-ui";
 import { DogamEntry, markFlowSeen } from "./saju-dogam";
 import {
   dayByOccasion, parseIso, toIso, pickRange, dayDiff, addDays,
@@ -245,7 +246,7 @@ export function ImportantDayCard({ fp, sex: sexIn, applyHapHwa = false, m }: {
 
   return (
     <section aria-labelledby="important-day-title"
-      style={{ padding: m ? '20px 18px' : '26px 30px', borderRadius: 14, background: 'var(--sj-bg-raise)', border: `1px solid ${INK.cardLine}` }}>
+      style={{ padding: m ? '20px 18px' : '26px 30px', ...SAJU_CARD_FRAME }}>
       <div style={{ display: 'flex', flexDirection: m ? 'column' : 'row', justifyContent: 'space-between', gap: m ? 12 : 20, alignItems: m ? 'stretch' : 'flex-end' }}>
         <div>
           <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.accent }}>중요한 날 미리 보기</p>

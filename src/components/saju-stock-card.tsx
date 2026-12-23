@@ -7,6 +7,7 @@ import { flowInputFromChart, sexFromDaeun } from "@/lib/saju/flow";
 import { lifeStock, STOCK_VERDICT, type StockPoint } from "@/lib/saju/stock";
 import { kstYear } from "@/lib/saju/time";
 import { INK, mix } from "@/lib/saju-ink";
+import { SAJU_CARD_FRAME } from "@/components/saju-ui";
 import { CaptureMark } from "./saju-capture-mark";
 
 const SERIF = 'var(--font-noto-serif-kr), "Apple SD Gothic Neo", serif';
@@ -47,8 +48,7 @@ export function StockCard({ fp, sex: sexIn, applyHapHwa = false, m, bare = false
   const pct = `${s.changePct > 0 ? "+" : ""}${s.changePct.toFixed(1)}%`;
 
   return (
-    <div style={bare ? { minWidth: 0 } : { padding: m ? "18px 20px 14px" : "22px 30px 16px", borderRadius: 14,
-      background: "var(--sj-bg-raise)", border: `1px solid ${INK.cardLine}` }}>
+    <div style={bare ? { minWidth: 0 } : { padding: m ? "18px 20px 14px" : "22px 30px 16px", ...SAJU_CARD_FRAME }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
         <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.accent }}>인생 주가</div>
         <div style={{ fontFamily: SANS, fontSize: 12, color: INK.ink45 }}>{s.now.year}년 · {s.now.age}세</div>

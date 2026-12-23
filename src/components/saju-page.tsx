@@ -45,6 +45,7 @@ import { Bokchae } from "./bokchae";
 import { GatedSections, usePaywall } from "./saju-paywall";
 import { FREE_LABELS } from "@/lib/saju/paywall/catalog";
 import { INK, mix } from "@/lib/saju-ink";
+import { SAJU_CARD_FRAME } from "@/components/saju-ui";
 import { roastLines } from "@/lib/saju/roast";
 import { StockCard } from "./saju-stock-card";
 import { CaptureMark } from "./saju-capture-mark";
@@ -830,8 +831,7 @@ export function ReadingActions({ showTop, onShareReading, onShare, onRefresh, re
   const quiet: React.CSSProperties = { border: 'none', background: 'transparent', cursor: 'pointer', minHeight: 44, padding: '0 12px',
     fontFamily: SANS, fontSize: 14.5, color: INK.ink70, textDecoration: 'underline', textUnderlineOffset: 4, textDecorationColor: INK.ink28 };
   return (
-    <div style={{ marginTop: 20, padding: m ? '20px 16px 14px' : '26px 28px 18px', borderRadius: 16,
-      border: `1px solid ${INK.cardLine}`, background: INK.bgRaise, textAlign: 'center' }}>
+    <div style={{ marginTop: 20, padding: m ? '20px 16px 14px' : '26px 28px 18px', ...SAJU_CARD_FRAME, textAlign: 'center' }}>
       <p style={{ margin: 0, fontFamily: SERIF, fontSize: m ? 17 : 19, fontWeight: 700, color: INK.ink, wordBreak: 'keep-all' }}>
         풀이를 다 읽었어요
       </p>
@@ -958,8 +958,7 @@ function TodoCard({ text, m }: { text: string; m: boolean }) {
     try { if (next) localStorage.setItem(key, '1'); else localStorage.removeItem(key); } catch { /* 무시 */ }
   };
   return (
-    <div style={{ marginTop: 18, padding: m ? '16px 16px' : '18px 20px', borderRadius: 14,
-      border: `1px solid ${INK.cardLine}`, background: INK.card,
+    <div style={{ marginTop: 18, padding: m ? '16px 16px' : '18px 20px', ...SAJU_CARD_FRAME,
       display: 'flex', gap: m ? 12 : 16, alignItems: m ? 'flex-start' : 'center', flexDirection: m ? 'column' : 'row' }}>
       <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start', flex: 1, minWidth: 0 }}>
         <span aria-hidden style={{ flex: '0 0 auto', width: 40, height: 40, borderRadius: '50%', display: 'grid', placeItems: 'center',
@@ -1100,7 +1099,7 @@ export function ReadingToc({ sections, vertical = false }: { sections: ReadingSe
   const pct = Math.round((readN / total) * 100);
   // PC 왼쪽 칸 — 세로 길(점과 선), 지금 읽는 칸은 제목까지
   if (vertical) return (
-    <nav aria-label="풀이 목차" style={{ padding: '18px 18px 14px', borderRadius: 14, border: `1px solid ${INK.cardLine}`, background: INK.bgRaise }}>
+    <nav aria-label="풀이 목차" style={{ padding: '18px 18px 14px', ...SAJU_CARD_FRAME }}>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
         <span style={{ fontFamily: SERIF, fontSize: 16, fontWeight: 700, color: INK.ink }}>풀이 {total}편</span>
         <span style={{ fontFamily: SANS, fontSize: 12.5, color: active >= 0 ? INK.gold : INK.ink45, fontWeight: 600 }}>
@@ -1525,7 +1524,7 @@ function PreviewGate({ type, onLogin }: { type: ReadingType; onLogin: () => void
 
       <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: m ? '0 4px' : 0 }}>
         <div style={{ width: '100%', maxWidth: 420, textAlign: 'center', padding: m ? '22px 18px' : '26px 26px',
-          borderRadius: 14, background: 'var(--sj-bg-raise)', border: `1px solid ${INK.cardLine}`,
+          ...SAJU_CARD_FRAME,
           boxShadow: `0 12px 36px ${mix(INK.ink, 0x22)}` }}>
           <p style={{ fontFamily: SERIF, fontSize: 19, fontWeight: 700, color: INK.ink, margin: 0, wordBreak: 'keep-all' }}>
             내 사주 풀이 {titles.length}편이 준비됐어요
@@ -1658,7 +1657,7 @@ function ShareModal({ params, shareLink: savedLink, birth, onClose }: { params: 
         exit={{ opacity: 0, scale: 0.96 }}
         transition={{ duration: 0.2 }}
         onClick={e => e.stopPropagation()}
-        style={{ width: '100%', maxWidth: 400, borderRadius: 18, background: INK.bgRaise, border: `1px solid ${INK.cardLine}`,
+        style={{ width: '100%', maxWidth: 400, ...SAJU_CARD_FRAME,
           padding: '14px 16px 16px', boxShadow: `0 20px 50px ${mix(INK.ink, 0x30)}` }}
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
@@ -1736,7 +1735,7 @@ function FriendInviteSheet({ birth, onClose }: { birth: BirthParams; onClose: ()
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 p-4 backdrop-blur-sm" onClick={onClose}>
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }} transition={{ duration: 0.2 }}
         onClick={e => e.stopPropagation()}
-        style={{ width: '100%', maxWidth: 400, borderRadius: 16, border: `1px solid ${INK.cardLine}`, background: INK.bg, padding: '18px 16px 20px' }}>
+        style={{ width: '100%', maxWidth: 400, borderRadius: 14, border: `1px solid ${INK.cardLine}`, background: INK.bg, padding: '18px 16px 20px' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <p style={{ margin: 0, fontFamily: SERIF, fontSize: 17, fontWeight: 600, color: INK.ink }}>친구랑 궁합 보기</p>
           <button onClick={onClose} aria-label="닫기" style={{ background: 'none', border: 'none', color: INK.ink45, fontSize: 22, cursor: 'pointer', lineHeight: 1 }}>×</button>
@@ -1831,8 +1830,7 @@ function RoastCard({ result }: { result: SajuUIResult }) {
   const { m } = useContext(SajuUICtx);
   const lines = roastLines(result.dayMaster.stem, result.advanced.strengths.ratios, result.advanced.bodyStrength);
   return (
-    <div style={{ padding: m ? '18px 20px 14px' : '22px 30px 16px', borderRadius: 14,
-      background: 'var(--sj-bg-raise)', border: `1px solid ${INK.cardLine}` }}>
+    <div style={{ padding: m ? '18px 20px 14px' : '22px 30px 16px', ...SAJU_CARD_FRAME }}>
       <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.ink70 }}>팩폭 3줄</div>
       <ol style={{ margin: '10px 0 0', padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 8 }}>
         {lines.map((l, i) => (
@@ -1880,8 +1878,7 @@ function IlganCard({ result, title = null, aside }: { result: SajuUIResult; titl
   const geokBadge = geokGuk.name;
 
   return (
-    <div style={{ padding: m ? '22px 20px 20px' : '30px 34px 28px', borderRadius: 14,
-      background: 'var(--sj-bg-raise)', border: `1px solid ${INK.cardLine}`,
+    <div style={{ padding: m ? '22px 20px 20px' : '30px 34px 28px', ...SAJU_CARD_FRAME,
       display: 'grid', gridTemplateColumns: m || !aside ? '1fr' : 'minmax(0, 1fr) minmax(0, 1fr)', gap: m ? 0 : 36 }}>
       {/* 왼쪽: 나는 누구인가 — 일주 글자 · 한 줄 성격 · 키워드 */}
       <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
@@ -3616,7 +3613,7 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
         {remembered && (
           <div style={{
             display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12,
-            border: `1px solid ${INK.cardLine}`, borderRadius: 14, background: INK.card,
+            ...SAJU_CARD_FRAME,
             padding: isMobile ? '16px 18px' : '18px 24px', marginBottom: 14,
           }}>
             <div style={{ minWidth: 0 }}>
@@ -3643,9 +3640,7 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
 
         {/* Form card */}
         <div style={{
-          background: INK.card,
-          border: `1px solid ${INK.cardLine}`,
-          borderRadius: 16,
+          ...SAJU_CARD_FRAME,
           padding: isMobile ? '24px 20px' : '36px 40px',
         }}>
           <form onSubmit={submit}>

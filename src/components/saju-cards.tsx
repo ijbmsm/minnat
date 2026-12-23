@@ -247,7 +247,7 @@ export function SajuCards({ children, variant = 'page' }: {
                     position: 'relative',
                     display: 'block',
                     overflow: 'hidden',
-                    borderRadius: isSmall ? 12 : 16,
+                    borderRadius: isSmall ? 12 : 14,
                     aspectRatio: featured ? (isSmall ? '4 / 3.4' : '21 / 9') : (isSmall ? undefined : '3 / 2'),
                     background: '#121522',
                     border: `1px solid ${FRAME}`,
@@ -275,6 +275,7 @@ export function SajuCards({ children, variant = 'page' }: {
                     {/* 글자가 읽히게 그림 한쪽만 어둡게 (모바일 작은 카드는 아래 글 칸으로 스며들게) */}
                     <span aria-hidden style={{
                       position: 'absolute', inset: 0, pointerEvents: 'none',
+                      /* saju-ui: 그림 — 사진 위 글자가 읽히게 덮는 그림자 */
                       background: textRight
                         ? 'linear-gradient(to left, rgba(9,11,20,0.9) 0%, rgba(9,11,20,0.72) 30%, rgba(9,11,20,0) 58%)'
                         : stacked
