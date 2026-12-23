@@ -42,6 +42,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       feedbackurl: `${origin}/api/pay/payapp/feedback`,
       returnurl: `${origin}/saju/2027/report?order=${orderId}`,
       smsuse: 'n',
+      // 통보(feedbackurl)가 SUCCESS 를 못 받으면 5분마다 최대 10번 다시 보낸다 (문서: checkretry=y)
+      checkretry: 'y',
     },
   });
 }

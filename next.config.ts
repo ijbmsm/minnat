@@ -14,7 +14,8 @@ const securityHeaders = [
       // 구글 애널리틱스(gtag) 스크립트와 수집 요청. 빠져 있어 GA 가 한 건도 못 보냈다 (2026-12-13)
       // 카카오톡 공유 SDK (키가 있을 때만 불러온다 — src/lib/kakao.ts)
       // Microsoft Clarity (프로젝트 ID 가 있을 때만 — src/lib/clarity.ts). 태그는 www.clarity.ms, 본체는 scripts.clarity.ms
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://t1.kakaocdn.net https://*.clarity.ms",
+      // 페이앱 결제창 스크립트 (2027 정밀 풀이). 결제창은 lite.payapp.kr 로 폼을 보내 이 탭에서 연다 — docs.payapp.kr/dev_center01.html
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://t1.kakaocdn.net https://*.clarity.ms https://lite.payapp.kr",
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: https:",
       "font-src 'self' https://fonts.gstatic.com",

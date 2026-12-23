@@ -140,3 +140,12 @@ describe('2027 정밀 풀이 문', () => {
     expect(report2027DoorOn(' off ')).toBe(false);
   });
 });
+
+describe('페이앱 결제창이 막히지 않게', () => {
+  it('CSP script-src 에 lite.payapp.kr 이 있다', async () => {
+    const fs = await import('node:fs');
+    const src = fs.readFileSync('next.config.ts', 'utf8');
+    const line = src.split('\n').find(l => l.includes('"script-src'));
+    expect(line).toContain('https://lite.payapp.kr');
+  });
+});
