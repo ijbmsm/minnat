@@ -73,7 +73,7 @@ export function worldCardLines(d: WorldCardData): { rows: WorldCardRow[]; zodiac
   const rows: WorldCardRow[] = [
     { label: '한국 사주', value: `${d.stem}${d.branch}일주`, sub: `${ANIMAL_KR[d.kr]}띠` },
     { label: '서양 별자리', value: SIGNS[d.sun] },
-    { label: '인도 베딕', value: SIGNS[d.vedicSun], sub: d.vedicSun !== d.sun ? '별 기준이라 한 칸 밀림' : '서양과 같은 자리' },
+    { label: '인도 베딕', value: SIGNS[d.vedicSun], sub: d.vedicSun !== d.sun ? '별 기준이라 한 칸 밀려요' : '서양과 같은 자리예요' },
     { label: '마야 달력', value: `${MAYA_SIGN[d.mayaSign]} · ${d.mayaNumber}` },
     { label: '수비학', value: `생명수 ${d.lifePath}`, sub: LIFE_PATH_LINE[d.lifePath] },
   ];

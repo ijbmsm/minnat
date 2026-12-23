@@ -155,9 +155,9 @@ const TONE: Record<PlainTone, { dot: string; word: string }> = {
 export function CompatPair({ a, b, nameA, nameB }: { a: CompatAnalysis['stems']; b: CompatAnalysis['dayBranches']; nameA: string; nameB: string }) {
   return (
     <p style={{ margin: 0, textAlign: 'center', fontFamily: SANS, fontSize: 14, color: INK.ink70 }}>
-      <b style={{ color: INK.ink }}>{nameA}</b> <span style={{ color: INK.ink45 }}>{a.a}{b.a}일주</span>
+      <b style={{ color: INK.ink }}>{nameA}</b> <span title="태어난 날의 기둥(일주)" style={{ color: INK.ink45 }}>{a.a}{b.a}일주</span>
       <span style={{ margin: '0 8px', color: INK.ink28 }}>×</span>
-      <b style={{ color: INK.ink }}>{nameB}</b> <span style={{ color: INK.ink45 }}>{a.b}{b.b}일주</span>
+      <b style={{ color: INK.ink }}>{nameB}</b> <span title="태어난 날의 기둥(일주)" style={{ color: INK.ink45 }}>{a.b}{b.b}일주</span>
     </p>
   );
 }

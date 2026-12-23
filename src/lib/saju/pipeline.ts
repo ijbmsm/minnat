@@ -44,7 +44,7 @@ export function parseSections(raw: string): ParsedSection[] {
 
 export type PipelineError = { ok: false; status: number; body: Record<string, unknown> };
 
-const MONTHLY_CAP_BODY = { error: 'monthly_cap', message: '이번 달 준비된 풀이가 다 나갔어. 다음 달 1일에 다시 열려.' };
+const MONTHLY_CAP_BODY = { error: 'monthly_cap', message: '이번 달 준비된 풀이가 다 나갔어요. 다음 달 1일에 다시 열려요.' };
 /** 같은 풀이를 이미 쓰고 있다 — 화면은 저장된 결과를 기다린다 (409: 예전 화면은 "다시 시도" 로 떨어진다) */
 export const GENERATING_BODY = { error: 'generating', message: '지금 이 풀이를 쓰고 있어요. 끝나면 바로 보여 드릴게요.' };
 const DAILY_LIMIT_BODY = { error: 'daily_limit', message: '오늘은 새 풀이를 많이 보셨어요. 내일 다시 열려요. 이미 보신 풀이는 지금도 다시 볼 수 있어요.' };

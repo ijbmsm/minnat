@@ -21,6 +21,8 @@ export function sajuSourceFiles(root: string, exclude: readonly string[]): strin
     if (statSync(p).isDirectory()) { if (f.includes('saju')) walk(p, out); }
     else if (/^saju-.*\.tsx$/.test(f) || f === 'site-footer.tsx') out.push(p);
   }
+  // 허브 FAQ·소개 문구 (2026-12-23 말투 기준 추가 때 빠져 있던 것)
+  out.push(join(root, 'src/lib/saju-pages.ts'));
   return out.filter(p => !exclude.some(e => p.replace(/\\/g, '/').endsWith(e)));
 }
 

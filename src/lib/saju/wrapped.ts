@@ -1,5 +1,5 @@
 /**
- * 2027 Wrapped — 카드 3장 (내 2027 키워드 / 좋은 달·조심할 달 / 연애·재물·일).
+ * 2027 Wrapped — 카드 3장 (내 2027 키워드 / 좋은 달·조심할 달 / 일·돈·연애).
  *
  * 전부 규칙 엔진 계산값이다 (flow.ts 의 세운·월운 점수). LLM 은 부르지 않는다.
  * 공유 링크와 카드 이미지에는 생년월일 대신 계산이 끝난 숫자 몇 개만 짧은 코드로 담는다.
@@ -135,7 +135,9 @@ export const WRAPPED_DOMAIN_TONE: Record<FlowTone, string> = {
   주의: '살살',
 };
 
-export const WRAPPED_DOMAIN_LABEL: Record<WrappedDomain, string> = { love: '연애', money: '재물', career: '일' };
+export const WRAPPED_DOMAIN_LABEL: Record<WrappedDomain, string> = { love: '연애', money: '돈', career: '일' };
+/** 화면에 늘어놓는 순서 (일 · 돈 · 연애). 코드 순서(WRAPPED_DOMAINS)는 그대로 둔다 */
+export const WRAPPED_DOMAIN_ORDER: readonly WrappedDomain[] = ['career', 'money', 'love'];
 
 export function wrappedLines(w: WrappedData) {
   return {
@@ -145,7 +147,7 @@ export function wrappedLines(w: WrappedData) {
     toneWord: WRAPPED_TONE_WORD[w.tone],
     bestLine: `${w.best[0]}월 · ${w.best[1]}월`,
     worstLine: `${w.worst}월`,
-    monthsNote: `좋은 달엔 약속 잡고, ${w.worst}월엔 한 템포 쉬어요.`,
+    monthsNote: `좋은 달엔 약속을 잡고, ${w.worst}월엔 한 템포 쉬어 가는 게 좋아요.`,
   };
 }
 

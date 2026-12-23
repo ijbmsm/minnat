@@ -1,4 +1,5 @@
 import { Suspense, cache } from "react";
+import { josa } from "@/lib/saju/compat-plain";
 import { iljuCard, iljuOgPath } from "@/lib/saju/ilju";
 import { notFound } from "next/navigation";
 import { Nav } from "@/components/nav";
@@ -52,11 +53,11 @@ export async function generateMetadata({
 
   return {
     title: `${dayPillar} ${typeLabel}`,
-    description: `${dayPillar} 일주의 ${typeLabel}. 전통 명리학 계산 + AI 풀이.`,
+    description: `${dayPillar} 일주의 ${typeLabel}${josa(typeLabel, '이에요', '예요')}. 전통 명리학으로 계산하고 AI가 풀이를 써요.`,
     alternates: { canonical: `https://drinkplace.kr/saju/view/${id}` },
     openGraph: {
       title: head ? `${head} · ${dayPillar} 일주 ${typeLabel}` : `나는 ${dayPillar} 일주, ${card.nickname}`,
-      description: head ? `${card.nickname} 일주의 ${typeLabel} 풀이. 내 사주도 무료로 볼 수 있어요.` : `${chartTraitsOf(reading.chart).line} · ${typeLabel}`,
+      description: head ? `${card.nickname} 일주의 ${typeLabel} 풀이예요. 내 사주도 무료로 볼 수 있어요.` : `${chartTraitsOf(reading.chart).line} · ${typeLabel}`,
       url: `https://drinkplace.kr/saju/view/${id}`,
       images: [{
         url: image,

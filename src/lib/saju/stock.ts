@@ -14,7 +14,7 @@ export const STOCK_VERDICT: Record<StockVerdict, { label: string; line: string }
   bottom:  { label: '다시 오르기 전 준비 구간', line: '지금이 낮은 쪽이고, 몇 년 안에 다시 오르는 흐름으로 잡혀요.' },
   top:     { label: '높은 흐름 구간',          line: '지금이 높은 쪽이에요. 벌여 둔 일을 정리해 두기 좋아요.' },
   rising:  { label: '오르는 흐름',            line: '앞으로 몇 년은 점수가 오르는 쪽으로 잡혀요.' },
-  falling: { label: '숨 고르는 구간',          line: '몇 년은 점수가 내려가는 쪽이에요. 큰 결정은 한 번 더 따져 봐요.' },
+  falling: { label: '숨 고르는 구간',          line: '몇 년은 점수가 내려가는 쪽이에요. 큰 결정은 한 번 더 따져 보세요.' },
   flat:    { label: '고른 흐름',              line: '크게 오르지도 내리지도 않아요. 하던 걸 다지기 좋은 때예요.' },
 };
 

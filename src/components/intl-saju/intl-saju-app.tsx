@@ -21,6 +21,9 @@ import {
   INTL_CITIES, INTL_REMEMBER_KEY, calcIntlSaju, defaultCityId, isRealDate, parseIntlBirth, type IntlBirth,
 } from "@/lib/saju/intl/birth";
 import { INTL_SANS, INTL_SERIF } from "./intl-shell";
+// 한국어 화면과 같은 부품 (docs/saju-style.md §4) — 글만 번역한다
+import { PillarColumns } from "../saju-visual";
+import { OhaengStackBar } from "../saju-rich";
 
 let seolgiCache: SeolgiIndex | null = null;
 export async function loadSeolgi(): Promise<SeolgiIndex> {
@@ -181,39 +184,21 @@ function PillarTable({ lang, r }: { lang: Lang; r: IntlReading }) {
   const c = COPY[lang].result;
   return (
     <div>
-      <div role="table" aria-label={c.title} style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", borderTop: `1px solid ${INK.hair}`, borderBottom: `1px solid ${INK.hair}` }}>
-        {r.rows.map((row) => {
-          const isMe = row.palace === "일";
+      <PillarColumns
+        ariaLabel={c.title}
+        serif={INTL_SERIF}
+        cols={r.rows.map(row => {
           const p = row.pillar;
-          return (
-            <div role="cell" key={row.palace} style={{ textAlign: "center", padding: "12px 2px", background: isMe ? mix(INK.gold, 0.08) : "transparent" }}>
-              <div style={{ fontSize: 12.5, color: INK.ink45 }}>{PALACE_INTL[row.palace].name[lang]}</div>
-              {p ? (
-                <>
-                  <div style={{ fontSize: 11.5, color: INK.ink45, marginTop: 6, minHeight: 16 }}>
-                    {row.tenGodStem ? TEN_GOD_INTL[row.tenGodStem].name[lang] : (lang === "ja" ? "日干（自分）" : "You")}
-                  </div>
-                  <div style={{ fontFamily: INTL_SERIF, fontSize: 30, fontWeight: 600, lineHeight: 1.2, color: EL_COLOR[STEM_DATA[p.stem].element] }}>
-                    {STEM_DATA[p.stem].hanja}
-                  </div>
-                  <div style={{ fontSize: 12, color: INK.ink70 }}>{shortName(STEM_INTL[p.stem].name[lang], lang)}</div>
-                  <div style={{ fontFamily: INTL_SERIF, fontSize: 30, fontWeight: 600, lineHeight: 1.2, marginTop: 6, color: EL_COLOR[BRANCH_DATA[p.branch].element] }}>
-                    {BRANCH_DATA[p.branch].hanja}
-                  </div>
-                  <div style={{ fontSize: 12, color: INK.ink70 }}>
-                    {shortName(BRANCH_INTL[p.branch].name[lang], lang)}{lang === "en" ? ` · ${ELEMENT_INTL[BRANCH_DATA[p.branch].element].name.en}` : ""}
-                  </div>
-                  <div style={{ fontSize: 11.5, color: INK.ink45, marginTop: 4 }}>
-                    {row.tenGodBranch ? TEN_GOD_INTL[row.tenGodBranch].name[lang] : ""}
-                  </div>
-                </>
-              ) : (
-                <div style={{ fontFamily: INTL_SERIF, fontSize: 30, color: INK.ink28, marginTop: 24 }}>?</div>
-              )}
-            </div>
-          );
+          return {
+            key: row.palace, label: PALACE_INTL[row.palace].name[lang], isSelf: row.palace === "일",
+            stem: p?.stem ?? null, branch: p?.branch ?? null,
+            top: p ? (row.tenGodStem ? TEN_GOD_INTL[row.tenGodStem].name[lang] : (lang === "ja" ? "日干（自分）" : "You")) : "",
+            stemSub: p ? shortName(STEM_INTL[p.stem].name[lang], lang) : undefined,
+            branchSub: p ? `${shortName(BRANCH_INTL[p.branch].name[lang], lang)}${lang === "en" ? ` · ${ELEMENT_INTL[BRANCH_DATA[p.branch].element].name.en}` : ""}` : undefined,
+            bottom: row.tenGodBranch ? TEN_GOD_INTL[row.tenGodBranch].name[lang] : "",
+          };
         })}
-      </div>
+      />
       <p style={{ ...noteStyle, marginTop: 8 }}>{c.pillarsNote}</p>
       {!r.timeKnown && <p style={noteStyle}>{c.timeUnknown}</p>}
     </div>
@@ -221,19 +206,10 @@ function PillarTable({ lang, r }: { lang: Lang; r: IntlReading }) {
 }
 
 function ElementBars({ lang, r }: { lang: Lang; r: IntlReading }) {
-  const max = Math.max(1, ...r.elements.map((e) => e.count));
   return (
-    <ul style={{ listStyle: "none", margin: "4px 0 0", padding: 0 }}>
-      {r.elements.map(({ el, count }) => (
-        <li key={el} style={{ display: "grid", gridTemplateColumns: "84px 1fr 24px", alignItems: "center", gap: 10, minHeight: 32 }}>
-          <span style={{ fontSize: 14, color: EL_COLOR[el], fontWeight: 600 }}>{ELEMENT_INTL[el].hanja} {ELEMENT_INTL[el].name[lang].replace(/（.*）/, "")}</span>
-          <span aria-hidden style={{ height: 10, borderRadius: 5, background: INK.hair, overflow: "hidden" }}>
-            <span style={{ display: "block", height: "100%", width: `${(count / max) * 100}%`, background: EL_COLOR[el], borderRadius: 5 }} />
-          </span>
-          <span style={{ fontSize: 14, color: INK.ink, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{count}</span>
-        </li>
-      ))}
-    </ul>
+    <div style={{ marginTop: 4 }}>
+      <OhaengStackBar elements={r.elements} m showCount nameOf={el => `${ELEMENT_INTL[el].hanja} ${ELEMENT_INTL[el].name[lang].replace(/（.*）/, "")}`} />
+    </div>
   );
 }
 

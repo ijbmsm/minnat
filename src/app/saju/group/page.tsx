@@ -6,7 +6,7 @@ import { hreflang } from "@/lib/saju/intl/locale";
 
 export const metadata = pageMeta({
   title: "단톡방 궁합 — 제일 잘 맞는 둘, 지뢰 조합, 오늘 술값",
-  description: "3명부터 8명까지 생일만 넣으면 단톡방 사람들 사주 궁합과 인도식 36점 궁합이 한 번에 나와요. 로그인 없이, 무료.",
+  description: "3명부터 8명까지 생일만 넣으면 단톡방 사람들 사주 궁합과 인도식 36점 궁합이 한 번에 나와요. 로그인 없이 무료예요.",
   path: "/saju/group",
   kicker: "사주",
   languages: hreflang("group", "/saju/group"),

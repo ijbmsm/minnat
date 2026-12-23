@@ -27,6 +27,12 @@ function euro(w: string): string {
   const jong = code % 28;
   return jong === 0 || jong === 8 ? '로' : '으로';
 }
+/** 받침 없음 → '예요', 그 밖 → '이에요' */
+function ieyo(w: string): string {
+  const code = w.charCodeAt(w.length - 1) - 0xac00;
+  if (code < 0 || code > 11171) return '예요';
+  return code % 28 === 0 ? '예요' : '이에요';
+}
 const SANS = 'var(--font-sans), "Apple SD Gothic Neo", sans-serif';
 
 export async function generateMetadata({ params }: { params: Promise<{ pillar: string }> }) {
@@ -38,7 +44,7 @@ export async function generateMetadata({ params }: { params: Promise<{ pillar: s
   const famousLine = famous.length ? ` ${famous.join("·")}도 ${c.pillar}일주예요.` : "";
   return pageMeta({
     title: `${c.pillar}일주 (${c.hanja}) 성격과 특징`,
-    description: `${c.pillar} 일주, ${c.nickname}. ${c.vibe} ${c.seat}${famousLine} 생일만 넣으면 내 일주도 바로 나와요.`,
+    description: `${c.pillar} 일주의 별명은 ${c.nickname}${ieyo(c.nickname)}. ${c.vibe} ${c.seat}${famousLine} 생일만 넣으면 내 일주도 바로 나와요.`,
     keywords: [`${c.pillar}일주`, `${c.pillar} 일주`, `${c.hanja}`, "일주 성격", "일주론", "사주 일주", `${c.pillar}일주 연예인`, ...famous.map((n) => `${n} 일주`)],
     path: `/saju/ilju/${c.pillar}`,
     image: { url: `https://drinkplace.kr${iljuOgPath(p.stem, p.branch)}`, width: 1200, height: 630 },
@@ -119,7 +125,7 @@ export default async function IljuPage({ params }: { params: Promise<{ pillar: s
                 ["바탕", c.core],
                 ["강점", c.strength],
                 ["약점", c.weakness],
-                [`깔고 앉은 기운 · ${c.sipshin}`, c.seatDetail],
+                [`내가 앉은 자리의 기운(${c.sipshin})`, c.seatDetail],
               ].map(([k, v]) => (
                 <div key={k}>
                   <dt style={{ fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.gold }}>{k}</dt>
@@ -128,7 +134,7 @@ export default async function IljuPage({ params }: { params: Promise<{ pillar: s
               ))}
             </dl>
             <p style={{ margin: "14px 0 0", fontFamily: SANS, fontSize: 13, lineHeight: 1.65, color: INK.ink45, wordBreak: "keep-all" }}>
-              일주는 여덟 글자 중 두 글자예요. 같은 {c.pillar} 일주라도 태어난 달과 시간에 따라 사주 전체는 달라집니다.
+              일주는 여덟 글자 중 두 글자예요. 같은 {c.pillar} 일주라도 태어난 달과 시간에 따라 사주 전체는 달라져요.
             </p>
           </section>
 
