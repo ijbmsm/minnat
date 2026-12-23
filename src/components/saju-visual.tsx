@@ -184,7 +184,7 @@ export interface PillarExtraRow {
 }
 
 /**
- * 시·일·월·년 네 칸. 한자는 오행 색 글자, 일주 칸만 옅은 금색 바탕. 칸 색칠·왼쪽 색 테두리는 쓰지 않는다.
+ * 시·일·월·년 네 칸. 한자는 오행 색 글자, 일주 칸만 옅은 강조색 바탕(--sj-accent, 없으면 금색). 칸 색칠·왼쪽 색 테두리는 쓰지 않는다.
  * gutter 를 주면 왼쪽에 줄 이름(십신·천간…)이 붙는다.
  */
 export function PillarColumns({ cols, extraRows = [], gutter, serif = SERIF, ariaLabel }: {
@@ -196,7 +196,7 @@ export function PillarColumns({ cols, extraRows = [], gutter, serif = SERIF, ari
   ariaLabel?: string;
 }) {
   const grid: CSSProperties = { display: "grid", gridTemplateColumns: `${gutter ? `${gutter}px ` : ""}repeat(${cols.length}, 1fr)` };
-  const self = (c: PillarCol): CSSProperties => ({ background: c.isSelf ? "rgb(var(--sj-gold-rgb) / 0.06)" : "transparent" });
+  const self = (c: PillarCol): CSSProperties => ({ background: c.isSelf ? "color-mix(in srgb, var(--sj-accent, var(--sj-gold)) 6%, transparent)" : "transparent" });
   const small: CSSProperties = { fontFamily: "var(--font-sans, sans-serif)", fontSize: 12, color: INK.ink70, lineHeight: 1.4, wordBreak: "keep-all" };
   const big = (el: Element | null): CSSProperties => ({ fontFamily: serif, fontSize: 30, fontWeight: 600, lineHeight: 1.15, color: el ? EL_VAR[el] : INK.ink28 });
   const gut = (t: string) => gutter ? <div style={{ ...small, color: INK.ink45, fontWeight: 600, padding: "8px 4px", alignSelf: "center" }}>{t}</div> : null;

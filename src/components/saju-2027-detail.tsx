@@ -13,6 +13,7 @@ import { getSipshin } from "@/lib/saju/sipshin";
 import { SIPSHIN_PLAIN } from "@/lib/saju/plain-flow";
 import { BRANCH_DATA, STEM_DATA } from "@/lib/saju/constants";
 import { PillarColumns } from "./saju-visual";
+import { SAJU_CARD, SAJU_STAT, SajuKicker } from "./saju-ui";
 import {
   STAGE_PLAIN, TEN_GOD_GROUP_PLAIN,
   type CalendarDay, type CalendarMonth, type DaeunRow, type PillarDetail, type Report2027Detail,
@@ -21,7 +22,8 @@ import {
 const SERIF = 'var(--font-noto-serif-kr), "Apple SD Gothic Neo", serif';
 const SANS = 'var(--font-sans), "Apple SD Gothic Neo", sans-serif';
 
-const card: React.CSSProperties = { background: INK.card, border: `1px solid ${INK.cardLine}`, borderRadius: 18, padding: "20px 20px" };
+// 칸은 공용 디자인 세트(saju-ui.tsx) — 종합 풀이 칸과 같은 값
+const card = SAJU_CARD;
 const OH: Record<Element, string> = { 목: "나무", 화: "불", 토: "흙", 금: "쇠", 수: "물" };
 const PALACE_LABEL: Record<PillarDetail["palace"], string> = { 시: "시주", 일: "일주 · 나", 월: "월주", 년: "년주" };
 const PALACE_ROLE: Record<PillarDetail["palace"], string> = { 시: "말년·자녀", 일: "나·배우자", 월: "부모·일터", 년: "조상·어린 시절" };
@@ -56,8 +58,8 @@ export function bandOf(score: number): Band {
 const BAND_WORD: Record<Band, string> = { best: "아주 좋음", good: "좋음", mid: "보통", low: "조심" };
 function bandStyle(b: Band): React.CSSProperties {
   switch (b) {
-    case "best": return { background: INK.gold, color: INK.onGold };
-    case "good": return { background: mix(INK.gold, 0.16), color: INK.gold };
+    case "best": return { background: INK.accent, color: INK.onGold };
+    case "good": return { background: mix(INK.accent, 0.16), color: INK.accent };
     case "mid":  return { background: INK.panel, color: INK.ink70 };
     case "low":  return { background: INK.ink45, color: INK.bgRaise };
   }
@@ -85,7 +87,7 @@ export function BandLegend() {
 }
 
 function Kicker({ children }: { children: React.ReactNode }) {
-  return <p style={{ margin: "0 0 10px", fontFamily: SANS, fontSize: 13, fontWeight: 800, color: INK.ink70 }}>{children}</p>;
+  return <SajuKicker muted style={{ marginBottom: 10 }}>{children}</SajuKicker>;
 }
 
 // ── 원국 상세표 ──
@@ -113,7 +115,7 @@ export function PillarTable({ pillars }: { pillars: PillarDetail[] }) {
         }))}
         extraRows={[
           { label: "자리 뜻", cells: cols.map(p => <span key={p.palace} style={{ wordBreak: "keep-all" }}>{PALACE_ROLE[p.palace]}</span>) },
-          { label: "윗글자 역할", cells: cols.map(p => p.sipshinStem ? cell(SIPSHIN_PLAIN[p.sipshinStem].split("·")[0], p.sipshinStem) : <b key={p.palace} style={{ color: INK.gold }}>나 자신</b>) },
+          { label: "윗글자 역할", cells: cols.map(p => p.sipshinStem ? cell(SIPSHIN_PLAIN[p.sipshinStem].split("·")[0], p.sipshinStem) : <b key={p.palace} style={{ color: INK.accent }}>나 자신</b>) },
           { label: "아랫글자 역할", cells: cols.map(p => cell(SIPSHIN_PLAIN[p.sipshinBranch].split("·")[0], p.sipshinBranch)) },
           { label: "속 글자", cells: cols.map(p => (
             <span key={p.palace} style={{ display: "flex", flexDirection: "column", gap: 2 }}>
@@ -144,11 +146,11 @@ export function BodyPanel({ detail, elements }: { detail: Report2027Detail; elem
       <div style={card}>
         <Kicker>내 힘의 세기</Kicker>
         <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
-          <span style={{ fontFamily: SERIF, fontSize: 26, fontWeight: 700, color: INK.gold }}>{b.label === "신강" ? "내 힘이 센 편" : b.label === "신약" ? "기댈 힘이 필요한 편" : "균형 잡힌 편"}</span>
+          <span style={{ fontFamily: SERIF, fontSize: 26, fontWeight: 700, color: INK.accent }}>{b.label === "신강" ? "내 힘이 센 편" : b.label === "신약" ? "기댈 힘이 필요한 편" : "균형 잡힌 편"}</span>
           <span style={{ fontFamily: SANS, fontSize: 12.5, color: INK.ink45 }}>{b.label}</span>
         </div>
         <div aria-hidden style={{ position: "relative", height: 10, borderRadius: 5, background: INK.panel, marginTop: 10 }}>
-          <span style={{ position: "absolute", inset: 0, width: `${Math.min(100, Math.max(3, b.selfPct))}%`, borderRadius: 5, background: INK.gold }} />
+          <span style={{ position: "absolute", inset: 0, width: `${Math.min(100, Math.max(3, b.selfPct))}%`, borderRadius: 5, background: INK.accent }} />
           <span style={{ position: "absolute", left: "50%", top: -3, bottom: -3, width: 1.5, background: INK.ink45 }} />
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", marginTop: 4, fontFamily: SANS, fontSize: 11.5, color: INK.ink45 }}>
@@ -163,7 +165,7 @@ export function BodyPanel({ detail, elements }: { detail: Report2027Detail; elem
             { l: "많으면 버거운 기운", v: b.gisin ? `${OH[b.gisin]} 기운` : "없음", sub: b.gisin ? "기신" : undefined },
             { l: "타고난 틀", v: GEOK_PLAIN[b.geok] ?? b.geok, sub: GEOK_PLAIN[b.geok] ? b.geok : undefined },
           ].map(x => (
-            <div key={x.l} style={{ background: INK.panel, borderRadius: 12, padding: "10px 10px", minWidth: 0 }}>
+            <div key={x.l} style={{ ...SAJU_STAT, padding: "10px 10px" }}>
               <p style={{ margin: 0, fontFamily: SANS, fontSize: 11.5, color: INK.ink45, wordBreak: "keep-all" }}>{x.l}</p>
               <p style={{ margin: "4px 0 0", fontFamily: SANS, fontSize: 14.5, fontWeight: 800, lineHeight: 1.4, color: INK.ink, wordBreak: "keep-all" }}>{x.v}</p>
               {x.sub && <p style={{ margin: "2px 0 0", fontFamily: SANS, fontSize: 11, color: INK.ink45 }}>{x.sub}</p>}
@@ -188,7 +190,7 @@ export function BodyPanel({ detail, elements }: { detail: Report2027Detail; elem
             <div key={t.group} style={{ display: "grid", gridTemplateColumns: "108px 1fr 18px", gap: 8, alignItems: "center", fontFamily: SANS }}>
               <span style={{ fontSize: 13, color: INK.ink70 }}><b style={{ color: INK.ink }}>{TEN_GOD_GROUP_PLAIN[t.group]}</b> <span style={{ fontSize: 11, color: INK.ink45 }}>{t.group}</span></span>
               <span aria-hidden style={{ height: 8, borderRadius: 4, background: INK.panel, position: "relative", overflow: "hidden" }}>
-                <span style={{ position: "absolute", inset: 0, width: `${(t.count / max) * 100}%`, borderRadius: 4, background: t.count === max ? INK.gold : INK.ink28 }} />
+                <span style={{ position: "absolute", inset: 0, width: `${(t.count / max) * 100}%`, borderRadius: 4, background: t.count === max ? INK.accent : INK.ink28 }} />
               </span>
               <span style={{ fontSize: 13, fontWeight: 800, textAlign: "right", color: t.count === 0 ? INK.ink28 : INK.ink }}>{t.count}</span>
             </div>
@@ -225,14 +227,14 @@ export function DaeunTable({ rows }: { rows: DaeunRow[] }) {
       <div style={{ display: "flex", gap: 0, overflowX: "auto", padding: "0 12px", scrollbarWidth: "thin" }}>
         {rows.map(r => (
           <div key={r.startYear} style={{ flex: "0 0 92px", textAlign: "center", padding: "10px 4px", borderRadius: 12,
-            background: r.now ? mix(INK.gold, 0.1) : "transparent", border: r.now ? `1px solid ${mix(INK.gold, 0.4)}` : "1px solid transparent" }}>
-            <p style={{ margin: 0, fontFamily: SANS, fontSize: 12.5, fontWeight: 800, color: r.now ? INK.gold : INK.ink70 }}>{r.startAge}세~</p>
+            background: r.now ? mix(INK.accent, 0.1) : "transparent", border: r.now ? `1px solid ${mix(INK.accent, 0.4)}` : "1px solid transparent" }}>
+            <p style={{ margin: 0, fontFamily: SANS, fontSize: 12.5, fontWeight: 800, color: r.now ? INK.accent : INK.ink70 }}>{r.startAge}세~</p>
             <p style={{ margin: "1px 0 0", fontFamily: SANS, fontSize: 11, color: INK.ink45 }}>{r.startYear}~{r.startYear + 9}</p>
             <p style={{ margin: "8px 0 0", fontFamily: SERIF, fontSize: 24, fontWeight: 700, lineHeight: 1.15, color: INK.ink }}>{r.stem}<br />{r.branch}</p>
             <p style={{ margin: "6px 0 0", fontFamily: SANS, fontSize: 11.5, color: INK.ink45 }}>{r.sipshinStem}</p>
             <div style={{ marginTop: 6 }}><ScoreBadge score={r.score} size="sm" /></div>
             <p style={{ margin: "6px 0 0", fontFamily: SANS, fontSize: 11.5, lineHeight: 1.4, color: INK.ink70, wordBreak: "keep-all", minHeight: 32 }}>{r.phrase}</p>
-            {r.now && <p style={{ margin: "4px 0 0", fontFamily: SANS, fontSize: 11.5, fontWeight: 800, color: INK.gold }}>2027 여기</p>}
+            {r.now && <p style={{ margin: "4px 0 0", fontFamily: SANS, fontSize: 11.5, fontWeight: 800, color: INK.accent }}>2027 여기</p>}
           </div>
         ))}
       </div>
@@ -262,8 +264,8 @@ export function MonthTable({ rows, calendar, dayStem, best, worst }: { rows: Mon
             const cm = calendar[r.month - 1];
             const good = best.includes(r.month), bad = worst === r.month;
             return (
-              <tr key={r.month} style={{ borderTop: `1px solid ${INK.hair}`, background: good ? mix(INK.gold, 0.05) : undefined }}>
-                <td style={{ ...td, fontWeight: 800, color: good ? INK.gold : INK.ink, whiteSpace: "nowrap" }}>{r.month}월{bad && <span style={{ display: "block", fontSize: 11, fontWeight: 700, color: INK.ink45 }}>쉬어 갈 달</span>}</td>
+              <tr key={r.month} style={{ borderTop: `1px solid ${INK.hair}`, background: good ? mix(INK.accent, 0.05) : undefined }}>
+                <td style={{ ...td, fontWeight: 800, color: good ? INK.accent : INK.ink, whiteSpace: "nowrap" }}>{r.month}월{bad && <span style={{ display: "block", fontSize: 11, fontWeight: 700, color: INK.ink45 }}>쉬어 갈 달</span>}</td>
                 <td style={{ ...td, whiteSpace: "nowrap" }}>
                   <span style={{ fontFamily: SERIF, fontSize: 16, fontWeight: 700 }}>{cm.stem}{cm.branch}</span>
                   <span style={{ display: "block", fontSize: 11.5, color: INK.ink45, whiteSpace: "normal", wordBreak: "keep-all" }}>{SIPSHIN_PLAIN[getSipshin(dayStem, cm.stem)]}</span>
@@ -291,9 +293,9 @@ function DayCell({ d, on, onPick }: { d: CalendarDay; on: boolean; onPick: () =>
   return (
     <button type="button" onClick={onPick} aria-label={`${d.day}일 ${d.stem}${d.branch} ${d.score}점`}
       style={{ all: "unset", cursor: "pointer", boxSizing: "border-box", minWidth: 0, borderRadius: 10, padding: "6px 2px 7px", textAlign: "center",
-        border: `1px solid ${on ? INK.gold : d.mark === "good" ? mix(INK.gold, 0.45) : INK.hair}`,
-        background: d.mark === "good" ? mix(INK.gold, 0.08) : INK.card, outline: on ? `2px solid ${mix(INK.gold, 0.35)}` : "none" }}>
-      <span style={{ display: "block", fontFamily: SANS, fontSize: 12.5, fontWeight: 800, color: d.weekday === 0 ? INK.gold : INK.ink }}>{d.day}</span>
+        border: `1px solid ${on ? INK.accent : d.mark === "good" ? mix(INK.accent, 0.45) : INK.hair}`,
+        background: d.mark === "good" ? mix(INK.accent, 0.08) : INK.card, outline: on ? `2px solid ${mix(INK.accent, 0.35)}` : "none" }}>
+      <span style={{ display: "block", fontFamily: SANS, fontSize: 12.5, fontWeight: 800, color: d.weekday === 0 ? INK.accent : INK.ink }}>{d.day}</span>
       <span className="r27-cal-gz" style={{ display: "block", fontFamily: SERIF, fontSize: 12, color: INK.ink45, marginTop: 1 }}>{d.stem}{d.branch}</span>
       <span style={{ display: "inline-block", marginTop: 3, minWidth: 22, padding: "1px 4px", borderRadius: 999, fontFamily: SANS, fontSize: 10.5, fontWeight: 800, ...bandStyle(b) }}>{d.score}</span>
     </button>
@@ -313,7 +315,7 @@ export function Calendar2027({ calendar }: { calendar: CalendarMonth[] }) {
         {calendar.map(c => (
           <button key={c.month} role="tab" aria-selected={c.month === m} type="button" onClick={() => { setM(c.month); setPick(null); }}
             style={{ all: "unset", cursor: "pointer", textAlign: "center", padding: "8px 0", borderRadius: 10, fontFamily: SANS, fontSize: 14, fontWeight: 800,
-              background: c.month === m ? INK.gold : INK.card, color: c.month === m ? INK.onGold : INK.ink70, border: `1px solid ${c.month === m ? INK.gold : INK.cardLine}` }}>{c.month}월</button>
+              background: c.month === m ? INK.accent : INK.card, color: c.month === m ? INK.onGold : INK.ink70, border: `1px solid ${c.month === m ? INK.accent : INK.cardLine}` }}>{c.month}월</button>
         ))}
       </div>
 
@@ -322,11 +324,11 @@ export function Calendar2027({ calendar }: { calendar: CalendarMonth[] }) {
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", gap: 6 }}>
             <p style={{ margin: 0, fontFamily: SERIF, fontSize: 19, fontWeight: 700 }}>2027년 {m}월 <span style={{ fontFamily: SANS, fontSize: 13, fontWeight: 600, color: INK.ink45 }}>{cm.stem}{cm.branch}월</span></p>
             <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, color: INK.ink70 }}>
-              <b style={{ color: INK.gold }}>좋은 날 {goods.join("·")}일</b> · 조심할 날 {bads.join("·")}일
+              <b style={{ color: INK.accent }}>좋은 날 {goods.join("·")}일</b> · 조심할 날 {bads.join("·")}일
             </p>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 4, marginTop: 12 }}>
-            {WEEK.map((w, i) => <span key={w} style={{ textAlign: "center", fontFamily: SANS, fontSize: 12, fontWeight: 700, color: i === 0 ? INK.gold : INK.ink45, padding: "2px 0" }}>{w}</span>)}
+            {WEEK.map((w, i) => <span key={w} style={{ textAlign: "center", fontFamily: SANS, fontSize: 12, fontWeight: 700, color: i === 0 ? INK.accent : INK.ink45, padding: "2px 0" }}>{w}</span>)}
             {Array.from({ length: lead }, (_, i) => <span key={`e${i}`} />)}
             {cm.days.map(d => <DayCell key={d.day} d={d} on={pick === d.day} onPick={() => {
               const next = pick === d.day ? null : d.day;
@@ -347,14 +349,14 @@ export function Calendar2027({ calendar }: { calendar: CalendarMonth[] }) {
               const on = pick === d.day;
               return (
                 <li key={d.day} id={`r27-d-${d.day}`} style={{ display: "grid", gridTemplateColumns: "64px 1fr auto", gap: 10, alignItems: "start", padding: "10px 14px",
-                  borderTop: d.day === 1 ? "none" : `1px solid ${INK.hair}`, background: on ? mix(INK.gold, 0.08) : d.mark === "good" ? mix(INK.gold, 0.04) : undefined }}>
+                  borderTop: d.day === 1 ? "none" : `1px solid ${INK.hair}`, background: on ? mix(INK.accent, 0.08) : d.mark === "good" ? mix(INK.accent, 0.04) : undefined }}>
                   <div style={{ fontFamily: SANS }}>
-                    <p style={{ margin: 0, fontSize: 14, fontWeight: 800, color: d.weekday === 0 ? INK.gold : INK.ink }}>{d.day}일 <span style={{ fontWeight: 500, color: INK.ink45 }}>{WEEK[d.weekday]}</span></p>
+                    <p style={{ margin: 0, fontSize: 14, fontWeight: 800, color: d.weekday === 0 ? INK.accent : INK.ink }}>{d.day}일 <span style={{ fontWeight: 500, color: INK.ink45 }}>{WEEK[d.weekday]}</span></p>
                     <p style={{ margin: "1px 0 0", fontFamily: SERIF, fontSize: 13, color: INK.ink45 }}>{d.stem}{d.branch}일</p>
                   </div>
                   <div style={{ minWidth: 0 }}>
                     <p style={{ margin: 0, fontFamily: SANS, fontSize: 14, lineHeight: 1.55, color: d.mark === "bad" ? INK.ink70 : INK.ink, wordBreak: "keep-all" }}>
-                      {d.mark === "good" && <b style={{ color: INK.gold }}>좋은 날 · </b>}
+                      {d.mark === "good" && <b style={{ color: INK.accent }}>좋은 날 · </b>}
                       {d.mark === "bad" && <b style={{ color: INK.ink }}>조심할 날 · </b>}
                       {d.line}
                     </p>

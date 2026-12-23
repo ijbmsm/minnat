@@ -35,7 +35,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   try { data = reportDataFor(p); }
   catch { return NextResponse.json({ error: '생일을 다시 확인해 주세요.' }, { status: 400 }); }
 
-  if (!body.orderId) return NextResponse.json({ teaser: teaserOf(data), hourKnown: data.hourKnown });
+  // dayStem: 종합 풀이처럼 화면 강조색을 일간 오행 색으로 맞춘다 (2026-12-23 "쇠맛" 의견)
+  if (!body.orderId) return NextResponse.json({ teaser: teaserOf(data), hourKnown: data.hourKnown, dayStem: report2027Chart(p).pillars.day.stem });
 
   // 결제 확인 — 서버가 받은 페이앱 통보로만 paid 가 된다
   const db = createServiceClient();
