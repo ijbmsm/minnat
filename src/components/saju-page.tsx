@@ -1891,9 +1891,10 @@ function IlganCard({ result, title = null, aside }: { result: SajuUIResult; titl
   // 개인화 핵심 한 줄 (일지·신강약·격국 종합)
   const coreDesc = buildCoreDesc(dm, dayBranch, dayBranchSipshin, bodyStrength, geokGuk);
 
-  // 뱃지 — 신강약은 항상 (추정), 격국은 heuristic일 때만 (추정)
-  const bodyBadge = (bodyStrength === 'strong' ? '신강' : bodyStrength === 'weak' ? '신약' : '중화') + '(추정)';
-  const geokBadge = geokGuk.name + (geokGuk.confidence === 'heuristic' ? '(추정)' : '');
+  // 2026-12-22 외부 검토: 무료로 재미 삼아 온 사람한테 "신강(추정) · 정인격(추정)" 이 바로 보이면
+  // "그래서 맞는 거야 아닌 거야?" 가 된다. 용어는 접어 두고, (추정) 괄호 대신 아래 한 줄로 설명한다.
+  const bodyBadge = bodyStrength === 'strong' ? '신강' : bodyStrength === 'weak' ? '신약' : '중화';
+  const geokBadge = geokGuk.name;
 
   return (
     <div style={{ padding: m ? '22px 20px 20px' : '30px 34px 28px', borderRadius: 14,
@@ -1946,12 +1947,20 @@ function IlganCard({ result, title = null, aside }: { result: SajuUIResult; titl
         <p style={{ fontFamily: SANS, fontSize: 14.5, lineHeight: 1.65, margin: '14px 0 0', color: INK.ink70, wordBreak: 'keep-all' }}>
           {traits.detail}
         </p>
-        <p style={{ fontFamily: SANS, fontSize: 12.5, lineHeight: 1.7, color: INK.ink45, margin: '10px 0 0',
-          paddingTop: 10, borderTop: `1px solid ${INK.hair}`, wordBreak: 'keep-all' }} title={coreDesc}>
-          <span style={{ fontWeight: 600 }}>전문 용어로는 </span>
-          {dm}{dayBranch} 일주 · {bodyBadge} · {geokBadge}
-          {roots.length > 0 && <> · 뿌리 {Array.from(new Set(roots.map(r => r.branch))).join('·')}</>}
-        </p>
+        <details style={{ margin: '10px 0 0', paddingTop: 10, borderTop: `1px solid ${INK.hair}` }}>
+          <summary style={{ cursor: 'pointer', fontFamily: SANS, fontSize: 12.5, fontWeight: 600, color: INK.ink45 }}>
+            사주 공부한 사람들이 쓰는 말로는
+          </summary>
+          <p style={{ fontFamily: SANS, fontSize: 12.5, lineHeight: 1.7, color: INK.ink45, margin: '6px 0 0', wordBreak: 'keep-all' }} title={coreDesc}>
+            {dm}{dayBranch} 일주 · {bodyBadge} · {geokBadge}
+            {roots.length > 0 && <> · 뿌리 {Array.from(new Set(roots.map(r => r.branch))).join('·')}</>}
+          </p>
+          <p style={{ fontFamily: SANS, fontSize: 12, lineHeight: 1.6, color: INK.ink45, margin: '4px 0 0', wordBreak: 'keep-all' }}>
+            {geokGuk.confidence === 'heuristic'
+              ? '기운이 센지 약한지와 격은 보는 법마다 조금씩 달라서, 계산으로 고른 참고값이에요.'
+              : '기운이 센지 약한지는 보는 법마다 조금씩 달라서, 계산으로 고른 참고값이에요.'}
+          </p>
+        </details>
       </div>
 
       {/* 오른쪽: 인생 주가 (2026-12-22 사용자 의견 — 요약·전문 용어는 왼쪽 해시태그 아래로, 주가는 작게 오른쪽에) */}

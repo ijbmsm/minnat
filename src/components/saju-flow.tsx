@@ -18,7 +18,7 @@ import type { FourPillars } from "@/lib/saju/engine";
 import { analyzeChart } from "@/lib/saju/chart";
 import {
   flowInputFromChart, yearFlow, monthFlow, dayFlow, lifeFlow, flowPeaks, sexFromDaeun,
-  FLOW_DOMAINS, FLOW_DOMAIN_LABEL, type FlowDomain, type FlowPoint, type FlowTone,
+  FLOW_DOMAINS, FLOW_DOMAIN_LABEL, plainText, type FlowDomain, type FlowPoint, type FlowTone,
 } from "@/lib/saju/flow";
 import { kstDate } from "@/lib/saju/time";
 import { INK, mix } from "@/lib/saju-ink";
@@ -71,7 +71,7 @@ function ToneBadge({ tone }: { tone: FlowTone }) {
 
 function Reasons({ p, domain }: { p: FlowPoint; domain: FlowDomain }) {
   const rs = p.reasons[domain];
-  if (!rs.length) return <p style={{ margin: 0, fontFamily: SANS, fontSize: 14, color: INK.ink70 }}>크게 흔드는 기운 없이 무난한 흐름이에요.</p>;
+  if (!rs.length) return <p style={{ margin: 0, fontFamily: SANS, fontSize: 14, color: INK.ink70 }}>크게 흔들리는 일 없이 무난하게 지나가는 쪽이에요.</p>;
   return (
     <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 6 }}>
       {rs.map((r, i) => (
@@ -79,7 +79,7 @@ function Reasons({ p, domain }: { p: FlowPoint; domain: FlowDomain }) {
           <span aria-hidden style={{ color: INK.ink45, fontFamily: MONO, fontSize: 12 }}>
             {r.delta >= 0 ? '▲' : '▼'}
           </span>
-          <span>{r.text}</span>
+          <span>{plainText(r.text)}</span>
         </li>
       ))}
     </ul>
@@ -250,8 +250,12 @@ export function ImportantDayCard({ fp, sex: sexIn, applyHapHwa = false, m }: {
         <div>
           <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.accent }}>중요한 날 미리 보기</p>
           <h3 id="important-day-title" style={{ margin: '4px 0 0', fontFamily: SERIF, fontSize: m ? 20 : 22, fontWeight: 700, color: INK.ink, lineHeight: 1.4, wordBreak: 'keep-all' }}>
-            큰일 있는 날, 나랑 얼마나 맞을까
+            큰일 있는 날, 내 흐름과 얼마나 맞는 날인지
           </h3>
+          {/* 2026-12-22 외부 검토: "참고값" 설명이 맨 끝에 있으면 이미 믿고 본 뒤라 늦다 — 제목 바로 아래로 */}
+          <p style={{ margin: '6px 0 0', fontFamily: SANS, fontSize: 12.5, color: INK.ink45, lineHeight: 1.5, wordBreak: 'keep-all' }}>
+            그날과 내 사주가 맞는 정도를 계산한 참고값이에요. 날짜를 정해 주는 점수는 아니에요.
+          </p>
         </div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
           {quick.map(q => (
@@ -272,80 +276,123 @@ export function ImportantDayCard({ fp, sex: sexIn, applyHapHwa = false, m }: {
       {!r ? (
         <p style={{ margin: '14px 0 0', fontFamily: SANS, fontSize: 14, color: INK.ink45 }}>오늘부터 1년 안의 날짜를 골라 주세요.</p>
       ) : (
-        <>
-          {/* 그날 공통 — 한 번만 */}
-          <div style={{ marginTop: 16, paddingTop: 14, borderTop: `1px solid ${INK.hair}`, display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-              <b style={{ fontFamily: SERIF, fontSize: 17, color: INK.ink }}>{r.point.year}년 {dateLabel(r.point)}</b>
-              <span style={{ fontFamily: SERIF, fontSize: 14, color: INK.ink45 }}>{r.point.stem}{r.point.branch}일</span>
-              <span style={{ fontFamily: SANS, fontSize: 14, color: INK.ink70 }}>
-                · 이날은 <b style={{ color: INK.ink }}>{r.items.find(x => x.occasion === r.best)!.label}</b>{josaWa(r.items.find(x => x.occasion === r.best)!.label)} 가장 잘 맞아요
-              </span>
-            </div>
-            {r.shared.map((x, i) => (
-              <p key={i} style={{ margin: 0, display: 'flex', gap: 8, alignItems: 'baseline', fontFamily: SANS, fontSize: 14, color: INK.ink70, lineHeight: 1.55, wordBreak: 'keep-all' }}>
-                <span aria-hidden style={{ color: INK.ink45, fontFamily: MONO, fontSize: 12 }}>{x.delta >= 0 ? '▲' : '▼'}</span>
-                <span>그날 전체: {x.text}</span>
-              </p>
-            ))}
-            {r.sharedHour && (
-              <p style={{ margin: 0, fontFamily: SANS, fontSize: 14, color: INK.ink70, lineHeight: 1.55 }}>
-                시간을 고를 수 있다면 <b style={{ color: INK.ink }}>{r.sharedHour}시</b>가 가장 나아요.
-              </p>
-            )}
-          </div>
-
-          {/* 일마다 — 다른 것만 */}
-          <div style={{ display: 'grid', gridTemplateColumns: m ? '1fr 1fr' : 'repeat(4, minmax(0, 1fr))', gap: m ? 8 : 10, marginTop: 14 }}>
-            {r.items.map(it => {
-              const top = it.occasion === r.best;
-              return (
-                <div key={it.occasion}
-                  style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: m ? '12px 12px' : '14px 16px', borderRadius: 10,
-                    border: `1px solid ${top ? INK.ink45 : INK.cardLine}`, background: top ? INK.panel : 'transparent' }}>
-                  <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 600, color: INK.ink70 }}>{it.label}</div>
-                  <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
-                    <span style={{ fontFamily: MONO, fontSize: m ? 24 : 26, fontWeight: 700, color: top ? INK.accent : INK.ink, lineHeight: 1 }}>{it.score}</span>
-                    <span style={{ fontFamily: SANS, fontSize: 12, color: INK.ink45 }}>점</span>
-                    <ToneBadge tone={it.tone} />
-                  </div>
-                  {it.own.slice(0, 1).map((x, i) => (
-                    <p key={i} style={{ margin: 0, fontFamily: SANS, fontSize: 13, color: INK.ink70, lineHeight: 1.5, wordBreak: 'keep-all' }}>
-                      <span aria-hidden style={{ color: INK.ink45, fontFamily: MONO, fontSize: 11, marginRight: 4 }}>{x.delta >= 0 ? '▲' : '▼'}</span>
-                      {x.text}
-                    </p>
-                  ))}
-                  <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, color: INK.ink, lineHeight: 1.5, wordBreak: 'keep-all' }}>{it.tip}</p>
-                  {(!r.sharedHour && it.bestHour) || it.better ? (
-                    <p style={{ margin: 'auto 0 0', paddingTop: 6, borderTop: `1px solid ${INK.hair}`, fontFamily: SANS, fontSize: 12.5, color: INK.ink45, lineHeight: 1.5 }}>
-                      {!r.sharedHour && it.bestHour && <>{it.bestHour.hourRange}시가 가장 나아요. </>}
-                      {it.better && (
-                        <button type="button" onClick={() => pick(toIso({ year: it.better!.year, month: it.better!.month!, day: it.better!.day! }), it.occasion)}
-                          style={{ border: 'none', background: 'none', padding: 0, cursor: 'pointer', fontFamily: SANS, fontSize: 12.5, fontWeight: 700,
-                            color: INK.ink, textDecoration: 'underline', textUnderlineOffset: 3, textAlign: 'left' }}>
-                          더 좋은 날 {dateLabel(it.better)} {it.better.scores[it.domain]}점
-                        </button>
-                      )}
-                    </p>
-                  ) : null}
-                </div>
-              );
-            })}
-          </div>
-          <p style={{ margin: '10px 0 0', fontFamily: SANS, fontSize: 12, color: INK.ink45, lineHeight: 1.5 }}>
-            그날 기운과 내 사주가 맞는 정도를 계산한 참고값이에요.{r.items.some(x => x.better) ? ' 밑줄 날짜를 누르면 그날로 바꿔 봐요.' : ''}
-          </p>
-        </>
+        <DayResult r={r} m={m} onPick={pick} />
       )}
     </section>
   );
 }
 
-/** "발표·면접와" 처럼 틀리지 않게 — 마지막 글자 받침으로 와/과 */
-function josaWa(word: string): string {
-  const c = word.charCodeAt(word.length - 1);
-  if (c < 0xac00 || c > 0xd7a3) return '와';
-  return (c - 0xac00) % 28 ? '과' : '와';
+/**
+ * 중요한 날 결과 — 2026-12-22 사용자 의견 "되게 좋은 섹션인데 심미적으로 너무 안 좋고 안 읽힌다".
+ * 예전: 네 칸 모두 "보통" 이라 견줄 수가 없고, ▲▼ 줄·(상관)(겁재) 괄호·"더 좋은 날" 이 칸마다 되풀이돼 핵심이 묻혔다.
+ * 이제: 위에 그날 한 줄 요약과 시간 → 네 가지 일을 막대 한 줄씩 (같은 자로 견주게) → 더 나은 날은 한 곳에 모은다.
+ * 점수 이유는 접어 둔다. 색 테두리 카드 없이 막대 길이와 글자 굵기로만 가른다.
+ */
+function DayResult({ r, m, onPick }: {
+  r: ReturnType<typeof dayByOccasion>;
+  m: boolean;
+  onPick: (iso: string, via: string) => void;
+}) {
+  const best = r.items.find(x => x.occasion === r.best)!;
+  const scores = r.items.map(x => x.score);
+  const spread = Math.max(...scores) - Math.min(...scores);
+  const headline = spread < 6
+    ? `네 가지가 다 비슷한 날이에요. 그중엔 ${best.label} 쪽이 조금 나아요.`
+    : `${best.label} 쪽이 가장 잘 맞는 날이에요.`;
+  const shared = r.shared[0] ? plainText(r.shared[0].text) : null;
+
+  // 더 나은 날 — 같은 날짜끼리 묶는다
+  const betterByDay = new Map<string, { p: FlowPoint; items: { label: string; score: number; occasion: string }[] }>();
+  for (const it of r.items) {
+    if (!it.better) continue;
+    const key = toIso({ year: it.better.year, month: it.better.month!, day: it.better.day! });
+    const g = betterByDay.get(key) ?? { p: it.better, items: [] };
+    g.items.push({ label: it.label, score: it.better.scores[it.domain], occasion: it.occasion });
+    betterByDay.set(key, g);
+  }
+  const betterDays = [...betterByDay.entries()].sort(([a], [b]) => (a < b ? -1 : 1));
+
+  return (
+    <>
+      {/* 1. 그날 한 줄 */}
+      <div style={{ marginTop: 18, paddingTop: 16, borderTop: `1px solid ${INK.hair}` }}>
+        <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, color: INK.ink45 }}>
+          {r.point.year}년 {dateLabel(r.point)} · {r.point.stem}{r.point.branch}일
+        </p>
+        <p style={{ margin: '6px 0 0', fontFamily: SERIF, fontSize: m ? 19 : 21, fontWeight: 700, color: INK.ink, lineHeight: 1.45, wordBreak: 'keep-all' }}>
+          {headline}
+        </p>
+        {(shared || r.sharedHour) && (
+          <p style={{ margin: '8px 0 0', fontFamily: SANS, fontSize: 14.5, color: INK.ink70, lineHeight: 1.6, wordBreak: 'keep-all' }}>
+            {shared && <>그날은 {shared}. </>}
+            {r.sharedHour && <>시간을 고를 수 있다면 <b style={{ color: INK.ink, fontWeight: 700 }}>{r.sharedHour}시</b>가 가장 나아요.</>}
+          </p>
+        )}
+      </div>
+
+      {/* 2. 네 가지 일 — 같은 자(0~100)의 막대 */}
+      <ul style={{ listStyle: 'none', margin: '16px 0 0', padding: 0 }}>
+        {r.items.map(it => {
+          const top = it.occasion === r.best;
+          return (
+            <li key={it.occasion} style={{ padding: '12px 0', borderTop: `1px solid ${INK.hair}` }}>
+              <div style={{ display: 'grid', gridTemplateColumns: m ? '7.4em minmax(0, 1fr) auto' : '10em minmax(0, 1fr) auto',
+                alignItems: 'center', columnGap: m ? 10 : 16, rowGap: 6, fontSize: 14 }}>
+                <span style={{ fontFamily: SANS, fontSize: m ? 13.5 : 14.5, fontWeight: top ? 700 : 500, color: top ? INK.ink : INK.ink70, wordBreak: 'keep-all', lineHeight: 1.3 }}>
+                  {it.label}
+                </span>
+                <span aria-hidden style={{ position: 'relative', height: 6, borderRadius: 3, background: mix('var(--sj-ink)', 0.07), overflow: 'hidden' }}>
+                  <span style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: `${it.score}%`, borderRadius: 3,
+                    background: top ? INK.accent : INK.ink28 }} />
+                </span>
+                <span style={{ display: 'flex', alignItems: 'baseline', gap: 4, minWidth: m ? 58 : 70, justifyContent: 'flex-end' }}>
+                  <b style={{ fontFamily: MONO, fontSize: m ? 17 : 19, color: top ? INK.accent : INK.ink, lineHeight: 1 }}>{it.score}</b>
+                  <span style={{ fontFamily: SANS, fontSize: 12, color: INK.ink45, whiteSpace: 'nowrap' }}>{TONE_WORD[it.tone]}</span>
+                </span>
+                <p style={{ gridColumn: m ? '1 / -1' : '2 / -1', margin: 0, fontFamily: SANS, fontSize: 13.5, color: INK.ink70, lineHeight: 1.55, wordBreak: 'keep-all' }}>
+                  {it.tip}
+                  {!r.sharedHour && it.bestHour && <span style={{ color: INK.ink45 }}> {it.bestHour.hourRange}시가 가장 나아요.</span>}
+                </p>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+
+      {/* 3. 더 나은 날 — 한 곳에 */}
+      {betterDays.length > 0 && (
+        <div style={{ marginTop: 4, paddingTop: 14, borderTop: `1px solid ${INK.hair}` }}>
+          <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.ink70 }}>앞뒤 사흘 안에 더 나은 날</p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 8 }}>
+            {betterDays.map(([key, g]) => (
+              <button key={key} type="button" onClick={() => onPick(key, `better_${g.items[0].occasion}`)}
+                style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '2px 10px', textAlign: 'left', cursor: 'pointer',
+                  border: 'none', background: 'transparent', padding: '6px 0', fontFamily: SANS }}>
+                <span style={{ fontSize: 14.5, fontWeight: 700, color: INK.ink, textDecoration: 'underline', textUnderlineOffset: 3 }}>{dateLabel(g.p)}</span>
+                <span style={{ fontSize: 13.5, color: INK.ink70 }}>{g.items.map(x => `${x.label} ${x.score}점`).join(' · ')}</span>
+              </button>
+            ))}
+          </div>
+          <p style={{ margin: '4px 0 0', fontFamily: SANS, fontSize: 12, color: INK.ink45 }}>날짜를 누르면 그날로 바꿔 봐요.</p>
+        </div>
+      )}
+
+      {/* 4. 점수 이유 — 궁금한 사람만 */}
+      <details style={{ marginTop: 14 }}>
+        <summary style={{ cursor: 'pointer', fontFamily: SANS, fontSize: 13, color: INK.ink45 }}>점수가 이렇게 나온 이유</summary>
+        <ul style={{ listStyle: 'none', margin: '8px 0 0', padding: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
+          {r.items.map(it => {
+            const why = [...r.shared, ...it.own].map(x => plainText(x.text));
+            return (
+              <li key={it.occasion} style={{ fontFamily: SANS, fontSize: 13, color: INK.ink70, lineHeight: 1.55, wordBreak: 'keep-all' }}>
+                <b style={{ color: INK.ink, fontWeight: 600 }}>{it.label}</b> · {why.length ? why.join(', ') : '크게 흔들리는 일 없이 무난해요'}
+              </li>
+            );
+          })}
+        </ul>
+      </details>
+    </>
+  );
 }
 
 /** 1024px 이상 — 카드를 두 칸으로 놓을 만큼 넓은지 */

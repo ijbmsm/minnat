@@ -13,6 +13,7 @@
  * 이 파일의 SYSTEM 문구를 바꾸면 REPORT_PROMPT_VERSION 을 올린다 (저장된 풀이와 구분).
  */
 import { findJargon, judgeReading } from './barnum';
+import { findBannedCopy } from './copy-rules';
 import { JARGON_LIST } from './voice';
 import { FLOW_DOMAINS } from './flow';
 import {
@@ -168,6 +169,10 @@ export function lineProblem(line: Line, r: Report2027Data, ctxMonths: number[]):
   const jargon = findJargon(line.t);
   if (jargon.length) return `용어 ${jargon.join(',')}`;
   if (/[다라]고\s*치(고|면)/.test(line.t)) return '번역투';
+  // 2026-12-22: 과장·투자 비유·밈 (copy-rules.ts) — 프롬프트(REPORT_SYSTEM)는 그대로 두고 검사로만 막는다.
+  // 프롬프트를 바꾸면 REPORT_PROMPT_VERSION 이 올라가 이미 산 풀이가 다시 써지기 때문이다.
+  const banned = findBannedCopy(line.t);
+  if (banned.length) return `과장·어색 ${banned.map(x => x.label).join(',')}`;
   return null;
 }
 

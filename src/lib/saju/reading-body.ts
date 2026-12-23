@@ -12,6 +12,7 @@
  * - 그 밖(문단 구분이 없거나 2문단): 전부 본문으로 보여준다 (접으면 내용이 사라져 보인다)
  */
 import { splitParagraphs } from '@/lib/paragraphs';
+import { polishCopy } from './copy-rules';
 
 export interface ReadingBodyParts {
   lead: string[];
@@ -19,7 +20,9 @@ export interface ReadingBodyParts {
   action: string | null;
 }
 
-export function splitReadingBody(text: string, opts: { hasRemedy?: boolean } = {}): ReadingBodyParts {
+export function splitReadingBody(raw: string, opts: { hasRemedy?: boolean } = {}): ReadingBodyParts {
+  // 이미 저장된 풀이도 화면에 그릴 때 고칠 수 있는 말은 고친다 — 다시 생성하지 않는다 (copy-rules.ts, 2026-12-22)
+  const text = polishCopy(raw);
   const explicit = /\n\s*\n/.test(text.trim());
   const paras = splitParagraphs(text);
   if (explicit && opts.hasRemedy && paras.length >= 3) {

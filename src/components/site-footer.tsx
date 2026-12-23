@@ -22,7 +22,7 @@ export function SiteFooter() {
       <div className="mx-auto max-w-[720px]">
         <p className="m-0 text-meta font-semibold text-fg-2">술자리</p>
         <p className="m-0 mt-1 text-caption leading-[1.7] text-fg-3">
-          정치 기사를 편 가르지 않고 쉽게 풀어 기록하고, 사주를 무료로 봐요. 공식 처분만 세고, 모든 기록에 원문을 붙여요.
+          정치 기사를 편 가르지 않고 쉽게 풀어 기록하고, 사주를 무료로 봐요. 점수에는 법원·검찰 같은 공식 기관의 결정만 반영하고, 모든 기록에 원문을 붙여요.
         </p>
         <nav aria-label="사이트 안내" className="mt-4">
           <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0">
