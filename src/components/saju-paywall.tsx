@@ -16,7 +16,7 @@ import {
   PRODUCTS, lockPlan, objParticle, priceOf, variantFor, won,
   type GatedReading, type PriceVariant, type ProductId, type SectionLike,
 } from "@/lib/saju/paywall/catalog";
-import { abEnabled, clientMode, clientVariantOverride, type PaywallMode } from "@/lib/saju/paywall/mode";
+import { abEnabled, clientMode, clientVariantOverride, report2027DoorOn, type PaywallMode } from "@/lib/saju/paywall/mode";
 import { adapterFor, newOrderId } from "@/lib/saju/paywall/adapter";
 
 const SERIF = 'var(--font-noto-serif-kr), "Apple SD Gothic Neo", serif';
@@ -70,8 +70,7 @@ export function usePaywall(): PaywallState {
  */
 export function useReport2027Paywall(): PaywallState {
   const pw = usePaywall();
-  const doorOn = (process.env.NEXT_PUBLIC_REPORT2027_DOOR ?? "").trim() !== "off";
-  if (doorOn && pw.mode === "off" && !pw.forced) return { ...pw, mode: "fake", on: true };
+  if (report2027DoorOn() && pw.mode === "off" && !pw.forced) return { ...pw, mode: "fake", on: true };
   return pw;
 }
 

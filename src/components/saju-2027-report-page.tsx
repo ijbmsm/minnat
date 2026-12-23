@@ -45,7 +45,7 @@ function payappConfiguredInBrowser(): boolean {
   return !!(process.env.NEXT_PUBLIC_PAYAPP_USERID ?? "").trim();
 }
 
-type PayAppLite = { setDefault(k: string, v: string): void; setParam(k: string, v: string): void; call(): void };
+type PayAppLite = { setDefault(k: string, v: string): void; setParam(k: string, v: string): void; setTarget(t: string): void; call(): void };
 
 async function loadPayApp(): Promise<PayAppLite | null> {
   const w = window as unknown as { PayApp?: PayAppLite };
@@ -140,7 +140,10 @@ export function Saju2027ReportPage() {
     if (!sdk) return { kind: "failed", reason: "sdk_load" };
     sdk.setDefault("userid", params.userid);
     sdk.setDefault("shopname", params.shopname);
-    for (const k of ["goodname", "price", "var1", "feedbackurl", "returnurl", "smsuse"]) sdk.setParam(k, params[k]);
+    for (const k of ["goodname", "price", "var1", "feedbackurl", "returnurl", "smsuse", "checkretry"]) if (params[k]) sdk.setParam(k, params[k]);
+    // 새 창(PayAppWindow) 대신 이 탭에서 결제창을 연다. 주문을 만든 뒤라 클릭과 떨어져 있어서 새 창은 팝업 차단에 걸리고,
+    // 폰에선 이 탭이 더 자연스럽다. 결제가 끝나면 returnurl(이 화면 ?order=)로 돌아와 위의 효과가 풀이를 연다.
+    sdk.setTarget("_self");
     sdk.call();
     return { kind: "cancelled" }; // 결제창이 떠 있는 동안 시트는 다시 누를 수 있게 둔다
   }

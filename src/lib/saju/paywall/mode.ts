@@ -28,6 +28,13 @@ export function envMode(): PaywallMode {
   return safeMode(parseMode(process.env.NEXT_PUBLIC_SAJU_PAYWALL) ?? 'off');
 }
 
+/** 2027 정밀 풀이만 따로 여는 문 — 사이트 전체 모드가 off 여도 이 상품은 결제 화면을 보여 준다.
+ *  끄려면 NEXT_PUBLIC_REPORT2027_DOOR=off (브라우저 훅 useReport2027Paywall 과 같은 값을 본다). */
+export function report2027DoorOn(value: string | undefined = process.env.NEXT_PUBLIC_REPORT2027_DOOR): boolean {
+  // NEXT_PUBLIC_ 값은 이렇게 글자 그대로 적어야 브라우저 번들에 들어간다
+  return (value ?? '').trim() !== 'off';
+}
+
 export function abEnabled(): boolean {
   return (process.env.NEXT_PUBLIC_SAJU_PRICE_AB ?? '').trim() === '1';
 }

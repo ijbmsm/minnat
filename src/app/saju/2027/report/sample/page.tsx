@@ -15,6 +15,14 @@ export const metadata = pageMeta({
   kicker: "사주",
 });
 
+/** 받침 있으면 "으로", 없거나 ㄹ 받침이면 "로" */
+function roParticle(word: string): string {
+  const c = word.charCodeAt(word.length - 1) - 0xac00;
+  if (c < 0 || c > 11171) return "(으)로";
+  const jong = c % 28;
+  return jong === 0 || jong === 8 ? "로" : "으로";
+}
+
 export default function SamplePage() {
   const data = reportDataFor({ ...SAMPLE_BIRTH, dayBoundaryRule: "midnight" });
   const { text } = validateReport(SAMPLE_TEXT, data);
@@ -24,7 +32,7 @@ export default function SamplePage() {
       <main style={{ minHeight: "100dvh", background: INK.bg, color: INK.ink, paddingTop: 56, paddingBottom: 56 }}>
         <div style={{ maxWidth: 980, margin: "0 auto", padding: "0 16px" }}>
           <p style={{ margin: "20px 0 18px", padding: "12px 14px", borderRadius: 10, background: INK.panel, fontSize: 14, lineHeight: 1.6, color: INK.ink70, wordBreak: "keep-all" }}>
-            다른 사람 샘플이에요. 1995년 3월 14일 오전 9시에 태어난 여성, 지금 상황 &apos;{SITUATION_LABEL[SAMPLE_SITUATION]}&apos;로 쓴 2027 정밀 풀이 전체예요.
+            다른 사람 샘플이에요. 1995년 3월 14일 오전 9시에 태어난 여성, 지금 상황 &apos;{SITUATION_LABEL[SAMPLE_SITUATION]}&apos;{roParticle(SITUATION_LABEL[SAMPLE_SITUATION])} 쓴 2027 정밀 풀이 전체예요.
             내 풀이는 내 생일과 내가 고른 상황으로 새로 써요.{" "}
             <Link href="/saju/2027/report" style={{ color: INK.gold, fontWeight: 700 }}>내 것 보기 ›</Link>
           </p>
