@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { INK } from "@/lib/saju-ink";
+import { SAJU_CARD_FRAME } from "@/components/saju-ui";
 import { track } from "@/lib/analytics";
 import { BirthDateInput } from "./saju-birth-input";
 import { GoldButton, SANS, SERIF } from "./saju-compat-ui";
@@ -18,7 +19,7 @@ const field = {
   width: "100%", boxSizing: "border-box" as const, border: `1px solid ${INK.cardLine}`, borderRadius: 10,
   background: INK.bg, outline: "none", color: INK.ink, fontFamily: SANS, fontSize: 18, padding: "14px 12px",
 };
-const card = { border: `1px solid ${INK.cardLine}`, borderRadius: 14, background: INK.card, padding: "18px 16px" };
+const card = { ...SAJU_CARD_FRAME, padding: "18px 16px" };
 const label = { display: "block", fontFamily: SANS, fontSize: 14, fontWeight: 700, color: INK.ink, margin: "0 0 8px" };
 
 function BirthForm({ button, onDone }: { button: string; onDone: (code: string) => void }) {

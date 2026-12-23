@@ -8,6 +8,9 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import * as fs from 'node:fs';
+// node 22 에 있지만 @types/node 가 아직 모른다
+const globSync = (fs as unknown as { globSync: (p: string) => string[] }).globSync;
 
 const MIGRATED = [
   'src/components/saju-2027-report.tsx',
@@ -36,8 +39,10 @@ describe('사주 화면 디자인 검사 (공용 디자인 세트)', () => {
     const ui = readFileSync(join(process.cwd(), 'src/components/saju-ui.tsx'), 'utf8');
     expect(ui).toMatch(/borderRadius: 14/);
     expect(ui).toMatch(/background: INK\.bgRaise/);
+    // 종합 풀이 일주 칸도 같은 세트를 쓴다 (값을 따로 적지 않는다)
     const page = readFileSync(join(process.cwd(), 'src/components/saju-page.tsx'), 'utf8');
-    expect(page).toMatch(/borderRadius: 14,\s*\n\s*background: 'var\(--sj-bg-raise\)', border: `1px solid \$\{INK\.cardLine\}`/);
+    expect(page).toMatch(/from "@\/components\/saju-ui"/);
+    expect(page).toMatch(/padding: m \? '22px 20px 20px' : '30px 34px 28px', \.\.\.SAJU_CARD_FRAME/);
   });
 });
 
@@ -47,4 +52,50 @@ describe('공용 디자인 세트는 서버 화면에서도 쓴다', () => {
     expect(ui).not.toMatch(/from "\.\/saju-visual"/);
     expect(ui).not.toMatch(/^"use client"/m);
   });
+});
+
+/**
+ * 사주 화면 전체 — 2026-12-23 사용자 "머지하고 나머지도": 종합 사주와 나머지 사주 화면이 같은 세트를 쓴다.
+ * 그림(공유 이미지, 게임 카드, 아이콘 액자)만 예외이고, 그 줄 위 6줄 안에 `saju-ui: 그림` 표시를 단다.
+ */
+const SAJU_FILES = [
+  ...globSync('src/components/saju-*.tsx'),
+  ...globSync('src/components/intl-saju/*.tsx'),
+  ...globSync('src/app/saju/**/*.tsx'),
+  ...globSync('src/app/en/saju/**/*.tsx'),
+  ...globSync('src/app/ja/saju/**/*.tsx'),
+].filter(f => !f.endsWith('saju-ui.tsx') && !f.includes('skeleton'));
+
+const RADII = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 20, 999]);
+const CARD_BG = String.raw`(INK\.bgRaise|INK\.card\b|["']var\(--sj-bg-raise\)["'])`;
+const CARD_LINE = String.raw`border: \`1px solid \$\{INK\.cardLine\}\``;
+const HAND_CARD = new RegExp(String.raw`borderRadius: 14,\s*(${CARD_LINE},\s*background: ${CARD_BG}|background: ${CARD_BG},\s*${CARD_LINE})`);
+
+describe('사주 화면 전체 디자인 검사', () => {
+  it('검사할 사주 화면을 찾았다', () => {
+    expect(SAJU_FILES.length).toBeGreaterThan(30);
+    expect(SAJU_FILES).toContain('src/components/saju-page.tsx');
+  });
+  it('손으로 그린 칸을 잡는다', () => {
+    expect(HAND_CARD.test("borderRadius: 14, border: `1px solid ${INK.cardLine}`, background: INK.card }")).toBe(true);
+    expect(HAND_CARD.test("borderRadius: 14,\n      background: 'var(--sj-bg-raise)', border: `1px solid ${INK.cardLine}`")).toBe(true);
+    expect(HAND_CARD.test("borderRadius: 14, border: `1px solid ${INK.cardLine}`, background: INK.bg }")).toBe(false);
+  });
+  for (const f of SAJU_FILES) {
+    it(f, () => {
+      const src = readFileSync(join(process.cwd(), f), 'utf8');
+      const L = src.split('\n');
+      const hits: string[] = [];
+      L.forEach((l, i) => {
+        const art = L.slice(Math.max(0, i - 6), i + 1).some(x => x.includes('saju-ui: 그림'));
+        if (/linear-gradient|radial-gradient/.test(l) && !art) hits.push(`${i + 1}: 그라데이션 칸`);
+        if (/borderLeft\s*:/.test(l) && !/INK\.hair|HAIR|'none'|"none"/.test(l)) hits.push(`${i + 1}: 왼쪽 색 테두리`);
+        for (const m of l.matchAll(/borderRadius:\s*(?:[^,}]*\?\s*)?(\d+)(?:\s*:\s*(\d+))?/g)) {
+          for (const g of [m[1], m[2]]) if (g !== undefined && !RADII.has(Number(g)) && !art) hits.push(`${i + 1}: 모서리 ${g} — SAJU_RADII 밖`);
+        }
+      });
+      if (HAND_CARD.test(src)) hits.push('칸을 손으로 그림 — SAJU_CARD_FRAME / SajuCard 를 쓴다');
+      expect(hits).toEqual([]);
+    });
+  }
 });

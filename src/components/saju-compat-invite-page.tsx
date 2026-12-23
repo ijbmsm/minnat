@@ -14,6 +14,7 @@ import { COMPAT_SECTION_TITLES, COMPAT_SECTION_SUBTITLES } from "@/lib/saju/sect
 import { track } from "@/lib/analytics";
 import { PlainReadingBody } from "./saju-why-fold";
 import { INK } from "@/lib/saju-ink";
+import { SAJU_CARD_FRAME } from "@/components/saju-ui";
 import type { InviteCreateResponse } from "@/app/api/saju/compat/invite/route";
 import { InviteShareActions } from "./saju-invite-share";
 import { CompatPersonInput, CompatPlainPanel, CompatLockedGate, CompatPair, GoldButton, COMPAT_PERSON_DEFAULTS, compatFormError, SANS, type CompatPersonForm } from "./saju-compat-ui";
@@ -50,7 +51,7 @@ function SenderCard({ v }: { v: InvitePublicView }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img src={iljuOgPath(c.stem, c.branch)} alt={`${c.nickname} ${c.pillar}일주 카드`}
-      style={{ display: 'block', width: '100%', aspectRatio: '1200 / 630', borderRadius: 14, border: `1px solid ${INK.cardLine}`, background: INK.card }} />
+      style={{ display: 'block', width: '100%', aspectRatio: '1200 / 630', ...SAJU_CARD_FRAME }} />
   );
 }
 
@@ -75,7 +76,7 @@ function ChemiBlock({ a, relation, nameA }: { a: CompatAnalysis; relation: Invit
   const shown = useCountUp(ch.pct);
   const color = a.score >= 80 ? 'var(--sj-gold)' : a.score >= 65 ? 'var(--sj-el-wood)' : a.score >= 45 ? 'var(--sj-el-water)' : a.score >= 30 ? 'var(--sj-el-earth)' : 'var(--sj-el-fire)';
   return (
-    <div style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 14, background: INK.card, padding: '22px 18px 20px', textAlign: 'center' }}>
+    <div style={{ ...SAJU_CARD_FRAME, padding: '22px 18px 20px', textAlign: 'center' }}>
       <div style={{ fontFamily: SANS, fontSize: 14, fontWeight: 600, color: INK.ink70 }}>{nameA}님이랑 나</div>
       <div style={{ fontFamily: SANS, fontSize: 64, fontWeight: 800, color, lineHeight: 1.1, marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>
         <span style={{ fontSize: 22, fontWeight: 700, marginRight: 8, color: INK.ink70 }}>케미</span>{shown}<span style={{ fontSize: 26, fontWeight: 700, marginLeft: 2 }}>%</span>
@@ -94,7 +95,7 @@ function SituationsBlock({ x, nameA }: { x: Extras; nameA: string }) {
   const best = bestSituation(x.situations).key;
   const row = { display: 'flex', alignItems: 'baseline', gap: 10, padding: '12px 0' } as const;
   return (
-    <div style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 14, background: INK.card, padding: '16px 18px 6px' }}>
+    <div style={{ ...SAJU_CARD_FRAME, padding: '16px 18px 6px' }}>
       <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.ink70 }}>상황별로 보면</div>
       {x.situations.map((s, i) => (
         <div key={s.key} style={{ ...row, borderTop: i ? `1px solid ${INK.cardLine}` : 'none' }}>
@@ -279,7 +280,7 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
         )}
 
         {!invite.expired && !isInviter && !result && (
-          <div style={{ marginTop: 16, border: `1px solid ${INK.cardLine}`, borderRadius: 14, background: INK.card, padding: '20px 18px' }}>
+          <div style={{ marginTop: 16, ...SAJU_CARD_FRAME, padding: '20px 18px' }}>
             {needSex || more ? (
               <CompatPersonInput idPrefix="iv" label="내 생일" form={form} onChange={setForm} showName={false} />
             ) : (

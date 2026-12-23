@@ -132,9 +132,8 @@ export function LuckyCardView({ lucky, m }: { lucky: LuckyCard; m: boolean }) {
   const big = { fontFamily: SERIF, fontWeight: 700, color: INK.ink, lineHeight: 1.1, wordBreak: "keep-all" as const, textAlign: "center" as const };
   const icon = m ? 44 : 60;
   return (
-    <div style={{ marginTop: 22, padding: m ? "18px 14px 16px" : "24px 24px 20px", borderRadius: 16,
-      border: `1px solid ${mix(INK.gold, 0.45)}`,
-      background: `radial-gradient(120% 90% at 50% 0%, ${mix(INK.gold, 0.10)}, transparent 70%), ${INK.bgRaise}` }}>
+    <div style={{ marginTop: 22, padding: m ? "18px 14px 16px" : "24px 24px 20px", borderRadius: 14,
+      border: `1px solid ${mix(INK.gold, 0.45)}`, background: INK.bgRaise }}>
       <div style={{ textAlign: "center" }}>
         <p style={{ margin: 0, fontFamily: SANS, fontSize: 12.5, fontWeight: 700, letterSpacing: 1.5, color: INK.gold }}>행운 카드</p>
         <p style={{ margin: "6px 0 0", fontFamily: SERIF, fontSize: m ? 18 : 21, fontWeight: 700, color: INK.ink, lineHeight: 1.4, wordBreak: "keep-all" }}>
@@ -397,7 +396,7 @@ export function DaeunStrip({ data, m }: { data: RichData; m: boolean }) {
   const arrow = (dir: 1 | -1, on: boolean) => (
     <button type="button" onClick={() => page(dir)} disabled={!on}
       aria-label={dir < 0 ? "이전 대운 보기" : "다음 대운 보기"}
-      style={{ width: 30, height: 30, borderRadius: 15, border: `1px solid ${INK.hair}`, background: INK.card,
+      style={{ width: 30, height: 30, borderRadius: 999, border: `1px solid ${INK.hair}`, background: INK.card,
         color: on ? INK.ink70 : INK.ink28, fontFamily: SANS, fontSize: 15, lineHeight: 1, cursor: on ? "pointer" : "default",
         display: "inline-flex", alignItems: "center", justifyContent: "center", padding: 0 }}>
       {dir < 0 ? "‹" : "›"}

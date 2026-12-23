@@ -4,6 +4,7 @@
 // 예전엔 곳마다 따로 만들어 글꼴·기본값·문구가 제각각이었다.
 
 import { INK, mix } from "@/lib/saju-ink";
+import { SAJU_CARD_FRAME } from "@/components/saju-ui";
 import { compatPlainRows, type PlainTone } from "@/lib/saju/compat-plain";
 import { birthDigitsError, partsToDigits } from "@/lib/saju/birth-date";
 import { BirthDateInput } from "./saju-birth-input";
@@ -63,7 +64,7 @@ export function CompatPersonInput({ label, form, onChange, idPrefix, showName = 
   };
 
   return (
-    <div style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 14, padding: '18px 18px 20px', background: INK.card }}>
+    <div style={{ ...SAJU_CARD_FRAME, padding: '18px 18px 20px' }}>
       {label && <p style={{ margin: '0 0 14px', fontFamily: SANS, fontSize: 15, fontWeight: 700, color: INK.ink }}>{label}</p>}
 
       <label htmlFor={`${idPrefix}-birth`} style={{ ...fieldLabel, display: 'block' }}>생년월일 (양력)</label>
@@ -168,7 +169,7 @@ export function CompatPlainPanel({ analysis, nameA = 'A', nameB = 'B', title = '
 }) {
   const rows = compatPlainRows(analysis, nameA, nameB);
   return (
-    <div style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 14, background: INK.card, overflow: 'hidden' }}>
+    <div style={{ ...SAJU_CARD_FRAME, overflow: 'hidden' }}>
       <p style={{ margin: 0, padding: '16px 18px 12px', fontFamily: SANS, fontSize: 15, fontWeight: 700, color: INK.ink }}>{title}</p>
       {rows.map(r => (
         <div key={r.key} style={{ padding: '14px 18px', borderTop: `1px solid ${INK.hair}` }}>
@@ -206,8 +207,7 @@ export function CompatLockedGate({ titles, subtitles, heading, note, button, onC
         ))}
       </div>
       <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 4px' }}>
-        <div style={{ width: '100%', maxWidth: 420, textAlign: 'center', padding: '22px 18px', borderRadius: 14,
-          background: INK.bgRaise, border: `1px solid ${INK.cardLine}`, boxShadow: `0 12px 36px ${mix(INK.ink, 0x22)}` }}>
+        <div style={{ width: '100%', maxWidth: 420, textAlign: 'center', padding: '22px 18px', ...SAJU_CARD_FRAME, boxShadow: `0 12px 36px ${mix(INK.ink, 0x22)}` }}>
           <p style={{ fontFamily: SERIF, fontSize: 19, fontWeight: 700, color: INK.ink, margin: 0, wordBreak: 'keep-all' }}>{heading}</p>
           <p style={{ fontFamily: SANS, fontSize: 14, color: INK.ink70, margin: '8px 0 14px', lineHeight: 1.6, wordBreak: 'keep-all' }}>{titles.join(' · ')}</p>
           <GoldButton onClick={onClick} disabled={loading}>{loading ? '잠시만요…' : button}</GoldButton>

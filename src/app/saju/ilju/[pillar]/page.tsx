@@ -7,6 +7,8 @@ import { ALL_ILJU, iljuCard, iljuOgPath, parseIlju } from "@/lib/saju/ilju";
 import { pageMeta, jsonLd, SITE_URL } from "@/lib/seo";
 import { BreadcrumbJsonLd } from "@/components/json-ld";
 import { INK, mix } from "@/lib/saju-ink";
+import { SAJU_CARD_FRAME, sajuAccentVars } from "@/components/saju-ui";
+import type { Stem } from "@/lib/saju/constants";
 import { CELEB_SOURCE, celebCount, celebsOfIlju } from "@/lib/saju/ilju-celebs";
 
 /**
@@ -92,7 +94,7 @@ export default async function IljuPage({ params }: { params: Promise<{ pillar: s
         ]}
       />
       <Nav />
-      <main style={{ minHeight: "100dvh", background: INK.bg, color: INK.ink, fontFamily: SERIF, padding: "76px 16px 56px" }}>
+      <main style={{ ...sajuAccentVars(c.stem as Stem), minHeight: "100dvh", background: INK.bg, color: INK.ink, fontFamily: SERIF, padding: "76px 16px 56px" }}>
         <div style={{ maxWidth: 520, margin: "0 auto" }}>
           <p style={{ margin: 0, textAlign: "center", fontFamily: SANS, fontSize: 13, fontWeight: 600, color: INK.ink45 }}>일주 카드 · 日柱</p>
 
@@ -104,7 +106,7 @@ export default async function IljuPage({ params }: { params: Promise<{ pillar: s
           <p style={{ margin: 0, textAlign: "center", fontFamily: SANS, fontSize: 14, color: INK.ink70 }}>{c.hanja} · {c.image} · {c.animal}</p>
 
           <RiseIn delay={0.5} style={{ textAlign: "center", marginTop: 22 }}>
-            <h1 style={{ margin: 0, fontSize: 20, fontWeight: 600, color: INK.gold }}>{c.pillar} 일주</h1>
+            <h1 style={{ margin: 0, fontSize: 20, fontWeight: 600, color: INK.accent }}>{c.pillar} 일주</h1>
             <p style={{ margin: "10px 0 0", fontSize: 25, fontWeight: 700, lineHeight: 1.45, wordBreak: "keep-all" }}>{c.vibe}</p>
             <p style={{ margin: "10px 0 0", fontSize: 17, lineHeight: 1.65, color: INK.ink, wordBreak: "keep-all" }}>{c.seat}</p>
             <div style={{ display: "flex", gap: 6, justifyContent: "center", flexWrap: "wrap", marginTop: 14 }}>
@@ -118,7 +120,7 @@ export default async function IljuPage({ params }: { params: Promise<{ pillar: s
             <IljuCta pillar={c.pillar} />
           </div>
 
-          <section style={{ marginTop: 28, border: `1px solid ${INK.cardLine}`, borderRadius: 14, background: INK.card, padding: "20px 18px" }}>
+          <section style={{ marginTop: 28, ...SAJU_CARD_FRAME, padding: "20px 18px" }}>
             <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>{c.pillar} 일주는 이런 사람</h2>
             <dl style={{ margin: "14px 0 0", display: "grid", gap: 12 }}>
               {[
@@ -128,7 +130,7 @@ export default async function IljuPage({ params }: { params: Promise<{ pillar: s
                 [`내가 앉은 자리의 기운(${c.sipshin})`, c.seatDetail],
               ].map(([k, v]) => (
                 <div key={k}>
-                  <dt style={{ fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.gold }}>{k}</dt>
+                  <dt style={{ fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.accent }}>{k}</dt>
                   <dd style={{ margin: "4px 0 0", fontSize: 16, lineHeight: 1.75, color: INK.ink, wordBreak: "keep-all" }}>{v}</dd>
                 </div>
               ))}
@@ -139,7 +141,7 @@ export default async function IljuPage({ params }: { params: Promise<{ pillar: s
           </section>
 
           {celebs.length > 0 && (
-            <section aria-labelledby="ilju-celebs" style={{ marginTop: 22, border: `1px solid ${INK.cardLine}`, borderRadius: 14, background: INK.card, padding: "20px 18px" }}>
+            <section aria-labelledby="ilju-celebs" style={{ marginTop: 22, ...SAJU_CARD_FRAME, padding: "20px 18px" }}>
               <h2 id="ilju-celebs" style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>{c.pillar} 일주로 태어난 사람들</h2>
               <p style={{ margin: "6px 0 0", fontFamily: SANS, fontSize: 13, color: INK.ink45 }}>
                 널리 알려진 순 · 모두 {celebCount(c.pillar)}명

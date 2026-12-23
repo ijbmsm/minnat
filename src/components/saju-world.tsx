@@ -7,7 +7,8 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { INK } from "@/lib/saju-ink";
+import { INK, mix } from "@/lib/saju-ink";
+import { SAJU_CARD_FRAME, sajuAccentVars } from "@/components/saju-ui";
 import { track } from "@/lib/analytics";
 import { canShareImageFile, shareImage } from "@/lib/share-image";
 import { BirthDateInput } from "./saju-birth-input";
@@ -58,7 +59,7 @@ const field = {
   width: "100%", boxSizing: "border-box" as const, border: `1px solid ${INK.cardLine}`, borderRadius: 10,
   background: INK.bg, outline: "none", color: INK.ink, fontFamily: SANS, fontSize: 17, padding: "13px 12px",
 };
-const card = { border: `1px solid ${INK.cardLine}`, borderRadius: 14, background: INK.card, padding: "18px 16px" };
+const card = { ...SAJU_CARD_FRAME, padding: "18px 16px" };
 const label = { display: "block", fontFamily: SANS, fontSize: 14, fontWeight: 700, color: INK.ink, margin: "0 0 8px" };
 
 function toggle(active: boolean) {
@@ -236,6 +237,7 @@ function Glyph({ children, size = 44 }: { children: React.ReactNode; size?: numb
   return (
     <span aria-hidden style={{
       width: size, height: size, flexShrink: 0, borderRadius: 10, display: "inline-flex", alignItems: "center", justifyContent: "center",
+      /* saju-ui: 그림 — 작은 아이콘 그림 (남색 비단 액자) */
       background: `radial-gradient(120% 90% at 50% 0%, #1c2236 0%, ${NAVY} 70%)`, border: "1px solid rgba(216, 180, 106, 0.42)",
     }}>
       {children}
@@ -302,7 +304,7 @@ function SysCard({ glyph, label: l, big, bigColor, line, what, tag, lead, wide, 
       <p style={{ margin: "10px 0 0", fontFamily: SANS, fontSize: lead ? 15.5 : 14, color: INK.ink, lineHeight: 1.6, wordBreak: "keep-all" }}>{line}</p>
       {children}
       <details style={{ marginTop: "auto", paddingTop: 8 }}>
-        <summary style={{ cursor: "pointer", listStyle: "none", fontFamily: SANS, fontSize: 13, color: INK.gold, minHeight: 32, display: "flex", alignItems: "center" }}>
+        <summary style={{ cursor: "pointer", listStyle: "none", fontFamily: SANS, fontSize: 13, color: INK.accent, minHeight: 32, display: "flex", alignItems: "center" }}>
           이게 뭐예요? ›
         </summary>
         <div style={{ fontFamily: SANS, fontSize: 13.5, color: INK.ink70, lineHeight: 1.7, wordBreak: "keep-all", paddingBottom: 4 }}>{what}</div>
@@ -417,7 +419,7 @@ function WorldResult({ res, onEdit, onFriend }: { res: Result; onEdit: (focusTim
   if (sim) {
     headline = changedN === 0
       ? <>{sim.rows.length}곳 어디서 태어나도 여덟 글자 그대로예요</>
-      : <>{sim.rows.length}곳 중 <span style={{ color: GOLD_LINE }}>{changedN}곳</span>에서 사주가 바뀌어요</>;
+      : <>{sim.rows.length}곳 중 <span style={{ color: INK.accent }}>{changedN}곳</span>에서 사주가 바뀌어요</>;
     sub = mode === "clock"
       ? <>15개 도시에서 똑같이 {birth.month}월 {birth.day}일 {koTime(birth.hour!, birth.minute)}에 태어난 경우예요.</>
       : <>한국에서 태어난 바로 그 순간, 다른 도시에서 태어난 경우예요.</>;
@@ -430,7 +432,7 @@ function WorldResult({ res, onEdit, onFriend }: { res: Result; onEdit: (focusTim
       headline = <>한국에선 {krAnimal}띠, {others.map(([a, cs]) => `${cs.join("·")}에선 ${a}띠`).join(", ")}예요</>;
       sub = <>띠 풀이로는 한국에선 {ANIMAL_LINE[krAnimal]}, {others.map(([a, cs]) => `${cs.join("·")}에선 ${ANIMAL_LINE[a]}`).join(", ")}이에요. 띠가 바뀌는 날과 동물이 나라마다 달라서 그래요.</>;
     } else if (vedicShift) {
-      headline = <>서양에선 {SIGNS[sunSign]}, 인도에선 <span style={{ color: GOLD_LINE }}>{SIGNS[vedicSign]}</span>예요</>;
+      headline = <>서양에선 {SIGNS[sunSign]}, 인도에선 <span style={{ color: INK.accent }}>{SIGNS[vedicSign]}</span>예요</>;
       sub = <>서양에선 {SIGN_LINE[sunSign]}, 인도에선 {SIGN_LINE[vedicSign]}이에요. 인도는 실제 별 위치를 기준으로 해서 한 칸 밀려요.</>;
     } else {
       headline = <>서양·인도 별자리 모두 {SIGNS[sunSign]}, 띠도 나라마다 같은 {krAnimal}띠예요</>;
@@ -475,7 +477,7 @@ function WorldResult({ res, onEdit, onFriend }: { res: Result; onEdit: (focusTim
       >
         {westDiff && (
           <p style={{ margin: "6px 0 0", fontFamily: SANS, fontSize: 13.5, color: INK.ink70, lineHeight: 1.6, wordBreak: "keep-all" }}>
-            별자리 경계 바로 옆이라, {westDiff.city.name}에서 태어났다면 <b style={{ color: INK.gold }}>{SIGNS[westDiff.sun.sign]}</b>예요.
+            별자리 경계 바로 옆이라, {westDiff.city.name}에서 태어났다면 <b style={{ color: INK.accent }}>{SIGNS[westDiff.sun.sign]}</b>예요.
           </p>
         )}
         {(world.western.moon || world.western.rising) && (
@@ -501,9 +503,9 @@ function WorldResult({ res, onEdit, onFriend }: { res: Result; onEdit: (focusTim
         >
           <p style={{ margin: "6px 0 0", fontFamily: SANS, fontSize: 13.5, color: INK.ink70, lineHeight: 1.6, wordBreak: "keep-all" }}>
             {vedicShift
-              ? <>해 별자리는 서양보다 한 칸 앞인 <b style={{ color: INK.gold }}>{SIGNS[vedicSign]}</b>예요.</>
+              ? <>해 별자리는 서양보다 한 칸 앞인 <b style={{ color: INK.accent }}>{SIGNS[vedicSign]}</b>예요.</>
               : <>해 별자리는 인도식으로 봐도 같은 {SIGNS[vedicSign]}예요.</>}
-            {indiaDiff && <> 다만 별자리 경계 바로 옆이라, {indiaDiff.city.name}에서 태어났다면 인도식 해 별자리는 <b style={{ color: INK.gold }}>{SIGNS[indiaDiff.vedicSun.sign]}</b>예요.</>}
+            {indiaDiff && <> 다만 별자리 경계 바로 옆이라, {indiaDiff.city.name}에서 태어났다면 인도식 해 별자리는 <b style={{ color: INK.accent }}>{SIGNS[indiaDiff.vedicSun.sign]}</b>예요.</>}
           </p>
         </SysCard>
       );
@@ -556,7 +558,7 @@ function WorldResult({ res, onEdit, onFriend }: { res: Result; onEdit: (focusTim
   const rest = order.filter(k => k !== lead);
 
   return (
-    <section id="world-result" aria-labelledby="world-result-h" style={{ marginTop: 8, scrollMarginTop: 72 }}>
+    <section id="world-result" aria-labelledby="world-result-h" style={{ ...sajuAccentVars(fp.day.stem), marginTop: 8, scrollMarginTop: 72 }}>
       {/* 첫 화면 한 장면 — 요약 한 줄 + 한국 vs 가장 많이 바뀐 도시 (시각 모르면 띠·별자리) */}
       <Hero
         wide={wide} birthLabel={birthLabel} headline={headline} sub={sub} onEdit={onEdit}
@@ -580,7 +582,7 @@ function WorldResult({ res, onEdit, onFriend }: { res: Result; onEdit: (focusTim
       </div>
 
       <details style={{ marginTop: 20 }}>
-        <summary style={{ cursor: "pointer", fontFamily: SANS, fontSize: 14, color: INK.gold, minHeight: 40, display: "flex", alignItems: "center" }}>
+        <summary style={{ cursor: "pointer", fontFamily: SANS, fontSize: 14, color: INK.accent, minHeight: 40, display: "flex", alignItems: "center" }}>
           무엇이 실제 계산이고 무엇이 재미인가요?
         </summary>
         <p style={{ margin: "4px 0 0", fontFamily: SANS, fontSize: 13.5, color: INK.ink70, lineHeight: 1.7, wordBreak: "keep-all", maxWidth: 760 }}>
@@ -725,22 +727,25 @@ function meaningLine(home: FourPillars, r: WorldBirthRow): string | null {
 
 /* ── 첫 화면 한 장면 (남색 비단 + 금선, 사주 홈 그림과 같은 결) ── */
 
-const CREAM70 = "rgba(243, 234, 214, 0.72)";
-const CREAM45 = "rgba(243, 234, 214, 0.48)";
-const CREAM_HAIR = "rgba(243, 234, 214, 0.16)";
-const GOLD_SOFT = "rgba(216, 180, 106, 0.16)";
-const GOLD_EDGE = "rgba(216, 180, 106, 0.7)";
+// 2026-12-23 사용자 "기존 우리 디자인(종합 사주)로 통일": 남색 비단 장면 → 종합 사주와 같은 흰 칸. 강조색은 내 일간 오행 색.
+const H_INK = INK.ink;
+const CREAM70 = INK.ink70;
+const CREAM45 = INK.ink45;
+const CREAM_HAIR = INK.cardLine;
+const H_ACCENT = INK.accent;
+const GOLD_SOFT = mix(INK.accent, 0.1);
+const GOLD_EDGE = mix(INK.accent, 0.6);
 
 const heroBtn = {
   background: "transparent", border: `1px solid ${CREAM_HAIR}`, borderRadius: 999, padding: "0 14px", minHeight: 40, cursor: "pointer",
-  color: CREAM, fontFamily: SANS, fontSize: 14, fontWeight: 600, whiteSpace: "nowrap" as const,
+  color: H_INK, fontFamily: SANS, fontSize: 14, fontWeight: 600, whiteSpace: "nowrap" as const,
 };
 
 function HeroChip({ name, active, onClick }: { name: string; active: boolean; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} aria-pressed={active} style={{
       minHeight: 40, padding: "0 14px", borderRadius: 999, cursor: "pointer", fontFamily: SANS, fontSize: 14.5, fontWeight: active ? 700 : 500,
-      border: `1px solid ${active ? GOLD_LINE : CREAM_HAIR}`, background: active ? GOLD_SOFT : "transparent", color: active ? GOLD_LINE : CREAM,
+      border: `1px solid ${active ? H_ACCENT : CREAM_HAIR}`, background: active ? GOLD_SOFT : "transparent", color: active ? H_ACCENT : H_INK,
     }}>{name}</button>
   );
 }
@@ -751,16 +756,16 @@ function HeroGrid({ home, r, mode, wide }: { home: FourPillars; r: WorldBirthRow
   const font = wide ? 42 : 27;
   const row = (name: string, fp: FourPillars, diff: PillarDiff, isCity: boolean) => (
     <>
-      <div style={{ fontFamily: SANS, fontSize: wide ? 16 : 13.5, fontWeight: 700, color: isCity ? CREAM : CREAM70, display: "flex", alignItems: "center", minWidth: 0, wordBreak: "keep-all", lineHeight: 1.3 }}>{name}</div>
+      <div style={{ fontFamily: SANS, fontSize: wide ? 16 : 13.5, fontWeight: 700, color: isCity ? H_INK : CREAM70, display: "flex", alignItems: "center", minWidth: 0, wordBreak: "keep-all", lineHeight: 1.3 }}>{name}</div>
       {PILLAR_KEYS.map(k => {
         const p = fp[k];
         const ch = anyDiff(diff[k]);
         return (
           <div key={isCity ? `${r.city.id}-${mode}-${k}-${ch ? "c" : "s"}` : k} className={isCity && ch ? "sj-fade" : undefined} style={{
             height: cellH, borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "center",
-            border: `1px solid ${ch ? GOLD_EDGE : CREAM_HAIR}`, background: ch ? GOLD_SOFT : "rgba(243, 234, 214, 0.03)",
+            border: `1px solid ${ch ? GOLD_EDGE : CREAM_HAIR}`, background: ch ? GOLD_SOFT : INK.panel,
             fontFamily: SERIF, fontSize: font, fontWeight: 600, letterSpacing: wide ? 4 : 2,
-            color: ch ? GOLD_LINE : p ? CREAM : CREAM45,
+            color: ch ? H_ACCENT : p ? H_INK : CREAM45,
           }}>
             {p ? `${p.stem}${p.branch}` : "··"}
           </div>
@@ -784,9 +789,9 @@ function HeroGrid({ home, r, mode, wide }: { home: FourPillars; r: WorldBirthRow
 function HeroNoTime({ zodiac, sunSign, vedicSign, wide, meaningful }: { zodiac: ZodiacRow[]; sunSign: number; vedicSign: number; wide: boolean; meaningful: (z: ZodiacRow) => boolean }) {
   const kr = zodiac[0];
   const tile = (key: string, top: string, big: string, line: string, gold: boolean) => (
-    <div key={key} style={{ borderRadius: 12, padding: wide ? "14px 12px" : "10px 8px", textAlign: "center", border: `1px solid ${gold ? GOLD_EDGE : CREAM_HAIR}`, background: gold ? GOLD_SOFT : "rgba(243, 234, 214, 0.03)" }}>
+    <div key={key} style={{ borderRadius: 12, padding: wide ? "14px 12px" : "10px 8px", textAlign: "center", border: `1px solid ${gold ? GOLD_EDGE : CREAM_HAIR}`, background: gold ? GOLD_SOFT : INK.panel }}>
       <div style={{ fontFamily: SANS, fontSize: 13, color: CREAM45 }}>{top}</div>
-      <div style={{ fontFamily: SERIF, fontSize: wide ? 32 : 22, fontWeight: 600, color: gold ? GOLD_LINE : CREAM, marginTop: 4, lineHeight: 1.2, wordBreak: "keep-all" }}>{big}</div>
+      <div style={{ fontFamily: SERIF, fontSize: wide ? 32 : 22, fontWeight: 600, color: gold ? H_ACCENT : H_INK, marginTop: 4, lineHeight: 1.2, wordBreak: "keep-all" }}>{big}</div>
       <div style={{ fontFamily: SANS, fontSize: wide ? 13 : 12, color: CREAM70, marginTop: 6, lineHeight: 1.45, wordBreak: "keep-all" }}>{line}</div>
     </div>
   );
@@ -837,20 +842,18 @@ function Hero({ wide, birthLabel, headline, sub, onEdit, sim, mode, birth, onMod
 
   const seg = (active: boolean) => ({
     minHeight: 36, padding: "0 12px", borderRadius: 999, cursor: "pointer", fontFamily: SANS, fontSize: 13.5, fontWeight: active ? 700 : 500,
-    border: "none", background: active ? "rgba(243, 234, 214, 0.14)" : "transparent", color: active ? CREAM : CREAM45,
+    border: "none", background: active ? mix(INK.ink, 0.08) : "transparent", color: active ? H_INK : CREAM45,
   } as const);
 
   return (
     <div style={{
-      borderRadius: wide ? 22 : 18, padding: wide ? "36px 40px 30px" : "22px 16px 20px", color: CREAM,
-      background: `radial-gradient(120% 70% at 50% 0%, #1d2440 0%, ${NAVY} 72%)`, border: "1px solid rgba(216, 180, 106, 0.38)",
-      boxShadow: "0 18px 40px -24px rgba(18, 21, 34, 0.55)",
+      ...SAJU_CARD_FRAME, padding: wide ? "30px 34px 28px" : "22px 16px 20px", color: H_INK,
     }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
         <span style={{ fontFamily: SANS, fontSize: 13.5, color: CREAM45 }}>{birthLabel}</span>
         <button type="button" onClick={() => onEdit(false)} style={heroBtn}>생일 바꾸기</button>
       </div>
-      <h2 id="world-result-h" style={{ fontFamily: SERIF, fontSize: wide ? 40 : 28, fontWeight: 600, lineHeight: 1.25, margin: wide ? "14px 0 0" : "10px 0 0", wordBreak: "keep-all", color: CREAM }}>{headline}</h2>
+      <h2 id="world-result-h" style={{ fontFamily: SERIF, fontSize: wide ? 40 : 28, fontWeight: 600, lineHeight: 1.25, margin: wide ? "14px 0 0" : "10px 0 0", wordBreak: "keep-all", color: H_INK }}>{headline}</h2>
       {sub && <p style={{ margin: "10px 0 0", fontFamily: SANS, fontSize: wide ? 16 : 15, color: CREAM70, lineHeight: 1.6, wordBreak: "keep-all" }}>{sub}</p>}
 
       {sim && sel && (
@@ -860,15 +863,15 @@ function Hero({ wide, birthLabel, headline, sub, onEdit, sim, mode, birth, onMod
             <span style={{ fontFamily: SANS, fontSize: 13.5, color: CREAM45 }}>{sel.city.country}</span>
           </div>
           <HeroGrid home={sim.home.fp} r={sel} mode={mode} wide={wide} />
-          <p style={{ margin: "16px 0 0", fontFamily: SANS, fontSize: wide ? 16 : 15, color: CREAM, lineHeight: 1.65, wordBreak: "keep-all" }}>
+          <p style={{ margin: "16px 0 0", fontFamily: SANS, fontSize: wide ? 16 : 15, color: H_INK, lineHeight: 1.65, wordBreak: "keep-all" }}>
             {whyLine(sel, mode, birth)}
             {sel.city.note && <span style={{ color: CREAM45 }}> ({sel.city.note})</span>}
           </p>
           {meaning && <p style={{ margin: "6px 0 0", fontFamily: SANS, fontSize: 15, color: CREAM70, lineHeight: 1.65, wordBreak: "keep-all" }}>{meaning}</p>}
           <p style={{ margin: "6px 0 0", fontFamily: SANS, fontSize: 14, color: CREAM45, lineHeight: 1.6 }}>
-            첫인상 별자리 <b style={{ color: sel.rising.sign === sim.home.rising.sign ? CREAM70 : GOLD_LINE }}>{SIGNS[sel.rising.sign]}</b>
+            첫인상 별자리 <b style={{ color: sel.rising.sign === sim.home.rising.sign ? CREAM70 : H_ACCENT }}>{SIGNS[sel.rising.sign]}</b>
             {sel.rising.sign !== sim.home.rising.sign && <> (한국에선 {SIGNS[sim.home.rising.sign]})</>}
-            {sel.sun.sign !== sim.home.sun.sign && <> · 날짜가 바뀌어 내 별자리도 <b style={{ color: GOLD_LINE }}>{SIGNS[sel.sun.sign]}</b></>}
+            {sel.sun.sign !== sim.home.sun.sign && <> · 날짜가 바뀌어 내 별자리도 <b style={{ color: H_ACCENT }}>{SIGNS[sel.sun.sign]}</b></>}
           </p>
 
           <div style={{ marginTop: wide ? 24 : 18, paddingTop: wide ? 18 : 14, borderTop: `1px solid ${CREAM_HAIR}` }}>
@@ -905,7 +908,7 @@ function Hero({ wide, birthLabel, headline, sub, onEdit, sim, mode, birth, onMod
             <span style={{ fontFamily: SANS, fontSize: 15, color: CREAM70, lineHeight: 1.6, wordBreak: "keep-all", flex: "1 1 260px" }}>
               시각을 넣으면 다른 나라에서 태어났을 때 사주 여덟 글자가 바뀌는지도 볼 수 있어요.
             </span>
-            <button type="button" onClick={() => onEdit(true)} style={{ ...heroBtn, borderColor: GOLD_EDGE, color: GOLD_LINE }}>시각 넣기</button>
+            <button type="button" onClick={() => onEdit(true)} style={{ ...heroBtn, borderColor: GOLD_EDGE, color: H_ACCENT }}>시각 넣기</button>
           </div>
         </div>
       )}
@@ -917,7 +920,7 @@ function Hero({ wide, birthLabel, headline, sub, onEdit, sim, mode, birth, onMod
 function FullTable({ sim, wide }: { sim: WorldBirthResult; wide: boolean }) {
   return (
     <details style={{ marginTop: 14 }}>
-      <summary style={{ cursor: "pointer", fontFamily: SANS, fontSize: 14, color: INK.gold, minHeight: 40, display: "flex", alignItems: "center" }}>
+      <summary style={{ cursor: "pointer", fontFamily: SANS, fontSize: 14, color: INK.accent, minHeight: 40, display: "flex", alignItems: "center" }}>
         {sim.rows.length}곳 전부 여덟 글자로 보기
       </summary>
       <ul style={{ listStyle: "none", margin: "4px 0 0", padding: 0, borderTop: `1px solid ${INK.hair}`, display: "grid", gridTemplateColumns: wide ? "repeat(2, minmax(0, 1fr))" : "minmax(0, 1fr)", columnGap: 24 }}>

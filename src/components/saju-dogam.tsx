@@ -159,6 +159,7 @@ function DailyCard({ today, point, flipped, onFlip, lucky, bestHour, streak }: {
         {/* 뒷면 */}
         <button type="button" onClick={onFlip} disabled={flipped} aria-label="오늘의 운 카드 뒤집기"
           style={{ position: 'absolute', inset: 0, backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden',
+            // saju-ui: 그림 — 카드 뒷면 무늬 (게임 카드 그림)
             borderRadius: 18, border: `1px solid ${mix(INK.gold, 0.6)}`, cursor: flipped ? 'default' : 'pointer',
             background: `radial-gradient(circle at 50% 38%, ${mix(INK.gold, 0.22)}, transparent 62%), repeating-linear-gradient(45deg, ${mix(INK.gold, 0.07)} 0 10px, transparent 10px 20px), ${INK.bgRaise}`,
             display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 18, padding: 0 }}>
@@ -172,6 +173,7 @@ function DailyCard({ today, point, flipped, onFlip, lucky, bestHour, streak }: {
         {/* 앞면 */}
         <div aria-live="polite"
           style={{ position: 'absolute', inset: 0, backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden', transform: 'rotateY(180deg)',
+            // saju-ui: 그림 — 카드 앞면 (황금 카드 빛)
             borderRadius: 18, border: golden ? `2px solid ${INK.gold}` : `1px solid ${INK.cardLine}`,
             boxShadow: golden ? `0 0 34px ${mix(INK.gold, 0.45)}` : `0 10px 30px ${mix('#000', 0.12)}`,
             background: golden ? `linear-gradient(160deg, ${mix(INK.gold, 0.2)}, ${INK.card} 45%)` : INK.card,
@@ -548,7 +550,7 @@ export function DogamEntry({ compact = false }: { compact?: boolean }) {
   return (
     <Link href="/saju/dogam" style={{ display: 'flex', alignItems: 'center', gap: 12, textDecoration: 'none', minHeight: compact ? 54 : 64,
       padding: compact ? '10px 14px' : '12px 18px', borderRadius: 12, boxSizing: 'border-box',
-      border: `1px solid ${mix(INK.gold, 0.5)}`, background: `linear-gradient(100deg, ${mix(INK.gold, 0.14)}, transparent 70%)` }}>
+      border: `1px solid ${mix(INK.gold, 0.5)}`, background: INK.bgRaise }}>
       <span aria-hidden style={{ width: 38, height: 50, flex: '0 0 auto', borderRadius: 6, display: 'grid', placeItems: 'center',
         background: INK.bgRaise, border: `1px solid ${mix(INK.gold, 0.6)}`, fontFamily: SERIF, fontSize: 20, color: INK.gold }}>命</span>
       <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>

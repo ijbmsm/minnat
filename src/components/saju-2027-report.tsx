@@ -249,7 +249,7 @@ export function Report2027Full({ data, text, note, chart }: { data: Report2027Da
         <ol style={{ margin: "22px 0 0", padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 10 }}>
           {text.summary.map((l, i) => (
             <li key={i} style={{ display: "grid", gridTemplateColumns: "26px 1fr", gap: 10, alignItems: "start" }}>
-              <span aria-hidden style={{ width: 26, height: 26, borderRadius: 13, background: INK.accent, color: INK.onGold, fontFamily: SANS, fontSize: 13, fontWeight: 800,
+              <span aria-hidden style={{ width: 26, height: 26, borderRadius: 999, background: INK.accent, color: INK.onGold, fontFamily: SANS, fontSize: 13, fontWeight: 800,
                 display: "flex", alignItems: "center", justifyContent: "center", marginTop: 1 }}>{i + 1}</span>
               <P>{l.t}</P>
             </li>
@@ -322,7 +322,7 @@ export function Report2027Full({ data, text, note, chart }: { data: Report2027Da
             return (
               <div key={mt.month} style={card}>
                 <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                  <span style={{ flex: "0 0 auto", width: 52, height: 52, borderRadius: 26, display: "flex", alignItems: "center", justifyContent: "center",
+                  <span style={{ flex: "0 0 auto", width: 52, height: 52, borderRadius: 999, display: "flex", alignItems: "center", justifyContent: "center",
                     fontFamily: SERIF, fontSize: 20, fontWeight: 700, background: good ? INK.accent : INK.panel, color: good ? INK.onGold : INK.ink }}>{mt.month}월</span>
                   <div style={{ minWidth: 0 }}>
                     {(good || bad) && <p style={{ margin: "0 0 2px", fontFamily: SANS, fontSize: 12, fontWeight: 800, color: good ? INK.accent : INK.ink45 }}>{good ? "좋은 달" : "쉬어 갈 달"} · 전체 {m.scores.total}점</p>}

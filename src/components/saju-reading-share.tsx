@@ -11,6 +11,7 @@
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { INK, mix } from "@/lib/saju-ink";
+import { SAJU_CARD_FRAME } from "@/components/saju-ui";
 import { track } from "@/lib/analytics";
 import { kakaoEnabled, preloadKakao, shareToKakao } from "@/lib/kakao";
 import { SITE_URL } from "@/lib/seo";
@@ -137,8 +138,7 @@ export function ReadingShareSheet({ readingId, type, pillar, version, mine, hasC
         initial={{ opacity: 0, scale: 0.96, y: 8 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.96 }}
         transition={{ duration: 0.2 }}
         onClick={(e) => e.stopPropagation()}
-        style={{ width: "100%", maxWidth: 400, maxHeight: "calc(100dvh - 32px)", overflowY: "auto", borderRadius: 18,
-          background: INK.bgRaise, border: `1px solid ${INK.cardLine}`, padding: "14px 16px 16px",
+        style={{ width: "100%", maxWidth: 400, maxHeight: "calc(100dvh - 32px)", overflowY: "auto", ...SAJU_CARD_FRAME, padding: "14px 16px 16px",
           boxShadow: `0 20px 50px ${mix(INK.ink, 0x30)}` }}
       >
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
