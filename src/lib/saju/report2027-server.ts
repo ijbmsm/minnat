@@ -6,17 +6,32 @@
  * 같은 생일·같은 버전이면 다시 부르지 않고 저장분을 쓴다 (saju_purchases.report).
  */
 import { calcSajuServer } from './server';
+import type { Branch, Element, Stem } from './constants';
+
 import { analyzeChart } from './chart';
+import { report2027Detail } from './report2027-detail';
 import { flowInputFromChart } from './flow';
 import { callSajuLLM } from './llm';
 import { reserveLLMCall, releaseLLMCall } from './spend';
 import { escapeRawControlChars } from './json-repair';
-import { report2027Of, type Report2027Data } from './report2027';
+import { report2027Of, type Report2027Chart, type Report2027Data } from './report2027';
 import { REPORT_SYSTEM, reportUserMessage, validateReport, reportQuality, type Report2027Text, type Dropped, type Situation } from './report2027-prompt';
 
 export interface ReportPerson {
   year: number; month: number; day: number; hour: number | null; minute: number;
   sex: 'male' | 'female'; longitudeE: number; dayBoundaryRule: 'midnight' | 'zi_hour';
+}
+
+
+export function report2027Chart(p: ReportPerson): Report2027Chart {
+  const fp = calcSajuServer(p.year, p.month, p.day, p.hour, p.sex, p.longitudeE, p.minute, p.dayBoundaryRule);
+  const c = analyzeChart(fp);
+  const lite = (x: { stem: Stem; branch: Branch }) => ({ stem: x.stem, branch: x.branch });
+  return {
+    pillars: { year: lite(fp.year), month: lite(fp.month), day: lite(fp.day), hour: p.hour !== null && fp.hour ? lite(fp.hour) : null },
+    elements: (['목', '화', '토', '금', '수'] as Element[]).map(el => ({ el, count: c.elements[el] })),
+    detail: report2027Detail(c, flowInputFromChart(c, p.sex)),
+  };
 }
 
 export function reportDataFor(p: ReportPerson): Report2027Data {
@@ -30,7 +45,7 @@ export async function generateReport2027(p: ReportPerson, userId: string | null,
   const data = reportDataFor(p);
   await reserveLLMCall(userId);
   try {
-    const res = await callSajuLLM({ label: 'report:2027', system: REPORT_SYSTEM, user: reportUserMessage(data, situation), maxTokens: 9000 });
+    const res = await callSajuLLM({ label: 'report:2027', system: REPORT_SYSTEM, user: reportUserMessage(data, situation), maxTokens: 10000 });
     const raw = parseReportJson(res.text);
     const { text, dropped } = validateReport(raw, data);
     return { data, text, dropped, quality: reportQuality(text, dropped) };

@@ -94,3 +94,10 @@ describe('조사', () => {
     expect(objParticle('2027 신년운세')).toBe('를');
   });
 });
+
+describe('2027 정밀 풀이 가격 (2026-12-23 사용자 결정 1,000원)', () => {
+  it('1,000원이고, 페이앱 최소 결제 1,000원 아래로 내려가지 않는다', () => {
+    expect(priceOf('report2027', 'base')).toBe(1000);
+    expect(priceOf('report2027', 'ab_low')).toBe(1000);
+  });
+});

@@ -10,15 +10,16 @@
  * 무료 카드(wrapped.ts)와 같은 flow.ts 점수를 쓴다. 다른 점: 태어난 시간을 받고, 분야(일·돈·연애)마다
  * 열두 달 점수와 이유를 다 낸다. 무료 카드는 총운 좋은 달 둘·조심할 달 하나만 보여 준다.
  */
-import { STEM_DATA, type Element, type Sipshin } from './constants';
+import { STEM_DATA, type Branch, type Element, type Sipshin, type Stem } from './constants';
 import { getSipshin } from './sipshin';
 import {
-  ELEMENT_PLAIN, FLOW_DOMAINS, josaGwa, plainText, lifeFlow, monthFlow, yearFlow, yearPillarOf,
+  ELEMENT_PLAIN, FLOW_DOMAINS, josaGwa, plainText, lifeFlow, monthFlow, monthPillarOf, yearFlow, yearPillarOf,
   type FlowDomain, type FlowInput, type FlowPoint, type FlowTone,
 } from './flow';
-import { DAEUN_PLAIN, SEUN_PHRASE } from './plain-flow';
+import { DAEUN_PLAIN, SEUN_PHRASE, SIPSHIN_PLAIN } from './plain-flow';
 import { WRAPPED_KEYWORD } from './wrapped';
 import { topPercentOf } from './report2027-percentile';
+import type { Report2027Detail } from './report2027-detail';
 
 export const REPORT_YEAR = 2027;
 export const REPORT_VERSION = '1.0.0';
@@ -73,6 +74,16 @@ export interface Report2027Data {
   /** 총운이 전달보다 가장 크게 오르는 달·내리는 달 (흐름이 바뀌는 때) */
   turns: { up: number; down: number };
   total: { best: number[]; worst: number };
+  /**
+   * 1.2.0~ 풀이에 "꼭 필요한 곳에만" 쓸 수 있는 사주 용어와 그 쉬운 뜻 (2026-12-23 사용자: 용어를 쓰되 믿음직스럽게, 잘 풀어서).
+   * 예전 저장분엔 없다.
+   */
+  terms?: {
+    year: { stem: Stem; branch: Branch; sipshin: Sipshin };
+    months: { month: number; stem: Stem; branch: Branch; sipshin: Sipshin }[];
+    body: '신강' | '신약' | '중화';
+    decade: { stem: Stem; branch: Branch; sipshin: Sipshin } | null;
+  };
 }
 
 /** "흙(토) 기운이 세게 잡혀서 …" → "흙 기운이 세게 잡혀서 …" (괄호 속 명리 용어를 뺀다, flow.plainText 와 같다) */
@@ -157,6 +168,12 @@ export function report2027Of(inp: FlowInput, opts: { hourKnown: boolean; year?: 
     domains,
     turns: { up, down },
     total: { best: [rt[0].month, rt[1].month].sort((a, b) => a - b), worst: rt[rt.length - 1].month },
+    terms: {
+      year: { ...yearPillarOf(year), sipshin },
+      months: months.map(m => { const p = monthPillarOf(year, m.month); return { month: m.month, ...p, sipshin: getSipshin(inp.dayStem, p.stem) }; }),
+      body: inp.bodyStrength === 'strong' ? '신강' : inp.bodyStrength === 'weak' ? '신약' : '중화',
+      decade: idx >= 0 ? { stem: inp.daeun[idx].stem, branch: inp.daeun[idx].branch, sipshin: getSipshin(inp.dayStem, inp.daeun[idx].stem) } : null,
+    },
   };
 }
 
@@ -166,12 +183,29 @@ export function factIndex(r: Report2027Data): Map<string, ReportFact> {
   const add = (f: ReportFact) => m.set(f.id, f);
   r.year1.facts.forEach(add);
   for (const d of REPORT_DOMAINS) r.domains[d].facts.forEach(add);
-  for (const mo of r.months) for (const d of FLOW_DOMAINS) mo.facts[d].forEach(add);
+  // 1.4.0: 같은 글(그달 오행 한 줄)이 전체·일·돈·연애 칸마다 똑같이 들어가 있었다 → AI 가 그대로 일곱 번 따라 썼다 (12-23 실제 생성).
+  // 그달 전체 칸에 있는 글은 분야 칸에서 빼고, 분야 칸에는 그 분야에만 있는 이유만 남긴다.
+  // 해 단위도 같다: 분야 칸에 Y.total 과 같은 글이 있으면 뺀다.
+  const yearTotal = new Set(r.year1.facts.filter(f => f.id.startsWith('Y.total')).map(f => f.text));
+  for (const [id, f] of m) if (!id.startsWith('Y.total') && id.startsWith('Y.') && yearTotal.has(f.text)) m.delete(id);
+  for (const mo of r.months) {
+    const total = new Set(mo.facts.total.map(f => f.text));
+    for (const d of FLOW_DOMAINS) for (const f of mo.facts[d]) if (d === 'total' || !total.has(f.text)) add(f);
+  }
   // 계산값 자체도 근거로 쓸 수 있게 id 를 준다
   add({ id: 'Y.score', text: `2027 전체 점수 ${r.year1.score}점 (50이 보통)`, delta: r.year1.score - 50 });
   add({ id: 'Y.incoming', text: `2027년에 들어오는 기운: ${r.year1.incoming}`, delta: 0 });
   add({ id: 'Y.turn.up', text: `${r.turns.up}월에 전달보다 가장 크게 올라요`, delta: 1 });
   add({ id: 'Y.turn.down', text: `${r.turns.down}월에 전달보다 가장 크게 내려가요`, delta: -1 });
+  // 1.2.0 용어 근거 — 용어 옆에 쉬운 뜻을 같이 둔다
+  if (r.terms) {
+    const t = r.terms;
+    // 1.5.0 공통 기준: 쉬운 뜻 먼저, 이름은 괄호로 (docs/saju-style.md §2)
+    add({ id: 'T.year', text: `2027 ${t.year.stem}${t.year.branch}년의 윗글자는 나에게 ${SIPSHIN_PLAIN[t.year.sipshin]}(${t.year.sipshin})`, delta: 0 });
+    for (const x of t.months) add({ id: `T.M${mm(x.month)}`, text: `${x.month}월(${x.stem}${x.branch}월)의 윗글자는 나에게 ${SIPSHIN_PLAIN[x.sipshin]}(${x.sipshin})`, delta: 0 });
+    add({ id: 'T.body', text: `${t.body === '신강' ? '내 힘이 센 편' : t.body === '신약' ? '기댈 힘이 필요한 편' : '균형 잡힌 편'}(${t.body})`, delta: 0 });
+    if (t.decade) add({ id: 'T.decade', text: `지금 10년 흐름(대운)은 ${t.decade.stem}${t.decade.branch}, 나에게 ${SIPSHIN_PLAIN[t.decade.sipshin]}(${t.decade.sipshin})`, delta: 0 });
+  }
   if (r.decade) add({ id: 'D.now', text: `${r.decade.from}~${r.decade.to}년 10년 중 ${r.decade.nth}번째 해, ${r.decade.phrase}`, delta: 0 });
   for (const mo of r.months) for (const d of FLOW_DOMAINS) {
     add({ id: `M${mm(mo.month)}.${d}.score`, text: `${mo.month}월 ${d === 'total' ? '전체' : REPORT_DOMAIN_LABEL[d as ReportDomain]} ${mo.scores[d]}점`, delta: mo.scores[d] - 50 });
@@ -182,6 +216,15 @@ export function factIndex(r: Report2027Data): Map<string, ReportFact> {
 /** 무료로 보여 주는 맛보기 — 계산값만, AI 없음. 결과 화면과 결제 화면이 쓴다.
  *  2026-12-22 토론(GPT·Gemini) 반영: 분야별 좋은 달·바뀌는 달은 숫자를 보내지 않는다 (무료가 결론을 다 주면 살 이유가 없다).
  *  대신 "내 최고의 달" 하나를 분야별 점수와 근거 한 줄까지 보여 준다 — 남의 샘플보다 내 값이 끌린다. */
+/** 정밀 풀이 화면에 보여 줄 원국·오행 — 기존 사주 결과와 같은 그림 조각에 넣는다 (2026-12-23 "원국·오행도 보여 줘") */
+export interface Report2027Chart {
+  pillars: { year: Report2027PillarLite; month: Report2027PillarLite; day: Report2027PillarLite; hour: Report2027PillarLite | null };
+  elements: { el: Element; count: number }[];
+  /** 원국 상세표·신강약·대운 표·일별 달력 (계산만, AI 없음). 2026-12-23 추가 — 예전 응답엔 없다 */
+  detail?: Report2027Detail;
+}
+export type Report2027PillarLite = { stem: Stem; branch: Branch };
+
 export interface Report2027Teaser {
   keyword: string;
   phrase: string;

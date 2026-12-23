@@ -12,7 +12,7 @@ import { PersonSchema } from '@/lib/saju/compat-server';
 import { MonthlyCapError } from '@/lib/saju/spend';
 import { teaserOf } from '@/lib/saju/report2027';
 import { REPORT_PROMPT_VERSION, SITUATIONS } from '@/lib/saju/report2027-prompt';
-import { generateReport2027, reportDataFor } from '@/lib/saju/report2027-server';
+import { generateReport2027, report2027Chart, reportDataFor } from '@/lib/saju/report2027-server';
 import { subjectHash } from '@/lib/saju/paywall/payapp';
 import { createServiceClient } from '@/lib/supabase/service';
 
@@ -45,13 +45,13 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   if (!order || order.product !== 'report2027') return NextResponse.json({ error: '주문을 찾지 못했어요.' }, { status: 404 });
   if (order.status !== 'paid') return NextResponse.json({ status: order.status }, { status: 402 });
   if (order.subject_hash !== await subjectHash(p)) return NextResponse.json({ error: '결제한 생일과 달라요.' }, { status: 409 });
-  if (order.report && order.report_version === REPORT_PROMPT_VERSION) return NextResponse.json({ data, text: order.report });
+  if (order.report && order.report_version === REPORT_PROMPT_VERSION) return NextResponse.json({ data, text: order.report, chart: report2027Chart(p) });
 
   try {
     const out = await generateReport2027(p, null, body.situation ?? null);
     await db.from('saju_purchases').update({ report: out.text, report_version: REPORT_PROMPT_VERSION }).eq('order_id', order.order_id);
     console.info(`[report2027] ${order.order_id} quality=${JSON.stringify(out.quality)} dropped=${out.dropped.length}`);
-    return NextResponse.json({ data, text: out.text });
+    return NextResponse.json({ data, text: out.text, chart: report2027Chart(p) });
   } catch (e) {
     if (e instanceof MonthlyCapError) return NextResponse.json({ error: '지금 풀이를 만들 수 없어요. 결제는 그대로 남아 있으니 잠시 뒤 다시 열어 주세요.' }, { status: 503 });
     console.error('[report2027] 생성 실패', e);
