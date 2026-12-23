@@ -3,6 +3,7 @@ import { partyLabel } from "@/lib/party-label";
 import { createPublicClient } from "@/lib/supabase/public";
 import { queryWithRetry } from "@/lib/db-retry";
 import { SCORED_CATEGORIES } from "@/lib/constants";
+import { memoTTL } from "@/lib/memo-ttl";
 import { relateIssues, mergeJudged, queryTerms, REL_DEFAULTS, type Relation, type JudgedRow } from "@/lib/relations";
 import type { BoardCase } from "@/lib/camp-board";
 import type { Issue, IssueEvent, MemberIssue, Politician, ScoreSnapshot, PresidentProfile, PresidentFull, PresidentPromise, PromiseNews, CreditEvent, SimilarCase, Camp } from "@/types";
@@ -471,7 +472,11 @@ function safeIlikeTerm(s: string): string | null {
 // 2026-12-13 표본에서 정밀도가 46%·0% 였다. 이제는 같은 인물 ±120일 + 이 기사의 구체적인 말이
 // 제목에 든 기사 ±60일을 모은 뒤, 겹치는 말(근거)이 충분한 것만 잇는다. 근거가 약하면 보여주지 않는다.
 
-export type FlowItem = Pick<Issue, "id" | "title" | "summary" | "camp" | "actor_name" | "published_at">;
+/**
+ * 흐름 칸 후보는 제목만 맞춰 보고(lib/relations) 화면에도 요약을 안 그린다. 요약까지 받으면 기사 화면마다
+ * 최대 500건 × 요약을 받아 Supabase 전송량이 컸다 (2026-12-23) — 요약은 빼고 받는다.
+ */
+export type FlowItem = Pick<Issue, "id" | "title" | "camp" | "actor_name" | "published_at">;
 
 export interface IssueFlow {
   earlier:   Relation<FlowItem>[];
@@ -481,7 +486,14 @@ export interface IssueFlow {
   sameReportCount: number;
 }
 
-const FLOW_COLS = "id, title, summary, camp, actor_name, published_at";
+const FLOW_COLS = "id, title, camp, actor_name, published_at";
+
+/** 정치인 이름 목록 — 흐름 칸 검색어 고르기에만 쓴다. 기사 화면마다 읽지 않게 한 서버에서 6시간에 한 번 */
+const politicianNames = memoTTL<string[]>(async () => {
+  const { data, error } = await createPublicClient().from("politicians").select("name").limit(1000);
+  if (error || !data) return null;
+  return (data as { name: string }[]).map((p) => p.name);
+}, 6 * 60 * 60 * 1000);
 
 type JudgedRaw = Omit<JudgedRow<FlowItem>, "item">;
 
@@ -516,14 +528,14 @@ export async function getIssueFlow(issue: Issue): Promise<IssueFlow | null> {
   const [sa0, sa1] = around(REL_DEFAULTS.sameActorDays);
   const [oa0, oa1] = around(REL_DEFAULTS.otherActorDays);
 
-  const [own, people] = await Promise.all([
+  const [own, names] = await Promise.all([
     issue.actor_name
       ? supabase.from("issues").select(FLOW_COLS)
           .eq("actor_name", issue.actor_name).neq("id", issue.id)
           .gte("published_at", sa0).lte("published_at", sa1)
           .order("published_at", { ascending: false }).limit(300)
       : Promise.resolve({ data: [] as FlowItem[], error: null }),
-    supabase.from("politicians").select("name").limit(1000),
+    politicianNames().then((n) => n ?? []),
   ]);
   if (own.error) {
     console.error("[data] getIssueFlow own error:", own.error.message);
@@ -531,7 +543,6 @@ export async function getIssueFlow(issue: Issue): Promise<IssueFlow | null> {
   }
 
   // 다른 사람이 이 인물을 부른 기사 + 이 기사의 구체적인 말이 제목에 들어간 기사
-  const names = ((people.data ?? []) as { name: string }[]).map((p) => p.name);
   const terms = [...new Set([issue.actor_name ?? "", ...queryTerms(issue, names)])]
     .map((w) => safeIlikeTerm(w))
     .filter((w): w is string => !!w);

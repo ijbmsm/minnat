@@ -20,7 +20,9 @@ interface Props {
   params: Promise<{ id: string }>;
 }
 
-export const revalidate = 300;
+// 기사 화면은 크롤러가 바꿀 때만 달라진다. 5분마다 다시 그리면 그때마다 Supabase 를 십여 번 읽어
+// 무료 전송량을 넘겼다 (2026-12-23) — 1시간마다로 늘렸다.
+export const revalidate = 3600;
 
 // 빈 배열 = 빌드 때 아무것도 미리 만들지 않고, 처음 요청된 주소부터 revalidate 주기로 캐시한다(on-demand ISR).
 // 이게 없으면 revalidate 를 적어도 매 요청 동적 렌더된다 (2026-11-06 빌드 출력 ƒ 확인).

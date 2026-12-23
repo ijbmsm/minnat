@@ -9,6 +9,7 @@ import { createPublicClient } from "@/lib/supabase/public";
 import { canonicalMap } from "@/lib/duplicates";
 import { isGoogleThin } from "@/lib/index-policy";
 import { SAMJAE_PATH, TTI, ttiPagePath } from "@/lib/saju/zodiac-year";
+import { memoTTL } from "@/lib/memo-ttl";
 
 const SITEMAP_LEAD_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -86,22 +87,47 @@ async function issueIdsInStories(): Promise<Set<string>> {
  * "중요한 페이지가 색인되는지"를 이슈 수천 건과 섞지 않고 볼 수 있다 (2026-12-14: 3,855건이 '발견됨 - 색인 안 됨',
  * /politicians 목록조차 한 번도 크롤링되지 않음).
  */
-export async function buildSitemapParts(): Promise<{ core: MetadataRoute.Sitemap; issues: MetadataRoute.Sitemap }> {
+type SitemapParts = { core: MetadataRoute.Sitemap; issues: MetadataRoute.Sitemap };
+
+/**
+ * 사이트맵 한 벌을 만드는 데 기사 전체(약 4MB)를 읽는다. sitemap.xml 과 sitemap-core.xml 이 따로 부르고,
+ * 배포(미리보기 포함)마다 빌드에서도 만들어 하루 100번 넘게 읽었다 (2026-12-23 Supabase 전송량 초과).
+ * - 한 서버 인스턴스 안에서는 1시간에 한 번만 만든다 (두 사이트맵이 같은 결과를 나눠 쓴다)
+ * - 미리보기 배포는 구글이 읽지 않으니 기사 목록을 읽지 않는다
+ * DB 조회가 실패한 결과는 저장하지 않는다 — 정적 페이지만 든 사이트맵이 1시간 굳지 않게.
+ */
+const SITEMAP_TTL_MS = 60 * 60 * 1000;
+let lastDegraded: SitemapParts | null = null;
+const sitemapMemo = memoTTL<SitemapParts>(async () => {
+  const r = await buildSitemapPartsOnce();
+  if (r.ok) return r.parts;
+  lastDegraded = r.parts;
+  return null;
+}, SITEMAP_TTL_MS);
+
+export async function buildSitemapParts(): Promise<SitemapParts> {
+  return (await sitemapMemo()) ?? lastDegraded ?? { core: [], issues: [] };
+}
+
+async function buildSitemapPartsOnce(): Promise<{ parts: SitemapParts; ok: boolean }> {
   const baseUrl = "https://drinkplace.kr";
+  const preview = process.env.VERCEL_ENV === "preview";
 
   let issues: IssueStamp[] = [];
   let presidents: Awaited<ReturnType<typeof getPresidents>> = [];
   let politicians: Awaited<ReturnType<typeof getPoliticians>> = [];
   let inStory = new Set<string>();
+  let ok = true;
 
   try {
     [issues, presidents, politicians, inStory] = await Promise.all([
-      allIssueStamps(),
+      preview ? Promise.resolve([] as IssueStamp[]) : allIssueStamps(),
       getPresidents(),
       getPoliticians(false),
-      issueIdsInStories().catch(() => new Set<string>()),
+      preview ? Promise.resolve(new Set<string>()) : issueIdsInStories().catch(() => new Set<string>()),
     ]);
   } catch (e) {
+    ok = false;
     console.warn("sitemap: DB 조회 실패, 정적 페이지만 반환", e);
   }
 
@@ -122,6 +148,8 @@ export async function buildSitemapParts(): Promise<{ core: MetadataRoute.Sitemap
 
   // 사안 페이지는 검색 유입의 실제 착지점이다 — 목록만 넣으면 개별 사안이 안 잡힌다
   const stories = await listStories();
+  // listStories 는 실패하면 빈 배열이다 — 사안 없는 사이트맵을 1시간 저장하지 않게 실패로 친다
+  if (stories.length === 0) ok = false;
   // 근거 기사가 없는 사안은 noindex 다 (stories/[slug]) — 사이트맵에도 넣지 않는다
   const storyUrls = stories.filter((s) => s.article_count > 0).map((s) => ({
     url: `${baseUrl}/stories/${s.slug}`,
@@ -223,5 +251,5 @@ export async function buildSitemapParts(): Promise<{ core: MetadataRoute.Sitemap
     ...politicianUrls,
     ...presidentUrls,
   ];
-  return { core, issues: issueUrls };
+  return { parts: { core, issues: issueUrls }, ok };
 }
