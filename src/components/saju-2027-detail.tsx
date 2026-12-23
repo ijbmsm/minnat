@@ -83,7 +83,8 @@ export function PillarTable({ pillars }: { pillars: PillarDetail[] }) {
   );
   return (
     <div style={{ ...card, padding: 0, overflowX: "auto" }}>
-      <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 420 }}>
+      <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 420, tableLayout: "fixed" }}>
+        <colgroup><col style={{ width: 84 }} />{pillars.map(p => <col key={p.palace} />)}</colgroup>
         <thead>
           <tr>
             <th style={th} />
@@ -207,7 +208,7 @@ export function DaeunTable({ rows }: { rows: DaeunRow[] }) {
           <div key={r.startYear} style={{ flex: "0 0 92px", textAlign: "center", padding: "10px 4px", borderRadius: 12,
             background: r.now ? mix(INK.gold, 0.1) : "transparent", border: r.now ? `1px solid ${mix(INK.gold, 0.4)}` : "1px solid transparent" }}>
             <p style={{ margin: 0, fontFamily: SANS, fontSize: 12.5, fontWeight: 800, color: r.now ? INK.gold : INK.ink70 }}>{r.startAge}세~</p>
-            <p style={{ margin: "1px 0 0", fontFamily: SANS, fontSize: 11, color: INK.ink45 }}>{r.startYear}~{String(r.startYear + 9).slice(2)}</p>
+            <p style={{ margin: "1px 0 0", fontFamily: SANS, fontSize: 11, color: INK.ink45 }}>{r.startYear}~{r.startYear + 9}</p>
             <p style={{ margin: "8px 0 0", fontFamily: SERIF, fontSize: 24, fontWeight: 700, lineHeight: 1.15, color: INK.ink }}>{r.stem}<br />{r.branch}</p>
             <p style={{ margin: "6px 0 0", fontFamily: SANS, fontSize: 11.5, color: INK.ink70 }}>{r.sipshinStem}</p>
             <p style={{ margin: 0, fontFamily: SANS, fontSize: 11.5, color: INK.ink45 }}>{r.sipshinBranch} · {r.stage}</p>
@@ -309,17 +310,25 @@ export function Calendar2027({ calendar }: { calendar: CalendarMonth[] }) {
           <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 4, marginTop: 12 }}>
             {WEEK.map((w, i) => <span key={w} style={{ textAlign: "center", fontFamily: SANS, fontSize: 12, fontWeight: 700, color: i === 0 ? INK.gold : INK.ink45, padding: "2px 0" }}>{w}</span>)}
             {Array.from({ length: lead }, (_, i) => <span key={`e${i}`} />)}
-            {cm.days.map(d => <DayCell key={d.day} d={d} on={pick === d.day} onPick={() => setPick(pick === d.day ? null : d.day)} />)}
+            {cm.days.map(d => <DayCell key={d.day} d={d} on={pick === d.day} onPick={() => {
+              const next = pick === d.day ? null : d.day;
+              setPick(next);
+              if (next !== null) {
+                // 오른쪽(폰은 아래) 목록에서 그날 줄을 목록 칸 안에서만 보이게 맞춘다 (페이지는 그대로)
+                const li = document.getElementById(`r27-d-${next}`), box = li?.parentElement;
+                if (li && box) box.scrollTo({ top: li.offsetTop - box.offsetTop - 8, behavior: "smooth" });
+              }
+            }} />)}
           </div>
           <div style={{ marginTop: 12 }}><BandLegend /></div>
         </div>
 
         <div style={{ ...card, padding: "6px 0" }}>
-          <ol style={{ margin: 0, padding: 0, listStyle: "none", maxHeight: 640, overflowY: "auto" }}>
+          <ol style={{ margin: 0, padding: 0, listStyle: "none", maxHeight: 640, overflowY: "auto", position: "relative" }}>
             {cm.days.map(d => {
               const on = pick === d.day;
               return (
-                <li key={d.day} style={{ display: "grid", gridTemplateColumns: "64px 1fr auto", gap: 10, alignItems: "start", padding: "10px 14px",
+                <li key={d.day} id={`r27-d-${d.day}`} style={{ display: "grid", gridTemplateColumns: "64px 1fr auto", gap: 10, alignItems: "start", padding: "10px 14px",
                   borderTop: d.day === 1 ? "none" : `1px solid ${INK.hair}`, background: on ? mix(INK.gold, 0.08) : d.mark === "good" ? mix(INK.gold, 0.04) : undefined }}>
                   <div style={{ fontFamily: SANS }}>
                     <p style={{ margin: 0, fontSize: 14, fontWeight: 800, color: d.weekday === 0 ? INK.gold : INK.ink }}>{d.day}일 <span style={{ fontWeight: 500, color: INK.ink45 }}>{WEEK[d.weekday]}</span></p>
