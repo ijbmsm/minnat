@@ -198,6 +198,17 @@ export interface Report2027Teaser {
   taste: { month: number; scores: Record<FlowDomain, number>; reason: { domain: string; text: string } | null };
   /** 잠긴 편 제목 — 달 숫자는 가린다 (본문은 결제 뒤) */
   lockedTitles: { label: string; title: string }[];
+  /** 분야별 한 해 평균 (높은 순). 어느 달이 좋은지는 정밀 풀이 몫이라 달은 안 보여 준다 */
+  domainYear: { domain: ReportDomain; label: string; avg: number }[];
+  /** 가장 낮은 달이 왜 낮은지 한 줄 (계산 근거). 피하는 법은 정밀 풀이 몫 */
+  low: { month: number; reason: string | null };
+}
+
+/** 가장 낮은 달에서 점수를 가장 많이 깎은 이유 한 줄 */
+function lowOf(r: Report2027Data): { month: number; reason: string | null } {
+  const m = r.months.find(x => x.month === r.total.worst) ?? r.months[0];
+  const neg = FLOW_DOMAINS.flatMap(d => m.facts[d]).filter(f => f.delta < 0).sort((a, b) => a.delta - b.delta);
+  return { month: m.month, reason: neg[0]?.text ?? null };
 }
 
 export function teaserOf(r: Report2027Data): Report2027Teaser {
@@ -218,6 +229,10 @@ export function teaserOf(r: Report2027Data): Report2027Teaser {
     best: r.total.best,
     worst: r.total.worst,
     taste: { month: top.month, scores: top.scores, reason },
+    domainYear: REPORT_DOMAINS
+      .map(d => ({ domain: d, label: REPORT_DOMAIN_LABEL[d] as string, avg: Math.round(r.months.reduce((a, m) => a + m.scores[d], 0) / r.months.length) }))
+      .sort((a, b) => b.avg - a.avg),
+    low: lowOf(r),
     lockedTitles: [
       { label: '열두 달', title: '달마다 일·돈·연애 점수와 그 달에 할 것' },
       { label: '일·돈·연애', title: '분야마다 가장 좋은 달 ?월·?월, 조심할 달 ?월' },
