@@ -26,6 +26,16 @@ const securityHeaders = [
   },
 ];
 
+/** [지울 id, 남길 id] — 2026-12-23 */
+const DUPLICATE_POLITICIANS: [string, string][] = [
+  ["f6525d56-5ac3-432b-85a7-6c8c066d2dda", "389dc8fb-ef43-4d39-a608-8fef57b6a1dc"], // 김민석
+  ["f0490192-d6f2-4451-b346-54c54b2e8e53", "81b07513-307e-4d9a-a0c2-236b0fe105ba"], // 김의겸
+  ["b4e32861-9b75-44d8-a55e-b4b3ef9cf92a", "7011c2d8-99e2-448a-a82d-59361716ec44"], // 박찬대
+  ["c01292b8-e6f7-4933-92c9-a17833edd6d7", "037c85bd-0f19-40b3-b53e-1df743f6bd3c"], // 조국
+  ["da373579-8ed7-4c61-83dd-f436c9ba6f18", "31608594-480e-42a9-bedc-651909e2c60c"], // 진성준
+  ["2160e7b1-4f81-49dd-930e-ef9ab493e1a7", "16c48357-e33e-4a0f-a26a-972280699d8b"], // 한민수
+];
+
 const nextConfig: NextConfig = {
   // www 는 정본(drinkplace.kr)으로 영구 이동. 둘 다 200 이면 같은 문서가 두 주소로 잡힌다.
   async redirects() {
@@ -36,6 +46,13 @@ const nextConfig: NextConfig = {
         destination: "https://drinkplace.kr/:path*",
         permanent: true,
       },
+      // 같은 정치인이 두 줄로 들어가 있던 6명(2026-09-16 시드, 이름·직책·정당 모두 같음).
+      // 남길 줄로 옮기고 지울 줄의 주소는 영구 이동 — supabase/065-dedupe-politicians.sql
+      ...DUPLICATE_POLITICIANS.map(([from, to]) => ({
+        source: `/politicians/${from}`,
+        destination: `/politicians/${to}`,
+        permanent: true,
+      })),
       {
         // 기록 탐색(/explore)은 2026-12-17 에 걷어냈다. 옛 기록별 점수로 최근 기록만 읽어
         // 버블맵·타임라인이 늘 비어 있었고, 하던 일은 /issues 필터와 /politics 진영판이 한다.
