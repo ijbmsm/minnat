@@ -7,6 +7,10 @@ name: IndexNow (배포 직후)
 on:
   deployment_status:
 
+permissions:
+  contents: read
+  deployments: read
+
 jobs:
   ping:
     if: github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production'
@@ -16,16 +20,36 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.deployment.sha }}
-          fetch-depth: 2
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # 비교 기준은 '바로 앞 커밋'이 아니라 '직전에 성공한 운영 배포'다.
+      # 운영 빌드가 실패한 커밋(12-23 #216·#217)의 페이지 변경은 다음 성공 배포에서 같이 보낸다.
+      - name: 직전 성공 운영 배포 찾기
+        id: base
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          CUR: ${{ github.event.deployment.id }}
+        run: |
+          base=""
+          for id in $(gh api "repos/$REPO/deployments?environment=Production&per_page=30" --jq '.[].id'); do
+            [ "$id" -ge "$CUR" ] && continue
+            st=$(gh api "repos/$REPO/deployments/$id/statuses?per_page=1" --jq '.[0].state')
+            if [ "$st" = "success" ]; then base=$(gh api "repos/$REPO/deployments/$id" --jq '.sha'); break; fi
+          done
+          if [ -z "$base" ] || ! git merge-base --is-ancestor "$base" HEAD; then base=$(git rev-parse HEAD~1); fi
+          echo "기준 커밋: $base"
+          echo "sha=$base" >> "$GITHUB_OUTPUT"
       - name: 바뀐 페이지 주소 고르기
         id: pick
+        env:
+          BASE: ${{ steps.base.outputs.sha }}
         run: |
-          echo "바뀐 파일:"; git diff --name-only HEAD~1 HEAD -- src/app
+          echo "바뀐 파일:"; git diff --name-only "$BASE" HEAD -- src/app
           # [id] 같은 이름이 셸 글롭으로 풀리지 않게 -z / xargs -0 로 넘긴다
-          urls=$(git diff --name-only -z HEAD~1 HEAD -- src/app | xargs -0 -r node scripts/changed-routes.mjs | tr '\n' ' ')
+          urls=$(git diff --name-only -z "$BASE" HEAD -- src/app | xargs -0 -r node scripts/changed-routes.mjs | tr '\n' ' ')
           echo "보낼 주소: $urls"
           echo "urls=$urls" >> "$GITHUB_OUTPUT"
       - if: steps.pick.outputs.urls != ''
