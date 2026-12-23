@@ -8,6 +8,7 @@ import { buildStoryFlow, kstDate, normParty, type RawFlow } from "@/lib/story-fl
 import { outletName } from "@/lib/outlet-names";
 import { cleanEasy } from "@/lib/glossary";
 import { mediaCoverage, type Coverage } from "@/lib/media-coverage";
+import { memoTTL } from "@/lib/memo-ttl";
 import { pickPersonStory, type PersonNow, type PersonStoryRow } from "@/lib/person-now";
 
 export { deriveGrade, storyDuration, campBalance } from "@/lib/story-format";
@@ -504,10 +505,11 @@ export async function getStoryUpdates(slugs: string[]): Promise<StoryUpdate[]> {
  * 옛 기사 화면의 '지금은' — 제목에 나온 사람이 주인공인 진행 중 사안 (lib/person-now).
  * 실패해도 기사는 열려야 하므로 null.
  */
-export async function getPersonNowStory(
-  issue: { title: string; actor_name: string | null; published_at: string },
-  exclude?: string | null,
-): Promise<PersonNow | null> {
+/**
+ * 진행 중 사안 전체(people·쉬운 풀이 포함, 약 0.24MB)는 사람과 상관없이 같다. 오래된 기사 화면마다 받아
+ * Supabase 전송량이 컸다 (2026-12-23) — 한 서버에서 1시간에 한 번만 읽고, 사람 고르기는 그 목록에서 한다.
+ */
+const ongoingStoryRows = memoTTL<PersonStoryRow[]>(async () => {
   const supabase = createPublicClient();
   const { data, error } = await supabase
     .from("storylines")
@@ -517,8 +519,16 @@ export async function getPersonNowStory(
     .order("updated_at", { ascending: false })
     .limit(300);
   if (error || !data) return null;
-  const rows: PersonStoryRow[] = (data as { slug: string; title: string; status: string; updated_at: string; people: { name: string }[] | null; easy: unknown }[])
+  return (data as { slug: string; title: string; status: string; updated_at: string; people: { name: string }[] | null; easy: unknown }[])
     .map((r) => ({ ...r, one_line: cleanEasy(r.easy)?.one_line ?? null }));
+}, 60 * 60 * 1000);
+
+export async function getPersonNowStory(
+  issue: { title: string; actor_name: string | null; published_at: string },
+  exclude?: string | null,
+): Promise<PersonNow | null> {
+  const rows = await ongoingStoryRows();
+  if (!rows) return null;
   return pickPersonStory(rows, issue, exclude);
 }
 
