@@ -243,7 +243,7 @@ export function Saju2027ReportPage() {
         </div>
         {tried && (f.sex === "" || f.hour === "") && (
           <p role="alert" style={{ margin: "10px 0 0", textAlign: "center", fontFamily: SANS, fontSize: 14, color: "#c0453a" }}>
-            {f.hour === "" ? "태어난 시간을 골라 주세요. 모르면 '몰라요'를 고르면 돼요." : "성별을 골라 주세요."}
+            {f.hour === "" ? "태어난 시간을 골라 주세요. 모르면 '몰라요'를 골라 주세요." : "성별을 골라 주세요."}
           </p>
         )}
         {err && <p role="alert" style={{ margin: "10px 0 0", textAlign: "center", fontFamily: SANS, fontSize: 14, color: "#c0453a" }}>{err}</p>}

@@ -12,7 +12,9 @@
  *
  * 숫자는 전부 계산값이라 같은 사주면 언제 봐도 같다.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
+import { HanjiCtx, HanjiPanel } from "@/components/saju-hanji-panel";
+import { HANJI, HANJI_TYPE, HanjiChapter, hanjiChoice } from "@/components/saju-hanji";
 import { motion, useReducedMotion } from "framer-motion";
 import type { FourPillars } from "@/lib/saju/engine";
 import { analyzeChart } from "@/lib/saju/chart";
@@ -47,6 +49,8 @@ const SUBJ: Record<FlowDomain, string> = { total: '총운이', love: '연애가'
 const TONE_WORD: Record<FlowTone, string> = TONE_GRADE;
 
 function Panel({ children, style }: { children: React.ReactNode; style?: React.CSSProperties }) {
+  const hanji = useContext(HanjiCtx);
+  if (hanji) return <HanjiPanel style={style}>{children}</HanjiPanel>;
   return (
     <section style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 8, background: INK.card, ...style }}>
       {children}
@@ -54,7 +58,14 @@ function Panel({ children, style }: { children: React.ReactNode; style?: React.C
   );
 }
 
-function Title({ children, sub }: { children: React.ReactNode; sub?: string }) {
+function Title({ children, sub, mark }: { children: string; sub?: string; mark?: string }) {
+  const hj = useContext(HanjiCtx);
+  if (hj) return (
+    <div style={{ marginBottom: 16 }}>
+      <HanjiChapter mark={mark ?? '運'} title={children} />
+      {sub && <p style={{ ...HANJI_TYPE.sub, margin: '8px 0 0' }}>{sub}</p>}
+    </div>
+  );
   return (
     <div style={{ marginBottom: 14 }}>
       <h3 style={{ margin: 0, fontFamily: SERIF, fontSize: 17, fontWeight: 700, color: INK.ink }}>{children}</h3>
@@ -96,18 +107,19 @@ function Bar({ p, domain, on, star, label, sub, height, onClick, delay }: {
   const reduce = useReducedMotion();
   const v = p.scores[domain];
   const color = TONE_COLOR[p.tone[domain]];
+  const hj = useContext(HanjiCtx);
   return (
     <button type="button" onClick={onClick} aria-pressed={on}
       aria-label={`${label} ${FLOW_DOMAIN_LABEL[domain]} ${v}점 ${TONE_WORD[p.tone[domain]]}`}
       style={{ flex: '1 1 0', minWidth: 0, border: 'none', background: on ? INK.panel : 'transparent',
-        borderRadius: 6, padding: '6px 0 4px', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+        borderRadius: hj ? 0 : 6, padding: '6px 0 4px', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
       <span style={{ fontFamily: MONO, fontSize: 11, color: on ? INK.ink : INK.ink45, height: 14 }}>{star ? `★${v}` : v}</span>
       <div style={{ height, width: '100%', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
         <motion.div
           initial={reduce ? false : { height: 0 }}
           animate={{ height: `${Math.max(6, v)}%` }}
           transition={{ duration: 0.5, delay, ease: 'easeOut' }}
-          style={{ width: '62%', maxWidth: 26, borderRadius: '4px 4px 2px 2px', background: color,
+          style={{ width: '62%', maxWidth: 26, borderRadius: hj ? 0 : '4px 4px 2px 2px', background: color,
             opacity: on ? 1 : 0.78, boxShadow: 'none' }} />
       </div>
       <span style={{ fontFamily: MONO, fontSize: 11, color: on ? INK.gold : INK.ink70, whiteSpace: 'nowrap' }}>{label}</span>
@@ -163,6 +175,7 @@ const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
 function MonthCalendar({ days, domain, today, sel, onSel, m }: {
   days: FlowPoint[]; domain: FlowDomain; today: number | null; sel: number; onSel: (d: number) => void; m: boolean;
 }) {
+  const hj = useContext(HanjiCtx);
   const first = days[0];
   const lead = new Date(Date.UTC(first.year, (first.month ?? 1) - 1, 1)).getUTCDay();
   const top3 = new Set([...days].sort((a, b) => b.scores[domain] - a.scores[domain] || (a.day ?? 0) - (b.day ?? 0)).slice(0, 3).map(d => d.day));
@@ -183,7 +196,7 @@ function MonthCalendar({ days, domain, today, sel, onSel, m }: {
             <button key={p.key} type="button" onClick={() => onSel(p.day!)} aria-pressed={on}
               aria-label={`${p.month}월 ${p.day}일 ${v}점 ${TONE_WORD[tone]}${star ? ', 이달 좋은 날' : ''}${isToday ? ', 오늘' : ''}`}
               style={{ aspectRatio: '1 / 1', minHeight: 40, border: on ? `2px solid ${INK.gold}` : isToday ? `1px solid ${INK.ink70}` : `1px solid transparent`,
-                borderRadius: 8, cursor: 'pointer', padding: 0, position: 'relative',
+                borderRadius: hj ? 2 : 8, cursor: 'pointer', padding: 0, position: 'relative',
                 background: mix(TONE_COLOR[tone], tone === '평' ? 0.12 : tone === '주의' ? 0.2 : tone === '길' ? 0.26 : 0.38),
                 display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 1 }}>
               <span style={{ fontFamily: MONO, fontSize: m ? 13 : 13.5, color: INK.ink, fontWeight: isToday ? 700 : 500 }}>{p.day}</span>
@@ -196,7 +209,7 @@ function MonthCalendar({ days, domain, today, sel, onSel, m }: {
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 10, fontFamily: SANS, fontSize: 12, color: INK.ink45 }}>
         {(['대길', '길', '평', '주의'] as FlowTone[]).map(t => (
           <span key={t} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-            <span style={{ width: 10, height: 10, borderRadius: 3, background: mix(TONE_COLOR[t], 0.6) }} />{TONE_WORD[t]}
+            <span style={{ width: 10, height: 10, borderRadius: hj ? 0 : 3, background: mix(TONE_COLOR[t], 0.6) }} />{TONE_WORD[t]}
           </span>
         ))}
         <span>★ 이달 좋은 날</span>
@@ -222,6 +235,7 @@ export function ImportantDayCard({ fp, sex: sexIn, applyHapHwa = false, m }: {
   applyHapHwa?: boolean;
   m: boolean;
 }) {
+  const hj = useContext(HanjiCtx);
   const sex = sexIn ?? sexFromDaeun(fp) ?? 'male';
   const inp = useMemo(() => flowInputFromChart(analyzeChart(fp, { applyHapHwa }), sex), [fp, sex, applyHapHwa]);
   const now = kstDate();
@@ -247,11 +261,12 @@ export function ImportantDayCard({ fp, sex: sexIn, applyHapHwa = false, m }: {
 
   return (
     <section aria-labelledby="important-day-title"
-      style={{ padding: m ? '20px 18px' : '26px 30px', ...SAJU_CARD_FRAME }}>
+      style={hj ? { paddingBottom: 8 } : { padding: m ? '20px 18px' : '26px 30px', ...SAJU_CARD_FRAME }}>
       <div style={{ display: 'flex', flexDirection: m ? 'column' : 'row', justifyContent: 'space-between', gap: m ? 12 : 20, alignItems: m ? 'stretch' : 'flex-end' }}>
         <div>
-          <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.accent }}>중요한 날 미리 보기</p>
-          <h3 id="important-day-title" style={{ margin: '4px 0 0', fontFamily: SERIF, fontSize: m ? 20 : 22, fontWeight: 700, color: INK.ink, lineHeight: 1.4, wordBreak: 'keep-all' }}>
+          {hj ? <HanjiChapter mark="擇日" title="중요한 날 미리 보기" />
+            : <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.accent }}>중요한 날 미리 보기</p>}
+          <h3 id="important-day-title" style={hj ? { ...HANJI_TYPE.title, margin: '18px 0 0' } : { margin: '4px 0 0', fontFamily: SERIF, fontSize: m ? 20 : 22, fontWeight: 700, color: INK.ink, lineHeight: 1.4, wordBreak: 'keep-all' }}>
             큰일 있는 날, 내 흐름과 얼마나 맞는 날인지
           </h3>
           {/* 2026-12-22 외부 검토: "참고값" 설명이 맨 끝에 있으면 이미 믿고 본 뒤라 늦다 — 제목 바로 아래로 */}
@@ -262,7 +277,7 @@ export function ImportantDayCard({ fp, sex: sexIn, applyHapHwa = false, m }: {
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
           {quick.map(q => (
             <button key={q.label} type="button" aria-pressed={iso === q.iso} onClick={() => pick(q.iso, 'quick')}
-              style={{ minHeight: 38, padding: '0 12px', borderRadius: 999, cursor: 'pointer', fontFamily: SANS, fontSize: 13.5,
+              style={hj ? hanjiChoice(iso === q.iso) : { minHeight: 38, padding: '0 12px', borderRadius: 999, cursor: 'pointer', fontFamily: SANS, fontSize: 13.5,
                 fontWeight: iso === q.iso ? 700 : 500, border: `1px solid ${iso === q.iso ? INK.ink45 : INK.cardLine}`,
                 background: iso === q.iso ? INK.panel : 'transparent', color: iso === q.iso ? INK.ink : INK.ink70 }}>
               {q.label}
@@ -270,7 +285,7 @@ export function ImportantDayCard({ fp, sex: sexIn, applyHapHwa = false, m }: {
           ))}
           <input type="date" value={iso} min={range.min} max={range.max} aria-label="날짜 고르기"
             onChange={e => pick(e.target.value, 'date')}
-            style={{ minHeight: 38, padding: '0 10px', borderRadius: 8, border: `1px solid ${INK.cardLine}`, background: 'transparent',
+            style={{ minHeight: hj ? 44 : 38, padding: '0 10px', borderRadius: hj ? 2 : 8, border: `1px solid ${INK.cardLine}`, background: hj ? HANJI.paperLight : 'transparent',
               color: INK.ink, fontFamily: SANS, fontSize: 14.5, colorScheme: 'light dark' }} />
         </div>
       </div>
@@ -295,6 +310,7 @@ function DayResult({ r, m, onPick }: {
   m: boolean;
   onPick: (iso: string, via: string) => void;
 }) {
+  const hj = useContext(HanjiCtx);
   const best = r.items.find(x => x.occasion === r.best)!;
   const scores = r.items.map(x => x.score);
   const spread = Math.max(...scores) - Math.min(...scores);
@@ -343,8 +359,8 @@ function DayResult({ r, m, onPick }: {
                 <span style={{ fontFamily: SANS, fontSize: m ? 13.5 : 14.5, fontWeight: top ? 700 : 500, color: top ? INK.ink : INK.ink70, wordBreak: 'keep-all', lineHeight: 1.3 }}>
                   {it.label}
                 </span>
-                <span aria-hidden style={{ position: 'relative', height: 6, borderRadius: 3, background: mix('var(--sj-ink)', 0.07), overflow: 'hidden' }}>
-                  <span style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: `${it.score}%`, borderRadius: 3,
+                <span aria-hidden style={{ position: 'relative', height: hj ? 4 : 6, borderRadius: hj ? 0 : 3, background: mix('var(--sj-ink)', 0.07), overflow: 'hidden' }}>
+                  <span style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: `${it.score}%`, borderRadius: hj ? 0 : 3,
                     background: top ? INK.accent : INK.ink28 }} />
                 </span>
                 <span style={{ display: 'flex', alignItems: 'baseline', gap: 4, minWidth: m ? 58 : 70, justifyContent: 'flex-end' }}>
@@ -415,6 +431,7 @@ export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m }: {
   applyHapHwa?: boolean;
   m: boolean;
 }) {
+  const hj = useContext(HanjiCtx);
   const now = kstDate();
   const sex = sexIn ?? sexFromDaeun(fp) ?? 'male';
   const inp = useMemo(() => flowInputFromChart(analyzeChart(fp, { applyHapHwa }), sex), [fp, sex, applyHapHwa]);
@@ -460,7 +477,7 @@ export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m }: {
             const on = d === domain;
             return (
               <button key={d} type="button" onClick={() => setDomain(d)} aria-pressed={on}
-                style={{ minHeight: 38, padding: '0 16px', borderRadius: 999, cursor: 'pointer', fontFamily: SANS, fontSize: 14.5,
+                style={hj ? hanjiChoice(on) : { minHeight: 38, padding: '0 16px', borderRadius: 999, cursor: 'pointer', fontFamily: SANS, fontSize: 14.5,
                   fontWeight: on ? 700 : 500, border: `1px solid ${on ? INK.ink45 : INK.cardLine}`,
                   background: on ? INK.panel : 'transparent', color: on ? INK.ink : INK.ink70 }}>
                 {FLOW_DOMAIN_LABEL[d]}
@@ -491,7 +508,7 @@ export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m }: {
       <div style={wide ? { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 16, alignItems: 'start' } : { display: 'contents' }}>
       {/* ② 앞으로 10년 */}
       <Panel style={{ padding: pad }}>
-        <Title sub="막대를 누르면 그해 이유가 보여요. ★는 가장 좋은 두 해예요.">앞으로 10년</Title>
+        <Title mark="十年" sub="막대를 누르면 그해 이유가 보여요. ★는 가장 좋은 두 해예요.">앞으로 10년</Title>
         <div style={{ display: 'flex', gap: m ? 1 : 4 }}>
           {years.map((p, i) => (
             <Bar key={p.key} p={p} domain={domain} on={p.year === selY.year} star={bestSet.has(p.year)}
@@ -513,7 +530,7 @@ export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m }: {
       {/* ③ 인생 그래프 */}
       {lifeShown.length >= 2 && (
         <Panel style={{ padding: pad }}>
-          <Title sub="10년마다 바뀌는 큰 흐름(대운)이에요. 점은 그 10년이 시작하는 나이예요.">인생 그래프</Title>
+          <Title mark="一生" sub="10년마다 바뀌는 큰 흐름(대운)이에요. 점은 그 10년이 시작하는 나이예요.">인생 그래프</Title>
           <LifeGraph points={lifeShown} domain={domain} birthYear={birthYear} thisYear={now.year} m={m} />
           <p style={{ margin: '4px 0 0', fontFamily: SANS, fontSize: 12.5, color: INK.ink45, lineHeight: 1.5 }}>아래 숫자는 만 나이, 점선은 보통(50점)이에요.</p>
         </Panel>
@@ -524,12 +541,12 @@ export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m }: {
       {/* ④ 열두 달 */}
       <Panel style={{ padding: pad }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
-          <Title sub="달마다 바뀌는 기운이에요. 그해 흐름이 바탕에 깔려 있어요.">{monthYear}년 열두 달</Title>
+          <Title mark="月運" sub="달마다 바뀌는 기운이에요. 그해 흐름이 바탕에 깔려 있어요.">{`${monthYear}년 열두 달`}</Title>
           <div style={{ display: 'flex', gap: 4, flex: '0 0 auto' }}>
             {[now.year, now.year + 1].map(y => (
               <button key={y} type="button" aria-pressed={monthYear === y}
                 onClick={() => { setMonthYear(y); setSelMonth(y === now.year ? now.month : 1); }}
-                style={{ minHeight: 34, padding: '0 12px', borderRadius: 6, cursor: 'pointer', fontFamily: SANS, fontSize: 13,
+                style={hj ? { ...hanjiChoice(monthYear === y), minHeight: 36, padding: '0 12px', fontSize: 13.5 } : { minHeight: 34, padding: '0 12px', borderRadius: 6, cursor: 'pointer', fontFamily: SANS, fontSize: 13,
                   border: `1px solid ${monthYear === y ? INK.ink45 : INK.cardLine}`, background: monthYear === y ? INK.panel : 'transparent',
                   color: monthYear === y ? INK.ink : INK.ink70 }}>
                 {y === now.year ? '올해' : '내년'}
@@ -567,7 +584,7 @@ export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m }: {
 
       {/* ⑤ 이달 운세 달력 */}
       <Panel style={{ padding: pad }}>
-        <Title sub="날마다 그날 기운(일진)과 내 사주가 맞는 정도예요. 날짜를 누르면 이유가 보여요.">{now.year}년 {now.month}월 운세 달력</Title>
+        <Title mark="日辰" sub="날마다 그날 기운(일진)과 내 사주가 맞는 정도예요. 날짜를 누르면 이유가 보여요.">{`${now.year}년 ${now.month}월 운세 달력`}</Title>
         <MonthCalendar days={days} domain={domain} today={now.day} sel={selD.day!} onSel={setSelDay} m={m} />
         <div style={{ marginTop: 12, paddingTop: 12, borderTop: `1px solid ${INK.hair}` }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>

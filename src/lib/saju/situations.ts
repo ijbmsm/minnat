@@ -32,7 +32,7 @@ export const SITUATIONS: { key: SituationKey; relation: CompatRelation; label: s
 const SITUATION_LINE: Record<SituationKey, Record<CompatLevel, string>> = {
   drink: {
     '천생연분': '둘이 남으면 마지막 손님이에요.',
-    '좋음':     '안주 고르는 데 1분이면 돼요.',
+    '좋음':     '안주 고르는 데 1분이면 끝나요.',
     '보통':     '1차까지는 딱 좋아요.',
     '노력 필요': '둘 사이에 한 명 앉히는 게 좋아요.',
     '주의':     '계산할 때 한 번은 부딪히기 쉬워요.',
@@ -47,7 +47,7 @@ const SITUATION_LINE: Record<SituationKey, Record<CompatLevel, string>> = {
   live: {
     '천생연분': '냉장고 칸까지 알아서 나눠요.',
     '좋음':     '불 끄는 시간이 비슷해요.',
-    '보통':     '설거지 당번만 정하면 돼요.',
+    '보통':     '설거지 당번만 정해 두면 싸울 일이 없어요.',
     '노력 필요': '방문은 닫아 두는 게 편해요.',
     '주의':     '리모컨은 두 개 사 두는 게 좋아요.',
   },
