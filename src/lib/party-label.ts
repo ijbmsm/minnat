@@ -14,3 +14,14 @@ export function partyLabel(
   const party = Array.isArray(p.party) ? p.party[0] : p.party;
   return party?.name?.trim() || null;
 }
+
+/**
+ * 지금 정당 이름은 최근 기사에만 붙인다. politicians.party_name 은 '지금' 소속이라
+ * 2019년 조국 기사에 '조국혁신당'(2024년 창당)을 붙이면 틀린 말이 된다. 그보다 오래된 기록은 진영 이름 그대로.
+ */
+export function recentPartyLabel(publishedAt: string | null | undefined, partyName: string | null, now: Date = new Date()): string | null {
+  if (!partyName || !publishedAt) return null;
+  const t = new Date(publishedAt).getTime();
+  if (!Number.isFinite(t)) return null;
+  return now.getTime() - t <= 180 * 86_400_000 ? partyName : null;
+}

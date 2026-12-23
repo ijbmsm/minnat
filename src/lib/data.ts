@@ -605,14 +605,17 @@ export async function getIssueFigures(issue: Issue, flow: IssueFlow | null): Pro
   for (const r of [...(flow?.otherSide ?? []), ...(flow?.earlier ?? []), ...(flow?.later ?? [])]) {
     if (r.item.camp) push(r.item.actor_name, r.item.camp, r.item.title, false);
   }
-  if (order.length < 2) return [];
+  // 한 명이어도 돌려준다 — 머리말 칩이 본인의 실제 정당명을 쓴다. 등장인물 칸은 2명 이상일 때만 그린다.
+  if (order.length === 0) return [];
 
   const names = order.map(o => o.name);
   const supabase = createPublicClient();
 
-  const [{ data: profiles }, { data: counts }] = await Promise.all([
+  // 기록 수는 행을 받지 않고 센다. 예전엔 이름마다 기록을 통째로(이재명 2,115행) 받아 화면에서 셌다 —
+  // 사건 페이지마다 불려서 전송량을 먹었다 (2026-12-23 무료 전송량 초과 뒤)
+  const [{ data: profiles }, ...countResults] = await Promise.all([
     supabase.from("politicians").select("id, name, position, party_name, party:parties(name)").in("name", names),
-    supabase.from("issues").select("actor_name").in("actor_name", names),
+    ...names.map(n => supabase.from("issues").select("id", { count: "exact", head: true }).eq("actor_name", n)),
   ]);
 
   type ProfileRow = { id: string; name: string; position: string | null; party_name?: string | null; party: { name: string } | { name: string }[] | null };
@@ -620,9 +623,7 @@ export async function getIssueFigures(issue: Issue, flow: IssueFlow | null): Pro
   for (const p of (profiles ?? []) as ProfileRow[]) byName.set(p.name, p);
 
   const countByName = new Map<string, number>();
-  for (const c of (counts ?? []) as { actor_name: string | null }[]) {
-    if (c.actor_name) countByName.set(c.actor_name, (countByName.get(c.actor_name) ?? 0) + 1);
-  }
+  names.forEach((n, i) => countByName.set(n, countResults[i]?.count ?? 0));
 
   return order.map(o => {
     const p = byName.get(o.name);
