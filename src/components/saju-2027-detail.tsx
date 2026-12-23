@@ -11,6 +11,8 @@ import { INK, mix } from "@/lib/saju-ink";
 import type { Element, Sipshin, Stem } from "@/lib/saju/constants";
 import { getSipshin } from "@/lib/saju/sipshin";
 import { SIPSHIN_PLAIN } from "@/lib/saju/plain-flow";
+import { BRANCH_DATA, STEM_DATA } from "@/lib/saju/constants";
+import { PillarColumns } from "./saju-visual";
 import {
   STAGE_PLAIN, TEN_GOD_GROUP_PLAIN,
   type CalendarDay, type CalendarMonth, type DaeunRow, type PillarDetail, type Report2027Detail,
@@ -42,15 +44,6 @@ const GEOK_PLAIN: Record<string, string> = {
 const TAG_PLAIN: Record<string, string> = { 귀인: "도와줄 사람", 도화: "눈에 띄는 날", 역마: "이동", 공망: "헛걸음 주의", 충: "부딪힘", 합: "잘 맞음" };
 
 /** 십신 이름 아래 작은 쉬운 말 */
-function SsCell({ name }: { name: Sipshin }) {
-  return (
-    <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
-      <b style={{ fontWeight: 700 }}>{SIPSHIN_PLAIN[name]}</b>
-      <span style={{ fontSize: 11.5, color: INK.ink45 }}>{name}</span>
-    </span>
-  );
-}
-
 // ── 점수 배지 ──
 
 export type Band = "best" | "good" | "mid" | "low";
@@ -99,51 +92,41 @@ function Kicker({ children }: { children: React.ReactNode }) {
 
 /** 기둥마다 십신·지장간·12운성·신살. 위 기둥 타일과 같은 시·일·월·년 순서 */
 export function PillarTable({ pillars }: { pillars: PillarDetail[] }) {
-  const th: React.CSSProperties = { padding: "10px 8px", fontFamily: SANS, fontSize: 12.5, fontWeight: 700, color: INK.ink45, textAlign: "left", whiteSpace: "nowrap", verticalAlign: "top" };
-  const td: React.CSSProperties = { padding: "10px 6px", fontFamily: SANS, fontSize: 13.5, color: INK.ink, textAlign: "center", verticalAlign: "top", borderLeft: `1px solid ${INK.hair}` };
-  const self = (p: PillarDetail) => (p.palace === "일" ? { background: mix(INK.gold, 0.06) } : {});
-  const row = (label: string, cell: (p: PillarDetail) => React.ReactNode) => (
-    <tr style={{ borderTop: `1px solid ${INK.hair}` }}>
-      <th scope="row" style={th}>{label}</th>
-      {pillars.map(p => <td key={p.palace} style={{ ...td, ...self(p) }}>{cell(p)}</td>)}
-    </tr>
+  // 원국 표는 사이트 공용 PillarColumns (docs/saju-style.md §3) — 무료 사주 결과의 원국 표와 같은 모양
+  const order: PillarDetail["palace"][] = ["시", "일", "월", "년"];
+  const cols = order.map(k => pillars.find(p => p.palace === k)).filter((p): p is PillarDetail => !!p);
+  const cell = (plain: string, name: string) => (
+    <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 1 }}>
+      <b style={{ fontWeight: 700, color: INK.ink, wordBreak: "keep-all" }}>{plain}</b>
+      <span style={{ fontSize: 11, color: INK.ink45 }}>{name}</span>
+    </span>
   );
   return (
-    <div style={{ ...card, padding: 0, overflowX: "auto" }}>
-      <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 420, tableLayout: "fixed" }}>
-        <colgroup><col style={{ width: 84 }} />{pillars.map(p => <col key={p.palace} />)}</colgroup>
-        <thead>
-          <tr>
-            <th style={{ ...th, fontSize: 11.5 }}>기둥</th>
-            {pillars.map(p => (
-              <th key={p.palace} scope="col" style={{ ...td, borderTop: "none", padding: "12px 6px", ...self(p) }}>
-                <span style={{ display: "block", fontFamily: SANS, fontSize: 12.5, fontWeight: 800, color: p.palace === "일" ? INK.gold : INK.ink70 }}>{PALACE_LABEL[p.palace]}</span>
-                <span style={{ display: "block", fontFamily: SERIF, fontSize: 22, fontWeight: 700, marginTop: 4 }}>{p.stem}{p.branch}</span>
-                <span style={{ display: "block", fontFamily: SANS, fontSize: 11.5, color: INK.ink45, marginTop: 2 }}>{PALACE_ROLE[p.palace]}</span>
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {row("윗글자가 나에게", p => p.sipshinStem ? <SsCell name={p.sipshinStem} /> : <b style={{ color: INK.gold }}>나 자신</b>)}
-          {row("아랫글자가 나에게", p => <SsCell name={p.sipshinBranch} />)}
-          {row("속에 숨은 글자", p => (
-            <span style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-              {p.hidden.map((h, i) => <span key={i} style={{ wordBreak: "keep-all" }}><b style={{ fontFamily: SERIF }}>{h.stem}</b> <span style={{ color: INK.ink70, fontSize: 12 }}>{SIPSHIN_PLAIN[h.sipshin].split("·")[0]}</span></span>)}
+    <div style={{ ...card, padding: "6px 10px" }}>
+      <PillarColumns
+        ariaLabel="사주 원국 — 시주, 일주, 월주, 년주"
+        gutter={64}
+        cols={cols.map(p => ({
+          key: p.palace, label: PALACE_LABEL[p.palace], stem: p.stem, branch: p.branch, isSelf: p.palace === "일",
+          top: p.sipshinStem ?? "나 자신", stemSub: `${p.stem} · ${STEM_DATA[p.stem].element}`,
+          branchSub: `${p.branch} · ${BRANCH_DATA[p.branch].animal}`, bottom: p.sipshinBranch,
+        }))}
+        extraRows={[
+          { label: "자리 뜻", cells: cols.map(p => <span key={p.palace} style={{ wordBreak: "keep-all" }}>{PALACE_ROLE[p.palace]}</span>) },
+          { label: "윗글자 역할", cells: cols.map(p => p.sipshinStem ? cell(SIPSHIN_PLAIN[p.sipshinStem].split("·")[0], p.sipshinStem) : <b key={p.palace} style={{ color: INK.gold }}>나 자신</b>) },
+          { label: "아랫글자 역할", cells: cols.map(p => cell(SIPSHIN_PLAIN[p.sipshinBranch].split("·")[0], p.sipshinBranch)) },
+          { label: "속 글자", cells: cols.map(p => (
+            <span key={p.palace} style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+              {p.hidden.map((h, i) => <span key={i} style={{ wordBreak: "keep-all" }}><b style={{ fontFamily: SERIF }}>{h.stem}</b> <span style={{ color: INK.ink45, fontSize: 11 }}>{h.sipshin}</span></span>)}
             </span>
-          ))}
-          {row("이 자리 내 힘", p => (
-            <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
-              <b style={{ fontWeight: 700, wordBreak: "keep-all" }}>{STAGE_PLAIN[p.stage]}</b>
-              <span style={{ fontSize: 11.5, color: INK.ink45 }}>{p.stage}</span>
-            </span>
-          ))}
-          {row("붙어 있는 기질", p => p.sinsal.length
-            ? <span style={{ display: "flex", flexDirection: "column", gap: 3, fontSize: 12.5, color: INK.ink70 }}>{p.sinsal.map(n => <span key={n} style={{ wordBreak: "keep-all" }}><b style={{ color: INK.ink }}>{SINSAL_SHORT[n] ?? n}</b> <span style={{ color: INK.ink45, fontSize: 11 }}>{n}</span></span>)}</span>
-            : <span style={{ color: INK.ink28 }}>없음</span>)}
-        </tbody>
-      </table>
-      <p style={{ margin: 0, padding: "10px 14px 12px", borderTop: `1px solid ${INK.hair}`, fontFamily: SANS, fontSize: 12, color: INK.ink45, lineHeight: 1.6, wordBreak: "keep-all" }}>
+          )) },
+          { label: "이 자리 내 힘", cells: cols.map(p => cell(STAGE_PLAIN[p.stage], p.stage)) },
+          { label: "붙은 기질", cells: cols.map(p => p.sinsal.length
+            ? <span key={p.palace} style={{ display: "flex", flexDirection: "column", gap: 3 }}>{p.sinsal.map(n => <span key={n}>{cell(SINSAL_SHORT[n] ?? n, n)}</span>)}</span>
+            : <span key={p.palace} style={{ color: INK.ink28 }}>없음</span>) },
+        ]}
+      />
+      <p style={{ margin: 0, padding: "10px 4px 8px", fontFamily: SANS, fontSize: 12, color: INK.ink45, lineHeight: 1.6, wordBreak: "keep-all" }}>
         굵은 글씨가 쉬운 말이고, 작은 회색 글씨는 사주에서 쓰는 이름이에요. 기둥마다 윗글자·아랫글자가 나에게 어떤 역할인지, 그 자리에서 내 힘이 얼마나 쓰이는지를 정리했어요.
       </p>
     </div>

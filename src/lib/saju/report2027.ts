@@ -200,10 +200,11 @@ export function factIndex(r: Report2027Data): Map<string, ReportFact> {
   // 1.2.0 용어 근거 — 용어 옆에 쉬운 뜻을 같이 둔다
   if (r.terms) {
     const t = r.terms;
-    add({ id: 'T.year', text: `2027 ${t.year.stem}${t.year.branch}년의 윗글자는 나에게 ${t.year.sipshin}(${SIPSHIN_PLAIN[t.year.sipshin]})`, delta: 0 });
-    for (const x of t.months) add({ id: `T.M${mm(x.month)}`, text: `${x.month}월(${x.stem}${x.branch}월)의 윗글자는 나에게 ${x.sipshin}(${SIPSHIN_PLAIN[x.sipshin]})`, delta: 0 });
-    add({ id: 'T.body', text: `${t.body}(${t.body === '신강' ? '내 힘이 센 편' : t.body === '신약' ? '기댈 힘이 필요한 편' : '균형 잡힌 편'})`, delta: 0 });
-    if (t.decade) add({ id: 'T.decade', text: `지금 대운(10년 흐름)은 ${t.decade.stem}${t.decade.branch}, 나에게 ${t.decade.sipshin}(${SIPSHIN_PLAIN[t.decade.sipshin]})`, delta: 0 });
+    // 1.5.0 공통 기준: 쉬운 뜻 먼저, 이름은 괄호로 (docs/saju-style.md §2)
+    add({ id: 'T.year', text: `2027 ${t.year.stem}${t.year.branch}년의 윗글자는 나에게 ${SIPSHIN_PLAIN[t.year.sipshin]}(${t.year.sipshin})`, delta: 0 });
+    for (const x of t.months) add({ id: `T.M${mm(x.month)}`, text: `${x.month}월(${x.stem}${x.branch}월)의 윗글자는 나에게 ${SIPSHIN_PLAIN[x.sipshin]}(${x.sipshin})`, delta: 0 });
+    add({ id: 'T.body', text: `${t.body === '신강' ? '내 힘이 센 편' : t.body === '신약' ? '기댈 힘이 필요한 편' : '균형 잡힌 편'}(${t.body})`, delta: 0 });
+    if (t.decade) add({ id: 'T.decade', text: `지금 10년 흐름(대운)은 ${t.decade.stem}${t.decade.branch}, 나에게 ${SIPSHIN_PLAIN[t.decade.sipshin]}(${t.decade.sipshin})`, delta: 0 });
   }
   if (r.decade) add({ id: 'D.now', text: `${r.decade.from}~${r.decade.to}년 10년 중 ${r.decade.nth}번째 해, ${r.decade.phrase}`, delta: 0 });
   for (const mo of r.months) for (const d of FLOW_DOMAINS) {

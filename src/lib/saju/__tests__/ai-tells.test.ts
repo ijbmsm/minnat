@@ -1,23 +1,15 @@
 import { describe, it, expect } from 'vitest';
-import LEXICON from '../humanize/lexicon.json';
 import { findAiTells, avoidWordsLine } from '../humanize/ai-tells';
 import { SAMPLE_BIRTH as B, SAMPLE_TEXT } from '../report2027-sample';
 import { reportDataFor } from '../report2027-server';
 import { factIndex } from '../report2027';
 import { validateReport, reportQuality, lineProblem, REPORT_SYSTEM } from '../report2027-prompt';
 
-type E = { id: string; pos: (string | null)[]; neg: string[] };
-const entries = (LEXICON as { entries: E[] }).entries;
 
-describe('im-not-ai 낱말 사전 (옮겨 온 197개)', () => {
-  it('사전의 예문대로 걸리고 안 걸린다', () => {
-    let miss = 0, wrong = 0;
-    for (const e of entries) {
-      if (e.id === 'X-14') continue;
-      for (const p of e.pos.filter(Boolean) as string[]) if (!findAiTells(p).some(t => t.id === e.id)) miss++;
-      for (const n of e.neg) if (findAiTells(n).some(t => t.id === e.id)) wrong++;
-    }
-    expect({ miss, wrong }).toEqual({ miss: 0, wrong: 0 });
+describe('im-not-ai 검사 (공용 humanize-ko + 구조 규칙)', () => {
+  it('공용 사전(humanize-ko)의 낱말을 잡는다', () => {
+    expect(findAiTells('8월은 책임의 무게가 커지는 달이에요.').length).toBeGreaterThan(0);
+    expect(findAiTells('8월은 맡는 일이 많아지는 달이에요.')).toEqual([]);
   });
   it('구조 규칙', () => {
     const ids = (s: string) => findAiTells(s).map(t => t.id);
@@ -79,5 +71,35 @@ describe('점수·같은 말·기운 제목 (1.4.0, 12-23 실제 생성에서 �
     expect(why).toContain('같은 말 되풀이');
     expect(text.headline.t).not.toMatch(/불이 들어와/);
     expect(text.months[0].line.t).not.toMatch(/\d+점/);
+  });
+});
+
+describe('1.5.0 공통 기준 (docs/saju-style.md)', () => {
+  it('용어는 쉬운 뜻 먼저, 이름은 괄호로 — 옛 형식 "정재(뜻)" 은 지운다', async () => {
+    const { validateReport } = await import('../report2027-prompt');
+    const { reportDataFor } = await import('../report2027-server');
+    const { SAMPLE_TEXT, SAMPLE_BIRTH } = await import('../report2027-sample');
+    const d = reportDataFor({ ...SAMPLE_BIRTH, dayBoundaryRule: 'midnight' });
+    const t = JSON.parse(JSON.stringify(SAMPLE_TEXT));
+    t.domains.money.lines[1].t = '6월은 식신(재주·꾸준한 표현)이 들어오는 달이라 재주가 돈으로 이어지기 쉬워요.';
+    const { dropped } = validateReport(t, d);
+    expect(dropped.some(x => x.where === 'money.1')).toBe(true);
+  });
+  it('제목·분야 첫 문장·달 line 에는 용어를 넣지 않는다', async () => {
+    const { validateReport } = await import('../report2027-prompt');
+    const { reportDataFor } = await import('../report2027-server');
+    const { SAMPLE_TEXT, SAMPLE_BIRTH } = await import('../report2027-sample');
+    const d = reportDataFor({ ...SAMPLE_BIRTH, dayBoundaryRule: 'midnight' });
+    const t = JSON.parse(JSON.stringify(SAMPLE_TEXT));
+    t.domains.career.lines[0] = { t: '원래 내 힘이 센 편(신강)이라 올해 한 만큼 돌려받기 쉬워요.', b: ['T.body', 'Y.career.0'] };
+    const { dropped } = validateReport(t, d);
+    expect(dropped.find(x => x.where === 'career.0')?.why).toBe('용어 자리');
+    expect(validateReport(SAMPLE_TEXT, d).dropped).toEqual([]);
+  });
+  it('채움 문장은 명사 끝을 해요체 문장으로 바꾼다', async () => {
+    const { factSentence } = await import('../report2027-prompt');
+    expect(factSentence('큰 책임·도전 기회')).toBe('큰 책임·도전 기회가 생기기 쉬워요');
+    expect(factSentence('재주가 돈으로 이어지는 흐름')).toBe('재주가 돈으로 이어지기 쉬워요');
+    expect(factSentence('성과가 보상으로 이어져요')).toBe('성과가 보상으로 이어져요');
   });
 });

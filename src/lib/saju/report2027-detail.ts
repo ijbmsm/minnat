@@ -14,27 +14,14 @@ import { dayFlow, lifeFlow, monthPillarOf, type FlowDomain, type FlowInput } fro
 import { DAEUN_PLAIN, SINSAL_PLAIN, uniqueSinsal } from './plain-flow';
 import { chartTraits } from './chart-traits';
 
-// ── 12운성 ──
-export const STAGE_NAMES = ['장생', '목욕', '관대', '건록', '제왕', '쇠', '병', '사', '묘', '절', '태', '양'] as const;
-export type Stage = typeof STAGE_NAMES[number];
-const STAGE_YANG_START: Record<Element, number> = { 목: 11, 화: 2, 토: 2, 금: 5, 수: 8 };
-const STAGE_YIN_START: Record<Element, number> = { 목: 6, 화: 9, 토: 9, 금: 0, 수: 3 };
-
-/** 천간 하나가 지지 위에서 어느 단계인지 (12운성). 양간은 순행, 음간은 역행 */
-export function twelveStage(stem: Stem, branch: Branch): Stage {
-  const { yang, element } = STEM_DATA[stem];
-  const bi = BRANCHES.indexOf(branch);
-  const start = yang ? STAGE_YANG_START[element] : STAGE_YIN_START[element];
-  const off = yang ? (bi - start + 12) % 12 : (start - bi + 12) % 12;
-  return STAGE_NAMES[off];
-}
-
-/** 12운성 한 낱말 풀이 — 사람의 일생에 빗댄 말 */
-export const STAGE_PLAIN: Record<Stage, string> = {
-  장생: '막 태어나 자라는 힘', 목욕: '들뜨고 꾸미는 힘', 관대: '자신감이 붙는 때', 건록: '제 몫을 하는 힘',
-  제왕: '가장 센 때', 쇠: '힘을 아끼는 때', 병: '기운이 약해진 때', 사: '멈춰 돌아보는 때',
-  묘: '안으로 모으는 때', 절: '끊고 새로 시작하는 때', 태: '새 싹이 생기는 때', 양: '조용히 기르는 때',
-};
+// ── 12운성 ── 사이트 공용 lib/saju/unsung.ts (일간 기준, docs/saju-style.md §2) 를 그대로 쓴다
+import { unsungOf, UNSUNG_NAMES, UNSUNG_PLAIN, type Unsung } from './unsung';
+export const STAGE_NAMES = UNSUNG_NAMES;
+export type Stage = Unsung;
+/** 천간 하나가 지지 위에서 어느 단계인지 (12운성) — unsung.ts 와 같은 함수 */
+export const twelveStage = unsungOf;
+/** 12운성 한 낱말 풀이 — unsung.ts 의 UNSUNG_PLAIN */
+export const STAGE_PLAIN = UNSUNG_PLAIN;
 
 // ── 타입 ──
 

@@ -4,27 +4,23 @@
  * 2026-12-23 사용자: "im-not-ai 프로젝트에 일단 이거 적용시켜".
  * im-not-ai 통합 가이드(docs/en/integration.md)대로 나눴다:
  * - 생성 때(프롬프트)에는 "절대 규칙"만 준다. 빈도 규칙("~를 통해" 3번 이상 등)을 프롬프트에 넣으면 금지어가 돼서 글이 더 어색해진다고 그쪽이 실측했다.
- * - 끝난 글은 코드로 검사한다. 낱말 사전(lexicon.json, 197개)과 구조 규칙(S1 몇 개)을 정규식으로 본다.
+ * - 끝난 글은 코드로 검사한다. 낱말은 사이트 공용 humanize-ko.ts(141개), 구조 규칙(S1 몇 개)은 여기서 정규식으로 본다.
  * - 검사는 고치지 않고 판정만 한다 ("Gates should judge, not repair"). 걸린 문장은 검사기(report2027-prompt.ts)가 계산값 문장으로 바꾼다.
  */
-import LEXICON from './lexicon.json';
+import { findAiTells as findLexiconTells } from '../humanize-ko';
+import LEX from '../data/humanize-ko-lexicon.json';
 
 export interface AiTell {
   id: string;
   /** 사전 표제어 또는 규칙 이름 */
   what: string;
-  /** strong = 문장을 빼야 하는 것 (사전 restore=true·확실히 어색 / 구조 S1), weak = 세기만 */
+  /** strong = 문장을 빼야 하는 것 (사전에서 '바꾼다' 판정 / 구조 S1), weak = 세기만 */
   level: 'strong' | 'weak';
 }
 
-interface Entry { id: string; w: string; tier: 'change' | 'conditional'; restore: boolean; re: string; ex: string | null }
-const ENTRIES = (LEXICON as { entries: Entry[] }).entries.map(e => ({
-  ...e, r: new RegExp(e.re, 'u'), x: e.ex ? new RegExp(e.ex, 'u') : null,
-}));
-
 /**
  * 사주 글에서 그 말 자체가 뜻인 낱말 — 사전에 걸려도 세지 않는다.
- * X-14 기둥: 사주의 네 기둥(시주·일주·월주·년주)은 학술 용어라 은유가 아니다 (im-not-ai Do-NOT: 학술 용어 제외).
+ * X-14 기둥: 사주의 네 기둥(시주·일주·월주·년주)은 용어라 은유가 아니다 (docs/saju-style.md §1-1).
  */
 const DOMAIN_KEEP = new Set(['X-14']);
 
@@ -46,16 +42,13 @@ const STRUCT: { id: string; what: string; re: RegExp }[] = [
 
 /** 문장 하나에서 AI 말투를 찾는다 */
 export function findAiTells(s: string): AiTell[] {
-  const out: AiTell[] = [];
-  for (const e of ENTRIES) {
-    if (DOMAIN_KEEP.has(e.id)) continue;
-    if (e.r.test(s) && !(e.x && e.x.test(s))) out.push({ id: e.id, what: e.w, level: e.restore ? 'strong' : 'weak' });
-  }
+  // 낱말: 사이트 공용 humanize-ko.ts (im-not-ai '바꾼다' 141개). 공용 사전은 검사 전용이라 화면 번들에 넣지 않는다
+  const out: AiTell[] = findLexiconTells(s).filter(t => !DOMAIN_KEEP.has(t.id)).map(t => ({ id: t.id, what: t.word, level: 'strong' as const }));
   for (const r of STRUCT) if (r.re.test(s)) out.push({ id: r.id, what: r.what, level: 'strong' });
   return out;
 }
 
-/** 프롬프트에 넣을 "쓰지 않을 낱말" — 사전에서 확실히 어색하다고 판정된(restore=true) 표제어만 */
+/** 프롬프트에 넣을 "쓰지 않을 낱말" — 공용 사전의 표제어 */
 export function avoidWordsLine(): string {
-  return ENTRIES.filter(e => e.restore && !DOMAIN_KEEP.has(e.id)).map(e => e.w).join(', ');
+  return (LEX as { entries: { id: string; word: string }[] }).entries.filter(e => !DOMAIN_KEEP.has(e.id)).map(e => e.word).join(', ');
 }

@@ -13,7 +13,7 @@
  * 이 파일의 SYSTEM 문구를 바꾸면 REPORT_PROMPT_VERSION 을 올린다 (저장된 풀이와 구분).
  */
 import { findJargon, judgeReading } from './barnum';
-import { findBannedCopy } from './copy-rules';
+import { findBannedCopy, COPY_PROMPT_RULES, HUMANIZE_PROMPT_RULES } from './copy-rules';
 import { JARGON_LIST } from './voice';
 import { findAiTells, avoidWordsLine } from './humanize/ai-tells';
 import { FLOW_DOMAINS } from './flow';
@@ -22,7 +22,7 @@ import {
   type Report2027Data, type ReportDomain,
 } from './report2027';
 
-export const REPORT_PROMPT_VERSION = '1.4.0'; // 2026-12-23 해요체·문장 더 넉넉히·달마다 more (1.2.0) + im-not-ai AI 말투 규칙 (1.3.0) + 점수·같은 말 반복·뜻 없는 제목 (1.4.0)
+export const REPORT_PROMPT_VERSION = '1.5.0'; // 2026-12-23 해요체·문장 더 넉넉히·달마다 more (1.2.0) + im-not-ai AI 말투 규칙 (1.3.0) + 점수·같은 말 반복·뜻 없는 제목 (1.4.0) + 사이트 공통 기준 docs/saju-style.md 맞춤 (1.5.0)
 
 /** 결제 직전에 고르는 "지금 상황" — 할 것(todo)을 이 사람 생활에 맞춘다 (2026-12-22 토론: 직장인 말만 나온다는 지적) */
 export const SITUATIONS = ['office', 'self', 'student', 'rest'] as const;
@@ -62,22 +62,20 @@ export const REPORT_SYSTEM = `너는 사주 계산 결과를 2027년 계획표�
   <facts> 에 이유가 없는 칸이면 점수만 가지고 짧게 써요. 모르는 건 지어내지 말고 덜 말해요.
 - 문장마다 b 에 그 문장이 기댄 fact id 를 하나 이상 넣어요. 화면에서 "왜 이렇게 나왔는지" 를 보여 줄 때 이 id 를 쓰고, 근거 없는 문장은 자동으로 지워져요.
 - 달을 말할 때는 그 달 칸(M01~M12)의 id 를 b 에 넣어요. 2027년 밖의 연도는 D.now 를 b 에 넣을 때만 써요.
-- 사주 용어는 꼭 필요한 곳에만, 믿음이 가게 써요. 읽는 사람이 "제대로 계산했구나" 하고 느끼는 자리(요약 첫머리, 분야 첫 문장, 10년 흐름)에서 한 번씩.
-  쓸 수 있는 용어는 <terms> 에 적힌 것뿐이고, 쓸 때는 바로 뒤 괄호에 쉬운 뜻을 붙여요: "올해는 정재(꾸준한 수입·살림)가 들어오는 해예요."
-  같은 섹션에 용어는 하나까지, 풀이 전체에서 다섯 번 안팎. 그 밖의 용어(${JARGON_LIST})는 쓰지 않고 fact 의 쉬운 말로 써요.
-  용어를 쓴 문장은 b 에 그 용어의 T.* id 를 넣어요.
+- 사주 용어는 근거를 대는 자리에서만, 믿음이 가게 써요. 근거 자리는 분야 lines 의 두 번째 문장부터, 달의 more, decade 예요.
+  제목(headline·title), 요약(summary), 분야 첫 문장, 달의 line, 할 것(todo)에는 용어를 쓰지 않아요. 거기선 장면과 결론만 말해요.
+  쓸 수 있는 용어는 <terms> 에 적힌 것뿐이에요. 쉬운 뜻을 먼저 말하고 이름은 괄호로 한 번: "꾸준한 수입·살림을 챙기는 힘(정재)이 들어와서".
+  같은 섹션에 용어는 하나까지, 풀이 전체에서 서너 번. 그 밖의 용어(${JARGON_LIST})는 쓰지 않고 fact 의 쉬운 말로 써요.
+  용어를 쓴 문장은 b 에 그 용어의 T.* id 를 넣고, 그 T.* fact 가 말하는 그 해·그 달·그 10년에 대해서만 써요. 용어끼리 견주거나("정재보다는 ~") 다른 자리에 옮겨 쓰지 않아요.
 - "나무·불·흙·쇠·물 기운" 은 꼭 필요할 때만 쓰고, 쓸 때는 그게 생활에서 무슨 일로 나타나는지 같은 문장에 붙여요.
   나쁜 예) "쇠 기운이 세게 잡혀서 지키는 쪽이 맞아요."  좋은 예) "말끝이 날카로워지기 쉬운 때라, 새 일을 벌이기보다 하던 걸 지키는 게 편해요."
 - 말투는 존댓말 해요체로 통일해요: "~이에요", "~예요", "~해요", "~쉬워요". 친절한 상담사가 마주 앉아 설명하듯 자연스럽게.
   반말("~야", "~해", "~돼")은 쓰지 않아요. 화면의 다른 글이 모두 해요체라 섞이면 어색하기 때문이에요.
   "~로 봐요", "~로 보여요", "~라고 치고", "~하는 것은 ~이다", "~를 가지고 있다", "~에 해당해요", "~하는 흐름이에요" 같은 번역투·보고서 말투는 쓰지 않아요.
 - 사람이 쓴 한국어처럼 써요. 영어를 옮긴 듯한 말투는 읽자마자 AI 글로 티가 나요.
-  · "~되어지다", "~에 의해", "~에 있어서", "~를 가지고 있다" 대신 능동문과 짧은 조사로 써요. ("AI에 의해 정해진" 말고 "계산해 보면")
-  · "중요한 것은 ~예요", "핵심은 ~예요" 대신 바로 말해요. ("중요한 건 6월이에요" 말고 "6월에 몰아서 하는 게 좋아요")
-  · "시사하는 바가 커요", "주목할 만해요", "단순한 X를 넘어" 같은 꾸밈말은 빼요.
-  · 바퀴·축·렌즈·청사진·신호탄 같은 비유는 쓰지 않고, 생긴 일을 그대로 써요.
-  · 대시(—)와 별표 강조(**)는 쓰지 않아요.
+  · 바퀴·축·렌즈·청사진·신호탄 같은 비유는 쓰지 않고, 생긴 일을 그대로 써요. "단순한 X를 넘어" 같은 꾸밈말도 빼요.
   · 이런 낱말도 쓰지 않아요: ${avoidWordsLine()}
+  · 아래 [번역투·AI 티 금지]·[과장·단정 금지] 블록은 사주 화면 전체가 같이 쓰는 규칙이에요(docs/saju-style.md).
 - 한 문장은 50자 안팎, 생각 하나. 숫자보다 장면이 먼저예요.
 - 점수는 화면의 표와 막대에 이미 있어요. 그래서 달 칸(line·more·todo)에는 "48점" 같은 점수를 쓰지 않아요. 분야 칸에서는 가장 좋은 달을 말할 때 한 번만 써도 돼요. 요약에서도 한 번까지예요.
   나쁜 예) "1월은 말끝이 날카로워지기 쉬운 때라 48점으로 조용히 시작해요."  좋은 예) "1월은 말끝이 날카로워지기 쉬운 때라, 요청은 짧고 부드럽게 꺼내는 게 좋아요."
@@ -89,6 +87,10 @@ export const REPORT_SYSTEM = `너는 사주 계산 결과를 2027년 계획표�
   <reader> 에 읽는 사람 상황이 있으면 todo 를 그 생활 장면으로 써요. 학생한테 연봉 얘기를 하면 남의 풀이처럼 읽히기 때문이에요.
 - todo 는 권하는 말로 끝내요: "~해 보세요", "~하는 게 좋아요", "~해 두면 편해요". "~하세요.", "~하지 마세요." 처럼 시키는 말로 끝내지 않아요. 정하는 건 읽는 사람이라서예요.
 - 겁주지 말아요. 조심할 달도 "무엇을 미루면 되는지" 로 써요. "반드시", "불행", "망한다" 같은 단정은 쓰지 않아요.
+
+${COPY_PROMPT_RULES}
+
+${HUMANIZE_PROMPT_RULES}
 </rules>
 
 <output>
@@ -183,9 +185,10 @@ export function unexplainedJargon(line: Line, r: Report2027Data): string[] {
     if (ids.has('T.body') && t.body !== '중화') allowed.add(t.body);
     if (ids.has('T.decade') && t.decade) { allowed.add(t.decade.sipshin); allowed.add('대운'); }
   }
-  const rest = line.t.replace(/([가-힣]+)\s*\(([^)]{3,})\)/g, (all, term: string, gloss: string) => {
+  // 1.5.0 공통 기준(docs/saju-style.md §2): 쉬운 뜻 먼저, 이름은 괄호로 — "꾸준한 수입·살림(정재)"
+  const rest = line.t.replace(/([^\s()]+)\s*\(([가-힣]{2,4})\)/g, (all, gloss: string, term: string) => {
     const word = findJargon(term)[0];
-    if (word && allowed.has(word) && term.endsWith(word) && !findJargon(gloss).length) return term.slice(0, term.length - word.length);
+    if (word && word === term && allowed.has(word) && !findJargon(gloss).length) return gloss;
     return all;
   });
   // 그해 이름(정미년)은 T.year 를 단 문장에서 괄호 없이 써도 된다 — 병오년처럼 누구나 아는 말이라서
@@ -232,10 +235,21 @@ export function lineProblem(line: Line, r: Report2027Data, ctxMonths: number[], 
 }
 
 /** "~흐름" "~기회" 처럼 명사로 끝난 근거를 해요체 문장으로 */
-function asYo(t: string): string {
-  if (/(요|니다)$/.test(t)) return t;
+/**
+ * 근거 문장 끝을 해요체로 — "~는 흐름"·"기회" 같은 명사 끝을 "~이에요" 로 붙이면 어색하다 (1.5.0, 8월 "큰 책임·도전 기회예요.")
+ * "재주가 돈으로 이어지는 흐름" → "재주가 돈으로 이어지기 쉬워요", "판을 키울 기회" → "판을 키울 기회가 생기기 쉬워요"
+ */
+export function factSentence(text: string): string {
+  const t = text.replace(/[.]$/, '').trim();
+  if (/요$/.test(t)) return t;
+  if (/는\s흐름$/.test(t)) return t.replace(/는\s흐름$/, '기 쉬워요');
+  if (/\s흐름$/.test(t)) return t.replace(/\s흐름$/, ' 때예요');
+  return `${t}${josaIGa(t)} 생기기 쉬워요`;
+}
+
+function josaIGa(t: string): string {
   const c = t.charCodeAt(t.length - 1) - 0xac00;
-  return c >= 0 && c <= 11171 && c % 28 !== 0 ? `${t}이에요` : `${t}예요`;
+  return c >= 0 && c <= 11171 && c % 28 !== 0 ? '이' : '가';
 }
 
 /** 지운 자리를 채우는 기본 문장 — 계산값만으로 만든다 */
@@ -246,7 +260,7 @@ export function fallbackMonth(r: Report2027Data, month: number): MonthText {
   const common = new Set(m.facts.total.map(f => f.text));
   const reason = m.facts[best].find(f => !common.has(f.text)) ?? m.facts.total[0];
   const t = reason
-    ? `${month}월엔 ${asYo(reason.text.replace(/[.]$/, ''))}.`
+    ? `${month}월엔 ${factSentence(reason.text)}.`
     : `${month}월은 ${REPORT_DOMAIN_LABEL[best]} 쪽이 그달에 가장 나아요.`;
   const b = reason ? [reason.id] : [`M${mm}.${best}.score`];
   return {
@@ -265,7 +279,7 @@ export function validateReport(raw: unknown, r: Report2027Data): { text: Report2
   const dropped: Dropped[] = [];
   const o = (raw && typeof raw === 'object' ? raw : {}) as Partial<Report2027Text>;
   let termCount = 0;
-  const TERM_CAP = 7; // 용어는 풀이 전체에서 다섯 번 안팎 (프롬프트), 넘치면 뒤쪽 문장을 지운다
+  const TERM_CAP = 5; // 용어는 풀이 전체에서 서너 번 (프롬프트), 넘치면 뒤쪽 문장을 지운다
   // 1.4.0 점수 숫자: 달 칸엔 쓰지 않고(표에 있다), 요약은 1번, 분야 칸은 분야마다 1번까지
   const scoreUsed = new Map<string, number>();
   const SCORE_CAP: Record<string, number> = { month: 0, summary: 1, career: 1, money: 1, love: 1 };
@@ -285,6 +299,11 @@ export function validateReport(raw: unknown, r: Report2027Data): { text: Report2
       const n = findJargon(l.t).length;
       if (n && termCount + n > TERM_CAP) why = '용어 너무 많음';
       else termCount += n;
+    }
+    // 1.5.0 용어 자리: 제목·요약·분야 첫 문장·달 line·할 것엔 용어를 넣지 않는다 (근거 자리에서만)
+    if (!why && findJargon(l.t.replace(r.terms ? `${r.terms.year.stem}${r.terms.year.branch}` : '\u0000', '')).length) {
+      const isEvidence = /^(career|money|love)\.[1-9]$/.test(where) || /^month\.\d+\.more$/.test(where) || where === 'decade' || where.startsWith('turns.');
+      if (!isEvidence) why = '용어 자리';
     }
     const group = where.split('.')[0];
     if (!why && group in SCORE_CAP && /\d+\s*점/.test(l.t)) {

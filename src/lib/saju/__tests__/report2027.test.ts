@@ -185,13 +185,14 @@ describe('말투 (1.2.0 해요체)', () => {
 });
 
 
-describe('용어는 풀어서만 (1.2.0)', () => {
+describe('용어는 풀어서만 (1.5.0 쉬운 뜻(이름))', () => {
   const d = reportDataFor({ ...SAMPLE_BIRTH, dayBoundaryRule: 'midnight' });
   it('T 근거를 달고 괄호로 풀면 통과, 아니면 지운다', () => {
-    expect(lineProblem({ t: '2월은 편인(독특한 생각·직감)이 들어오는 달이에요.', b: ['T.M02'] }, d, [2])).toBeNull();
+    expect(lineProblem({ t: '2월은 독특한 생각·직감(편인)이 들어오는 달이에요.', b: ['T.M02'] }, d, [2])).toBeNull();
+    expect(lineProblem({ t: '2월은 편인(독특한 생각·직감)이 들어오는 달이에요.', b: ['T.M02'] }, d, [2])).toMatch(/용어/);
     expect(lineProblem({ t: '2월은 편인이 들어오는 달이에요.', b: ['T.M02'] }, d, [2])).toMatch(/용어/);
-    expect(lineProblem({ t: '2월은 편인(독특한 생각·직감)이 들어오는 달이에요.', b: ['M02.total.score'] }, d, [2])).toMatch(/용어/);
-    expect(lineProblem({ t: '2월은 정재(꾸준한 수입)가 들어오는 달이에요.', b: ['T.M02'] }, d, [2])).toMatch(/용어/);
+    expect(lineProblem({ t: '2월은 독특한 생각·직감(편인)이 들어오는 달이에요.', b: ['M02.total.score'] }, d, [2])).toMatch(/용어/);
+    expect(lineProblem({ t: '2월은 꾸준한 수입(정재)이 들어오는 달이에요.', b: ['T.M02'] }, d, [2])).toMatch(/용어/);
     expect(lineProblem({ t: '정미년은 좋은 해예요.', b: ['T.year'] }, d, [])).toBeNull();
   });
   it('샘플의 용어는 다섯 번 안팎', () => {
