@@ -179,7 +179,8 @@ function splitPara(text: string, size: number, width: number, maxLines: number):
 
 /**
  * 덩어리를 쪽에 나눠 담는다. 어림값이 실제보다 크게 나오게 잡아서(여유 1%, 낱말 상자로 그려 어림과 실제가 거의 같다) 글이 쪽 밖으로 잘리지 않는다.
- * 제목은 홀로 쪽 끝에 남지 않게 다음 문단과 같이 넘긴다. 첫 쪽(표지 다음)부터 본문이다.
+ * 제목은 홀로 쪽 끝에 남지 않게 다음 문단과 같이 넘긴다. "해볼 것" 한 줄도 홀로 다음 쪽에 떨어지지 않게 앞 문단과 같이 넘긴다.
+ * 첫 쪽(표지 다음)부터 본문이다.
  */
 export function paginate(blocks: PdfBlock[]): PdfBlock[][] {
   const P = PDF_PAGE;
@@ -193,6 +194,23 @@ export function paginate(blocks: PdfBlock[]): PdfBlock[][] {
     let h = blockHeight(b);
     // 쪽 맨 위의 제목은 위 여백을 덜 쓴다
     if (b.kind === 'head' && page.length === 0) h -= P.headGap - 10;
+    // "해볼 것" 한 줄만 다음 쪽 맨 위로 떨어지지 않게 — 이 문단은 들어가는데 바로 뒤 해볼 것이 안 들어가면
+    // 이 문단부터 다음 쪽으로 넘긴다 (2026-12-23, 자동으로 만든 PDF 티가 나던 곳)
+    const after = queue[0];
+    if (b.kind === 'para' && b.tone !== 'action' && b.tone !== 'remedy' && page.length > 0
+      && after?.kind === 'para' && (after.tone === 'action' || after.tone === 'remedy')) {
+      const both = h + blockHeight(after) - P.paraGap;
+      if (used + both > capacity && used + h - P.paraGap <= capacity && both <= capacity * 0.6) {
+        const carry: PdfBlock[] = [b];
+        // 제목만 쪽 끝에 남지 않게 같이 넘긴다
+        if (page[page.length - 1].kind === 'head') carry.unshift(page.pop()!);
+        queue.unshift(...carry);
+        if (page.length) pages.push(page);
+        page = [];
+        used = 0;
+        continue;
+      }
+    }
     const nextH = b.kind === 'head' && queue[0] ? Math.min(blockHeight(queue[0]), P.body * P.lineHeight * 3) : 0;
     // 문단 아래 간격은 쪽 끝에서는 보이지 않으니 들어가는지 볼 때 뺀다
     const tail = b.kind === 'para' && !nextH ? P.paraGap : 0;

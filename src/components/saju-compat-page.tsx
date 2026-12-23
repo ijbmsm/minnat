@@ -12,7 +12,6 @@ import { computeFourPillars, fromKST, type FourPillars } from "@/lib/saju/engine
 import { COMPAT_SECTION_TITLES, COMPAT_SECTION_SUBTITLES } from "@/lib/saju/sections";
 import { track } from "@/lib/analytics";
 import { PlainReadingBody } from "./saju-why-fold";
-import { Bokchae } from "./bokchae";
 import { GatedSections } from "./saju-paywall";
 import { INK } from "@/lib/saju-ink";
 import { SAJU_CARD_FRAME } from "@/components/saju-ui";
@@ -471,7 +470,6 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
                       heading={`두 사람 궁합 풀이 ${COMPAT_SECTION_TITLES.length}편이 준비됐어요`}
                       button="카카오로 로그인하고 풀이 보기" onClick={handleLogin}
                       note="입력한 생년월일은 그대로 이어지고, 풀이는 마이페이지에 저장돼요. 위의 점수와 분석은 로그인 없이 볼 수 있어요." />}
-              {result && <Bokchae type="compat" />}
 
               {/* 다시 보기 버튼 */}
               <button

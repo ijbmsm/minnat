@@ -9,7 +9,7 @@ import { ImageResponse } from 'next/og';
 import type { NextRequest } from 'next/server';
 import { loadPublicReading } from '@/lib/saju/reading-public';
 import { iljuCard } from '@/lib/saju/ilju';
-import { artPath } from '@/app/api/saju/og/art-card';
+import { sumukAnimalPath, sumukLogoPath, sumukPaperPath } from '@/app/api/saju/og/sumuk-card';
 import {
   READING_TYPE_LABEL, canonicalShareSearch, readingCardSize, readingCardText, sectionsVersion, type ReadingCardFmt,
 } from '@/lib/saju/reading-share';
@@ -37,16 +37,18 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const typeLabel = READING_TYPE_LABEL[reading.type] ?? '사주 풀이';
   const text = readingCardText(reading.ai_sections, fmt);
   const base = req.url;
-  const [serif, body, art] = await Promise.all([
+  const [serif, body, paper, animal, logo] = await Promise.all([
     loadGoogleFont('Noto Serif KR', readingCardSerifText({ c, typeLabel, text }), 600),
     loadGoogleFont('Noto Sans KR', readingCardBodyText({ c, text }), 500),
-    loadImage(base, artPath('ink', c.cycleNo, fmt)),
+    loadImage(base, sumukPaperPath),
+    loadImage(base, sumukAnimalPath(c)),
+    loadImage(base, sumukLogoPath),
   ]);
   const fonts = [...fontEntry('NotoSerifKR', serif, 600), ...fontEntry('NotoSansKR', body, 500)];
 
   return new ImageResponse(
     renderReadingCard({
-      c, typeLabel, text, fmt, art,
+      c, typeLabel, text, fmt, assets: { paper, animal, logo },
       serif: serif ? 'NotoSerifKR, NotoSansKR, serif' : 'NotoSansKR, serif',
       body: body ? 'NotoSansKR, NotoSerifKR, sans-serif' : 'NotoSerifKR, sans-serif',
     }),

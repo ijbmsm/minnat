@@ -1,0 +1,768 @@
+/**
+ * 사주 화면 새 디자인 세트 — "한지" (2026-12-23 사용자 확정: 전통 + 유료 느낌).
+ * 먹색 표지, 한지 바탕, 인주 도장, 괘선 표, 편마다 다른 그림, 수묵 삽화. docs/saju-style.md §4-2.
+ *
+ * - 값은 HANJI 하나. 화면에서 색·글꼴을 따로 적지 않는다.
+ * - 그림은 public/saju/sumuk (만드는 법: scripts/ilju-art/lab*.py, animal-prompts.md). SVG 선으로 긋지 않는다.
+ * - 숫자·그림은 전부 엔진 계산값(buildHanjiData). AI 글에서 뽑지 않는다.
+ * - 훅을 쓰지 않는다 — 서버 화면과 클라이언트 화면이 같이 쓴다.
+ * - 이 화면은 사이트 테마와 상관없이 한지색이다. 바깥 태그에 data-theme="light" 를 단다(안에 든 옛 부품이 밝은 값으로 그려지게).
+ */
+import type { CSSProperties, ReactNode } from "react";
+import { analyzeChart, currentDaeun, type ChartFacts, type DaeunFact } from "@/lib/saju/chart";
+import { flowInputFromChart, monthFlow, yearPillarOf, sexFromDaeun, type FlowPoint } from "@/lib/saju/flow";
+import { lifeStock, STOCK_VERDICT, type LifeStock } from "@/lib/saju/stock";
+import { chartTraitsOf, type ChartTraits } from "@/lib/saju/chart-traits";
+import { roastLines } from "@/lib/saju/roast";
+import { luckyFor, type LuckyCard } from "@/lib/saju/lucky";
+import { cycleNo, iljuCard } from "@/lib/saju/ilju";
+import { kstDate } from "@/lib/saju/time";
+import type { FourPillars } from "@/lib/saju/engine";
+import { STEM_DATA, BRANCH_DATA, ELEMENTS, GENERATES, type Element, type Sipshin, type Stem, type Branch } from "@/lib/saju/constants";
+
+/* ── 값 ── */
+
+export const HANJI = {
+  paper: "#F3EEE3", paperDeep: "#EAE3D4", paperLight: "#FAF7F0",
+  rule: "#CFC5AF", ruleStrong: "#2A2622",
+  ink: "#1F1B17", ink2: "#4A433B", ink3: "#857B6D", ink4: "#B3A996",
+  night: "#14110E", onNight: "#EFE8D8", onNight2: "rgba(239,232,216,0.62)",
+  seal: "#B3261E", gold: "#B8975A", onSeal: "#FFF8EC",
+  pageMax: 720, gutter: 22, sectionPad: 44,
+  serif: 'var(--font-noto-serif-kr), "Apple SD Gothic Neo", serif',
+  brush: '"Shilla Culture", var(--font-noto-serif-kr), serif',
+  sans: 'var(--font-sans), "Apple SD Gothic Neo", sans-serif',
+} as const;
+const T = HANJI;
+
+/** 수묵 그림 폴더 */
+export const SUMUK = "/saju/sumuk";
+/** 한지 결 바탕 */
+export const HANJI_PAPER = `${T.paper} url(${SUMUK}/paper.jpg) 0 0 / 560px 560px`;
+
+/** 오방색 — 종이 위에서 쓰는 값. hanja 는 그림 속 글자 */
+export const HANJI_EL: Record<Element, { ink: string; hanja: string; plain: string; file: string }> = {
+  목: { ink: "#2E6E5E", hanja: "木", plain: "나무", file: "wood" },
+  화: { ink: "#B5372B", hanja: "火", plain: "불", file: "fire" },
+  토: { ink: "#B4822A", hanja: "土", plain: "흙", file: "earth" },
+  금: { ink: "#8C8474", hanja: "金", plain: "쇠", file: "metal" },
+  수: { ink: "#27303D", hanja: "水", plain: "물", file: "water" },
+};
+const EL = HANJI_EL;
+
+export const HANJI_NUMERAL = ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十", "十一", "十二"];
+const ANIMAL_FILE: Record<Branch, string> = { 자: "rat", 축: "ox", 인: "tiger", 묘: "rabbit", 진: "dragon", 사: "snake", 오: "horse", 미: "sheep", 신: "monkey", 유: "rooster", 술: "dog", 해: "pig" };
+const STEM_FILE: Record<Stem, string> = { 갑: "gap", 을: "eul", 병: "byeong", 정: "jeong", 무: "mu", 기: "gi", 경: "gyeong", 신: "sin", 임: "im", 계: "gye" };
+/** 처방 칸 소품 — 채워 줄 오행마다 하나 (물은 찻잔) */
+const CURE_FILE: Record<Element, string> = { 목: "cure-wood", 화: "cure-fire", 토: "cure-earth", 금: "cure-metal", 수: "tea" };
+/** 편마다 곁들이는 소품 (기질은 그 사람 일간 그림이라 여기 없다) */
+const SPOT: Record<string, string> = { 총평: "brush", 관계: "ducks", "일과 돈": "coins", 올해: "plum", 내년: "sunrise", "인생 흐름": "boat" };
+const TONE_NAME: Record<string, string> = { 대길: "아주 좋음", 길: "좋음", 평: "보통", 주의: "조심" };
+const TONE_IMG: Record<string, string> = { 대길: "disc-fire", 길: "disc-water", 평: "enso", 주의: "stroke-red" };
+const GROUPS: { name: string; hanja: string; plain: string; of: Sipshin[] }[] = [
+  { name: "재성", hanja: "財", plain: "재물", of: ["편재", "정재"] },
+  { name: "관성", hanja: "官", plain: "자리", of: ["편관", "정관"] },
+  { name: "식상", hanja: "食", plain: "표현", of: ["식신", "상관"] },
+];
+/** 괘선 색 — 표 안 세로 칸막이 */
+const HAIR_RULE = `1px solid ${T.rule}`;
+/** 표지의 금박 세로선 (키워드 세로쓰기 옆) */
+const GOLD_HAIR = "1px solid rgba(184,151,90,0.45)";
+
+export const hanjiHanja = (stem: Stem, branch: Branch) => `${STEM_DATA[stem].hanja}${BRANCH_DATA[branch].hanja}`;
+/** 일간 오행 색으로 물들인 띠 동물 그림 */
+export const tintedAnimal = (stem: Stem, branch: Branch) => `${SUMUK}/tint/${EL[STEM_DATA[stem].element].file}-${ANIMAL_FILE[branch]}.webp`;
+/** 작은 띠 그림 (표 안 20~48px) */
+export const smallAnimal = (branch: Branch) => `${SUMUK}/s/${ANIMAL_FILE[branch]}.webp`;
+
+/* ── 계산 ── */
+
+export interface HanjiData {
+  fp: FourPillars;
+  chart: ChartFacts;
+  traits: ChartTraits;
+  roast: [string, string, string];
+  stock: LifeStock;
+  /** 올해·내년 열두 달 */
+  months: FlowPoint[];
+  nextMonths: FlowPoint[];
+  lucky: LuckyCard | null;
+  dayEl: Element;
+  /** (내 오행 + 나를 돕는 오행) 비율 — 신강·신약 자리 */
+  bodyRatio: number;
+  birthYear: number;
+  now: { year: number; month: number };
+  currentDaeunStart?: number;
+}
+
+/** 한 사람 화면에 필요한 계산값 한 벌. 성별을 모르는 공유 화면은 대운 방향에서 거꾸로 읽는다(인생 주가와 같은 규칙) */
+export function buildHanjiData(fp: FourPillars, sexIn: "male" | "female" | null, applyHapHwa = false): HanjiData {
+  const sex = sexIn ?? sexFromDaeun(fp) ?? "male";
+  const chart = analyzeChart(fp, { applyHapHwa });
+  const inp = flowInputFromChart(chart, sex);
+  const now = kstDate();
+  const birthYear = fp.trace.birthYear ?? fp.trace.sajuYear;
+  const ratios = chart.advanced.strengths.ratios;
+  const dayEl = STEM_DATA[fp.day.stem].element;
+  const helper = ELEMENTS.find((e) => GENERATES[e] === dayEl) as Element;
+  return {
+    fp, chart, dayEl, birthYear,
+    traits: chartTraitsOf(fp, { applyHapHwa }),
+    roast: roastLines(fp.day.stem, ratios, chart.advanced.bodyStrength),
+    stock: lifeStock(inp, birthYear, now.year),
+    months: monthFlow(inp, now.year),
+    nextMonths: monthFlow(inp, now.year + 1),
+    lucky: luckyFor(chart.advanced.yongSin.yongsin, chart.advanced.strengths.scores),
+    bodyRatio: ratios[dayEl] + ratios[helper],
+    now: { year: now.year, month: now.month },
+    currentDaeunStart: currentDaeun(chart.daeun, now.year)?.startYear,
+  };
+}
+
+/* ── 틀 ── */
+
+/** 버튼 — 주 버튼은 먹색 면, 나머지는 먹색 선 */
+export function hanjiButton(primary: boolean): CSSProperties {
+  return {
+    minHeight: 52, padding: "0 20px", borderRadius: 2, cursor: "pointer", whiteSpace: "nowrap",
+    fontFamily: T.serif, fontSize: 15.5, fontWeight: 600, letterSpacing: "0.03em",
+    background: primary ? T.ink : "transparent", color: primary ? T.paperLight : T.ink, border: `1px solid ${T.ink}`,
+  };
+}
+
+/** 편 사이 — 가운데 짧은 붓 자국 하나. 가로지르는 선 대신 이것만 둔다 */
+export function HanjiDivider() {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={`${SUMUK}/stroke-short.png`} alt="" aria-hidden style={{ display: "block", width: 88, height: 12, margin: "0 auto 44px", opacity: 0.55 }} />
+  );
+}
+
+/** 편 머리 — 번호는 붉은 도장 네모(눈이 멈추는 자리), 옆에 편 이름. mark 가 번호가 아니면(命式 같은 말) 붉은 글씨 */
+export function HanjiChapter({ mark, title }: { mark: string; title: string }) {
+  const numeral = HANJI_NUMERAL.includes(mark);
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+      {numeral ? (
+        <span aria-hidden style={{ minWidth: 38, height: 38, padding: "0 7px", boxSizing: "border-box", display: "grid", placeItems: "center", background: T.seal, color: T.onSeal, fontFamily: T.serif, fontSize: 22, fontWeight: 900, lineHeight: 1, borderRadius: 3, transform: "rotate(-2deg)", boxShadow: "inset 0 0 0 1.5px rgba(255,248,236,0.45)" }}>{mark}</span>
+      ) : (
+        <span style={{ fontFamily: T.serif, fontSize: 15, color: T.seal, letterSpacing: "0.15em" }}>{mark}</span>
+      )}
+      <span style={{ fontFamily: T.serif, fontSize: 18, fontWeight: 700, color: T.ink }}>{title}</span>
+    </div>
+  );
+}
+
+/** 도장 — 인주색 네모에 글자, 인주가 덜 묻은 결 */
+export function HanjiSeal({ text, size }: { text: string; size: number }) {
+  return (
+    <span aria-hidden style={{
+      flex: "none", width: size, height: size, background: `${T.seal} url(${SUMUK}/seal-grain.png) center / 100% 100%`, color: "#F6E9DA", borderRadius: 3,
+      display: "grid", placeItems: "center", fontFamily: T.brush, fontSize: size * 0.36, lineHeight: 1, writingMode: "vertical-rl",
+      transform: "rotate(-3deg)", boxShadow: "inset 0 0 0 2px rgba(246,233,218,0.5)",
+    }}>{text}</span>
+  );
+}
+
+/** 한 구획 — 위에 붓 자국, 좌우 여백 */
+export function HanjiSection({ id, children, first = false, bleed = false, style }: { id?: string; children: ReactNode; first?: boolean; bleed?: boolean; style?: CSSProperties }) {
+  return (
+    <section id={id} style={{ padding: bleed ? `0 0 ${T.sectionPad}px` : `0 ${T.gutter}px ${T.sectionPad}px`, paddingTop: first ? T.sectionPad : 0, scrollMarginTop: 96, ...style }}>
+      {!first && <HanjiDivider />}
+      {children}
+    </section>
+  );
+}
+
+/* ── 표지 ── */
+
+export function HanjiCover({ data, kicker = "綜合四柱", meta, headline, sub, action }: {
+  data: HanjiData;
+  kicker?: string;
+  /** 오른쪽 위 작은 글 (생일·성별, 또는 "공유받은 사주") */
+  meta?: ReactNode;
+  /** 큰 한 줄. 없으면 원국에서 나온 한 줄 */
+  headline?: string | null;
+  sub?: ReactNode;
+  action?: ReactNode;
+}) {
+  const { fp, traits } = data;
+  const no = cycleNo(fp.day.stem, fp.day.branch);
+  const nick = iljuCard(fp.day.stem, fp.day.branch).nickname;
+  return (
+    <header style={{ position: "relative", background: T.night, color: T.onNight, overflow: "hidden" }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={`/saju/art/ink/${no}-story.jpg`} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", opacity: 0.92 }} />
+      {/* saju-ui: 그림 — 표지 그림 위로 글자가 읽히게 아래를 어둡게 */}
+      <div aria-hidden style={{ position: "absolute", inset: 0, background: "linear-gradient(to bottom, rgba(20,17,14,0.10) 0%, rgba(20,17,14,0.45) 48%, rgba(20,17,14,0.95) 100%)" }} />
+      <div aria-hidden style={{ position: "absolute", inset: 12, border: "1px solid rgba(184,151,90,0.55)", pointerEvents: "none" }} />
+      <div aria-hidden style={{ position: "absolute", inset: 16, border: "1px solid rgba(184,151,90,0.22)", pointerEvents: "none" }} />
+
+      <div style={{ position: "relative", padding: "clamp(30px, 5vw, 38px) clamp(28px, 5vw, 38px) clamp(32px, 5vw, 40px)" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
+          <div>
+            <p style={{ margin: 0, fontFamily: T.serif, fontSize: 13, letterSpacing: "0.32em", color: T.gold }}>{kicker}</p>
+            {/* 예순 일주 가운데 몇째인지 — 작은 금박 글씨 */}
+            <p style={{ margin: "6px 0 0", fontFamily: T.serif, fontSize: 11.5, letterSpacing: "0.28em", color: "rgba(184,151,90,0.6)" }}>六十甲子 第{hanjaCount(no)}</p>
+          </div>
+          <div style={{ fontFamily: T.sans, fontSize: 12.5, color: T.onNight2, textAlign: "right", lineHeight: 1.6 }}>{meta}</div>
+        </div>
+
+        {/* 큰 한자 왼쪽, 키워드는 오른쪽에 세로로 (도장 대신 — 같은 두 글자를 세 번 쓰던 것) */}
+        <div style={{ marginTop: "clamp(60px, 13vw, 92px)", display: "flex", alignItems: "stretch", justifyContent: "space-between", gap: 16 }}>
+          <div>
+            <p style={{ margin: 0, fontFamily: T.serif, fontSize: "clamp(92px, 26vw, 124px)", fontWeight: 700, lineHeight: 0.92, letterSpacing: "-0.02em", textShadow: "0 2px 28px rgba(0,0,0,0.55)" }}>
+              {hanjiHanja(fp.day.stem, fp.day.branch)}
+            </p>
+            <p style={{ margin: "16px 0 0", display: "flex", alignItems: "baseline", gap: 12, fontFamily: T.serif }}>
+              <span style={{ fontSize: 17, letterSpacing: "0.42em", color: T.onNight }}>{fp.day.stem}{fp.day.branch}일주</span>
+              <span style={{ fontSize: 15, letterSpacing: "0.12em", color: T.gold }}>{nick}</span>
+            </p>
+          </div>
+          <div aria-label={traits.keywords.join(", ")} style={{ display: "flex", gap: 9, paddingLeft: 12, borderLeft: GOLD_HAIR }}>
+            {traits.keywords.map((k) => (
+              <span key={k} style={{ writingMode: "vertical-rl", fontFamily: T.serif, fontSize: 13.5, letterSpacing: "0.22em", color: T.onNight2, whiteSpace: "nowrap" }}>{k}</span>
+            ))}
+          </div>
+        </div>
+
+        {/* saju-ui: 그림 — 금박 선이 오른쪽으로 사라진다 */}
+        <div aria-hidden style={{ margin: "30px 0 24px", height: 1, background: `linear-gradient(to right, ${T.gold}, rgba(184,151,90,0))` }} />
+        <h1 style={{ margin: 0, fontFamily: T.serif, fontSize: "clamp(23px, 6vw, 28px)", fontWeight: 600, lineHeight: 1.5, letterSpacing: "-0.01em", wordBreak: "keep-all" }}>{headline || traits.line}</h1>
+        {sub && <p style={{ margin: "10px 0 0", fontFamily: T.sans, fontSize: 15, lineHeight: 1.7, color: T.onNight2, wordBreak: "keep-all" }}>{sub}</p>}
+        {action && <div style={{ marginTop: 22 }}>{action}</div>}
+      </div>
+    </header>
+  );
+}
+
+/** 1~60 을 한자 숫자로 — 二十三 */
+function hanjaCount(n: number): string {
+  const D = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九"];
+  const t = Math.floor(n / 10), o = n % 10;
+  return `${t === 0 ? "" : t === 1 ? "十" : `${D[t]}十`}${D[o]}`;
+}
+
+/* ── 명식 ── */
+
+/** 만세력 책처럼 괘선으로 그린 여덟 글자 표. onTap 을 주면 글자를 눌러 뜻을 본다 */
+export function HanjiPillars({ data, onTap }: { data: HanjiData; onTap?: (palace: "시" | "일" | "월" | "년", part: "stem" | "branch") => void }) {
+  const { fp, chart } = data;
+  const cols = [
+    { name: "시" as const, hanja: "時", p: fp.hour }, { name: "일" as const, hanja: "日", p: fp.day },
+    { name: "월" as const, hanja: "月", p: fp.month }, { name: "년" as const, hanja: "年", p: fp.year },
+  ];
+  const glyph = (name: "시" | "일" | "월" | "년", part: "stem" | "branch", ch: string, ko: string, el: Element) => {
+    const body = (
+      <>
+        <span style={{ display: "block", fontFamily: T.serif, fontSize: "clamp(32px, 9vw, 38px)", fontWeight: 700, lineHeight: 1.15, color: EL[el].ink }}>{ch}</span>
+        <span style={{ display: "block", fontFamily: T.sans, fontSize: 12, color: T.ink2 }}>{ko} <span style={{ color: T.ink4 }}>{EL[el].plain}</span></span>
+      </>
+    );
+    return onTap
+      ? <button type="button" onClick={() => onTap(name, part)} aria-label={`${ko} 뜻 보기`} style={{ display: "block", width: "100%", marginTop: 4, padding: 0, border: "none", background: "transparent", cursor: "pointer" }}>{body}</button>
+      : <div style={{ marginTop: 4 }}>{body}</div>;
+  };
+  return (
+    <div style={{ borderTop: `3px double ${T.ruleStrong}`, borderBottom: `3px double ${T.ruleStrong}`, display: "grid", gridTemplateColumns: "repeat(4, 1fr)" }}>
+      {cols.map(({ name, hanja, p }, i) => {
+        const isDay = name === "일";
+        const fact = chart.pillars.find((x) => x.palace === name);
+        return (
+          <div key={name} style={{ borderLeft: i ? HAIR_RULE : "none", background: isDay ? T.paperLight : undefined, textAlign: "center", padding: "12px 0 16px", position: "relative" }}>
+            <div style={{ fontFamily: T.serif, fontSize: 13, color: isDay ? T.seal : T.ink3 }}>{hanja}<span style={{ marginLeft: 4, fontFamily: T.sans, fontSize: 11.5 }}>{name}주</span></div>
+            {p ? (
+              <>
+                <div style={{ marginTop: 8, fontFamily: T.sans, fontSize: 11.5, color: T.ink3 }}>{fact?.sipshinStem ?? "나"}</div>
+                {glyph(name, "stem", STEM_DATA[p.stem].hanja, p.stem, STEM_DATA[p.stem].element)}
+                <div aria-hidden style={{ height: 10 }} />
+                {glyph(name, "branch", BRANCH_DATA[p.branch].hanja, p.branch, BRANCH_DATA[p.branch].element)}
+                <div style={{ marginTop: 6, fontFamily: T.sans, fontSize: 11.5, color: T.ink3 }}>{fact?.sipshinBranch}</div>
+              </>
+            ) : <div style={{ padding: "60px 0", fontFamily: T.sans, fontSize: 13, color: T.ink4 }}>시간 모름</div>}
+            {isDay && <span aria-hidden style={{ position: "absolute", top: -3, left: "50%", width: 26, marginLeft: -13, height: 3, background: T.seal }} />}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** 일주 동물 — 일간 오행 색으로 물들인 수묵 그림 */
+export function HanjiIljuAnimal({ data }: { data: HanjiData }) {
+  const { fp, dayEl } = data;
+  return (
+    <div style={{ marginTop: 10, display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1.05fr)", alignItems: "center", gap: 4 }}>
+      <div>
+        <p style={{ margin: 0, fontFamily: T.serif, fontSize: 13, color: T.seal, letterSpacing: "0.2em" }}>{BRANCH_DATA[fp.day.branch].hanja}日</p>
+        <p style={{ margin: "8px 0 0", fontFamily: T.serif, fontSize: "clamp(20px, 5.4vw, 23px)", fontWeight: 700, lineHeight: 1.4, wordBreak: "keep-all" }}>{EL[dayEl].plain} 기운으로<br />태어난 {BRANCH_DATA[fp.day.branch].animal}의 날</p>
+        <p style={{ margin: "10px 0 0", fontFamily: T.sans, fontSize: 14, lineHeight: 1.7, color: T.ink2, wordBreak: "keep-all" }}>표 가운데 붉은 줄이 나를 나타내는 기둥이에요. 위 글자가 나, 아래 글자가 내가 딛고 선 자리예요.</p>
+      </div>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={tintedAnimal(fp.day.stem, fp.day.branch)} alt={`${BRANCH_DATA[fp.day.branch].animal} 수묵 그림`} style={{ width: "112%", maxWidth: "none", marginRight: "-12%", aspectRatio: "1 / 1" }} />
+    </div>
+  );
+}
+
+/* ── 인생 주가 ── */
+
+export function HanjiStock({ data }: { data: HanjiData }) {
+  const { stock, now } = data;
+  const v = STOCK_VERDICT[stock.verdict];
+  const diff = stock.change;
+  const toPeak = stock.nextPeak.year - now.year;
+  const P: CSSProperties = { fontFamily: T.sans, fontSize: 15.5, lineHeight: 1.75, color: T.ink2, wordBreak: "keep-all" };
+  return (
+    <>
+      <div style={{ padding: `0 ${T.gutter}px` }}>
+        <HanjiChapter mark="人生株價" title="인생 주가" />
+        {/* 이 숫자가 무엇인지부터 — 처음 보는 사람은 "33점" 이 좋은지 나쁜지 모른다 */}
+        <p style={{ ...P, margin: "14px 0 0" }}>
+          해마다 내 운이 얼마나 좋은지 100점 만점으로 매긴 점수예요. 주식처럼 오르내려서 인생 주가라고 불러요.
+        </p>
+        <div style={{ marginTop: 22, display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12 }}>
+          <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
+            <span style={{ fontFamily: T.serif, fontSize: "clamp(60px, 17vw, 76px)", fontWeight: 700, lineHeight: 0.9, fontVariantNumeric: "tabular-nums" }}>{stock.now.score}</span>
+            <span style={{ fontFamily: T.serif, fontSize: 19 }}>점</span>
+          </div>
+          <p style={{ margin: 0, fontFamily: T.sans, fontSize: 13, lineHeight: 1.6, color: T.ink3, textAlign: "right" }}>
+            {now.year}년 · {stock.now.age}세<br />50점이 보통이에요
+          </p>
+        </div>
+        <p style={{ margin: "12px 0 0", fontFamily: T.serif, fontSize: 17, fontWeight: 700, lineHeight: 1.6, wordBreak: "keep-all" }}>
+          {diff === 0 ? "작년과 같아요." : `작년보다 ${Math.abs(diff)}점 ${diff < 0 ? "내려갔어요" : "올랐어요"}.`} <span style={{ color: T.seal }}>{v.label}</span>이에요.
+        </p>
+      </div>
+      <HanjiRidge points={stock.points.filter((p) => p.year >= now.year - 3 && p.year <= now.year + 7)} nowYear={now.year} peakYear={stock.nextPeak.year} />
+      <div style={{ padding: `0 ${T.gutter}px` }}>
+        <p style={{ margin: "8px 0 0", fontFamily: T.sans, fontSize: 13.5, lineHeight: 1.7, color: T.ink3, wordBreak: "keep-all" }}>
+          산이 높을수록 운이 좋은 해예요. 붉은 해가 지금이고, 붉은 깃발이 앞으로 10년 가운데 가장 좋은 해예요.
+        </p>
+        <div style={{ marginTop: 18, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+          {[
+            { k: "앞으로 10년 중 가장 좋은 해", v: `${stock.nextPeak.year}년쯤`, n: toPeak > 0 ? `${toPeak}년 뒤, ${stock.nextPeak.score}점까지 올라요.` : `${stock.nextPeak.score}점이에요.` },
+            { k: "평생 가장 좋은 때", v: `${stock.high.age}세 무렵`, n: `${stock.high.score}점까지 올라요.` },
+          ].map((x) => (
+            <div key={x.k}>
+              <div style={{ fontFamily: T.sans, fontSize: 12.5, color: T.ink3 }}>{x.k}</div>
+              <div style={{ marginTop: 3, fontFamily: T.serif, fontSize: 21, fontWeight: 700 }}>{x.v}</div>
+              <div style={{ marginTop: 2, fontFamily: T.sans, fontSize: 13.5, lineHeight: 1.6, color: T.ink2, wordBreak: "keep-all" }}>{x.n}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </>
+  );
+}
+
+/**
+ * 운 점수 흐름을 산 능선으로 — 앞산이 실제 점수, 뒤의 옅은 산 두 겹은 깊이만 준다.
+ * 붓 느낌은 SVG 필터(가장자리 흔들기 + 먹이 덜 묻은 결)로 낸다. 지금 = 붉은 해, 앞으로는 안개처럼 옅다.
+ */
+export function HanjiRidge({ points, nowYear, peakYear }: { points: { year: number; score: number }[]; nowYear: number; peakYear: number }) {
+  const W = 680, H = 300, padX = 34, top = 78, base = 236;
+  if (points.length < 2) return null;
+  const lo = Math.min(...points.map((p) => p.score)), hi = Math.max(...points.map((p) => p.score));
+  const X = (i: number) => padX + (i * (W - padX * 2)) / (points.length - 1);
+  const Y = (v: number) => top + (1 - (v - lo) / Math.max(1, hi - lo)) * (base - top - 46);
+  const pts = points.map((p, i) => [X(i), Y(p.score)] as [number, number]);
+  // 부드러운 곡선 (Catmull-Rom → 베지어)
+  const curve = (q: [number, number][]) => q.map((p, i) => {
+    if (i === 0) return `M${p[0]},${p[1]}`;
+    const p0 = q[i - 2] ?? q[i - 1], p1 = q[i - 1], p3 = q[i + 1] ?? p;
+    return `C${p1[0] + (p[0] - p0[0]) / 6},${p1[1] + (p[1] - p0[1]) / 6} ${p[0] - (p3[0] - p1[0]) / 6},${p[1] - (p3[1] - p1[1]) / 6} ${p[0]},${p[1]}`;
+  }).join(" ");
+  const area = (q: [number, number][]) => `${curve(q)} L${q[q.length - 1][0] + 40},${H} L${q[0][0] - 40},${H} Z`;
+  const wide = (q: [number, number][]): [number, number][] => [[-30, q[0][1] + 8], ...q, [W + 30, q[q.length - 1][1] + 10]];
+  const front = wide(pts);
+  const mid = wide(pts.map(([x, y], i) => [x - 26, y * 0.55 + 62 + Math.sin(i * 1.9) * 12] as [number, number]));
+  const far = wide(pts.map(([x, y], i) => [x + 34, y * 0.32 + 70 + Math.cos(i * 1.3) * 9] as [number, number]));
+  const ni = Math.max(0, points.findIndex((p) => p.year === nowYear)), pi = points.findIndex((p) => p.year === peakYear);
+  const nowX = pts[ni][0], cut = (nowX / W) * 100;
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="앞뒤 10년 운 점수 흐름" style={{ display: "block", width: "100%", height: "auto", marginTop: 6 }}>
+      <defs>
+        <filter id="hj-brush" x="-5%" y="-10%" width="110%" height="120%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.016 0.045" numOctaves="3" seed="4" result="n" />
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="13" result="d" />
+          <feTurbulence type="fractalNoise" baseFrequency="0.035 0.9" numOctaves="2" seed="9" result="g" />
+          <feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.5 0 0 0 0.12" result="ga" />
+          <feComposite in="d" in2="ga" operator="in" />
+        </filter>
+        <filter id="hj-wash" x="-5%" y="-10%" width="110%" height="120%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.012 0.03" numOctaves="3" seed="11" result="n" />
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="18" />
+          <feGaussianBlur stdDeviation="2.2" />
+        </filter>
+        <linearGradient id="hj-front" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={T.ink} stopOpacity="0.92" /><stop offset="0.34" stopColor={T.ink} stopOpacity="0.5" /><stop offset="0.78" stopColor={T.ink} stopOpacity="0" />
+        </linearGradient>
+        <linearGradient id="hj-back" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={T.ink} stopOpacity="1" /><stop offset="0.7" stopColor={T.ink} stopOpacity="0" />
+        </linearGradient>
+        <linearGradient id="hj-time" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#fff" /><stop offset={`${cut}%`} stopColor="#fff" /><stop offset={`${cut + 5}%`} stopColor="#777" /><stop offset="100%" stopColor="#4a4a4a" />
+        </linearGradient>
+        <mask id="hj-mask"><rect width={W} height={H} fill="url(#hj-time)" /></mask>
+      </defs>
+
+      <path d={area(far)} fill="url(#hj-back)" opacity="0.13" filter="url(#hj-wash)" />
+      <path d={area(mid)} fill="url(#hj-back)" opacity="0.24" filter="url(#hj-wash)" />
+      <g mask="url(#hj-mask)">
+        <path d={area(front)} fill="url(#hj-front)" filter="url(#hj-brush)" />
+        <path d={curve(front)} fill="none" stroke={T.ink} strokeWidth="3.2" strokeLinecap="round" filter="url(#hj-brush)" opacity="0.9" />
+      </g>
+
+      {/* 지금 — 붉은 해 */}
+      <image href={`${SUMUK}/disc-fire.png`} x={nowX - 21} y={pts[ni][1] - 58} width="42" height="42" style={{ filter: "saturate(1.3) brightness(0.9)" }} />
+      <text x={nowX} y={pts[ni][1] - 66} textAnchor="middle" fontSize="19" fill={T.seal} style={{ fontFamily: T.serif, fontWeight: 700 }}>지금</text>
+      {/* 가장 높은 해 — 깃대 */}
+      {pi >= 0 && pi !== ni && (
+        <g>
+          <line x1={pts[pi][0]} y1={pts[pi][1] - 6} x2={pts[pi][0]} y2={pts[pi][1] - 46} stroke={T.ink} strokeWidth="1.2" />
+          <rect x={pts[pi][0]} y={pts[pi][1] - 46} width="24" height="24" fill={T.seal} />
+          <text x={pts[pi][0] + 12} y={pts[pi][1] - 28} textAnchor="middle" fontSize="16" fill="#F6E9DA" style={{ fontFamily: T.serif, fontWeight: 700 }}>頂</text>
+          <text x={pts[pi][0] + (pts[pi][0] > W - 150 ? -8 : 31)} y={pts[pi][1] - 28} textAnchor={pts[pi][0] > W - 150 ? "end" : "start"} fontSize="18" fill={T.ink} style={{ fontFamily: T.serif, fontWeight: 700 }}>가장 좋은 해</text>
+        </g>
+      )}
+      {points.map((p, i) => (p.year === nowYear || (i % 2 === 0 && Math.abs(i - ni) > 1)) && (
+        <text key={p.year} x={pts[i][0]} y={H - 10} textAnchor="middle" fontSize="18" fill={p.year === nowYear ? T.ink : T.ink3} style={{ fontFamily: T.serif, fontWeight: p.year === nowYear ? 700 : 400 }}>{p.year}</text>
+      ))}
+    </svg>
+  );
+}
+
+/* ── 팩폭 ── */
+
+export function HanjiRoast({ data }: { data: HanjiData }) {
+  return (
+    <>
+      <HanjiChapter mark="直言" title="팩폭 세 줄" />
+      <ol style={{ margin: "20px 0 0", padding: 0, listStyle: "none" }}>
+        {data.roast.map((line, i) => (
+          <li key={i} style={{ display: "grid", gridTemplateColumns: "40px 1fr", alignItems: "baseline", padding: "11px 0" }}>
+            <span style={{ fontFamily: T.serif, fontSize: 22, color: T.seal }}>{HANJI_NUMERAL[i]}</span>
+            <span style={{ fontFamily: T.serif, fontSize: 18.5, fontWeight: 600, lineHeight: 1.55, wordBreak: "keep-all" }}>{line}</span>
+          </li>
+        ))}
+      </ol>
+    </>
+  );
+}
+
+/* ── 편마다 다른 그림 ── */
+
+/** 편 이름에 맞는 그림 — 없으면 null. 전부 계산값이다 */
+export function hanjiVisual(label: string | undefined, data: HanjiData): ReactNode {
+  const { chart } = data;
+  switch (label) {
+    case "기질": return <Balance ratio={data.bodyRatio} body={chart.advanced.bodyStrength} geok={chart.advanced.geokGuk.name} />;
+    case "오행": return <FiveCycle counts={chart.elements} />;
+    case "관계": return <SinsalList items={chart.sinsal.slice(0, 3)} />;
+    case "일과 돈": return <GroupColumns counts={chart.tenGodCounts} total={chart.elementTotal - 1} />;
+    case "올해": return <Almanac months={data.months} year={data.now.year} nowMonth={data.now.month} />;
+    case "내년": return <YearTurn from={data.now.year} months={data.nextMonths} />;
+    case "인생 흐름": return <DaeunScroll daeun={chart.daeun} birthYear={data.birthYear} nowYear={data.now.year} currentStart={data.currentDaeunStart} />;
+    default: return null;
+  }
+}
+
+/** 편 제목 옆 수묵 소품 주소 — 기질은 그 사람 일간 그림. 없으면 null */
+export function hanjiSpot(label: string | undefined, data: HanjiData): string | null {
+  if (label === "기질") return `${SUMUK}/art-stem-${STEM_FILE[data.fp.day.stem]}.webp`;
+  const f = label ? SPOT[label] : undefined;
+  return f ? `${SUMUK}/art-${f}.webp` : null;
+}
+
+/**
+ * 기질 — 붓으로 그은 저울대 위에 인주 점 하나.
+ * "내 기운이 센 편" 같은 말은 무슨 뜻인지 안 와닿는다(2026-12-23 사용자) — 사람이 어떻게 움직이는지로 말한다.
+ * 뜻은 plain-terms 의 신강·신약·중화 풀이와 같다. 용어는 오른쪽에 작게만.
+ */
+const BODY_COPY: Record<"strong" | "neutral" | "weak", { head: string; line: string; term: string }> = {
+  strong: { head: "내 뜻대로 밀고 가는 힘이 세요", line: "한번 정하면 끝까지 가는 대신, 혼자 정해 버리기 쉬워요.", term: "신강" },
+  weak: { head: "주변에 맞춰 움직이는 쪽이에요", line: "분위기를 잘 읽는 대신, 곁에 누가 있느냐에 많이 흔들려요.", term: "신약" },
+  neutral: { head: "밀 때와 맞출 때가 고르게 섞여 있어요", line: "어느 한쪽으로 기울지 않아서 상황에 따라 바꿔 쓰기 좋아요.", term: "중화" },
+};
+function Balance({ ratio, body, geok }: { ratio: number; body: "strong" | "neutral" | "weak"; geok: string }) {
+  const pos = Math.min(94, Math.max(6, ratio * 100));
+  const c = BODY_COPY[body];
+  return (
+    <div>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10 }}>
+        <span style={{ fontFamily: T.serif, fontSize: 18, fontWeight: 700, wordBreak: "keep-all" }}>{c.head}</span>
+        <span style={{ flex: "none", fontFamily: T.sans, fontSize: 12.5, color: T.ink3 }}>{c.term} · {geok}</span>
+      </div>
+      <p style={{ margin: "4px 0 0", fontFamily: T.sans, fontSize: 14.5, lineHeight: 1.65, color: T.ink2, wordBreak: "keep-all" }}>{c.line}</p>
+      <div style={{ position: "relative", marginTop: 16, height: 34 }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={`${SUMUK}/stroke-long.png`} alt="" style={{ position: "absolute", left: 0, top: 9, width: "100%", height: 16, opacity: 0.8 }} />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={`${SUMUK}/disc-fire.png`} alt="" style={{ position: "absolute", left: `${pos}%`, top: -2, width: 38, height: 38, marginLeft: -19, filter: "saturate(1.25) brightness(0.92)" }} />
+      </div>
+      <div style={{ marginTop: 6, display: "flex", justifyContent: "space-between", fontFamily: T.sans, fontSize: 13, color: T.ink3 }}>
+        <span>맞추는 쪽</span><span>중간</span><span>밀고 가는 쪽</span>
+      </div>
+    </div>
+  );
+}
+
+/** 오행 — 다섯 기운이 서로 낳는 순서로 둘러앉은 담채 원. 원 크기 = 글자 수, 없는 기운은 빈 붓 원 */
+function FiveCycle({ counts }: { counts: Record<Element, number> }) {
+  const max = Math.max(1, ...ELEMENTS.map((e) => counts[e]));
+  const pt = (i: number) => { const a = (-90 + i * 72) * (Math.PI / 180); return { left: 50 + 34 * Math.cos(a), top: 50 + 34 * Math.sin(a) }; };
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.2fr) minmax(0, 1fr)", gap: 14, alignItems: "center" }}>
+      <div role="img" aria-label="오행 분포" style={{ position: "relative", aspectRatio: "1 / 1" }}>
+        {ELEMENTS.map((e, i) => {
+          const n = counts[e], size = n ? 24 + (n / max) * 22 : 24, { left, top } = pt(i);
+          return (
+            <div key={e} style={{ position: "absolute", left: `${left}%`, top: `${top}%`, width: `${size}%`, aspectRatio: "1 / 1", transform: "translate(-50%, -50%)", display: "grid", placeItems: "center", background: `url(${SUMUK}/${n ? `disc-${EL[e].file}` : "enso"}.png) center / ${n ? "122%" : "100%"} no-repeat` }}>
+              <span style={{ fontFamily: T.serif, fontWeight: 700, fontSize: `clamp(15px, ${n ? 4.2 + n * 0.5 : 3.6}vw, ${n ? 22 + n * 3 : 18}px)`, color: n ? "#F7F1E3" : T.ink3, textShadow: n ? "0 1px 2px rgba(0,0,0,0.25)" : undefined }}>{EL[e].hanja}</span>
+            </div>
+          );
+        })}
+      </div>
+      <div>
+        {ELEMENTS.map((e) => {
+          const n = counts[e];
+          return (
+            <div key={e} style={{ display: "grid", gridTemplateColumns: "20px 38px 1fr auto", alignItems: "center", gap: 6, padding: "7px 0" }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`${SUMUK}/${n ? `disc-${EL[e].file}` : "enso"}.png`} alt="" width={20} height={20} />
+              <span style={{ fontFamily: T.sans, fontSize: 14, fontWeight: n === max ? 700 : 400, color: n ? T.ink : T.ink3 }}>{EL[e].plain}</span>
+              <span style={{ height: 9, width: `${(n / max) * 100}%`, background: n ? `url(${SUMUK}/stroke-short.png) left center / 100% 100% no-repeat` : undefined, opacity: 0.8 }} />
+              <span style={{ fontFamily: T.serif, fontSize: 14, color: n ? T.ink : T.seal, fontWeight: n ? 400 : 700 }}>{n ? `${n}글자` : "없음"}</span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function SinsalList({ items }: { items: { name: string; desc: string }[] }) {
+  if (!items.length) return null;
+  return (
+    <div>
+      {items.map((s) => (
+        <div key={s.name} style={{ padding: "8px 0", display: "grid", gridTemplateColumns: "92px 1fr", gap: 8, alignItems: "baseline" }}>
+          <span style={{ fontFamily: T.serif, fontSize: 16, fontWeight: 700 }}>{s.name}</span>
+          <span style={{ fontFamily: T.sans, fontSize: 14.5, lineHeight: 1.6, color: T.ink2, wordBreak: "keep-all" }}>{s.desc}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** 일과 돈 — 세 기둥. 가장 많은 것만 붉은 담채 원 */
+function GroupColumns({ counts, total }: { counts: Partial<Record<Sipshin, number>>; total: number }) {
+  const rows = GROUPS.map((g) => ({ ...g, n: g.of.reduce((a, k) => a + (counts[k] ?? 0), 0) }));
+  const max = Math.max(...rows.map((r) => r.n));
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)" }}>
+      {rows.map((r) => {
+        const top = r.n === max && r.n > 0;
+        return (
+          <div key={r.name} style={{ padding: "4px 0", textAlign: "center" }}>
+            <div style={{ width: 58, height: 58, margin: "0 auto", display: "grid", placeItems: "center", fontFamily: T.serif, fontSize: 26, fontWeight: 700, lineHeight: 1, background: `url(${SUMUK}/${top ? "disc-fire" : "enso"}.png) center / ${top ? "120%" : "100%"} no-repeat`, color: top ? "#F7F1E3" : T.ink2 }}>{r.hanja}</div>
+            <div style={{ marginTop: 8, fontFamily: T.sans, fontSize: 13, color: T.ink2 }}>{r.plain} <span style={{ color: T.ink4 }}>{r.name}</span></div>
+            <div style={{ marginTop: 6, display: "flex", justifyContent: "center", gap: 4 }}>
+              {Array.from({ length: Math.max(max, 3) }, (_, k) => <span key={k} style={{ width: 8, height: 8, borderRadius: 999, background: k < r.n ? T.ink : "transparent", border: `1px solid ${k < r.n ? T.ink : T.ink4}` }} />)}
+            </div>
+            <div style={{ marginTop: 6, fontFamily: T.sans, fontSize: 12, color: T.ink3 }}>{r.n ? `${total}글자 중 ${r.n}` : "없음"}</div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function ToneMark({ tone, light = false, inline = false }: { tone: string; light?: boolean; inline?: boolean }) {
+  const slash = tone === "주의";
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={`${SUMUK}/${TONE_IMG[tone]}.png`} alt={TONE_NAME[tone]} style={{ display: inline ? "inline-block" : "block", margin: inline ? 0 : "4px auto 0", width: slash ? 22 : 15, height: slash ? 8 : 15, objectFit: "fill", filter: light && tone !== "대길" ? "invert(1) brightness(1.6)" : undefined }} />
+  );
+}
+
+/** 올해 — 책력처럼 열두 칸 */
+function Almanac({ months, year, nowMonth }: { months: FlowPoint[]; year: number; nowMonth: number }) {
+  const sc = months.map((m) => m.scores.total);
+  const best = months[sc.indexOf(Math.max(...sc))], worst = months[sc.indexOf(Math.min(...sc))];
+  return (
+    <div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", borderTop: HAIR_RULE, borderLeft: HAIR_RULE }}>
+        {months.map((m) => {
+          const isBest = m === best, isNow = m.month === nowMonth;
+          return (
+            <div key={m.key} style={{ position: "relative", padding: "9px 0 10px", textAlign: "center", borderRight: HAIR_RULE, borderBottom: HAIR_RULE, background: isBest ? T.ink : isNow ? T.paperLight : undefined, color: isBest ? T.paperLight : T.ink }}>
+              <div style={{ fontFamily: T.sans, fontSize: 11.5, color: isBest ? "rgba(250,247,240,0.7)" : T.ink3 }}>{m.month}월</div>
+              <div style={{ fontFamily: T.serif, fontSize: 17, fontWeight: 700, marginTop: 2 }}>{hanjiHanja(m.stem, m.branch)}</div>
+              <ToneMark tone={m.tone.total} light={isBest} />
+              {isNow && <span style={{ position: "absolute", top: 3, right: 4, fontFamily: T.sans, fontSize: 9.5, color: isBest ? T.gold : T.seal }}>지금</span>}
+            </div>
+          );
+        })}
+      </div>
+      <div style={{ marginTop: 10, display: "flex", flexWrap: "wrap", gap: "4px 14px", fontFamily: T.sans, fontSize: 12, color: T.ink3 }}>
+        {Object.keys(TONE_NAME).map((k) => <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><ToneMark tone={k} inline /> {TONE_NAME[k]}</span>)}
+      </div>
+      <p style={{ margin: "14px 0 0", fontFamily: T.serif, fontSize: 16, lineHeight: 1.6 }}>
+        {year}년 가장 좋은 달은 <b>{best.month}월</b>, 조심할 달은 <b style={{ color: T.seal }}>{worst.month}월</b>이에요.
+      </p>
+    </div>
+  );
+}
+
+function YearTurn({ from, months }: { from: number; months: FlowPoint[] }) {
+  const a = yearPillarOf(from), b = yearPillarOf(from + 1);
+  const sc = months.map((m) => m.scores.total);
+  const best = months[sc.indexOf(Math.max(...sc))], worst = months[sc.indexOf(Math.min(...sc))];
+  return (
+    <div>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "center", gap: 14 }}>
+        <div style={{ textAlign: "center", color: T.ink4 }}>
+          <div style={{ fontFamily: T.serif, fontSize: 40, fontWeight: 700, lineHeight: 1.1 }}>{hanjiHanja(a.stem, a.branch)}</div>
+          <div style={{ marginTop: 4, fontFamily: T.sans, fontSize: 12.5 }}>{from} {a.stem}{a.branch}년</div>
+        </div>
+        <span aria-hidden style={{ fontFamily: T.serif, fontSize: 20, color: T.seal }}>→</span>
+        <div style={{ textAlign: "center" }}>
+          <div style={{ fontFamily: T.serif, fontSize: 60, fontWeight: 700, lineHeight: 1.05 }}>{hanjiHanja(b.stem, b.branch)}</div>
+          <div style={{ marginTop: 4, fontFamily: T.sans, fontSize: 12.5, color: T.ink2 }}>{from + 1} {b.stem}{b.branch}년</div>
+        </div>
+      </div>
+      <p style={{ margin: "18px 0 0", textAlign: "center", fontFamily: T.serif, fontSize: 15.5 }}>
+        가장 좋은 달 <b>{best.month}월</b><span style={{ margin: "0 12px", color: T.ink4 }}>|</span>조심할 달 <b style={{ color: T.seal }}>{worst.month}월</b>
+      </p>
+    </div>
+  );
+}
+
+/** 인생 흐름 — 두루마리처럼 옆으로 펴는 대운 */
+function DaeunScroll({ daeun, birthYear, nowYear, currentStart }: { daeun: DaeunFact[]; birthYear: number; nowYear: number; currentStart?: number }) {
+  return (
+    <div style={{ margin: `0 -${T.gutter}px`, padding: `0 ${T.gutter}px`, overflowX: "auto", scrollbarWidth: "none" }}>
+      <div style={{ display: "inline-flex", borderTop: `3px double ${T.ruleStrong}`, borderBottom: `3px double ${T.ruleStrong}` }}>
+        {daeun.slice(0, 8).map((d, i) => {
+          const cur = d.startYear === currentStart, past = d.startYear + 10 <= nowYear;
+          const age = d.startYear - birthYear;
+          return (
+            <div key={d.startYear} style={{ position: "relative", flex: "none", width: 86, padding: "14px 0 14px", textAlign: "center", borderLeft: i ? HAIR_RULE : "none", background: cur ? T.ink : undefined, color: cur ? T.paperLight : past ? T.ink4 : T.ink }}>
+              <div style={{ fontFamily: T.sans, fontSize: 11.5, color: cur ? "rgba(250,247,240,0.65)" : T.ink3, fontVariantNumeric: "tabular-nums" }}>{age}~{age + 9}세</div>
+              <div style={{ fontFamily: T.serif, fontSize: 30, fontWeight: 700, lineHeight: 1.15, writingMode: "vertical-rl", margin: "6px auto 0" }}>{hanjiHanja(d.stem, d.branch)}</div>
+              <div style={{ marginTop: 6, fontFamily: T.sans, fontSize: 12 }}>{d.stem}{d.branch}</div>
+              <div style={{ marginTop: 2, fontFamily: T.sans, fontSize: 11, color: cur ? T.gold : T.ink4 }}>{d.startYear}</div>
+              {cur && <span style={{ position: "absolute", top: 6, right: 6 }}><HanjiSeal text="今" size={20} /></span>}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* ── 처방 ── */
+
+/** 처방 칸 — 채워 줄 기운, 곁에 두면 좋은 것 세 가지(어떻게 쓰는지 한 줄씩), 오늘 해볼 것 */
+export function HanjiRemedy({ title, children, lucky, todo }: { title: string; children: ReactNode; lucky: LuckyCard | null; todo?: ReactNode }) {
+  return (
+    <div style={{ position: "relative", background: T.paperLight, border: `1px solid ${T.ruleStrong}`, boxShadow: `0 0 0 4px ${T.paperLight}, 0 0 0 5px ${T.rule}, 0 14px 34px rgba(31,27,23,0.12)`, overflow: "hidden" }}>
+      {lucky && (
+        // 채워 줄 기운의 소품을 구석에 — 물이면 찻잔, 불이면 화로
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={`${SUMUK}/art-${CURE_FILE[lucky.element]}.webp`} alt="" style={{ position: "absolute", right: 6, top: 8, width: 124, height: 124 }} />
+      )}
+      <div style={{ position: "relative", padding: "30px 24px 26px" }}>
+        {lucky && (
+          <p style={{ margin: 0, fontFamily: T.sans, fontSize: 13.5, color: T.ink2 }}>
+            <span style={{ fontFamily: T.serif, fontSize: 15, fontWeight: 700, color: T.seal, marginRight: 6 }}>{EL[lucky.element].hanja}</span>
+            {EL[lucky.element].plain} 기운을 채워 주면 좋아요
+          </p>
+        )}
+        <h3 style={{ margin: "10px 0 0", maxWidth: lucky ? "64%" : undefined, fontFamily: T.serif, fontSize: "clamp(23px, 6vw, 27px)", fontWeight: 700, lineHeight: 1.4, wordBreak: "keep-all" }}>{title}</h3>
+        <div style={{ marginTop: 14 }}>{children}</div>
+
+        {lucky && (
+          <>
+            <p style={{ margin: "26px 0 0", fontFamily: T.serif, fontSize: 15.5, fontWeight: 700 }}>곁에 두면 좋은 것 세 가지</p>
+            <p style={{ margin: "4px 0 0", fontFamily: T.sans, fontSize: 13.5, lineHeight: 1.65, color: T.ink3, wordBreak: "keep-all" }}>
+              {lucky.plainLine} 꼭 지켜야 하는 건 아니고, 고를 일이 있을 때 떠올리면 돼요.
+            </p>
+            <div style={{ marginTop: 8 }}>
+              {[
+                { k: "색", v: lucky.color, how: `${lucky.color} 옷이나 소품을 하나 곁에 두세요.`, swatch: true },
+                { k: "숫자", v: lucky.numbers.join(" · "), how: "날짜나 자리를 고를 때 이 숫자부터 살펴보세요." },
+                { k: "방향", v: lucky.direction, how: `자주 앉는 자리를 ${lucky.direction}에 두면 좋아요.` },
+              ].map((x) => (
+                <div key={x.k} style={{ display: "grid", gridTemplateColumns: "58px 1fr", gap: 14, alignItems: "center", padding: "10px 0" }}>
+                  <div style={{ width: 58, height: 58, display: "grid", placeItems: "center", background: `url(${SUMUK}/${x.swatch ? `disc-${EL[lucky.element].file}` : "enso"}.png) center / ${x.swatch ? "120%" : "100%"} no-repeat`, fontFamily: T.serif, fontSize: 15, fontWeight: 700, color: x.swatch ? "#F7F1E3" : T.ink }}>{x.k}</div>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontFamily: T.serif, fontSize: 22, fontWeight: 700, lineHeight: 1.3 }}>{x.v}</div>
+                    <div style={{ marginTop: 2, fontFamily: T.sans, fontSize: 14.5, lineHeight: 1.6, color: T.ink2, wordBreak: "keep-all" }}>{x.how}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+
+        {todo && (
+          <div style={{ marginTop: 22, padding: "16px 18px", background: HANJI_PAPER }}>
+            <p style={{ margin: 0, fontFamily: T.sans, fontSize: 13, color: T.seal, fontWeight: 700 }}>오늘 바로 해볼 것</p>
+            <p style={{ margin: "5px 0 0", fontFamily: T.serif, fontSize: 18, fontWeight: 700, lineHeight: 1.6, wordBreak: "keep-all" }}>{todo}</p>
+          </div>
+        )}
+        <div style={{ marginTop: 20, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo.svg" alt="술자리" width={26} height={26} style={{ borderRadius: 3 }} />
+          <span style={{ fontFamily: T.sans, fontSize: 12, color: T.ink3 }}>drinkplace.kr/saju</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** "해볼 것" 한 줄 — 붉은 꼬리표 옆에 */
+export function HanjiAction({ children }: { children: ReactNode }) {
+  return (
+    <div style={{ marginTop: 22, display: "grid", gridTemplateColumns: "auto 1fr", gap: 12, alignItems: "start" }}>
+      <span style={{ fontFamily: T.serif, fontSize: 12.5, color: T.seal, border: `1px solid ${T.seal}`, padding: "2px 6px", lineHeight: 1.4, marginTop: 3 }}>해볼 것</span>
+      <p style={{ margin: 0, fontFamily: T.serif, fontSize: 16, fontWeight: 600, lineHeight: 1.65, wordBreak: "keep-all" }}>{children}</p>
+    </div>
+  );
+}
+
+/* ── 기다리는 화면 ── */
+
+/**
+ * 풀이를 쓰는 동안 — 손이 벼루에 먹을 가는 수묵 영상 (맞물리는 지점에서 이어 붙여 끊김 없이 돈다).
+ * 영상 바탕은 흰색으로 맞춰 두고 한지 위에 곱하기로 얹는다. 움직임을 줄인 기기에서는 첫 장면 그림.
+ */
+export function HanjiWaiting({ title, lines, children }: { title: string; lines: string[]; children?: ReactNode }) {
+  const LOOP = 5; // 안내 문장이 바뀌는 간격(초)
+  return (
+    <div style={{ padding: "0 0 30px", textAlign: "center" }}>
+      <style>{`
+        @keyframes hj-wait-step { 0% { opacity: 0; } 5%, ${Math.round(100 / lines.length) - 5}% { opacity: 1; } ${(100 / lines.length).toFixed(1)}%, 100% { opacity: 0; } }
+        .hj-wait-step { animation: hj-wait-step ${LOOP * lines.length}s ease infinite both; }
+        .hj-wait-still { display: none; }
+        @media (prefers-reduced-motion: reduce) {
+          .hj-wait-video { display: none; } .hj-wait-still { display: block; }
+          .hj-wait-step { animation: none; opacity: 0; } .hj-wait-step:first-child { opacity: 1; }
+        }
+      `}</style>
+      <video className="hj-wait-video" src={`${SUMUK}/wait-grind.mp4`} poster={`${SUMUK}/wait-grind.jpg`} autoPlay muted loop playsInline preload="auto"
+        style={{ display: "block", width: 260, height: 260, margin: "0 auto -22px", mixBlendMode: "multiply" }} />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="hj-wait-still" src={`${SUMUK}/wait-grind.jpg`} alt="" style={{ width: 260, height: 260, margin: "0 auto -22px", mixBlendMode: "multiply" }} />
+      <p style={{ margin: 0, fontFamily: T.serif, fontSize: 21, fontWeight: 700, color: T.ink }}>{title}</p>
+      <div style={{ position: "relative", height: 24, marginTop: 8 }}>
+        {lines.map((t, i) => (
+          <span key={t} className="hj-wait-step" style={{ position: "absolute", inset: 0, fontFamily: T.sans, fontSize: 14.5, color: T.ink2, animationDelay: `${i * LOOP}s` }}>{t}</span>
+        ))}
+      </div>
+      {children}
+    </div>
+  );
+}

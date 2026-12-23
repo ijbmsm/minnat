@@ -38,7 +38,6 @@ export const SITE_EVENTS = [
   'saju_wrapped_save',
   'saju_manse_view',
   'saju_manse_to_reading',
-  'saju_bokchae_copy',
   // 이 기기에 기억해 둔 생일 (2026-12-20) — 폼을 채웠나·지웠나·/saju 첫 화면에서 오늘의 사주로 바로 갔나
   'saju_remembered_prefill',
   'saju_today_card_flip',

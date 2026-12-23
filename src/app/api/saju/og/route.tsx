@@ -23,6 +23,7 @@ import { animalPath } from '@/lib/saju/animals';
 import type { Branch } from '@/lib/saju/constants';
 import { renderMeCard, meCardText, type MeFmt, type MeStyle } from './me-card';
 import { renderArtCard, artSerifText, artPath, artSize, type ArtStyle, type ArtFmt } from './art-card';
+import { renderSumukCard, sumukAnimalPath, sumukBodyText, sumukLogoPath, sumukPaperPath, sumukSerifText, sumukSize, type SumukFmt } from './sumuk-card';
 import { renderVsCard, vsCardText, vsSerifText } from './vs-card';
 import { renderGroupCard, groupCardText, groupSerifText } from './group-card';
 import { renderWrappedCard, wrappedCardText, wrappedSerifText } from './wrapped-card';
@@ -128,10 +129,34 @@ export async function GET(req: NextRequest) {
     if (!ilju) return new Response('bad pillar', { status: 400 });
     // g= 가 있으면 그 사람 여덟 글자 전체의 가장 센 묶음으로 한 줄·키워드를 바꾼다 (chart-traits). 출생정보는 받지 않는다.
     const c = iljuCardFor(ilju.stem, ilju.branch, parseTraitGroup(s.get('g')));
-    const style = (['a', 'b', 'c', 'ink', 'hanji'].includes(s.get('style') ?? '') ? s.get('style') : ME_DEFAULT_STYLE) as MeStyle | ArtStyle;
+    const style = (['a', 'b', 'c', 'ink', 'hanji', 'sumuk'].includes(s.get('style') ?? '') ? s.get('style') : ME_DEFAULT_STYLE) as MeStyle | ArtStyle | 'sumuk';
     const rawFmt = s.get('fmt');
     // tall(9:16 스토리)은 그림 카드(ink·hanji)만 그린다. 옛 a·b·c 디자인은 세로 4:5 로 돌려준다.
     const fmt: MeFmt = rawFmt === 'story' || rawFmt === 'tall' ? 'story' : 'og';
+    // 한지 디자인(2026-12-23) — 한지 바탕에 일간 오행 색 띠 동물. 지금 기본
+    if (style === 'sumuk') {
+      const sFmt: SumukFmt = rawFmt === 'tall' ? 'tall' : fmt;
+      const [body, serif, paper, animal, logo] = await Promise.all([
+        loadGoogleFont('Noto Sans KR', sumukBodyText(c), 500),
+        loadGoogleFont('Noto Serif KR', sumukSerifText(c), 700),
+        loadArt(req, sumukPaperPath),
+        loadArt(req, sumukAnimalPath(c)),
+        loadArt(req, sumukLogoPath),
+      ]);
+      const fonts = [
+        ...(body ? [{ name: 'NotoSansKR', data: body, weight: 500 as const, style: 'normal' as const }] : []),
+        ...(serif ? [{ name: 'NotoSerifKR', data: serif, weight: 700 as const, style: 'normal' as const }] : []),
+        ...fontConfig,
+      ];
+      return new ImageResponse(
+        renderSumukCard({
+          c, fmt: sFmt, assets: { paper, animal, logo },
+          body: body ? 'NotoSansKR, NotoSerifKR, sans-serif' : 'NotoSerifKR, ShillaKR, sans-serif',
+          serif: serif ? 'NotoSerifKR, NotoSansKR, serif' : 'NotoSansKR, ShillaKR, serif',
+        }),
+        { ...sumukSize(sFmt), fonts, headers: { 'Cache-Control': 'public, max-age=86400, s-maxage=31536000, immutable' } },
+      );
+    }
     if (style === 'ink' || style === 'hanji') {
       const artFmt: ArtFmt = rawFmt === 'tall' ? 'tall' : fmt;
       const [body, serif, art] = await Promise.all([

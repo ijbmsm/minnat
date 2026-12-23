@@ -3,7 +3,7 @@
  *
  * 쪽마다 그림(PNG)으로 구워 pdf-lib 으로 묶는다. 한글 글꼴을 PDF 에 심지 않아도 되고,
  * 카드와 같은 글꼴·그림으로 보인다(글자 검색은 안 된다). 공개 로더로 읽어서 출생정보는 들어가지 않는다.
- * 표지는 먹물 그림(JPG)을 PDF 에 바로 깔고 그 위에 어둡게 누르는 층·글자 층(투명 PNG)을 얹는다 — 크기를 줄이려고.
+ * 쪽마다 한지 결(JPG, PDF 에 한 번만 넣는다)을 깔고 그 위에 글자·그림 층(투명 PNG)을 얹는다 — 크기를 줄이려고.
  * ?dl=1 이면 내려받기(attachment), 아니면 브라우저에서 바로 연다(카톡 안 브라우저용).
  */
 import { ImageResponse } from 'next/og';
@@ -12,11 +12,11 @@ import { PDFDocument, rgb } from 'pdf-lib';
 import type { ReactElement } from 'react';
 import { loadPublicReading } from '@/lib/saju/reading-public';
 import { iljuCard } from '@/lib/saju/ilju';
-import { artPath } from '@/app/api/saju/og/art-card';
+import { sumukAnimalPath, sumukLogoPath, sumukPaperPath } from '@/app/api/saju/og/sumuk-card';
 import {
   PDF_PAGE, READING_TYPE_LABEL, canonicalShareSearch, paginate, pdfBlocks, readingCardText, readingFileName, sectionsVersion,
 } from '@/lib/saju/reading-share';
-import { fontEntry, loadBytes, loadGoogleFont, type OgFont } from '@/lib/saju/og-assets';
+import { fontEntry, loadBytes, loadGoogleFont, loadImage, type OgFont } from '@/lib/saju/og-assets';
 import { bodyPageText, coverText, renderBodyPage, renderCover } from '../pdf-pages';
 
 export const runtime = 'nodejs';
@@ -78,11 +78,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const typeLabel = READING_TYPE_LABEL[reading.type] ?? '사주 풀이';
   const header = `${c.pillar} 일주 · ${typeLabel}`;
   const coverCard = readingCardText(reading.ai_sections, 'tall');
-  const written = reading.ai_sections.filter((s) => s.body?.trim()).length;
-  const cover = {
-    c, typeLabel, text: coverCard, dateLabel: kstDateLabel(reading.created_at),
-    restCount: Math.max(0, written - 1 - coverCard.more.length),
-  };
+  const cover = { c, typeLabel, text: coverCard, dateLabel: kstDateLabel(reading.created_at) };
   const pages = paginate(pdfBlocks(reading.ai_sections));
 
   const coverT = coverText(cover);
@@ -90,13 +86,15 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const allSerif = uniq(coverT.serif + pageT.map((t) => t.serif).join(''));
   const allBody = uniq(coverT.body + pageT.map((t) => t.body).join(''));
 
-  const [art, shared] = await Promise.all([
-    loadBytes(req.url, artPath('ink', c.cycleNo, 'story')),
+  const [paper, animal, logo, shared] = await Promise.all([
+    loadBytes(req.url, sumukPaperPath),
+    loadImage(req.url, sumukAnimalPath(c)),
+    loadImage(req.url, sumukLogoPath),
     Math.max(allSerif.length, allBody.length) <= ONE_SHOT_CHARS ? fontsFor(allSerif, allBody) : Promise.resolve(null),
   ]);
 
   const images = await inBatches([
-    async () => png(renderCover({ ...cover, serif: SERIF, body: SANS }), shared ?? await fontsFor(coverT.serif, coverT.body)),
+    async () => png(renderCover({ ...cover, animal, logo, serif: SERIF, body: SANS }), shared ?? await fontsFor(coverT.serif, coverT.body)),
     ...pages.map((blocks, i) => async () => png(
       renderBodyPage({ blocks, pageNo: i + 1, pageCount: pages.length, header, serif: SERIF, body: SANS }),
       shared ?? await fontsFor(pageT[i].serif, pageT[i].body),
@@ -108,21 +106,19 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   doc.setCreator('drinkplace.kr');
   doc.setProducer('drinkplace.kr');
 
-  // 표지: 먹물 그림(4:5)을 쪽 높이에 맞춰 가운데에 → 어둡게 → 글자 층
-  const coverPage = doc.addPage([A4.w, A4.h]);
-  coverPage.drawRectangle({ x: 0, y: 0, width: A4.w, height: A4.h, color: rgb(0.04, 0.03, 0.027) });
-  if (art) {
-    try {
-      const jpg = await doc.embedJpg(art);
-      const w = (A4.h * jpg.width) / jpg.height;
-      coverPage.drawImage(jpg, { x: (A4.w - w) / 2, y: 0, width: w, height: A4.h });
-      coverPage.drawRectangle({ x: 0, y: 0, width: A4.w, height: A4.h, color: rgb(0.04, 0.03, 0.027), opacity: 0.74 });
-    } catch { /* 그림이 깨졌으면 단색 표지 */ }
+  // 모든 쪽: 한지색 → 한지 결(JPG 한 번만 넣고 쪽마다 타일로 깐다) → 글자·그림 층(투명 PNG)
+  let paperImg: Awaited<ReturnType<typeof doc.embedJpg>> | null = null;
+  if (paper) {
+    try { paperImg = await doc.embedJpg(paper); } catch { /* 결이 깨졌으면 단색 한지 */ }
   }
-  coverPage.drawImage(await doc.embedPng(images[0]), { x: 0, y: 0, width: A4.w, height: A4.h });
-
-  for (const bytes of images.slice(1)) {
+  // 한지 결 한 장(1120px)이 쪽 그림 1240px 폭에서 차지하는 크기 (pt)
+  const tile = (1120 / PDF_PAGE.width) * A4.w;
+  for (const bytes of images) {
     const page = doc.addPage([A4.w, A4.h]);
+    page.drawRectangle({ x: 0, y: 0, width: A4.w, height: A4.h, color: rgb(0.953, 0.933, 0.89) });
+    if (paperImg) {
+      for (let y = A4.h; y > 0; y -= tile) for (let x = 0; x < A4.w; x += tile) page.drawImage(paperImg, { x, y: y - tile, width: tile, height: tile });
+    }
     page.drawImage(await doc.embedPng(bytes), { x: 0, y: 0, width: A4.w, height: A4.h });
   }
   const out = await doc.save();
