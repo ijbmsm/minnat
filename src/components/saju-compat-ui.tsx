@@ -5,6 +5,9 @@
 
 import { INK, mix } from "@/lib/saju-ink";
 import { SAJU_CARD_FRAME } from "@/components/saju-ui";
+import { useContext } from "react";
+import { HanjiCtx } from "@/components/saju-hanji-panel";
+import { HANJI, HANJI_TYPE, hanjiButton, hanjiChoice, hanjiField, hanjiFieldLabel } from "@/components/saju-hanji";
 import { compatPlainRows, type PlainTone } from "@/lib/saju/compat-plain";
 import { birthDigitsError, partsToDigits } from "@/lib/saju/birth-date";
 import { BirthDateInput } from "./saju-birth-input";
@@ -47,25 +50,26 @@ export function CompatPersonInput({ label, form, onChange, idPrefix, showName = 
     onChange({ ...form, hour: v, unknownHour: false });
   }
 
-  const box: React.CSSProperties = {
+  const hj = useContext(HanjiCtx);
+  const box: React.CSSProperties = hj ? { ...hanjiField(), position: 'relative', display: 'flex', alignItems: 'center', padding: 0, minWidth: 0 } : {
     position: 'relative', display: 'flex', alignItems: 'center',
     border: `1px solid ${INK.cardLine}`, borderRadius: 10, background: INK.bg, minWidth: 0,
   };
   const inp: React.CSSProperties = {
     width: '100%', minWidth: 0, border: 'none', background: 'transparent', outline: 'none',
-    color: INK.ink, fontFamily: SANS, fontSize: 16, padding: '12px 30px 12px 12px',
+    color: INK.ink, fontFamily: hj ? HANJI.serif : SANS, fontSize: hj ? 18 : 16, padding: '12px 30px 12px 12px',
   };
   const unit: React.CSSProperties = { position: 'absolute', right: 11, fontFamily: SANS, fontSize: 13, color: INK.ink45, pointerEvents: 'none' };
-  const fieldLabel: React.CSSProperties = { fontFamily: SANS, fontSize: 13, fontWeight: 600, color: INK.ink70, margin: '0 0 7px' };
+  const fieldLabel: React.CSSProperties = hj ? { ...hanjiFieldLabel(), margin: '0 0 6px' } : { fontFamily: SANS, fontSize: 13, fontWeight: 600, color: INK.ink70, margin: '0 0 7px' };
 
-  const dateInput: React.CSSProperties = {
+  const dateInput: React.CSSProperties = hj ? hanjiField() : {
     width: '100%', boxSizing: 'border-box', border: `1px solid ${INK.cardLine}`, borderRadius: 10,
     background: INK.bg, outline: 'none', color: INK.ink, fontFamily: SANS, fontSize: 16, padding: '12px 12px',
   };
 
   return (
-    <div style={{ ...SAJU_CARD_FRAME, padding: '18px 18px 20px' }}>
-      {label && <p style={{ margin: '0 0 14px', fontFamily: SANS, fontSize: 15, fontWeight: 700, color: INK.ink }}>{label}</p>}
+    <div style={hj ? undefined : { ...SAJU_CARD_FRAME, padding: '18px 18px 20px' }}>
+      {label && <p style={hj ? { ...HANJI_TYPE.head, margin: '0 0 14px' } : { margin: '0 0 14px', fontFamily: SANS, fontSize: 15, fontWeight: 700, color: INK.ink }}>{label}</p>}
 
       <label htmlFor={`${idPrefix}-birth`} style={{ ...fieldLabel, display: 'block' }}>생년월일 (양력)</label>
       <BirthDateInput
@@ -109,7 +113,7 @@ export function CompatPersonInput({ label, form, onChange, idPrefix, showName = 
           return (
             <button key={s} type="button" role="radio" aria-checked={on}
               onClick={() => onChange({ ...form, sex: s })}
-              style={{
+              style={hj ? hanjiChoice(on) : {
                 minHeight: 44, borderRadius: 10, cursor: 'pointer', fontFamily: SANS, fontSize: 15, fontWeight: on ? 700 : 500,
                 border: `1px solid ${on ? INK.gold : INK.cardLine}`,
                 background: on ? mix(INK.gold, 0x1f) : INK.bg, color: on ? INK.ink : INK.ink70,
@@ -135,7 +139,10 @@ export function CompatPersonInput({ label, form, onChange, idPrefix, showName = 
 }
 
 /** 금색 큰 버튼 */
-export function GoldButton({ children, onClick, disabled }: { children: React.ReactNode; onClick: () => void; disabled?: boolean }) {
+export function GoldButton({ children, onClick, disabled, pay = false }: { children: React.ReactNode; onClick: () => void; disabled?: boolean; pay?: boolean }) {
+  const hj = useContext(HanjiCtx);
+  // 한지 화면: 주 버튼은 먹색 면, 돈 내는 버튼만 인주색 (docs/saju-hanji-spec.md §3)
+  if (hj) return <button onClick={onClick} disabled={disabled} style={{ ...hanjiButton(pay ? 'pay' : true), width: '100%', cursor: disabled ? 'default' : 'pointer', opacity: disabled ? 0.6 : 1 }}>{children}</button>;
   return (
     <button onClick={onClick} disabled={disabled}
       style={{ width: '100%', minHeight: 52, borderRadius: 12, border: 'none', cursor: disabled ? 'default' : 'pointer',

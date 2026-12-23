@@ -99,3 +99,56 @@ describe('사주 화면 전체 디자인 검사', () => {
     });
   }
 });
+
+/**
+ * 한지 화면 — 정본은 종합 풀이 결과 화면 (docs/saju-hanji-spec.md, 2026-12-23).
+ * 한지 부품과 한지로 옮긴 화면 구간에서는 글자 여덟 단계·모서리 3 이하·흰색 없음·고정폭 글꼴 없음을 지킨다.
+ * 한자·간지를 그림처럼 크게 쓰는 글자(26 이상)와 clamp() 는 부품이 정한 값이라 통과시킨다.
+ */
+const HANJI_SIZES = new Set([12, 13.5, 14.5, 16, 16.5, 18, 22]);
+function hanjiHits(src: string, from = 0): string[] {
+  const L = src.split('\n');
+  const hits: string[] = [];
+  L.forEach((l, i) => {
+    const art = L.slice(Math.max(0, i - 6), i + 1).some(x => x.includes('saju-ui: 그림'));
+    for (const m of l.matchAll(/fontSize:\s*([0-9.]+)\b/g)) {
+      const n = Number(m[1]);
+      if (n < 26 && !HANJI_SIZES.has(n)) hits.push(`${from + i + 1}: 글자 크기 ${n} — 여덟 단계 밖 (HANJI_TYPE)`);
+    }
+    for (const m of l.matchAll(/borderRadius:\s*(?:[^,}]*\?\s*)?(\d+)(?:\s*:\s*(\d+))?/g)) {
+      for (const g of [m[1], m[2]]) if (g !== undefined && Number(g) > 3 && Number(g) !== 999 && !art) hits.push(`${from + i + 1}: 모서리 ${g} — 한지 화면은 3 이하`);
+    }
+    // 바탕·글자색으로 쓴 흰색만 — SVG 마스크의 흰색은 색이 아니라 가림값이다
+    if (/(background|backgroundColor|color):\s*["'`]#fff(fff)?\b/i.test(l)) hits.push(`${from + i + 1}: 흰색 — paperLight 를 쓴다`);
+    if (/fontFamily:\s*MONO\b/.test(l)) hits.push(`${from + i + 1}: 고정폭 글꼴`);
+  });
+  return hits;
+}
+/** 파일에서 함수 하나의 구간(다음 최상위 선언 전까지)만 잘라 온다 */
+function sliceFn(src: string, name: string): { text: string; line: number } {
+  const a = src.search(new RegExp(String.raw`^(export )?function ${name}\(`, 'm'));
+  if (a < 0) throw new Error(`${name} 을 찾지 못했다`);
+  const rest = src.slice(a + 1);
+  const b = rest.search(/^(export )?(function|const) /m);
+  return { text: src.slice(a, b < 0 ? undefined : a + 1 + b), line: src.slice(0, a).split('\n').length - 1 };
+}
+
+describe('한지 화면 검사 (docs/saju-hanji-spec.md)', () => {
+  for (const f of ['src/components/saju-hanji.tsx', 'src/components/saju-hanji-panel.tsx']) {
+    it(f, () => {
+      expect(hanjiHits(readFileSync(join(process.cwd(), f), 'utf8'))).toEqual([]);
+    });
+  }
+  const page = readFileSync(join(process.cwd(), 'src/components/saju-page.tsx'), 'utf8');
+  for (const fn of ['HanjiSectionCard', 'FullResultView', 'ManseTab', 'OhaengTab', 'DaeunTab', 'OlhaeTab', 'FormPillarPreview', 'SijinPicker', 'SajuPage', 'NameSection']) {
+    it(`saju-page.tsx ${fn}`, () => {
+      const { text, line } = sliceFn(page, fn);
+      expect(text.length).toBeGreaterThan(200);
+      expect(hanjiHits(text, line)).toEqual([]);
+    });
+  }
+  it('검사기가 어긴 것을 잡는다', () => {
+    expect(hanjiHits('fontSize: 15, borderRadius: 12')).toHaveLength(2);
+    expect(hanjiHits("fontSize: 60, borderRadius: 2, fontSize: 'clamp(22px, 5.8vw, 25px)'")).toEqual([]);
+  });
+});

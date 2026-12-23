@@ -23,7 +23,7 @@ import {
   type Report2027Data, type ReportDomain, type ReportFact,
 } from './report2027';
 
-export const REPORT_PROMPT_VERSION = '1.6.0'; // 1.6.0 사주 글 기준 한 벌(writing-standard.ts): 점수 숫자 금지·제목 명사 끝·해볼 것 두 말끝·용어 근거 자리마다 2개·한 문장 45자. 2026-12-23 해요체·문장 더 넉넉히·달마다 more (1.2.0) + im-not-ai AI 말투 규칙 (1.3.0) + 점수·같은 말 반복·뜻 없는 제목 (1.4.0) + 사이트 공통 기준 docs/saju-style.md 맞춤 (1.5.0)
+export const REPORT_PROMPT_VERSION = '1.7.0'; // 1.7.0 "~면 돼요" 말끝 금지(본보기 문장에도 있었다). 1.6.0 사주 글 기준 한 벌(writing-standard.ts): 점수 숫자 금지·제목 명사 끝·해볼 것 두 말끝·용어 근거 자리마다 2개·한 문장 45자. 2026-12-23 해요체·문장 더 넉넉히·달마다 more (1.2.0) + im-not-ai AI 말투 규칙 (1.3.0) + 점수·같은 말 반복·뜻 없는 제목 (1.4.0) + 사이트 공통 기준 docs/saju-style.md 맞춤 (1.5.0)
 
 /** 결제 직전에 고르는 "지금 상황" — 할 것(todo)을 이 사람 생활에 맞춘다 (2026-12-22 토론: 직장인 말만 나온다는 지적) */
 export const SITUATIONS = ['office', 'self', 'student', 'rest'] as const;
@@ -119,7 +119,7 @@ JSON 하나만 써요. 앞뒤 설명 없이. 모양:
 </example>
 <example>
 (다른 사람: 등불 바탕, 연애가 흔들리는 달)
-{"month": 10, "title": "말 한마디가 커지는 달", "line": {"t": "10월엔 가까운 사이에서 부딪히는 일이 생기기 쉬워서, 작은 말이 크게 번지기 쉬워요.", "b": ["M10.love.0"]}, "more": {"t": "일 쪽은 무난해서, 마음 쓸 일은 관계 하나로 좁혀 두면 돼요.", "b": ["M10.career.score"]}, "todo": {"t": "10월에 할 중요한 얘기는 메시지보다 만나서, 낮에 하는 게 좋아요.", "b": ["M10.love.0"]}}
+{"month": 10, "title": "말 한마디가 커지는 달", "line": {"t": "10월엔 가까운 사이에서 부딪히는 일이 생기기 쉬워서, 작은 말이 크게 번지기 쉬워요.", "b": ["M10.love.0"]}, "more": {"t": "일 쪽은 무난해서, 마음 쓸 일은 관계 하나로 좁혀 두는 게 좋아요.", "b": ["M10.career.score"]}, "todo": {"t": "10월에 할 중요한 얘기는 메시지보다 만나서, 낮에 하는 게 좋아요.", "b": ["M10.love.0"]}}
 </example>
 <example>
 (다른 사람: 큰 산 바탕, 일 분야, 회사원)

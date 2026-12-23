@@ -6,7 +6,8 @@
  *
  * 기준 사주는 결과 화면에서 마지막으로 본 내 사주(rememberMyChart). 없으면 사주 보러 가는 버튼만 보인다.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
+import { HanjiCtx } from "@/components/saju-hanji-panel";
 import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import type { FourPillars } from "@/lib/saju/engine";
@@ -542,6 +543,7 @@ export function TodayLuckCard({ me, onFlip }: { me: SavedMe; onFlip?: () => void
 
 /** 결과 화면·흐름 탭에 놓는 작은 입구 */
 export function DogamEntry({ compact = false }: { compact?: boolean }) {
+  const hj = useContext(HanjiCtx);
   const [state, setState] = useState<{ drawn: boolean; streak: number; got: number } | null>(null);
   useEffect(() => {
     const s = loadDogam();
@@ -550,9 +552,9 @@ export function DogamEntry({ compact = false }: { compact?: boolean }) {
   }, []);
   return (
     <Link href="/saju/dogam" style={{ display: 'flex', alignItems: 'center', gap: 12, textDecoration: 'none', minHeight: compact ? 54 : 64,
-      padding: compact ? '10px 14px' : '12px 18px', borderRadius: 12, boxSizing: 'border-box',
-      border: `1px solid ${mix(INK.gold, 0.5)}`, background: INK.bgRaise }}>
-      <span aria-hidden style={{ width: 38, height: 50, flex: '0 0 auto', borderRadius: 6, display: 'grid', placeItems: 'center',
+      padding: compact ? '10px 14px' : '12px 18px', borderRadius: hj ? 2 : 12, boxSizing: 'border-box',
+      border: `1px solid ${hj ? INK.cardLine : mix(INK.gold, 0.5)}`, background: INK.bgRaise }}>
+      <span aria-hidden style={{ width: 38, height: 50, flex: '0 0 auto', borderRadius: hj ? 2 : 6, display: 'grid', placeItems: 'center',
         background: INK.bgRaise, border: `1px solid ${mix(INK.gold, 0.6)}`, fontFamily: SERIF, fontSize: 20, color: INK.gold }}>命</span>
       <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
         <span style={{ fontFamily: SANS, fontSize: 15, fontWeight: 700, color: INK.ink }}>

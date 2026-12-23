@@ -90,7 +90,7 @@ export const SAMPLE_TEXT: Report2027Text = {
       todo: { t: '휴가는 9월에 쓰고, 일보다 가까운 사람에게 시간을 내 보세요.', b: ['M09.career.score', 'M09.love.1'] } },
     { month: 10, title: '자리가 흔들리는 달',
       line: { t: '10월은 1년 중 가장 낮은 달이고, 이사나 관계 변화가 생기기 쉬워요.', b: ['M10.total.score', 'M10.total.1'] },
-      more: { t: '일 쪽은 큰 책임을 맡을 기회가 있어서, 마음 쓸 일은 관계 하나로 좁혀 두면 돼요.', b: ['M10.career.1', 'M10.career.score'] },
+      more: { t: '일 쪽은 큰 책임을 맡을 기회가 있어서, 마음 쓸 일은 관계 하나로 좁혀 두는 게 좋아요.', b: ['M10.career.1', 'M10.career.score'] },
       todo: { t: '10월엔 자리가 흔들리기 쉬우니, 계약 만료나 이사 일정은 9월 안에 미리 정해 두는 게 좋아요.', b: ['M10.total.1', 'M09.total.score'] } },
     { month: 11, title: '돈보다 준비하는 달',
       line: { t: '11월은 돈보다 공부나 준비에 마음이 가는 달이라, 들어오는 돈은 조금 줄기 쉬워요.', b: ['M11.money.1', 'M11.money.score'] },
@@ -103,7 +103,7 @@ export const SAMPLE_TEXT: Report2027Text = {
   ],
   turns: [
     { t: '5월에 가장 크게 올라 6월에 1년 중 가장 높아지고, 7월에 가장 크게 내려가요.', b: ['Y.turn.up', 'M06.total.score', 'Y.turn.down'] },
-    { t: '그래서 올해 승부는 5~6월이고, 7월부터는 거둔 걸 지키는 쪽으로 바꾸면 돼요.', b: ['Y.turn.up', 'M06.total.score', 'Y.turn.down'] },
+    { t: '그래서 올해 승부는 5~6월이고, 7월부터는 거둔 걸 지키는 쪽으로 바꾸는 게 좋아요.', b: ['Y.turn.up', 'M06.total.score', 'Y.turn.down'] },
   ],
   decade: { t: '지금 10년 흐름(대운)은 독특한 생각과 직감(편인)이 이끌어서, 2022~2031년은 생각이 깊어지는 시기고 2027년은 그 6번째 해예요.', b: ['T.decade', 'D.now'] },
 };
