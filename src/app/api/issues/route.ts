@@ -12,6 +12,8 @@ export async function GET(request: NextRequest) {
   let issues = await getIssues({
     camp: camp ?? undefined,
     category: category ?? undefined,
+    // 상한 없이 1,000건(약 2.3MB)을 매번 보내던 공개 주소. 사이트는 쓰지 않는다.
+    limit: 100,
   });
 
   if (sort === "score") {
