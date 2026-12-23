@@ -16,6 +16,8 @@ import { BirthDateInput } from "./saju-birth-input";
 import { GoldButton } from "./saju-compat-ui";
 import { CheckoutSheet, ev, useReport2027Paywall } from "./saju-paywall";
 import { MonthBars, Report2027Full, SANS, SERIF } from "./saju-2027-report";
+import { SAJU_CARD, SajuAccent, SajuCard, SajuKicker, SajuRule } from "./saju-ui";
+import type { Stem } from "@/lib/saju/constants";
 import { priceOf, won } from "@/lib/saju/paywall/catalog";
 import { PAYAPP_SCRIPT } from "@/lib/saju/paywall/payapp";
 import type { PayResult } from "@/lib/saju/paywall/adapter";
@@ -81,6 +83,7 @@ export function Saju2027ReportPage() {
   const [err, setErr] = useState<string | null>(null);
   const [person, setPerson] = useState<Person | null>(null);
   const [teaser, setTeaser] = useState<Report2027Teaser | null>(null);
+  const [dayStem, setDayStem] = useState<Stem | null>(null);
   const [sheet, setSheet] = useState(false);
   const [paid, setPaid] = useState<{ data: Report2027Data; text: Report2027Text; chart?: Report2027Chart } | null>(null);
   const [waiting, setWaiting] = useState<string | null>(null);
@@ -154,9 +157,9 @@ export function Saju2027ReportPage() {
     setBusy(true); setErr(null);
     try {
       const res = await fetch("/api/saju/2027-report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ person: p }) });
-      const data = await res.json() as { teaser?: Report2027Teaser; error?: string };
+      const data = await res.json() as { teaser?: Report2027Teaser; dayStem?: Stem; error?: string };
       if (!res.ok || !data.teaser) { setErr(data.error ?? "다시 해 주세요."); return; }
-      setPerson(p); setTeaser(data.teaser);
+      setPerson(p); setTeaser(data.teaser); setDayStem(data.dayStem ?? null);
       const order = new URLSearchParams(window.location.search).get("order");
       if (order) { waitForPaid(p, order, situation); return; }
       track("saju_lock_view", ev(pw, "report2027", { reading: "page", place: "report", hour: p.hour !== null }));
@@ -204,10 +207,11 @@ export function Saju2027ReportPage() {
 
   return (
     <Shell wide>
+      <SajuAccent stem={dayStem}>
       <div className={teaser ? "mx-auto max-w-[560px] lg:grid lg:max-w-none lg:grid-cols-[380px_minmax(0,1fr)] lg:items-start lg:gap-10" : "mx-auto max-w-[560px]"}>
       <div className={teaser ? "lg:sticky lg:top-20" : undefined}>
       <div style={{ textAlign: "center", padding: "24px 0 18px" }}>
-        <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.gold }}>2027 정미년</p>
+        <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.accent }}>2027 정미년</p>
         <h1 style={{ margin: "6px 0 0", fontFamily: SERIF, fontSize: 27, fontWeight: 700, lineHeight: 1.35, wordBreak: "keep-all" }}>내 2027, 열두 달 계획표</h1>
         <p style={{ margin: "8px 0 0", fontFamily: SANS, fontSize: 15, color: INK.ink70, lineHeight: 1.6, wordBreak: "keep-all" }}>
           생일과 태어난 시간으로 달마다 일·돈·연애 점수를 계산해요. 열두 달 그래프는 무료예요.
@@ -215,14 +219,14 @@ export function Saju2027ReportPage() {
       </div>
 
       {waiting ? (
-        <div role="status" style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 14, background: INK.card, padding: "28px 18px", textAlign: "center" }}>
+        <div role="status" style={{ ...SAJU_CARD, textAlign: "center" }}>
           <p style={{ margin: 0, fontFamily: SERIF, fontSize: 19, fontWeight: 700, lineHeight: 1.5, wordBreak: "keep-all" }}>{waiting}</p>
           <p style={{ margin: "10px 0 0", fontFamily: SANS, fontSize: 13.5, color: INK.ink45, lineHeight: 1.6, wordBreak: "keep-all" }}>
             이 화면을 닫지 말고 기다려 주세요. 닫았다면 같은 주소를 다시 열면 이어서 열려요.
           </p>
         </div>
       ) : (
-      <div style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 14, background: INK.card, padding: "18px 16px" }}>
+      <div style={SAJU_CARD}>
         <label htmlFor="r-birth" style={labelS}>생일 8자리</label>
         <BirthDateInput id="r-birth" year={f.year} month={f.month} day={f.day} minYear={1900} forceShowError={tried}
           inputStyle={field} onChange={p => setF(prev => ({ ...prev, ...p }))} />
@@ -250,23 +254,22 @@ export function Saju2027ReportPage() {
 
       {teaser && (
         <div ref={resultRef} className="lg:!mt-6" style={{ marginTop: 24, display: "flex", flexDirection: "column", gap: 18, scrollMarginTop: 72 }}>
-          <div>
-            <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.ink45 }}>내 2027</p>
+          <SajuCard>
+            <SajuKicker>내 2027</SajuKicker>
             <p style={{ margin: "4px 0 0", fontFamily: SERIF, fontSize: 22, fontWeight: 700, lineHeight: 1.4, wordBreak: "keep-all" }}>
               {teaser.score}점, {teaser.phrase}
             </p>
             <p style={{ margin: "6px 0 0", fontFamily: SANS, fontSize: 14, color: INK.ink70, lineHeight: 1.6, wordBreak: "keep-all" }}>
               {teaser.topPercent !== null
-                ? <>같은 계산 1만 건 중 <b style={{ color: INK.gold }}>상위 {teaser.topPercent}%</b>예요. 50점이 보통이에요.</>
+                ? <>같은 계산 1만 건 중 <b style={{ color: INK.accent }}>상위 {teaser.topPercent}%</b>예요. 50점이 보통이에요.</>
                 : teaser.score >= 50 ? <>50점이 보통이에요.</> : <>50점이 보통이라 조금 아래예요. 벌이기보다 지키는 쪽으로 가면 되는 해예요.</>}
             </p>
             <p style={{ margin: "6px 0 0", fontFamily: SANS, fontSize: 15, color: INK.ink70, lineHeight: 1.6 }}>
-              좋은 달은 <b style={{ color: INK.gold }}>{teaser.best.join("월·")}월</b>, 가장 낮은 달은 <b style={{ color: INK.ink }}>{teaser.worst}월</b>이에요.
+              좋은 달은 <b style={{ color: INK.accent }}>{teaser.best.join("월·")}월</b>, 가장 낮은 달은 <b style={{ color: INK.ink }}>{teaser.worst}월</b>이에요.
             </p>
-          </div>
-          <div style={{ background: INK.panel, borderRadius: 14, padding: 16 }}>
+            <SajuRule />
             <MonthBars totals={teaser.totals} best={teaser.best} worst={teaser.worst} caption="달마다 전체 점수 · 50이 보통" />
-          </div>
+          </SajuCard>
           {!teaser.hourKnown && (
             <p style={{ margin: 0, fontFamily: SANS, fontSize: 13.5, color: INK.ink70, lineHeight: 1.6, wordBreak: "keep-all" }}>
               태어난 시간 없이 계산했어요. 시간을 알면 다시 넣어 보세요. 열 명 중 네 명쯤은 좋은 달이 바뀌어요.
@@ -279,7 +282,7 @@ export function Saju2027ReportPage() {
           </div>
           <DomainYear rows={teaser.domainYear} />
 
-          <div style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 14, background: INK.card, padding: "18px 16px" }}>
+          <div style={SAJU_CARD}>
             <p style={{ margin: 0, fontFamily: SERIF, fontSize: 19, fontWeight: 700, lineHeight: 1.45, wordBreak: "keep-all" }}>
               정밀 풀이에서 더 보는 것
             </p>
@@ -332,6 +335,7 @@ export function Saju2027ReportPage() {
       )}
 
       </div>
+      </SajuAccent>
 
       {sheet && teaser && (
         <CheckoutSheet product="report2027" pw={pw} reading="page" lockedTitles={teaser.lockedTitles}
@@ -349,7 +353,7 @@ export function Saju2027ReportPage() {
 function Taste({ taste }: { taste: Report2027Teaser["taste"] }) {
   const top = Math.max(...DOMAIN_ROWS.map(([d]) => taste.scores[d]));
   return (
-    <div style={{ background: INK.panel, borderRadius: 14, padding: "16px 16px 14px" }}>
+    <div style={SAJU_CARD}>
       <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.ink45 }}>내 최고의 달 맛보기</p>
       <p style={{ margin: "4px 0 0", fontFamily: SERIF, fontSize: 19, fontWeight: 700, lineHeight: 1.45, wordBreak: "keep-all" }}>
         {taste.month}월은 1년 중 전체 점수가 가장 높아요
@@ -357,7 +361,7 @@ function Taste({ taste }: { taste: Report2027Teaser["taste"] }) {
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, marginTop: 12 }}>
         {DOMAIN_ROWS.map(([d, label]) => (
           <div key={d} style={{ textAlign: "center" }}>
-            <div style={{ fontFamily: SANS, fontSize: 26, fontWeight: 800, lineHeight: 1.1, color: taste.scores[d] === top ? INK.gold : INK.ink }}>{taste.scores[d]}</div>
+            <div style={{ fontFamily: SANS, fontSize: 26, fontWeight: 800, lineHeight: 1.1, color: taste.scores[d] === top ? INK.accent : INK.ink }}>{taste.scores[d]}</div>
             <div style={{ marginTop: 2, fontFamily: SANS, fontSize: 13, color: INK.ink70 }}>{label}</div>
           </div>
         ))}
@@ -377,7 +381,7 @@ function Taste({ taste }: { taste: Report2027Teaser["taste"] }) {
 /** 가장 낮은 달 — 왜 낮은지는 무료로, 그 달 피할 것은 정밀 풀이에 */
 function LowMonth({ low }: { low: Report2027Teaser["low"] }) {
   return (
-    <div style={{ background: INK.panel, borderRadius: 14, padding: "16px 16px 14px" }}>
+    <div style={SAJU_CARD}>
       <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.ink45 }}>조심할 달 미리보기</p>
       <p style={{ margin: "4px 0 0", fontFamily: SERIF, fontSize: 19, fontWeight: 700, lineHeight: 1.45, wordBreak: "keep-all" }}>
         {low.month}월은 1년 중 점수가 가장 낮아요
@@ -398,7 +402,7 @@ function LowMonth({ low }: { low: Report2027Teaser["low"] }) {
 function DomainYear({ rows }: { rows: Report2027Teaser["domainYear"] }) {
   const lead = rows[0];
   return (
-    <div style={{ background: INK.panel, borderRadius: 14, padding: "16px 16px 14px" }}>
+    <div style={SAJU_CARD}>
       <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.ink45 }}>2027 분야별 평균</p>
       <p style={{ margin: "4px 0 0", fontFamily: SERIF, fontSize: 19, fontWeight: 700, lineHeight: 1.45, wordBreak: "keep-all" }}>
         올해 가장 센 건 {lead.label}이에요
@@ -408,9 +412,9 @@ function DomainYear({ rows }: { rows: Report2027Teaser["domainYear"] }) {
           <div key={r.domain} style={{ display: "grid", gridTemplateColumns: "72px 1fr 36px", alignItems: "center", gap: 10, fontFamily: SANS }}>
             <span style={{ fontSize: 14, color: INK.ink70, fontWeight: 600 }}>{r.label}</span>
             <span aria-hidden style={{ height: 8, borderRadius: 4, background: "rgb(var(--sj-ink-rgb, 0 0 0) / 0.08)", position: "relative", overflow: "hidden" }}>
-              <span style={{ position: "absolute", inset: 0, width: `${Math.max(4, Math.min(100, r.avg))}%`, borderRadius: 4, background: r === lead ? INK.gold : INK.ink45 }} />
+              <span style={{ position: "absolute", inset: 0, width: `${Math.max(4, Math.min(100, r.avg))}%`, borderRadius: 4, background: r === lead ? INK.accent : INK.ink28 }} />
             </span>
-            <span style={{ fontSize: 15, fontWeight: 800, textAlign: "right", color: r === lead ? INK.gold : INK.ink }}>{r.avg}</span>
+            <span style={{ fontSize: 15, fontWeight: 800, textAlign: "right", color: r === lead ? INK.accent : INK.ink }}>{r.avg}</span>
           </div>
         ))}
       </div>
