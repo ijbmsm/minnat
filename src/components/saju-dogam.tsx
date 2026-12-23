@@ -30,13 +30,14 @@ function todayIso(): string {
   return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 import { INK, mix } from "@/lib/saju-ink";
+import { TONE_GRADE } from "@/lib/saju/writing-standard";
 
 const SERIF = 'var(--font-noto-serif-kr), "Apple SD Gothic Neo", serif';
 const MONO  = 'var(--font-ibm-plex-mono), "Courier New", monospace';
 const SANS  = 'var(--font-sans), "Apple SD Gothic Neo", sans-serif';
 const OH: Record<Element, string> = { 목: "var(--sj-el-wood)", 화: "var(--sj-el-fire)", 토: "var(--sj-el-earth)", 금: "var(--sj-el-metal)", 수: "var(--sj-el-water)" };
 const TONE_COLOR: Record<FlowTone, string> = { 대길: 'var(--sj-gold)', 길: 'var(--sj-el-wood)', 평: 'var(--sj-ink45)', 주의: 'var(--sj-el-fire)' };
-const TONE_WORD: Record<FlowTone, string> = { 대길: '아주 좋음', 길: '좋음', 평: '보통', 주의: '조심' };
+const TONE_WORD: Record<FlowTone, string> = TONE_GRADE;
 const TONE_LINE: Record<FlowTone, string> = {
   대길: '오늘은 미뤄 둔 일을 밀어붙여도 되는 날이에요.',
   길:   '작게 시도해 보기 좋은 날이에요.',

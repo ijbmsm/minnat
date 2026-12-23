@@ -25,9 +25,9 @@ import type { ChartFacts } from './chart';
 import type { YongSinResult, BodyStrength } from './advanced';
 
 export type FlowDomain = 'total' | 'love' | 'money' | 'career';
-export const FLOW_DOMAINS: readonly FlowDomain[] = ['total', 'love', 'money', 'career'];
+export const FLOW_DOMAINS: readonly FlowDomain[] = ['total', 'career', 'money', 'love']; // 화면 순서 = 총운 · 일 · 돈 · 연애 (writing-standard DOMAIN_NAMES)
 export const FLOW_DOMAIN_LABEL: Record<FlowDomain, string> = {
-  total: '총운', love: '연애', money: '재물', career: '일',
+  total: '총운', love: '연애', money: '돈', career: '일',
 };
 
 export type FlowTone = '대길' | '길' | '평' | '주의';
@@ -506,12 +506,12 @@ export function thisYearPromptBlock(inp: FlowInput, year: number, monthNow: numb
   return [
     `[올해 ${year}년 — "올해" 섹션은 여기서 근거를 하나 이상 골라 문장에 넣어]`,
     `  올해 들어온 기운: ${els}`,
-    `  올해 전체: ${why(yr, 'total')} / 연애: ${why(yr, 'love')} / 재물: ${why(yr, 'money')} / 일: ${why(yr, 'career')}`,
+    `  올해 전체: ${why(yr, 'total')} / 일: ${why(yr, 'career')} / 돈: ${why(yr, 'money')} / 연애: ${why(yr, 'love')}`,
     `  올해 남은 달: ${rest.map(p => `${p.month}월(${why(p, 'total')})`).join(', ')}`,
   ].join('\n');
 }
 
-const DOMAIN_KO: Record<FlowDomain, string> = { total: '전체', love: '연애', money: '재물', career: '일' };
+const DOMAIN_KO: Record<FlowDomain, string> = { total: '전체', love: '연애', money: '돈', career: '일' };
 
 /** 이유 문구에서 괄호 속 명리 용어를 뺀다 — 풀이 본문에 용어가 새지 않게. */
 function plainReason(p: FlowPoint, d: FlowDomain): string {

@@ -144,7 +144,7 @@ const TAG_LINE: Record<string, string> = {
 };
 const TAG_ORDER = ['충', '귀인', '합', '공망', '역마', '도화'];
 
-const BODY_PLAIN = { strong: '내 힘이 센 편이라 쓰고 내보낼 때 풀려요', weak: '기댈 힘이 필요한 편이라 채우고 도움받을 때 풀려요', neutral: '어느 쪽으로도 크게 기울지 않은 편이에요' } as const;
+const BODY_PLAIN = { strong: '내 힘이 센 편이라 쓰고 내보낼 때 풀려요', weak: '내 힘이 약한 편이라 채우고 도움받을 때 풀려요', neutral: '어느 쪽으로도 크게 기울지 않은 편이에요' } as const;
 
 // ── 계산 ──
 

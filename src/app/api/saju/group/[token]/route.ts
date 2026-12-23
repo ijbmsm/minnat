@@ -12,6 +12,7 @@ import { PersonSchema } from '@/lib/saju/compat-server';
 import { cleanName } from '@/lib/saju/chemi';
 import { GROUP_MAX } from '@/lib/saju/group';
 import { computeMember, hashKey, insertMember, newMemberKey } from '@/lib/saju/group-server';
+import { SAJU_ERROR } from '@/lib/saju/error-copy';
 
 const JoinBody = z.object({ name: z.string().min(1).max(30), person: PersonSchema });
 const LeaveBody = z.object({ memberId: z.string().uuid(), memberKey: z.string().min(16).max(64) });
@@ -30,7 +31,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
   const { token } = await params;
   let body: z.infer<typeof JoinBody>;
   try { body = JoinBody.parse(await req.json()); }
-  catch { return NextResponse.json({ error: '잘못된 요청 형식' }, { status: 400 }); }
+  catch { return NextResponse.json({ error: SAJU_ERROR.badRequest }, { status: 400 }); }
   if (!cleanName(body.name)) return NextResponse.json({ error: '이름을 적어 주세요.' }, { status: 400 });
 
   const g = await findGroup(token);
@@ -39,7 +40,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
 
   const ipHash = await ipHashFrom(req.headers);
   if (!(await checkRateLimit(joinLimiter, ipHash ?? 'noip')).allowed) {
-    return NextResponse.json({ error: '오늘은 더 못 들어가요. 내일 다시 해 주세요.' }, { status: 429 });
+    return NextResponse.json({ error: '오늘은 더 못 들어가요. 내일 다시 열려요.' }, { status: 429 });
   }
 
   const svc = createServiceClient();
@@ -52,7 +53,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
 
   const memberKey = newMemberKey();
   const { data: m, error } = await insertMember(svc, { ...row, group_id: g.id, member_key: await hashKey(memberKey) });
-  if (error || !m) return NextResponse.json({ error: '못 들어갔어요. 다시 해 주세요.' }, { status: 500 });
+  if (error || !m) return NextResponse.json({ error: '못 들어갔어요. 다시 눌러 주세요.' }, { status: 500 });
 
   const res: GroupJoinResponse = { memberId: m.id, memberKey };
   return NextResponse.json(res);
@@ -62,13 +63,13 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ t
   const { token } = await params;
   let body: z.infer<typeof LeaveBody>;
   try { body = LeaveBody.parse(await req.json()); }
-  catch { return NextResponse.json({ error: '잘못된 요청 형식' }, { status: 400 }); }
+  catch { return NextResponse.json({ error: SAJU_ERROR.badRequest }, { status: 400 }); }
   const g = await findGroup(token);
   if (!g) return NextResponse.json({ error: '없는 방이에요.' }, { status: 404 });
   const svc = createServiceClient();
   const { data, error } = await svc.from('saju_group_members')
     .delete().eq('group_id', g.id).eq('id', body.memberId).eq('member_key', await hashKey(body.memberKey)).select('id');
-  if (error) return NextResponse.json({ error: '다시 해 주세요.' }, { status: 500 });
+  if (error) return NextResponse.json({ error: '다시 눌러 주세요.' }, { status: 500 });
   if (!data?.length) return NextResponse.json({ error: '내 자리만 뺄 수 있어요.' }, { status: 403 });
   // 마지막 사람이 나가면 방도 지운다 (빈 방을 30일 들고 있을 이유가 없다)
   const { count } = await svc.from('saju_group_members').select('id', { count: 'exact', head: true }).eq('group_id', g.id);

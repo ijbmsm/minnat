@@ -6,6 +6,7 @@ import { describe, it, expect } from 'vitest';
 import { parseSections, runPaidReading, generateSections, type PaidReadingDeps } from '../pipeline';
 import { readingCacheKey, NATAL_FEATURES, COMPAT_FEATURE, sectionsPromptBlock } from '../features';
 import { SECTION_TITLES, COMPAT_SECTION_TITLES } from '../sections';
+import { SAJU_ERROR } from '../error-copy';
 
 type Sec = { label?: string; title: string; body: string };
 const RAW = JSON.stringify([{ label: '[총평]', title: 't', body: 'b' }]);
@@ -129,13 +130,13 @@ describe('runPaidReading', () => {
 
   it('LLM 실패: 예약 해제 → 환불 → 502', async () => {
     const { deps, calls } = fake({}, { llmFails: true });
-    expect(await runPaidReading(deps)).toEqual({ ok: false, status: 502, body: { error: 'AI 해석 실패: boom' } });
+    expect(await runPaidReading(deps)).toEqual({ ok: false, status: 502, body: { error: SAJU_ERROR.aiFailed } });
     expect(calls.slice(-3)).toEqual(['llm', 'release', 'refund']);
   });
 
   it('파싱 실패: 환불하고 원문과 함께 502, 캐시에 넣지 않는다', async () => {
     const { deps, calls, store } = fake({}, { llmRaw: 'garbage' });
-    expect(await runPaidReading(deps)).toEqual({ ok: false, status: 502, body: { error: 'AI 응답 파싱 실패', raw: 'garbage' } });
+    expect(await runPaidReading(deps)).toEqual({ ok: false, status: 502, body: { error: SAJU_ERROR.aiFailed } });
     expect(calls.slice(-2)).toEqual(['llm', 'refund']);
     expect(store.has('k')).toBe(false);
   });

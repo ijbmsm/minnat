@@ -29,6 +29,7 @@ import {
 } from "@/lib/saju/important-day";
 import { track } from "@/lib/analytics";
 import { bestMonth } from "@/lib/saju/best-month";
+import { QUIET_LINE, TONE_GRADE } from "@/lib/saju/writing-standard";
 
 const SERIF = 'var(--font-noto-serif-kr), "Apple SD Gothic Neo", serif';
 const MONO  = 'var(--font-ibm-plex-mono), "Courier New", monospace';
@@ -43,7 +44,7 @@ const TONE_COLOR: Record<FlowTone, string> = {
   주의: 'var(--sj-ink28)',
 };
 const SUBJ: Record<FlowDomain, string> = { total: '총운이', love: '연애가', money: '재물이', career: '일이' };
-const TONE_WORD: Record<FlowTone, string> = { 대길: '아주 좋음', 길: '좋음', 평: '보통', 주의: '조심' };
+const TONE_WORD: Record<FlowTone, string> = TONE_GRADE;
 
 function Panel({ children, style }: { children: React.ReactNode; style?: React.CSSProperties }) {
   return (
@@ -72,7 +73,7 @@ function ToneBadge({ tone }: { tone: FlowTone }) {
 
 function Reasons({ p, domain }: { p: FlowPoint; domain: FlowDomain }) {
   const rs = p.reasons[domain];
-  if (!rs.length) return <p style={{ margin: 0, fontFamily: SANS, fontSize: 14, color: INK.ink70 }}>크게 흔들리는 일 없이 무난하게 지나가는 쪽이에요.</p>;
+  if (!rs.length) return <p style={{ margin: 0, fontFamily: SANS, fontSize: 14, color: INK.ink70 }}>{QUIET_LINE}</p>;
   return (
     <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 6 }}>
       {rs.map((r, i) => (
@@ -386,7 +387,7 @@ function DayResult({ r, m, onPick }: {
             const why = [...r.shared, ...it.own].map(x => plainText(x.text));
             return (
               <li key={it.occasion} style={{ fontFamily: SANS, fontSize: 13, color: INK.ink70, lineHeight: 1.55, wordBreak: 'keep-all' }}>
-                <b style={{ color: INK.ink, fontWeight: 600 }}>{it.label}</b> · {why.length ? why.join(', ') : '크게 흔들리는 일 없이 무난해요'}
+                <b style={{ color: INK.ink, fontWeight: 600 }}>{it.label}</b> · {why.length ? why.join(', ') : QUIET_LINE.replace(/\.$/, '')}
               </li>
             );
           })}

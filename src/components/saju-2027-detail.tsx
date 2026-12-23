@@ -146,7 +146,7 @@ export function BodyPanel({ detail, elements }: { detail: Report2027Detail; elem
       <div style={card}>
         <Kicker>내 힘의 세기</Kicker>
         <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
-          <span style={{ fontFamily: SERIF, fontSize: 26, fontWeight: 700, color: INK.accent }}>{b.label === "신강" ? "내 힘이 센 편" : b.label === "신약" ? "기댈 힘이 필요한 편" : "균형 잡힌 편"}</span>
+          <span style={{ fontFamily: SERIF, fontSize: 26, fontWeight: 700, color: INK.accent }}>{b.label === "신강" ? "내 힘이 센 편" : b.label === "신약" ? "내 힘이 약한 편" : "균형 잡힌 편"}</span>
           <span style={{ fontFamily: SANS, fontSize: 12.5, color: INK.ink45 }}>{b.label}</span>
         </div>
         <div aria-hidden style={{ position: "relative", height: 10, borderRadius: 5, background: INK.panel, marginTop: 10 }}>
@@ -265,7 +265,7 @@ export function MonthTable({ rows, calendar, dayStem, best, worst }: { rows: Mon
             const good = best.includes(r.month), bad = worst === r.month;
             return (
               <tr key={r.month} style={{ borderTop: `1px solid ${INK.hair}`, background: good ? mix(INK.accent, 0.05) : undefined }}>
-                <td style={{ ...td, fontWeight: 800, color: good ? INK.accent : INK.ink, whiteSpace: "nowrap" }}>{r.month}월{bad && <span style={{ display: "block", fontSize: 11, fontWeight: 700, color: INK.ink45 }}>쉬어 갈 달</span>}</td>
+                <td style={{ ...td, fontWeight: 800, color: good ? INK.accent : INK.ink, whiteSpace: "nowrap" }}>{r.month}월{bad && <span style={{ display: "block", fontSize: 11, fontWeight: 700, color: INK.ink45 }}>조심할 달</span>}</td>
                 <td style={{ ...td, whiteSpace: "nowrap" }}>
                   <span style={{ fontFamily: SERIF, fontSize: 16, fontWeight: 700 }}>{cm.stem}{cm.branch}</span>
                   <span style={{ display: "block", fontSize: 11.5, color: INK.ink45, whiteSpace: "normal", wordBreak: "keep-all" }}>{SIPSHIN_PLAIN[getSipshin(dayStem, cm.stem)]}</span>

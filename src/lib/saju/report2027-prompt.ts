@@ -16,13 +16,14 @@ import { findJargon, judgeReading } from './barnum';
 import { findBannedCopy, COPY_PROMPT_RULES, HUMANIZE_PROMPT_RULES } from './copy-rules';
 import { JARGON_LIST } from './voice';
 import { findAiTells, avoidWordsLine } from './humanize/ai-tells';
+import { WRITING_STANDARD_RULES, TERMS_PER_REASON, scoreInProse, titleProblem, todoProblem } from './writing-standard';
 import { FLOW_DOMAINS } from './flow';
 import {
   REPORT_DOMAINS, REPORT_DOMAIN_LABEL, factIndex,
   type Report2027Data, type ReportDomain, type ReportFact,
 } from './report2027';
 
-export const REPORT_PROMPT_VERSION = '1.5.0'; // 2026-12-23 해요체·문장 더 넉넉히·달마다 more (1.2.0) + im-not-ai AI 말투 규칙 (1.3.0) + 점수·같은 말 반복·뜻 없는 제목 (1.4.0) + 사이트 공통 기준 docs/saju-style.md 맞춤 (1.5.0)
+export const REPORT_PROMPT_VERSION = '1.6.0'; // 1.6.0 사주 글 기준 한 벌(writing-standard.ts): 점수 숫자 금지·제목 명사 끝·해볼 것 두 말끝·용어 근거 자리마다 2개·한 문장 45자. 2026-12-23 해요체·문장 더 넉넉히·달마다 more (1.2.0) + im-not-ai AI 말투 규칙 (1.3.0) + 점수·같은 말 반복·뜻 없는 제목 (1.4.0) + 사이트 공통 기준 docs/saju-style.md 맞춤 (1.5.0)
 
 /** 결제 직전에 고르는 "지금 상황" — 할 것(todo)을 이 사람 생활에 맞춘다 (2026-12-22 토론: 직장인 말만 나온다는 지적) */
 export const SITUATIONS = ['office', 'self', 'student', 'rest'] as const;
@@ -65,7 +66,7 @@ export const REPORT_SYSTEM = `너는 사주 계산 결과를 2027년 계획표�
 - 사주 용어는 근거를 대는 자리에서만, 믿음이 가게 써요. 근거 자리는 분야 lines 의 두 번째 문장부터, 달의 more, decade 예요.
   제목(headline·title), 요약(summary), 분야 첫 문장, 달의 line, 할 것(todo)에는 용어를 쓰지 않아요. 거기선 장면과 결론만 말해요.
   쓸 수 있는 용어는 <terms> 에 적힌 것뿐이에요. 쉬운 뜻을 먼저 말하고 이름은 괄호로 한 번: "꾸준한 수입·살림을 챙기는 힘(정재)이 들어와서".
-  같은 섹션에 용어는 하나까지, 풀이 전체에서 서너 번. 그 밖의 용어(${JARGON_LIST})는 쓰지 않고 fact 의 쉬운 말로 써요.
+  근거 자리 하나에 용어는 ${TERMS_PER_REASON}개까지, 같은 용어는 처음 한 번만 풀어요. 그 밖의 용어(${JARGON_LIST})는 쓰지 않고 fact 의 쉬운 말로 써요.
   용어를 쓴 문장은 b 에 그 용어의 T.* id 를 넣고, 그 T.* fact 가 말하는 그 해·그 달·그 10년에 대해서만 써요. 용어끼리 견주거나("정재보다는 ~") 다른 자리에 옮겨 쓰지 않아요.
 - "나무·불·흙·쇠·물 기운" 은 꼭 필요할 때만 쓰고, 쓸 때는 그게 생활에서 무슨 일로 나타나는지 같은 문장에 붙여요.
   나쁜 예) "쇠 기운이 세게 잡혀서 지키는 쪽이 맞아요."  좋은 예) "말끝이 날카로워지기 쉬운 때라, 새 일을 벌이기보다 하던 걸 지키는 게 편해요."
@@ -76,17 +77,19 @@ export const REPORT_SYSTEM = `너는 사주 계산 결과를 2027년 계획표�
   · 바퀴·축·렌즈·청사진·신호탄 같은 비유는 쓰지 않고, 생긴 일을 그대로 써요. "단순한 X를 넘어" 같은 꾸밈말도 빼요.
   · 이런 낱말도 쓰지 않아요: ${avoidWordsLine()}
   · 아래 [번역투·AI 티 금지]·[과장·단정 금지] 블록은 사주 화면 전체가 같이 쓰는 규칙이에요(docs/saju-style.md).
-- 한 문장은 50자 안팎, 생각 하나. 숫자보다 장면이 먼저예요.
-- 점수는 화면의 표와 막대에 이미 있어요. 그래서 달 칸(line·more·todo)에는 "48점" 같은 점수를 쓰지 않아요. 분야 칸에서는 가장 좋은 달을 말할 때 한 번만 써도 돼요. 요약에서도 한 번까지예요.
+- 숫자보다 장면이 먼저예요.
+- 점수는 화면의 표와 막대에 이미 있어요. 그래서 어느 칸에도 "48점" 같은 점수 숫자를 쓰지 않아요. "1년 중 가장 높아요" 처럼 말로만 써요.
   나쁜 예) "1월은 말끝이 날카로워지기 쉬운 때라 48점으로 조용히 시작해요."  좋은 예) "1월은 말끝이 날카로워지기 쉬운 때라, 요청은 짧고 부드럽게 꺼내는 게 좋아요."
 - 같은 말을 되풀이하지 않아요. 여러 달에 비슷한 근거가 있어도 같은 표현은 풀이 전체에서 두 번까지만 쓰고, 나머지 달은 그 달에만 있는 근거로 써요.
-- 제목(headline·분야 title·달 title)은 무슨 일이 생기는지 바로 알 수 있게 써요. "불이 들어와 가벼워지는 해"처럼 기운 이름만 있는 제목은 쓰지 않아요. 좋은 예) "상반기에 몰아서 보여 주는 해"
+- 제목(headline·분야 title·달 title)은 무슨 일이 생기는지 바로 알 수 있게, 명사로 끝나는 짧은 말로 써요. "불이 들어와 가벼워지는 해"처럼 기운 이름만 있는 제목은 쓰지 않아요. 좋은 예) "상반기에 몰아서 보여 주는 해"
 - 누구한테나 맞는 말("생각이 많아요", "혼자 있는 시간이 필요해요", "좋은 기회가 와요")로 칸을 채우지 말아요. 그 칸의 fact 가 말하는 장면을 하나 골라서 써요.
 - 칸마다 이야기를 조금 넉넉하게 해요: 무슨 일이 생기기 쉬운지(장면), 그래서 어떻게 하면 좋은지, 조심할 점이 있으면 한 가지.
 - todo 는 그 달·그 분야에 실제로 할 수 있는 일 하나. 날짜나 횟수처럼 손에 잡히게. 건강·법률·투자 결정을 대신 내리지는 말아요.
   <reader> 에 읽는 사람 상황이 있으면 todo 를 그 생활 장면으로 써요. 학생한테 연봉 얘기를 하면 남의 풀이처럼 읽히기 때문이에요.
-- todo 는 권하는 말로 끝내요: "~해 보세요", "~하는 게 좋아요", "~해 두면 편해요". "~하세요.", "~하지 마세요." 처럼 시키는 말로 끝내지 않아요. 정하는 건 읽는 사람이라서예요.
+- todo 는 이유를 붙여 권하는 말로 끝내요: "~해 보세요" 나 "~하는 게 좋아요" 둘 중 하나. "~하세요.", "~하지 마세요." 처럼 시키는 말로 끝내지 않아요. 정하는 건 읽는 사람이라서예요.
 - 겁주지 말아요. 조심할 달도 "무엇을 미루면 되는지" 로 써요. "반드시", "불행", "망한다" 같은 단정은 쓰지 않아요.
+
+${WRITING_STANDARD_RULES}
 
 ${COPY_PROMPT_RULES}
 
@@ -96,10 +99,10 @@ ${HUMANIZE_PROMPT_RULES}
 <output>
 JSON 하나만 써요. 앞뒤 설명 없이. 모양:
 {
-  "headline": {"t": "2027을 한 줄로 (25자 안팎, 명사로 끝나도 돼요)", "b": ["..."]},
+  "headline": {"t": "2027을 한 줄로 (25자 안팎, 명사로 끝나는 짧은 말)", "b": ["..."]},
   "summary": [{"t": "...", "b": ["..."]}],            // 3~4문장. 한 해 전체 그림, 좋은 때, 쉬어 갈 때, 올해 한 가지 조언
   "domains": {
-    "career": {"title": "일 분야 제목 (20자 안팎)", "lines": [{"t","b"}], "todo": {"t","b"}},   // lines 3~4개: 올해 바탕 → 좋은 달과 그때 생기기 쉬운 일 → 낮은 달에 조심할 점
+    "career": {"title": "일 분야 제목 (20자 안팎)", "lines": [{"t","b"}], "todo": {"t","b"}},   // lines 3~4개 (짧은 풀이): 1~2번째 = 결론(올해 바탕, 좋은 달과 그때 생기기 쉬운 일, 용어 없이) → 3번째부터 = 근거·조심할 달과 그때 미룰 것
     "money":  {...},
     "love":   {...}
   },
@@ -112,7 +115,7 @@ JSON 하나만 써요. 앞뒤 설명 없이. 모양:
 <examples>
 <example>
 (다른 사람: 큰 강 바탕, 돈 점수가 높은 해, 회사원)
-{"month": 6, "title": "돈 들어오는 문이 열려요", "line": {"t": "6월은 꾸준히 들어오는 돈에 힘이 붙어서 돈 점수가 1년 중 가장 높아요.", "b": ["M06.money.0", "M06.money.score"]}, "more": {"t": "머리가 맑아지는 때라 미뤄 둔 계산이나 정리도 잘 풀려요.", "b": ["M06.money.1"]}, "todo": {"t": "미뤄 둔 연봉 얘기나 단가 인상은 6월 첫 주에 꺼내 보세요.", "b": ["M06.money.0"]}}
+{"month": 6, "title": "돈 들어오는 문이 열리는 달", "line": {"t": "6월은 꾸준히 들어오는 돈이 늘기 쉬워서 1년 중 돈이 가장 좋은 달이에요.", "b": ["M06.money.0", "M06.money.score"]}, "more": {"t": "머리가 맑아지는 때라 미뤄 둔 계산이나 정리도 잘 풀려요.", "b": ["M06.money.1"]}, "todo": {"t": "돈 얘기가 잘 풀리는 달이라, 미뤄 둔 연봉 얘기는 6월 첫 주에 꺼내 보세요.", "b": ["M06.money.0"]}}
 </example>
 <example>
 (다른 사람: 등불 바탕, 연애가 흔들리는 달)
@@ -120,11 +123,11 @@ JSON 하나만 써요. 앞뒤 설명 없이. 모양:
 </example>
 <example>
 (다른 사람: 큰 산 바탕, 일 분야, 회사원)
-{"title": "이름이 붙는 해", "lines": [{"t": "올해는 맡은 일에 이름이 붙고 인정받기 쉬운 해예요.", "b": ["Y.career.0"]}, {"t": "특히 4월과 9월에 자리나 역할 얘기가 나오기 쉬워요.", "b": ["M04.career.score", "M09.career.score"]}, {"t": "1월은 숨 고르는 달이라 새 일보다 준비에 쓰는 게 편해요.", "b": ["M01.career.score"]}], "todo": {"t": "4월 전에 하고 싶은 역할을 윗사람한테 한 줄로 먼저 말해 두면 편해요.", "b": ["Y.career.0", "M04.career.score"]}}
+{"title": "이름이 붙는 해", "lines": [{"t": "올해는 맡은 일에 이름이 붙고 인정받기 쉬운 해예요.", "b": ["Y.career.0"]}, {"t": "특히 4월과 9월에 자리나 역할 얘기가 나오기 쉬워요.", "b": ["M04.career.score", "M09.career.score"]}, {"t": "1월은 숨 고르는 달이라 새 일보다 준비에 쓰는 게 편해요.", "b": ["M01.career.score"]}], "todo": {"t": "4월에 역할 얘기가 나오기 쉬우니, 그 전에 하고 싶은 일을 윗사람한테 한 줄로 말해 두는 게 좋아요.", "b": ["Y.career.0", "M04.career.score"]}}
 </example>
 <example>
 (다른 사람: 이슬비 바탕, 일 점수가 높은 달, 학생·취업 준비)
-{"month": 3, "title": "이름이 알려지는 달", "line": {"t": "3월은 눈에 띄고 인정받기 쉬운 때라 일 점수가 그해 가장 높아요.", "b": ["M03.career.0", "M03.career.score"]}, "more": {"t": "돈은 조금 새기 쉬우니 큰 지출은 다음 달로 미뤄도 괜찮아요.", "b": ["M03.money.0"]}, "todo": {"t": "지원서나 포트폴리오는 3월 안에 한 번 내 보세요.", "b": ["M03.career.0"]}}
+{"month": 3, "title": "이름이 알려지는 달", "line": {"t": "3월은 눈에 띄고 인정받기 쉬운 때라 그해 일이 가장 잘 풀리는 달이에요.", "b": ["M03.career.0", "M03.career.score"]}, "more": {"t": "돈은 조금 새기 쉬우니 큰 지출은 다음 달로 미뤄도 괜찮아요.", "b": ["M03.money.0"]}, "todo": {"t": "눈에 띄기 쉬운 달이니, 지원서나 포트폴리오는 3월 안에 한 번 내 보세요.", "b": ["M03.career.0"]}}
 </example>
 </examples>`;
 
@@ -258,6 +261,12 @@ export function factSentence(text: string): string {
   return `${t}${josaIGa(t)} 생기기 쉬워요`;
 }
 
+/** 은/는 — 받침 있으면 은 */
+function eunNeun(t: string): string {
+  const c = t.charCodeAt(t.length - 1) - 0xac00;
+  return `${t}${c >= 0 && c <= 11171 && c % 28 !== 0 ? '은' : '는'}`;
+}
+
 function josaIGa(t: string): string {
   const c = t.charCodeAt(t.length - 1) - 0xac00;
   return c >= 0 && c <= 11171 && c % 28 !== 0 ? '이' : '가';
@@ -278,7 +287,7 @@ export function fallbackMonth(r: Report2027Data, month: number): MonthText {
     month,
     title: `${REPORT_DOMAIN_LABEL[best]} 쪽이 나은 달`,
     line: { t, b },
-    todo: { t: `${month}월 일정은 ${REPORT_DOMAIN_LABEL[best]} 쪽 일을 먼저 잡아 보세요.`, b: [`M${mm}.${best}.score`] },
+    todo: { t: `${month}월은 ${REPORT_DOMAIN_LABEL[best]} 쪽이 그달 가장 나으니, 그쪽 일을 먼저 잡아 보세요.`, b: [`M${mm}.${best}.score`] },
   };
 }
 
@@ -335,9 +344,7 @@ export function validateReport(raw: unknown, r: Report2027Data): { text: Report2
   const o = (raw && typeof raw === 'object' ? raw : {}) as Partial<Report2027Text>;
   let termCount = 0;
   const TERM_CAP = 5; // 용어는 풀이 전체에서 서너 번 (프롬프트), 넘치면 뒤쪽 문장을 지운다
-  // 1.4.0 점수 숫자: 달 칸엔 쓰지 않고(표에 있다), 요약은 1번, 분야 칸은 분야마다 1번까지
-  const scoreUsed = new Map<string, number>();
-  const SCORE_CAP: Record<string, number> = { month: 0, summary: 1, career: 1, money: 1, love: 1 };
+  // 1.6.0 점수 숫자는 어느 칸에도 쓰지 않는다 (writing-standard SCORE_RULE — 표와 막대에 있다)
   // 1.4.0 같은 말 되풀이: 띄어쓰기를 뺀 10글자 조각이 앞선 두 문장에 이미 나왔으면 지운다
   const seen: string[] = [];
   const repeated = (t: string): boolean => {
@@ -352,7 +359,8 @@ export function validateReport(raw: unknown, r: Report2027Data): { text: Report2
     let why = lineProblem(l, r, ctx, { tone });
     if (!why) {
       const n = termsIn(l.t).length;
-      if (n && termCount + n > TERM_CAP) why = '용어 너무 많음';
+      if (n > TERMS_PER_REASON) why = '용어 너무 많음';
+      else if (n && termCount + n > TERM_CAP) why = '용어 너무 많음';
       else termCount += n;
     }
     // 1.5.0 용어 자리: 제목·요약·분야 첫 문장·달 line·할 것엔 용어를 넣지 않는다 (근거 자리에서만)
@@ -360,12 +368,11 @@ export function validateReport(raw: unknown, r: Report2027Data): { text: Report2
       const isEvidence = /^(career|money|love)\.[1-9]$/.test(where) || /^month\.\d+\.more$/.test(where) || where === 'decade' || where.startsWith('turns.');
       if (!isEvidence) why = '용어 자리';
     }
-    const group = where.split('.')[0];
-    if (!why && group in SCORE_CAP && /\d+\s*점/.test(l.t)) {
-      const used = scoreUsed.get(group) ?? 0;
-      if (used >= SCORE_CAP[group]) why = '점수 숫자';
-      else scoreUsed.set(group, used + 1);
-    }
+    if (!why && scoreInProse(l.t)) why = '점수 숫자';
+    // 1.6.0 할 것은 "~해 보세요 / ~하는 게 좋아요" 두 말끝만 (writing-standard TODO_SHAPE)
+    if (!why && /todo$/.test(where) && todoProblem(l.t)) why = `할 것 ${todoProblem(l.t)}`;
+    // 1.6.0 머리글은 명사로 끝나는 짧은 말 (TITLE_SHAPE)
+    if (!why && where === 'headline' && titleProblem(l.t)) why = `제목 ${titleProblem(l.t)}`;
     if (!why && where !== 'headline' && repeated(l.t)) why = '같은 말 되풀이';
     if (why) { dropped.push({ where, text: l.t ?? '', why }); return null; }
     seen.push(l.t.replace(/\s+/g, '').replace(/[.,!?]/g, ''));
@@ -388,11 +395,11 @@ export function validateReport(raw: unknown, r: Report2027Data): { text: Report2
     const ctx = [...p.best, p.worst];
     const lines = (Array.isArray(src?.lines) ? src!.lines : []).map((l, i) => keep(`${d}.${i}`, l, ctx)).filter((x): x is Line => !!x);
     if (!lines.length) {
-      lines.push({ t: `${REPORT_DOMAIN_LABEL[d]}은 ${p.best.join('월·')}월이 가장 좋고, ${p.worst}월은 한 템포 늦추면 돼요.`, b: [...p.best, p.worst].map(m => `M${String(m).padStart(2, '0')}.${d}.score`) });
+      lines.push({ t: `${eunNeun(REPORT_DOMAIN_LABEL[d])} ${p.best.join('월·')}월이 가장 좋고, ${p.worst}월은 새 일을 미루고 하던 일을 마무리하는 게 좋아요.`, b: [...p.best, p.worst].map(m => `M${String(m).padStart(2, '0')}.${d}.score`) });
     }
     const todo = keep(`${d}.todo`, src?.todo, ctx)
-      ?? { t: `${p.best[0]}월에 ${REPORT_DOMAIN_LABEL[d]} 쪽 중요한 일을 잡아 보세요.`, b: [`M${String(p.best[0]).padStart(2, '0')}.${d}.score`] };
-    const title = typeof src?.title === 'string' && src.title.trim() && !findJargon(src.title).length && !ELEMENT_TITLE_RE.test(src.title) ? src.title.trim() : `${REPORT_DOMAIN_LABEL[d]}의 2027`;
+      ?? { t: `${p.best[0]}월이 ${REPORT_DOMAIN_LABEL[d]} 쪽으로 가장 좋으니, 중요한 일은 그달에 잡아 보세요.`, b: [`M${String(p.best[0]).padStart(2, '0')}.${d}.score`] };
+    const title = typeof src?.title === 'string' && src.title.trim() && !findJargon(src.title).length && !ELEMENT_TITLE_RE.test(src.title) && !titleProblem(src.title) ? src.title.trim() : `${REPORT_DOMAIN_LABEL[d]}의 2027`;
     domains[d] = { title, lines, todo };
   }
 
@@ -405,7 +412,7 @@ export function validateReport(raw: unknown, r: Report2027Data): { text: Report2
     const todo = keep(`month.${month}.todo`, s.todo, [month]) ?? fb.todo;
     const more = (s.more ? keep(`month.${month}.more`, s.more, [month]) : null)
       ?? fallbackMore(r, month, [...line.b, ...todo.b]) ?? undefined;
-    const title = typeof s.title === 'string' && s.title.trim() && !findJargon(s.title).length && !/\d+\s*월/.test(s.title) && !ELEMENT_TITLE_RE.test(s.title) ? s.title.trim() : fb.title;
+    const title = typeof s.title === 'string' && s.title.trim() && !findJargon(s.title).length && !/\d+\s*월/.test(s.title) && !ELEMENT_TITLE_RE.test(s.title) && !titleProblem(s.title) ? s.title.trim() : fb.title;
     return { month, title, line, ...(more ? { more } : {}), todo };
   });
 

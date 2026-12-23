@@ -11,6 +11,7 @@ import { PersonSchema, newInviteToken } from '@/lib/saju/compat-server';
 import { cleanName } from '@/lib/saju/chemi';
 import { GROUP_TTL_DAYS } from '@/lib/saju/group';
 import { computeMember, hashKey, insertMember, newMemberKey } from '@/lib/saju/group-server';
+import { SAJU_ERROR } from '@/lib/saju/error-copy';
 
 const Body = z.object({
   title: z.string().max(40).optional(),
@@ -30,7 +31,7 @@ export interface GroupCreateResponse {
 export async function POST(req: NextRequest): Promise<NextResponse> {
   let body: z.infer<typeof Body>;
   try { body = Body.parse(await req.json()); }
-  catch { return NextResponse.json({ error: '잘못된 요청 형식' }, { status: 400 }); }
+  catch { return NextResponse.json({ error: SAJU_ERROR.badRequest }, { status: 400 }); }
   if (!cleanName(body.name)) return NextResponse.json({ error: '이름을 적어 주세요.' }, { status: 400 });
 
   const ipHash = await ipHashFrom(req.headers);
@@ -49,13 +50,13 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   const expiresAt = new Date(Date.now() + GROUP_TTL_DAYS * 86400 * 1000).toISOString();
   const title = cleanName(body.title) || null;
   const { data: g, error } = await svc.from('saju_groups').insert({ token, title, expires_at: expiresAt }).select('id').single();
-  if (error || !g) return NextResponse.json({ error: '방을 못 만들었어요. 다시 해 주세요.' }, { status: 500 });
+  if (error || !g) return NextResponse.json({ error: '방을 못 만들었어요. 다시 눌러 주세요.' }, { status: 500 });
 
   const memberKey = newMemberKey();
   const { data: m, error: mErr } = await insertMember(svc, { ...row, group_id: g.id, member_key: await hashKey(memberKey) });
   if (mErr || !m) {
     await svc.from('saju_groups').delete().eq('id', g.id);
-    return NextResponse.json({ error: '방을 못 만들었어요. 다시 해 주세요.' }, { status: 500 });
+    return NextResponse.json({ error: '방을 못 만들었어요. 다시 눌러 주세요.' }, { status: 500 });
   }
 
   const res: GroupCreateResponse = { token, path: `/saju/group/${token}`, memberId: m.id, memberKey };

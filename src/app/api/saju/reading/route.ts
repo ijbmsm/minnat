@@ -22,10 +22,11 @@ import { buildPrompt } from '@/lib/saju/prompt';
 import { NATAL_FEATURES, READING_TYPES, readingCacheKey, type ReadingType } from '@/lib/saju/features';
 import { dayPillarOn } from '@/lib/saju/chart';
 import { kstDate } from '@/lib/saju/time';
-import { parseSections, runPaidReading } from '@/lib/saju/pipeline';
+import { parseFittedSections, runPaidReading } from '@/lib/saju/pipeline';
 import { chargeForReading, refundCredit, maybeRewardReferrer, isSajuFree, type ChargeVia } from '@/lib/saju/credits';
 import { reserveLLMCall, releaseLLMCall, MonthlyCapError } from '@/lib/saju/spend';
 import { generationLock, isGenerating } from '@/lib/saju/generating';
+import { SAJU_ERROR } from '@/lib/saju/error-copy';
 
 // 휴대폰이 연결을 끊어도 첫 풀이는 끝까지 써서 저장한다 (보통 30~60초)
 // 종합 풀이(2.4.0)는 출력이 길어 2분을 넘길 수 있다 — Pro 플랜 상한 300초
@@ -116,7 +117,7 @@ async function callLLM(
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
   if (!process.env.ANTHROPIC_API_KEY) {
-    return NextResponse.json({ error: 'ANTHROPIC_API_KEY 미설정' }, { status: 503 });
+    return NextResponse.json({ error: SAJU_ERROR.notReady }, { status: 503 });
   }
 
   // 파싱 & 검증
@@ -124,7 +125,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   try {
     body = RequestSchema.parse(await req.json());
   } catch {
-    return NextResponse.json({ error: '잘못된 요청 형식' }, { status: 400 });
+    return NextResponse.json({ error: SAJU_ERROR.badRequest }, { status: 400 });
   }
 
   // Rate limiting — 캐시가 죽어 있으면 통과한다 (로그인·크레딧이 남용을 막는다).
@@ -134,7 +135,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     const minute = Math.floor(Date.now() / 60_000);
     if (!await rateLimitOk(body.peek ? `saju:rl:peek:${ip}:${minute}` : `saju:rl:${ip}:${minute}`, body.peek ? 40 : 5, 70)) {
       return NextResponse.json(
-        { error: '요청이 너무 많습니다. 잠시 후 다시 시도해주세요.' },
+        { error: SAJU_ERROR.tooMany },
         { status: 429 },
       );
     }
@@ -146,7 +147,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   const supabase = await createClient();
   const { data: { user: authUser } } = await supabase.auth.getUser();
   if (!authUser) {
-    return NextResponse.json({ error: '로그인이 필요합니다.' }, { status: 401 });
+    return NextResponse.json({ error: SAJU_ERROR.login }, { status: 401 });
   }
 
   // 사주 계산 (서버, 파일시스템)
@@ -154,7 +155,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   try {
     fp = calcSajuServer(year, month, day, hour, sex, longitudeE, minute, dayBoundaryRule);
   } catch (err) {
-    return NextResponse.json({ error: `사주 계산 오류: ${err instanceof Error ? err.message : err}` }, { status: 500 });
+    return NextResponse.json({ error: SAJU_ERROR.calc, detail: String(err instanceof Error ? err.message : err).slice(0, 120) }, { status: 500 });
   }
 
   // 팩트시트 — daysFromJie는 buildFactSheet가 fp.trace.birthUTC(canonical UTC)로 직접 계산
@@ -226,7 +227,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       const credit: ReadingCredit = { via: c.via, balance: c.balance, free: isSajuFree(), ...(c.streak !== undefined ? { streak: c.streak } : {}), ...(c.streakReward ? { streakReward: true } : {}) };
       return { ok: true, credit, refundable: c.via === 'credit' };
     },
-    creditMessage: '크레딧을 다 썼어. 자정에 1개 채워져.',
+    creditMessage: SAJU_ERROR.creditReading,
     refund: () => refundCredit(authUser.id, cacheKey),
     reserveLLM: async () => {
       try { await reserveLLMCall(authUser.id); return 'ok'; }
@@ -234,7 +235,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     },
     releaseLLM: () => releaseLLMCall(authUser.id),
     callLLM: () => callLLM(fs, { tier, type, sex, todayPillar }),
-    parse: parseSections,
+    parse: parseFittedSections(NATAL_FEATURES[type].sections.map(s => s.label), `reading:${type}`),
     save,
     rewardReferrer: () => { void maybeRewardReferrer(authUser.id); },
   });

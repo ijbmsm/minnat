@@ -26,6 +26,7 @@ import { splitReadingBody } from '../src/lib/saju/reading-body';
 import { findSpeechIssues } from '../src/lib/saju/speech';
 import { findAiTells } from '../src/lib/saju/humanize-ko';
 import { findBannedCopy, giunCount, GIUN_PER_BLOCK } from '../src/lib/saju/copy-rules';
+import { titleProblem, todoProblem, scoreInProse, markupIn, sentencesOf, SLOTS } from '../src/lib/saju/writing-standard';
 
 interface Sample {
   file: string;
@@ -141,6 +142,27 @@ function check(sample: Sample): Finding[] {
     if (b.length) out.push({ file: sample.file, level: 'fail', rule: 'h.과장·어색', detail: `"${s.label ?? s.title}" — ${b.map(x => x.hit).join(', ')}` });
     const g = giunCount(s.body);
     if (g > GIUN_PER_BLOCK) out.push({ file: sample.file, level: 'warn', rule: 'h.기운반복', detail: `"${s.label ?? s.title}" 기운 ${g}번 (한도 ${GIUN_PER_BLOCK})` });
+  }
+  // (k) 글 기준 한 벌 (writing-standard.ts) — 제목 모양, 해볼 것 말끝, 점수 숫자, 꾸밈, 결론 문단 길이
+  const size = sample.type === 'full' ? 'long' : sample.type === 'today' ? 'card' : 'short';
+  for (const s of sample.sections) {
+    const where = `"${s.label ?? s.title}"`;
+    const tp = titleProblem(s.title);
+    if (tp) out.push({ file: sample.file, level: 'warn', rule: 'k.제목', detail: `${where} ${tp}: ${s.title}` });
+    const parts = splitReadingBody(s.body);
+    if (parts.action) for (const t of sentencesOf(parts.action)) {
+      const p = todoProblem(t);
+      if (p) out.push({ file: sample.file, level: 'fail', rule: 'k.해볼것', detail: `${where} ${p}: ${t.slice(0, 40)}` });
+    }
+    const sc = scoreInProse(s.body.replace(/^\s*에너지\s*[1-5]\s*\/\s*5\.?/, ''));
+    if (sc) out.push({ file: sample.file, level: 'fail', rule: 'k.점수숫자', detail: `${where} ${sc}` });
+    const mk = markupIn(`${s.title}\n${s.body}`);
+    if (mk) out.push({ file: sample.file, level: 'warn', rule: 'k.꾸밈', detail: `${where} ${mk}` });
+    const lead = SLOTS[size].lead;
+    if (lead && parts.lead[0]) {
+      const n = parts.lead[0].length;
+      if (n < lead.chars[0] * 0.8 || n > lead.chars[1] * 1.2) out.push({ file: sample.file, level: 'warn', rule: 'k.길이', detail: `${where} 결론 ${n}자 (기준 ${lead.chars.join('~')})` });
+    }
   }
   return out;
 }

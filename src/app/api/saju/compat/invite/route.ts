@@ -18,6 +18,7 @@ import { DAY_MASTER_PROFILE } from '@/lib/saju/interpret';
 import { BRANCH_DATA } from '@/lib/saju/constants';
 import type { FourPillars } from '@/lib/saju/engine';
 import type { CompatRelation } from '@/lib/saju/compat';
+import { SAJU_ERROR } from '@/lib/saju/error-copy';
 
 const RequestSchema = z.object({ person: PersonSchema, relation: RelationSchema });
 
@@ -45,7 +46,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
   let body: z.infer<typeof RequestSchema>;
   try { body = RequestSchema.parse(await req.json()); }
-  catch { return NextResponse.json({ error: '잘못된 요청 형식' }, { status: 400 }); }
+  catch { return NextResponse.json({ error: SAJU_ERROR.badRequest }, { status: 400 }); }
   const { person, relation } = body;
 
   const svc = createServiceClient();
@@ -63,14 +64,14 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     overLimit = !(await checkRateLimit(anonInviteLimiter, ipHash ?? 'noip')).allowed;
   }
   if (overLimit) {
-    return NextResponse.json({ error: `초대 링크는 하루 ${DAILY_INVITE_LIMIT}개까지 만들 수 있어.` }, { status: 429 });
+    return NextResponse.json({ error: SAJU_ERROR.inviteLimit(DAILY_INVITE_LIMIT) }, { status: 429 });
   }
 
   let chart: FourPillars;
   try {
     chart = calcSajuServer(person.year, person.month, person.day, person.hour, person.sex, person.longitudeE, person.minute, person.dayBoundaryRule);
   } catch (err) {
-    return NextResponse.json({ error: `사주 계산 오류: ${err instanceof Error ? err.message : err}` }, { status: 500 });
+    return NextResponse.json({ error: SAJU_ERROR.calc, detail: String(err instanceof Error ? err.message : err).slice(0, 120) }, { status: 500 });
   }
 
   const stored: InvitePersonStored = { ...person, chart };

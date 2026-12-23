@@ -14,8 +14,10 @@ import { grantCredit } from '@/lib/saju/credits';
 import { reserveLLMCall, releaseLLMCall, MonthlyCapError } from '@/lib/saju/spend';
 import { loadInvite } from '@/lib/saju/invite-server';
 import { computeCompat, saveCompatReading, PersonSchema, COMPAT_MAX_TOKENS, type CompatSectionLike } from '@/lib/saju/compat-server';
-import { generateSections, parseSections } from '@/lib/saju/pipeline';
+import { generateSections, parseFittedSections } from '@/lib/saju/pipeline';
+import { COMPAT_FEATURE } from '@/lib/saju/features';
 import type { CompatResponse } from '@/app/api/saju/compat/route';
+import { SAJU_ERROR } from '@/lib/saju/error-copy';
 
 const RequestSchema = z.object({ person: PersonSchema });
 
@@ -24,31 +26,31 @@ export async function POST(
   { params }: { params: Promise<{ token: string }> },
 ): Promise<NextResponse> {
   if (!process.env.ANTHROPIC_API_KEY) {
-    return NextResponse.json({ error: 'ANTHROPIC_API_KEY 미설정' }, { status: 503 });
+    return NextResponse.json({ error: SAJU_ERROR.notReady }, { status: 503 });
   }
   const { token } = await params;
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: '로그인이 필요합니다.' }, { status: 401 });
+  if (!user) return NextResponse.json({ error: SAJU_ERROR.login }, { status: 401 });
 
   const invite = await loadInvite(token);
   if (!invite) return NextResponse.json({ error: 'not found' }, { status: 404 });
-  if (invite.expired) return NextResponse.json({ error: 'expired', message: '초대가 만료됐어. 다시 보내달라고 해줘.' }, { status: 410 });
-  if (invite.inviter_id === user.id) return NextResponse.json({ error: 'self', message: '내가 만든 초대는 내가 수락할 수 없어.' }, { status: 400 });
+  if (invite.expired) return NextResponse.json({ error: 'expired', message: SAJU_ERROR.inviteExpired }, { status: 410 });
+  if (invite.inviter_id === user.id) return NextResponse.json({ error: 'self', message: SAJU_ERROR.inviteSelf }, { status: 400 });
   const open = invite.inviter_id === null;
   if (!open && invite.status === 'accepted' && invite.invitee_id !== user.id) {
-    return NextResponse.json({ error: 'taken', message: '이미 다른 사람이 수락한 초대야.' }, { status: 409 });
+    return NextResponse.json({ error: 'taken', message: SAJU_ERROR.inviteTaken }, { status: 409 });
   }
 
   let body: z.infer<typeof RequestSchema>;
   try { body = RequestSchema.parse(await req.json()); }
-  catch { return NextResponse.json({ error: '잘못된 요청 형식' }, { status: 400 }); }
+  catch { return NextResponse.json({ error: SAJU_ERROR.badRequest }, { status: 400 }); }
   const personB = body.person;
 
   let computed: ReturnType<typeof computeCompat>;
   try { computed = computeCompat(invite.person_a, personB, invite.relation); }
-  catch (err) { return NextResponse.json({ error: `사주 계산 오류: ${err instanceof Error ? err.message : err}` }, { status: 500 }); }
+  catch (err) { return NextResponse.json({ error: SAJU_ERROR.calc, detail: String(err instanceof Error ? err.message : err).slice(0, 120) }, { status: 500 }); }
   const { fpA, fpB, analysis, cacheKey, system, user: userMsg } = computed;
 
   // 풀이 원문: 캐시 → LLM (pipeline 의 ③④ 와 같은 단계. 초대 경유는 크레딧을 쓰지 않아 되돌릴 것도 없다)
@@ -61,7 +63,7 @@ export async function POST(
     },
     releaseLLM: () => releaseLLMCall(user.id),
     callLLM: async () => (await callSajuLLM({ label: `compat:invite:${invite.relation}`, system, user: userMsg, maxTokens: COMPAT_MAX_TOKENS })).text,
-    parse: parseSections,
+    parse: parseFittedSections(COMPAT_FEATURE.sections.map(s => s.label), `compat:invite:${invite.relation}`),
   });
   if (!gen.ok) return NextResponse.json(gen.body, { status: gen.status });
   const { sections, cached } = gen;

@@ -10,7 +10,8 @@ import type { SajuFactSheet } from './factsheet';
 import { NATAL_FEATURES, sectionsPromptBlock, type ReadingType } from './features';
 import { currentDaeun } from './chart';
 import { flowInputFromFacts, flowPromptBlock, thisYearPromptBlock } from './flow';
-import { SINSAL_PLAIN, SIPSHIN_PLAIN, uniqueSinsal } from './plain-flow';
+import { SINSAL_PLAIN, uniqueSinsal } from './plain-flow';
+import { TERM_GLOSS } from './writing-standard';
 import type { Sipshin } from './constants';
 import { nearDaeun } from './features/focus';
 import { kstYear, kstDate } from './time';
@@ -86,10 +87,10 @@ export function buildPrompt(
       if (plain) lines.push(`  ${sn.name} → ${plain}`);
     }
     for (const [tg, cnt] of Object.entries(tenGodCounts)) {
-      if ((cnt ?? 0) > 0 && tg in SIPSHIN_PLAIN) lines.push(`  ${tg} → ${SIPSHIN_PLAIN[tg as Sipshin]}`);
+      if ((cnt ?? 0) > 0 && tg in TERM_GLOSS) lines.push(`  ${tg} → ${TERM_GLOSS[tg as Sipshin]}`);
     }
     return lines.length
-      ? `\n\n[쉬운 말 — 왼쪽 용어는 글에 쓰지 말고, 필요하면 오른쪽 뜻으로만 말해]\n${lines.join('\n')}`
+      ? `\n\n[쉬운 말 — 오른쪽이 그 용어의 쉬운 이름이다. 근거 칸에서 용어를 쓸 땐 "쉬운 이름(용어)" 그대로, 다른 칸에서는 쉬운 이름만]\n${lines.join('\n')}`
       : '';
   })();
 
@@ -151,14 +152,14 @@ export function buildPrompt(
   // ── 불변부(system) — 기능 스펙의 페르소나 + 공통 규칙 + 섹션 정의. 사용자 데이터 삽입 금지 (prompt cache).
   const sections = sectionsPromptBlock(spec.sections, spec.preamble);
 
-  const system = `너는 한국 전통 사주명리 전문가인데, 말은 사주를 모르는 친구에게 하듯 쉽게 해. ${spec.persona}
+  const system = `너는 한국 전통 사주명리 전문가인데, 사주를 모르는 사람에게 믿을 만한 상담사가 차분히 설명하듯 쉽게 써. ${spec.persona}
 
 ${VOICE_RULES}
 
 규칙:
 1. 읽는 사람을 따로 부르지 마. '너'·'당신'·이름·3인칭('그', '이 사람') 모두 금지. 주어 없이 써.
 2. [초점 신호]에 나온 팩트만 근거로 써. 없는 사실 지어내지 마.
-3. "~할 것이다" 단정 금지. 대신 "~하는 편이에요" 처럼 열어 둬. 단, 열어 두라는 건 말끝 얘기다 — 내용까지 아무에게나 맞는 말로 흐리라는 뜻이 아니다.
+3. "~할 것이다" 단정 금지. [글 기준]의 확신 세 단계대로 써. 단, 열어 두라는 건 말끝 얘기다 — 내용까지 아무에게나 맞는 말로 흐리라는 뜻이 아니다.
 4. 점집 말투·보고서 말투 금지.
 5. ${spec.bodyRule ?? NATAL_BODY_RULE}
 6. 구체적으로 — "좋다/나쁘다" 뭉뚱그리기 금지. 어떤 상황에서 어떻게 나타나는지 장면으로.

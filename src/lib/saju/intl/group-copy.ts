@@ -49,24 +49,24 @@ export const ROLE_INTL: Record<DrinkRole, { label: L; line: L }> = {
 export function payerWhy(m: Pick<GroupMember, 'money' | 'pals'>, lang: Lang): string {
   if (m.money > 0) return lang === 'en'
     ? `Has the most "money" characters in their chart (${m.money}).`
-    : `命式の「お金」の文字（財星）がいちばん多い（${m.money}つ）。`;
+    : `命式の「お金」の文字（財星）がいちばん多いです（${m.money}つ）。`;
   if (m.pals > 0) return lang === 'en'
     ? `Has the most "friend" characters in their chart (${m.pals}).`
-    : `命式の「仲間」の文字（比劫）がいちばん多い（${m.pals}つ）。`;
+    : `命式の「仲間」の文字（比劫）がいちばん多いです（${m.pals}つ）。`;
   return lang === 'en' ? 'Nobody stands out, so the first one in pays.' : '差がないので、最初に入った人が払います。';
 }
 
 export function kundaliLineIntl(total: number, lang: Lang): string {
   if (lang === 'ja') {
-    if (total >= 32) return 'インド式ではほぼ満点。一生の友達です。';
+    if (total >= 32) return 'インド式ではほぼ満点です。長く気楽に付き合える二人です。';
     if (total >= 25) return 'インド式でも相性のいい二人です。';
     if (total >= 18) return 'インド式の合格ライン（18点）は超えています。';
-    return 'インド式の合格ライン（18点）は下回りますが、友達なら問題なし。';
+    return 'インド式の合格ライン（18点）は下回りますが、友達として付き合うには十分です。';
   }
-  if (total >= 32) return 'Almost a perfect score the Indian way. Friends for life.';
+  if (total >= 32) return 'Almost a perfect score the Indian way. An easy pair to stay close with for a long time.';
   if (total >= 25) return 'A strong match the Indian way too.';
   if (total >= 18) return 'Above the Indian pass mark of 18.';
-  return 'Below the Indian pass mark of 18, which matters for marriage, not friendship.';
+  return 'Below the Indian pass mark of 18. Still plenty for a friendship.';
 }
 
 const COLOR_WORD: Record<Element, L> = {

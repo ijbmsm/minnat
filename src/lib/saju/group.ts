@@ -87,7 +87,7 @@ const LANDMINE_LINE: Record<CompatLevel, string> = {
 };
 
 /**
- * 오늘 술값 — 재성(돈 자리)이 제일 많은 사람. 같으면 비겁(친구 챙기는 자리), 그래도 같으면 먼저 들어온 사람.
+ * 오늘 술값 — 재성(돈과 내가 다루는 것)이 제일 많은 사람. 같으면 비겁(편들어 주는 동료), 그래도 같으면 먼저 들어온 사람.
  * 다 0 이면 비겁만으로 고른다.
  */
 function pickPayer(ms: GroupMember[]): { idx: number; why: string } {
@@ -98,10 +98,10 @@ function pickPayer(ms: GroupMember[]): { idx: number; why: string } {
   }
   const p = ms[idx];
   const why = p.money > 0
-    ? `돈 드나드는 자리(재성)가 ${p.money}개로 제일 많아요.`
+    ? `돈과 내가 다루는 것(재성)이 ${p.money}개로 제일 많아요.`
     : p.pals > 0
-      ? `친구 챙기는 자리(비겁)가 ${p.pals}개로 제일 많아요.`
-      : '먼저 들어온 사람이 내는 걸로 해요.';
+      ? `편들어 주는 동료(비겁)가 ${p.pals}개로 제일 많아요.`
+      : '눈에 띄게 많은 사람이 없어서, 먼저 들어온 사람이 내는 게 좋아요.';
   return { idx, why };
 }
 

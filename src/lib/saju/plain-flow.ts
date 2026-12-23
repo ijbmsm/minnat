@@ -9,20 +9,10 @@ import type { Sipshin, Stem, Branch, Element } from './constants';
 import { STEM_DATA, BRANCH_DATA } from './constants';
 import { getSipshin, getBranchSipshin } from './sipshin';
 import { seyunPillar, type SinsalResult } from './chart';
+import { SIPSHIN_GLOSS } from './writing-standard';
 
-/** 십신을 두세 낱말로 — 칩·타일에 붙인다. */
-export const SIPSHIN_PLAIN: Record<Sipshin, string> = {
-  비견: '나와 닮은 사람·동료',
-  겁재: '경쟁·함께 뛰는 힘',
-  식신: '재주·꾸준한 표현',
-  상관: '말솜씨·새로운 시도',
-  편재: '활동·큰 돈의 흐름',
-  정재: '꾸준한 수입·살림',
-  편관: '도전·무거운 책임',
-  정관: '규칙·자리·신뢰',
-  편인: '독특한 생각·직감',
-  정인: '배움·도와주는 사람',
-};
+/** 십신을 두세 낱말로 — 칩·타일에 붙인다. 쉬운 이름 사전 하나(writing-standard.ts SIPSHIN_GLOSS)를 그대로 쓴다. */
+export const SIPSHIN_PLAIN: Record<Sipshin, string> = SIPSHIN_GLOSS;
 
 /** 한 해(세운)의 천간 십신 → 그해를 한 줄로. OlhaeTab·올해/내년 타일이 쓴다. */
 export const SEUN_PHRASE: Record<Sipshin, string> = {

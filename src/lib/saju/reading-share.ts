@@ -95,7 +95,7 @@ export function pdfBlocks(sections: ShareSection[]): PdfBlock[] {
     for (const p of parts.lead) out.push({ kind: 'para', text: plain(p) });
     for (const p of parts.why) out.push({ kind: 'para', text: plain(p), tone: 'why' });
     if (parts.action) out.push({ kind: 'para', text: `해볼 것: ${plain(parts.action)}`, tone: 'action' });
-    if (remedy) out.push({ kind: 'para', text: `처방 · ${plain(remedy)}`, tone: 'remedy' });
+    if (remedy) out.push({ kind: 'para', text: `처방: ${plain(remedy)}`, tone: 'remedy' });
   });
   return out.filter((b) => b.kind === 'head' || b.text);
 }
