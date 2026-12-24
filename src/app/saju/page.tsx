@@ -12,7 +12,7 @@ const DESCRIPTION =
 
 
 export const metadata = pageMeta({
-  title: "무료 사주팔자 풀이 · 만세력 · 오늘의 운세",
+  title: "근거까지 밝히는 사주팔자 풀이 · 무료 만세력 · 오늘의 운세",
   description: DESCRIPTION,
   keywords: ["무료 사주", "사주팔자", "사주 풀이", "만세력", "오늘의 운세", "AI 사주", "연애운 사주", "직업운", "궁합", "2027 신년운세"],
   path: "/saju",

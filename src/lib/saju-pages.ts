@@ -6,9 +6,10 @@ export type SajuPageKey = "full" | "today" | "love" | "career" | "compat";
 
 export const SAJU_PAGES: Record<SajuPageKey, { title: string; description: string; keywords: string[] }> = {
   full: {
-    title: "무료 사주팔자 종합 풀이",
-    description: "생년월일시만 넣으면 사주 여덟 글자와 오행, 10년마다 바뀌는 흐름(대운)이 바로 나와요. 성격부터 올해 운까지 전통 명리학을 바탕으로 AI가 종합 풀이를 써요.",
-    keywords: ["무료 사주", "사주팔자", "사주 풀이", "종합 사주", "만세력", "AI 사주"],
+    // 2026-12-24 유료 전환: "무료" 를 뗐다. 세 편은 무료, 열한 편 전체는 1,000원 — 제목은 무엇이 다른지(근거를 밝힌다)로 건다
+    title: "근거까지 밝히는 사주팔자 풀이 · 열한 편 종합 사주",
+    description: "생년월일시를 넣으면 사주 여덟 글자와 오행, 10년마다 바뀌는 흐름(대운)이 바로 나와요. 총평부터 처방까지 열한 편을 쓰고, 편마다 왜 그렇게 봤는지와 해볼 것까지 적어 드려요. 앞의 세 편은 무료로 읽을 수 있어요.",
+    keywords: ["사주팔자", "사주 풀이", "종합 사주", "정밀 사주", "사주 해석", "만세력", "AI 사주"],
   },
   today: {
     title: "오늘의 사주 · 오늘 운세",

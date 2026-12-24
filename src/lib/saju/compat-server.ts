@@ -133,6 +133,8 @@ export interface CompatPartner {
   chart: FourPillars;
   day_stem: string;
   relation: CompatRelation;
+  /** 초대 링크로 본 궁합이면 그 초대의 토큰 — 계정마다 첫 초대 궁합 하나는 풀이 전체가 무료다 (paywall/entitle.ts) */
+  invite?: string;
 }
 
 export interface CompatSectionLike { label?: string; title: string; body: string }
@@ -149,8 +151,19 @@ export async function saveCompatReading(args: {
   relation: CompatRelation;
   cacheKey: string;
   sections: CompatSectionLike[];
+  /** 초대 링크로 본 궁합이면 그 토큰 */
+  invite?: string;
 }): Promise<string | null> {
   const { client, userId, self, fpSelf, partner, fpPartner, relation, cacheKey, sections } = args;
+  // 같은 두 사람을 초대로 먼저 보고 나중에 직접 넣어 다시 보면 같은 행을 덮어쓴다 — 초대 표시는 지우지 않는다
+  let invite = args.invite;
+  if (!invite) {
+    try {
+      const { data: prev } = await client.from('saju_readings').select('partner').eq('user_id', userId).eq('cache_key', cacheKey)
+        .maybeSingle<{ partner: CompatPartner | null }>();
+      invite = prev?.partner?.invite;
+    } catch { /* 없으면 없는 대로 */ }
+  }
   const partnerJson: CompatPartner = {
     name: partner.name ?? null,
     sex: partner.sex,
@@ -158,6 +171,7 @@ export async function saveCompatReading(args: {
     chart: fpPartner,
     day_stem: fpPartner.day.stem,
     relation,
+    ...(invite ? { invite } : {}),
   };
   try {
     const { data, error } = await client.from('saju_readings').upsert({

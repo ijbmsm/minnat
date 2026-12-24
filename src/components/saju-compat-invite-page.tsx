@@ -322,7 +322,7 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
             <PassItOn form={withDefaultSex(form, needSex)} relation={invite.relation} />
             {result ? (
               <>
-                {/* 초대로 본 궁합도 같은 기준 — 첫 편까지 무료, 나머지는 받는 사람(나) 생일로 산 묶음이 연다 */}
+                {/* 계정마다 첫 초대 궁합 하나는 풀이 전체가 무료. 그다음부터는 첫 편까지 열리고 나머지는 내 생일로 산 묶음이 연다 */}
                 <GatedSections reading="compat" sections={result.sections} numbered={false}
                   subject={result.readingId ?? result.cacheKey ?? token}
                   person={(() => { const pp = toPerson(withDefaultSex(form, needSex)); return pp ? { year: pp.year, month: pp.month, day: pp.day, hour: pp.hour, minute: pp.minute, sex: pp.sex, longitudeE: pp.longitudeE } : null; })()}
@@ -338,7 +338,7 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
               <CompatLockedGate titles={COMPAT_SECTION_TITLES} subtitles={COMPAT_SECTION_SUBTITLES}
                 heading={`글로 읽는 궁합 풀이 ${COMPAT_SECTION_TITLES.length}편`}
                 button={loggedIn ? '풀이 보기' : '카카오로 로그인하고 풀이 보기'} onClick={loggedIn ? accept : goLogin} loading={loading} error={error}
-                note={invite.open ? '로그인하면 풀이를 무료로 보고 마이페이지에 저장돼요. 위의 점수와 분석은 로그인 없이 볼 수 있어요.' : '초대받은 궁합은 두 사람 다 볼 수 있어요. 결과를 저장하려면 로그인이 필요해요.'} />
+                note={invite.open ? '로그인하면 풀이를 보고 마이페이지에 저장돼요. 처음 받은 초대 궁합은 풀이 전체가 무료예요. 위의 점수와 분석은 로그인 없이 볼 수 있어요.' : '초대받은 궁합은 두 사람 다 볼 수 있어요. 결과를 저장하려면 로그인이 필요해요.'} />
             )}
           </motion.div>
         )}

@@ -347,7 +347,7 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
               {error && <p role="alert" style={{ ...COMPAT_ALERT, marginTop: 10 }}>{error}</p>}
               <HanjiNote style={{ marginTop: 10, textAlign: 'center' }}>
                 {mode === 'invite'
-                  ? (loggedIn ? '상대가 생년월일을 넣으면 두 사람 다 궁합 점수와 쉬운 분석을 무료로 볼 수 있어요.' : '로그인 없이 바로 만들 수 있어요.') + ' 상대에게 내 생년월일은 보이지 않아요.'
+                  ? (loggedIn ? '상대가 생년월일을 넣으면 두 사람 다 결과를 볼 수 있어요. 첫 초대 궁합은 풀이 전체가 무료예요.' : '로그인 없이 바로 만들 수 있어요.') + ' 상대에게 내 생년월일은 보이지 않아요.'
                   : '점수와 분석은 바로 나와요. 글로 쓴 풀이는 로그인하면 무료로 볼 수 있어요.'}
               </HanjiNote>
             </div>

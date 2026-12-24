@@ -56,7 +56,7 @@ describe('잠금 판정', () => {
 });
 
 describe('서버가 잠긴 편의 본문을 뺀다 (2026-12-24 유료 전환)', () => {
-  const full = (labels: string[]) => labels.map(label => ({ label, title: `${label} 제목`, body: `${label} 본문` }));
+  const full = (labels: string[]): { label: string; title: string; body: string; locked?: boolean }[] => labels.map(label => ({ label, title: `${label} 제목`, body: `${label} 본문` }));
   it('종합·연애·직업·궁합을 판다. 오늘의 사주는 팔지 않는다', () => {
     expect([...SOLD_READINGS].sort()).toEqual(['career', 'compat', 'full', 'love']);
     expect(soldProducts().map(p => p.id).sort()).toEqual(['full', 'report2027', 'trio']);
