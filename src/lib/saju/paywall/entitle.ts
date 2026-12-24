@@ -13,7 +13,7 @@ import { PRODUCT_FOR, SOLD_READINGS, isGated } from './catalog';
 import { subjectHash } from './payapp';
 
 /** 유료 전환 시각. 이보다 먼저 저장된 풀이는 계속 열려 있다 */
-export const PAID_SINCE = '2026-12-25T00:00:00+09:00';
+export const PAID_SINCE = '2026-12-24T19:56:00+09:00';
 
 export interface Subject {
   year: number; month: number; day: number; hour: number | null; minute: number;
