@@ -425,11 +425,13 @@ function useWide(bp = 1024) {
   return w;
 }
 
-export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m }: {
+export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m, initialDomain = 'total' }: {
   fp: FourPillars;
   sex: 'male' | 'female' | null;
   applyHapHwa?: boolean;
   m: boolean;
+  /** 처음 골라 둘 분야 — 연애운 화면이면 연애, 직업·재물운이면 일. 총운이 눌려 있으면 다른 화면으로 넘어온 것처럼 보인다 (2026-12-24 사용자 비평) */
+  initialDomain?: FlowDomain;
 }) {
   const hj = useContext(HanjiCtx);
   const now = kstDate();
@@ -437,7 +439,7 @@ export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m }: {
   const inp = useMemo(() => flowInputFromChart(analyzeChart(fp, { applyHapHwa }), sex), [fp, sex, applyHapHwa]);
   const birthYear = fp.trace.birthYear ?? fp.trace.sajuYear;
 
-  const [domain, setDomain] = useState<FlowDomain>('total');
+  const [domain, setDomain] = useState<FlowDomain>(initialDomain);
   useEffect(() => { markFlowSeen(); }, []);
   const years = useMemo(() => yearFlow(inp, now.year, 10), [inp, now.year]);
   const peaks = useMemo(() => flowPeaks(inp, now.year, now.month), [inp, now.year, now.month]);

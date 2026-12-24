@@ -2335,7 +2335,8 @@ function ClassicResultView({ result, defaultType = 'full', cachedSections, cache
           {parts.includes('flow') && (
             <div style={{ padding: `${HANJI.sectionPad}px ${G}px 0`, display: 'flex', flexDirection: 'column', gap: 0 }}>
               <ImportantDayCard fp={fp} sex={birth?.sex ?? null} applyHapHwa={birth?.applyHapHwa ?? false} m={m} />
-              <FlowTab fp={fp} sex={birth?.sex ?? null} applyHapHwa={birth?.applyHapHwa ?? false} m={m} />
+              <FlowTab fp={fp} sex={birth?.sex ?? null} applyHapHwa={birth?.applyHapHwa ?? false} m={m}
+                initialDomain={defaultType === 'love' ? 'love' : defaultType === 'career' ? 'career' : 'total'} />
             </div>
           )}
           {parts.includes('gunghap') && (
