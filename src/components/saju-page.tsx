@@ -1085,9 +1085,10 @@ function TimingTimeline({ result, type }: { result: SajuUIResult; type: 'love' |
 // ── 다음으로 볼 것 (P3-2) — 타입 간 딥링크 ──
 const NEXT_LINKS: Record<ReadingType, { href: string; kind: 'love' | 'career' | 'full' | 'today' | 'compat'; ko: string; why: string }[]> = {
   full:   [{ href: '/saju/love', kind: 'love', ko: '연애운', why: '어떤 사람을 언제 만나는지 볼 수 있어요.' }, { href: '/saju/career', kind: 'career', ko: '직업·재물운', why: '맞는 일 세 가지와 움직일 때를 볼 수 있어요.' }],
-  love:   [{ href: '/saju/compat?mode=invite', kind: 'compat', ko: '궁합', why: '지금 만나는 사람이 있으면 같이 넣어 보세요.' }, { href: '/saju/today', kind: 'today', ko: '오늘의 사주', why: '오늘 하루 흐름을 볼 수 있어요.' }],
-  career: [{ href: '/saju/full', kind: 'full', ko: '종합 사주', why: '전체 그림부터 다시 볼 수 있어요.' }, { href: '/saju/today', kind: 'today', ko: '오늘의 사주', why: '오늘 정해도 되는 날인지 볼 수 있어요.' }],
-  today:  [{ href: '/saju/compat?mode=invite', kind: 'compat', ko: '궁합', why: '오늘 두 사람 사이가 어떤지 볼 수 있어요.' }, { href: '/saju/full', kind: 'full', ko: '종합 사주', why: '올해 흐름까지 한 번에 볼 수 있어요.' }],
+  // 같이 산 풀이를 먼저 — 묶음을 사고도 나머지 둘을 못 찾았다 (연애운 밑에는 궁합·오늘만, 직업운 밑에는 안 산 종합부터 나왔다. 2026-12-24 사용자 비평)
+  love:   [{ href: '/saju/career', kind: 'career', ko: '직업·재물운', why: '맞는 일 세 가지와 움직일 때를 볼 수 있어요.' }, { href: '/saju/compat', kind: 'compat', ko: '궁합', why: '마음 가는 사람의 생일을 넣으면 둘 사이를 풀어 드려요.' }],
+  career: [{ href: '/saju/love', kind: 'love', ko: '연애운', why: '어떤 사람을 언제 만나는지 볼 수 있어요.' }, { href: '/saju/compat', kind: 'compat', ko: '궁합', why: '같이 일하는 사람이나 만나는 사람과의 사이를 볼 수 있어요.' }],
+  today:  [{ href: '/saju/love', kind: 'love', ko: '연애운', why: '어떤 사람을 언제 만나는지 볼 수 있어요.' }, { href: '/saju/full', kind: 'full', ko: '종합 사주', why: '올해 흐름까지 한 번에 볼 수 있어요.' }],
 };
 export function NextReadings({ type, opened = false }: { type: ReadingType;
   /** 지금 보는 풀이가 전부 열려 있는지 (샀거나 받아 둔 풀이) — 같은 묶음의 다른 풀이에 값을 또 붙이지 않는다 */

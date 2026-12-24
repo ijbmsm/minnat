@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { motion } from "framer-motion";
 import type { CompatResponse } from "@/app/api/saju/compat/route";
 import type { InviteCreateResponse } from "@/app/api/saju/compat/invite/route";
@@ -429,6 +430,33 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
                       heading={`글로 읽는 궁합 풀이 ${COMPAT_SECTION_TITLES.length}편`}
                       button="카카오로 로그인하고 풀이 보기" onClick={handleLogin}
                       note="입력한 생년월일은 그대로 이어지고, 풀이는 마이페이지에 저장돼요. 위의 점수와 분석은 로그인 없이 볼 수 있어요." />}
+
+              {/* 결과 나누기 — 궁합에만 공유 버튼이 없었다 (2026-12-24 사용자 비평). 점수와 한 줄만 보낸다: 상대의 생일·풀이 글은 내 것만이 아니라서 링크로 열리게 하지 않는다 */}
+              {result && (
+                <div style={{ marginTop: 40 }}>
+                  <HanjiChapter mark="同行" title="결과 나누기" />
+                  <HanjiNote style={{ margin: '8px 0 14px' }}>점수와 제목 한 줄, 궁합 화면 링크를 보내요. 두 사람의 생년월일과 풀이 글은 보내지 않아요.</HanjiNote>
+                  <InviteShareActions path="/saju/compat" hookLine="" place="compat_result" title="술자리 궁합"
+                    text={`${nameA}·${nameB} 궁합 ${analysis.score}점${shownSections?.[0]?.title ? `, "${shownSections[0].title}"` : ''} 이렇게 나왔어. 생년월일만 넣으면 바로 나오니까 너도 궁합 보러 와`} />
+                </div>
+              )}
+
+              {/* 같은 묶음의 다른 두 풀이 — 궁합에서 연애운·직업운으로 가는 길이 없었다 */}
+              {result && (
+                <div style={{ marginTop: 40 }}>
+                  <HanjiChapter mark="次" title="같은 묶음의 다른 풀이" />
+                  <HanjiNote style={{ margin: '8px 0 6px' }}>연애운·직업·재물운·궁합은 1,000원 묶음 하나예요. 내 생일로 한 번 사면 셋 다 열려요.</HanjiNote>
+                  {[{ href: '/saju/love', ko: '연애운', why: '어떤 사람을 언제 만나는지 볼 수 있어요.' }, { href: '/saju/career', ko: '직업·재물운', why: '맞는 일 세 가지와 움직일 때를 볼 수 있어요.' }].map(l => (
+                    <Link key={l.href} href={l.href} style={{ textDecoration: 'none', display: 'grid', gridTemplateColumns: '1fr auto', gap: 12, alignItems: 'center', minHeight: 64, padding: '6px 0' }}>
+                      <span style={{ minWidth: 0 }}>
+                        <span style={{ ...HANJI_TYPE.strong, display: 'block' }}>{l.ko}</span>
+                        <span style={{ ...HANJI_TYPE.desc, display: 'block', marginTop: 2 }}>{l.why}</span>
+                      </span>
+                      <span aria-hidden style={{ ...HANJI_TYPE.strong, color: HANJI.ink3 }}>›</span>
+                    </Link>
+                  ))}
+                </div>
+              )}
 
               <button type="button" className="lg:hidden"
                 onClick={() => { if (saved) { router.push('/saju/compat'); return; } setResult(null); setLocal(null); }}
