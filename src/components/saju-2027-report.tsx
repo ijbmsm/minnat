@@ -1,5 +1,5 @@
 /**
- * 2027 정밀 풀이 화면 조각 — 열두 달 막대, 정밀 풀이 본문.
+ * 2027 새해 운세 화면 조각 — 열두 달 막대, 새해 운세 본문.
  *
  * 디자인 규칙: 색은 금색 하나(INK.accent)만 강조로 쓴다. 왼쪽 색 테두리 카드는 쓰지 않는다 —
  * 강조는 글자·숫자·라벨·막대 색으로 한다. 2026-12-23: 칸은 흰 바탕(bgRaise)+얇은 선, 좋은 달·해볼 것만 금색을 옅게 깐다.
@@ -236,7 +236,7 @@ export function Report2027Full({ data, text, note, chart }: { data: Report2027Da
       <header style={card}>
         <div className="r27-hero">
           <div>
-            <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 800, color: INK.accent, letterSpacing: 0.3 }}>나만의 2027 정밀 풀이</p>
+            <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 800, color: INK.accent, letterSpacing: 0.3 }}>나만의 2027 새해 운세</p>
             <h1 style={{ margin: "8px 0 0", fontFamily: SERIF, fontSize: 30, fontWeight: 700, lineHeight: 1.35, wordBreak: "keep-all" }}>{text.headline.t}</h1>
             <SajuKeywords style={{ marginTop: 14 }} items={[
               { text: `${TONE_WORD[data.year1.tone] ?? ""} · 50이 보통` },
@@ -258,7 +258,7 @@ export function Report2027Full({ data, text, note, chart }: { data: Report2027Da
         </ol>
       </header>
 
-      <nav aria-label="정밀 풀이 목차" style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: -14 }}>
+      <nav aria-label="새해 운세 목차" style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: -14 }}>
         {nav.map(([id, label]) => (
           <a key={id} href={`#${id}`} style={{ padding: "8px 14px", borderRadius: 999, border: `1px solid ${INK.cardLine}`, background: INK.bgRaise,
             fontFamily: SANS, fontSize: 13.5, fontWeight: 700, color: INK.ink70, textDecoration: "none" }}>{label}</a>

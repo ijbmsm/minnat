@@ -120,7 +120,7 @@ export default async function SajuLabExtras({ searchParams }: { searchParams: Pr
             <Gallery items={[["cure-wood", "나무 · 대나무 화분"], ["cure-fire", "불 · 화로"], ["cure-earth", "흙 · 옹기"], ["cure-metal", "쇠 · 풍경"], ["tea", "물 · 찻잔"]]} />
           </Row>
 
-          <Row title="열두 달 그림" note="2027 정밀 풀이처럼 달마다 나오는 화면에 써요.">
+          <Row title="열두 달 그림" note="2027 새해 운세처럼 달마다 나오는 화면에 써요.">
             <Gallery items={["동백", "매화와 까치", "진달래", "벚꽃", "모란", "연꽃", "포도", "달과 억새", "국화", "단풍", "감나무와 까치", "눈 맞은 대나무"].map((t, i) => [`month-${String(i + 1).padStart(2, "0")}`, `${i + 1}월 · ${t}`] as [string, string])} />
           </Row>
 

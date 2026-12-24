@@ -13,11 +13,10 @@ import Link from "next/link";
 import { track } from "@/lib/analytics";
 import { INK, mix } from "@/lib/saju-ink";
 import {
-  PRODUCTS, lockPlan, objParticle, priceOf, variantFor, won,
-  type GatedReading, type PriceVariant, type ProductId, type SectionLike,
+  PRODUCTS, lockPlan, objParticle, priceOf, won,
+  type GatedReading, type ProductId, type SectionLike,
 } from "@/lib/saju/paywall/catalog";
-import { abEnabled, clientMode, clientVariantOverride, report2027DoorOn, type PaywallMode } from "@/lib/saju/paywall/mode";
-import { adapterFor, newOrderId } from "@/lib/saju/paywall/adapter";
+import { newOrderId, type PayRequest, type PayResult } from "@/lib/saju/paywall/adapter";
 
 const SERIF = 'var(--font-noto-serif-kr), "Apple SD Gothic Neo", serif';
 const SANS  = 'var(--font-sans), "Apple SD Gothic Neo", sans-serif';
@@ -36,43 +35,14 @@ export function businessInfo(): { label: string; value: string }[] {
   ];
 }
 
-// ── 모드·변형 ──
+// ── 결제 상태 ──
+// 스위치는 없다 — 무엇을 잠그고 파는지는 catalog.ts 가 정한다 (2026-12-24).
+// 이 타입은 화면들이 주고받던 자리를 지키려고 남겼다.
 
-export interface PaywallState {
-  mode: PaywallMode;
-  on: boolean;
-  forced: boolean;
-  variant: PriceVariant;
-}
+export interface PaywallState { on: boolean }
+const PAYWALL: PaywallState = { on: true };
 
-/** 처음 그릴 때는 off 로 두고(서버와 같은 화면) 브라우저에서 모드를 읽는다 */
-export function usePaywall(): PaywallState {
-  const [st, setSt] = useState<PaywallState>({ mode: "off", on: false, forced: false, variant: "base" });
-  useEffect(() => {
-    let store: Storage | null = null;
-    try { store = window.sessionStorage; } catch { /* 사생활 모드 */ }
-    const { mode, forced } = clientMode(window.location.search, store);
-    let vid: string | null = null;
-    try { vid = window.localStorage.getItem("mn_vid"); } catch { /* ignore */ }
-    const forcedVariant = clientVariantOverride(window.location.search);
-    const variant = forcedVariant ?? variantFor(vid, abEnabled());
-    setSt({ mode, on: mode !== "off", forced: forced || !!forcedVariant, variant });
-  }, []);
-  return st;
-}
-
-/**
- * 2027 정밀 풀이만 따로 여는 문 (2026-12-22, 사용자 결정 "켜").
- * 사이트 전체 결제 모드(NEXT_PUBLIC_SAJU_PAYWALL)가 off 여도 이 상품만 fake 로 보여 준다 —
- * 결제 버튼을 누르면 "아직 돈은 받지 않아요" 라고 말하고 샘플로 보낸다. 다른 사주 풀이에는 잠금이 생기지 않는다.
- * 끄려면 NEXT_PUBLIC_REPORT2027_DOOR=off. 주소에 ?paywall=off 를 붙인 탭에서는 꺼진다.
- * 누른 수는 site_events 의 saju_lock_view / saju_unlock_click / saju_checkout_* (product=report2027, mode=fake) 로 센다.
- */
-export function useReport2027Paywall(): PaywallState {
-  const pw = usePaywall();
-  if (report2027DoorOn() && pw.mode === "off" && !pw.forced) return { ...pw, mode: "fake", on: true };
-  return pw;
-}
+export function usePaywall(): PaywallState { return PAYWALL; }
 
 // ── 이 기기에서 연 상품 ──
 
@@ -110,15 +80,8 @@ export function useOwned(subject: string): { owned: Set<ProductId>; add: (p: Pro
 
 type Primitive = string | number | boolean;
 
-export function ev(pw: PaywallState, product: ProductId, extra: Record<string, Primitive> = {}): Record<string, Primitive> {
-  return {
-    product,
-    price: priceOf(product, pw.variant),
-    variant: pw.variant,
-    mode: pw.mode,
-    ...(pw.forced ? { forced: true } : {}),
-    ...extra,
-  };
+export function ev(_pw: PaywallState, product: ProductId, extra: Record<string, Primitive> = {}): Record<string, Primitive> {
+  return { product, price: priceOf(product), ...extra };
 }
 
 // ── 잠긴 섹션 + 결제 화면 ──
@@ -143,10 +106,10 @@ export function GatedSections<S extends SectionLike & { title: string }>({ readi
   const lockedIdx = plan.map((p, i) => p ? i : -1).filter(i => i >= 0);
   const [checkout, setCheckout] = useState<ProductId | null>(null);
 
-  // 이 풀이에서 내세울 상품들: 통째로 여는 것 먼저, 일부만 여는 것(신년운세) 다음
+  // 이 풀이를 여는 상품
   const offers = useMemo(() => {
     const seen = new Set<ProductId>();
-    for (const p of plan) if (p) for (const id of p) seen.add(id);
+    for (const p of plan) if (p) seen.add(p);
     return [...seen];
   }, [plan]);
 
@@ -178,13 +141,13 @@ export function GatedSections<S extends SectionLike & { title: string }>({ readi
                 lockedCount={lockedIdx.length} onPick={id => open(id, "box")} />
             )}
             <LockedRow section={s} index={i} numbered={numbered}
-              onClick={() => open(plan[i]![0], "row")} />
+              onClick={() => open(plan[i]!, "row")} />
           </Fragment2>
         );
       })}
       {checkout && (
         <CheckoutSheet product={checkout} pw={pw} reading={reading}
-          lockedTitles={lockedIdx.filter(i => plan[i]!.includes(checkout)).map(i => ({ label: sections[i].label ?? "", title: sections[i].title }))}
+          lockedTitles={lockedIdx.filter(i => plan[i] === checkout).map(i => ({ label: sections[i].label ?? "", title: sections[i].title }))}
           onClose={() => setCheckout(null)}
           onUnlocked={() => { add(checkout); setCheckout(null); }} />
       )}
@@ -215,13 +178,13 @@ function UnlockBox({ reading, offers, pw, lockedCount, lockedLabels, onPick }: {
       <button type="button" onClick={() => onPick(main)}
         style={{ marginTop: 4, width: "100%", minHeight: 52, borderRadius: 10, border: "none", cursor: "pointer",
           background: INK.gold, color: INK.onGold, fontFamily: SANS, fontSize: 16.5, fontWeight: 700 }}>
-        {PRODUCTS[main].name} 열기 · {won(priceOf(main, pw.variant))}
+        {PRODUCTS[main].name} 열기 · {won(priceOf(main))}
       </button>
       {rest.map(id => (
         <button key={id} type="button" onClick={() => onPick(id)}
           style={{ width: "100%", minHeight: 46, borderRadius: 10, border: `1px solid ${INK.cardLine}`, cursor: "pointer",
             background: "transparent", color: INK.ink, fontFamily: SANS, fontSize: 15 }}>
-          {PRODUCTS[id].name}만 열기 · {won(priceOf(id, pw.variant))}
+          {PRODUCTS[id].name}만 열기 · {won(priceOf(id))}
         </button>
       ))}
       <p style={{ margin: 0, fontFamily: SANS, fontSize: 12.5, color: INK.ink45, lineHeight: 1.6 }}>
@@ -279,21 +242,19 @@ function markAsked(product: ProductId) {
   } catch { /* ignore */ }
 }
 
-type Stage = "checkout" | "paying" | "fake_done" | "failed" | "ask";
+type Stage = "checkout" | "paying" | "failed" | "ask";
 
-export function CheckoutSheet({ product, pw, reading, lockedTitles, onClose, onUnlocked, payWith, fakeDone, subjectNote }: {
+export function CheckoutSheet({ product, pw, reading, lockedTitles, onClose, onUnlocked, payWith, subjectNote }: {
   product: ProductId; pw: PaywallState; reading: GatedReading | "page";
   lockedTitles: { label: string; title: string }[];
   onClose: () => void; onUnlocked: () => void;
-  /** 상품마다 다른 결제 경로 (예: 2027 정밀 풀이 → 페이앱). 없으면 모드에 맞는 기본 어댑터 */
-  payWith?: (req: { product: ProductId; name: string; amount: number; orderId: string }) => Promise<import("@/lib/saju/paywall/adapter").PayResult>;
-  /** fake door 뒤 문구 — 생성에 AI 가 드는 상품은 무료로 열지 않고 샘플을 보여 준다 */
-  fakeDone?: { title: string; body: string; button: string };
+  /** 실제 결제 — 상품 화면이 페이앱으로 넘긴다. 없으면 결제를 열 수 없다고 알린다 */
+  payWith?: (req: PayRequest) => Promise<PayResult>;
   /** "이 생일로 계속 다시 볼 수 있어요" 자리 */
   subjectNote?: string;
 }) {
   const p = PRODUCTS[product];
-  const price = priceOf(product, pw.variant);
+  const price = priceOf(product);
   const [stage, setStage] = useState<Stage>("checkout");
   const clicked = useRef(false);
   const exitLogged = useRef(false);
@@ -319,8 +280,6 @@ export function CheckoutSheet({ product, pw, reading, lockedTitles, onClose, onU
   }, [logExit]);
 
   const close = () => {
-    // 무료로 열어 준다고 말한 뒤에는 어떻게 닫아도 연다
-    if (stage === "fake_done") { onUnlocked(); return; }
     if (stage === "ask") { markAsked(product); onClose(); return; }
     if ((stage === "checkout" || stage === "failed") && !clicked.current) {
       logExit("close");
@@ -334,11 +293,11 @@ export function CheckoutSheet({ product, pw, reading, lockedTitles, onClose, onU
     clicked.current = true;
     track("saju_pay_click", ev(pw, product, { reading }));
     setStage("paying");
-    const adapter = payWith ? { id: "custom", pay: payWith } : adapterFor(pw.mode);
     try {
-      const res = await adapter.pay({ product, name: p.name, amount: price, orderId: newOrderId(product) });
-      if (res.kind === "fake") { setStage("fake_done"); return; }
-      if (res.kind === "paid") { track("saju_pay_success", ev(pw, product, { reading, via: adapter.id })); onUnlocked(); return; }
+      const res: PayResult = payWith
+        ? await payWith({ product, name: p.name, amount: price, orderId: newOrderId(product) })
+        : { kind: "failed", reason: "not_configured" };
+      if (res.kind === "paid") { track("saju_pay_success", ev(pw, product, { reading, via: "payapp" })); onUnlocked(); return; }
       if (res.kind === "cancelled") { track("saju_pay_fail", ev(pw, product, { reading, reason: "cancelled" })); setStage("checkout"); clicked.current = false; return; }
       track("saju_pay_fail", ev(pw, product, { reading, reason: res.reason }));
       clicked.current = false;
@@ -394,20 +353,6 @@ export function CheckoutSheet({ product, pw, reading, lockedTitles, onClose, onU
             <button type="button" onClick={() => { markAsked(product); onClose(); }}
               style={{ minHeight: 44, border: "none", background: "transparent", color: INK.ink45, fontFamily: SANS, fontSize: 14, cursor: "pointer" }}>
               그냥 닫기
-            </button>
-          </>
-        ) : stage === "fake_done" ? (
-          <>
-            <p style={{ margin: 0, fontFamily: SERIF, fontSize: 19, fontWeight: 700, lineHeight: 1.45, wordBreak: "keep-all" }}>
-              {fakeDone?.title ?? "아직 결제는 받지 않고 있어요"}
-            </p>
-            <p style={{ margin: 0, fontFamily: SANS, fontSize: 15, color: INK.ink70, lineHeight: 1.65, wordBreak: "keep-all" }}>
-              {fakeDone?.body ?? "눌러 주셔서 고마워요. 결제를 준비하는 중이라 돈은 나가지 않았어요. 이번 풀이는 무료로 열어 드릴게요."}
-            </p>
-            <button type="button" onClick={onUnlocked}
-              style={{ width: "100%", minHeight: 52, borderRadius: 10, border: "none", cursor: "pointer",
-                background: INK.gold, color: INK.onGold, fontFamily: SANS, fontSize: 16.5, fontWeight: 700 }}>
-              {fakeDone?.button ?? "무료로 풀이 보기"}
             </button>
           </>
         ) : (
@@ -490,9 +435,9 @@ export function BusinessFooter() {
   );
 }
 
-/** 2027 페이지 — 결제 모드일 때만, 종합 풀이의 올해·내년(신년운세)으로 보내는 한 줄 */
+/** 2027 페이지 — 2027 새해 운세로 보내는 한 줄 */
 export function NewYearOffer() {
-  const pw = useReport2027Paywall();
+  const pw = usePaywall();
   const logged = useRef(false);
   useEffect(() => {
     if (!pw.on || logged.current) return;
@@ -508,7 +453,7 @@ export function NewYearOffer() {
           border: `1px solid ${INK.cardLine}`, background: INK.card, display: "flex", flexDirection: "column", gap: 6 }}>
         <span style={{ fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.gold }}>더 자세한 2027</span>
         <span style={{ fontFamily: SERIF, fontSize: 17, fontWeight: 700, lineHeight: 1.45, wordBreak: "keep-all" }}>
-          열두 달마다 일·돈·연애와 그 달에 할 일, 2027 정밀 풀이 {won(priceOf("report2027", pw.variant))}
+          열두 달마다 일·돈·연애와 그 달에 할 일, 2027 새해 운세 {won(priceOf("report2027"))}
         </span>
         <span style={{ fontFamily: SANS, fontSize: 13.5, color: INK.ink70 }}>내 열두 달 그래프는 무료로 먼저 볼 수 있어요 ›</span>
       </Link>

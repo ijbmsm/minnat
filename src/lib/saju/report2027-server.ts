@@ -1,5 +1,5 @@
 /**
- * 2027 정밀 풀이 생성 — 서버 전용. 결제가 확인된 주문에만 부른다 (무료 화면에서는 부르지 않는다).
+ * 2027 새해 운세 생성 — 서버 전용. 결제가 확인된 주문에만 부른다 (무료 화면에서는 부르지 않는다).
  *
  * 원가 (2026-12-22 실측 기준): 종합 풀이 1건이 입력 8.1k·출력 9.0k 토큰에 $0.109 였다(claude-sonnet-5-5, $2/$10).
  * 이 풀이는 입력 약 6k(시스템 2.5k + 근거 3.5k), 출력 약 4~6k(JSON 12달 + 생각) 라 건당 $0.05~0.08, 많아야 $0.11.
@@ -43,7 +43,7 @@ export async function generateReport2027(p: ReportPerson, userId: string | null,
   data: Report2027Data; text: Report2027Text; dropped: Dropped[]; quality: ReturnType<typeof reportQuality>;
 }> {
   const data = reportDataFor(p);
-  await reserveLLMCall(userId);
+  await reserveLLMCall(userId, { paid: true }); // 결제 확인 뒤에만 불린다 (api/saju/2027-report)
   try {
     const res = await callSajuLLM({ label: 'report:2027', system: REPORT_SYSTEM, user: reportUserMessage(data, situation), maxTokens: 10000 });
     const raw = parseReportJson(res.text);

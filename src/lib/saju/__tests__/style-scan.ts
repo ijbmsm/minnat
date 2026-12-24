@@ -6,7 +6,7 @@ import { findAiTells } from '../humanize-ko';
  * 검사하지 않는 파일.
  * - AI 지시문: 금지어·예시 반말을 "쓰지 마" 로 일부러 담고 있다.
  * - mcp.ts: 외부 AI 도구용 입력 설명(화면 아님). flow.ts: 운 흐름 표를 AI 입력으로 만드는 머리말이 섞여 있고 PR #229 가 고치는 중.
- * - 2027 정밀 풀이 파일: 다른 작업(PR #229)이 고치는 중이라 그쪽이 같은 기준으로 맞춘다.
+ * - 2027 새해 운세 파일: 다른 작업(PR #229)이 고치는 중이라 그쪽이 같은 기준으로 맞춘다.
  */
 export const STYLE_EXCLUDE: readonly string[] = [
   'src/lib/saju/voice.ts', 'src/lib/saju/prompt.ts', 'src/lib/saju/copy-rules.ts', 'src/lib/saju/barnum.ts',

@@ -1,37 +1,33 @@
-# 사주 단품 결제 (준비 중)
+# 사주 유료·무료 구조
 
-2026-12-22. 결제 계약 전에 결제 흐름과 기록을 먼저 깔아 둔다. 사람들이 가격 때문에 안 사는지,
-미리보기 품질·믿음 때문에 안 사는지를 숫자로 가르는 게 목적이다.
+2026-12-24 사용자 결정: "코드가 무료로 짜여 있으면 무료, 유료로 짜여 있으면 유료."
+환경변수 스위치(`NEXT_PUBLIC_SAJU_PAYWALL`·`SAJU_FREE_MODE`·`NEXT_PUBLIC_SAJU_PRICE_AB`·`NEXT_PUBLIC_REPORT2027_DOOR`),
+주소 덧붙임(`?paywall=`·`?price=`), 가짜 결제 문, 포트원 테스트 결제, 가격 A/B 는 없앴다.
+무엇을 잠그고 얼마에 파는지는 `src/lib/saju/paywall/catalog.ts` 한 파일이 정한다.
 
-## 켜고 끄기
-
-| 환경변수 | 값 | 뜻 |
+## 층
+| 층 | 무엇 | 조건 |
 |---|---|---|
-| `NEXT_PUBLIC_SAJU_PAYWALL` | `off`(기본) | 지금처럼 전부 무료. 잠금 없음 |
-| | `fake` | 앞부분만 무료, 나머지 잠금. 결제 버튼을 누르면 "아직 결제를 받지 않아요" 라고 말하고 무료로 연다 |
-| | `test` | 포트원 테스트 결제창. `NEXT_PUBLIC_PORTONE_STORE_ID`·`NEXT_PUBLIC_PORTONE_CHANNEL_KEY` 없으면 fake 와 같다 |
-| | `live` | 아직 막혀 있다(fake 로 내려감). 서버 금액 검증·웹훅·`saju_purchases` 저장을 붙인 뒤 연다 |
-| `NEXT_PUBLIC_SAJU_PRICE_AB` | `1` | 개별 운세 990원을 방문자 절반에게 보여 준다. 사주 방문 하루 100명 넘으면 켠다 |
-| `NEXT_PUBLIC_BIZ_*` | | 상호·대표자·사업자등록번호·통신판매업·주소·문의. 비면 "준비 중" |
+| 무료 | 계산 화면 — 여덟 글자, 일주 카드, 인생 주가, 탭 여섯 개, 궁합 점수, 이름의 소리, 공유 카드 | 로그인 없음 |
+| 무료 | 오늘의 사주 (AI) | 로그인, 하루 상한 |
+| 맛보기 + 유료 | 2027 새해 운세 · 종합 풀이 · 연애·직업·궁합 묶음 | 각 1,000원, 기한 없음 |
 
-점검: 아무 사주 주소에 `?paywall=fake` 를 붙이면 그 탭에서만 켜진다(`?paywall=off` 로 끔).
-`?price=low` 는 990원 쪽을 본다. 이렇게 본 기록은 `forced=true` 로 남고 깔때기 표에서 빠진다.
+맛보기: 종합 3편(총평·기질·오행), 연애 1편(민낯), 직업 1편(직업), 궁합 1편(케미). 2027 새해 운세는 열두 달 그래프가 무료.
 
-## 상품 (src/lib/saju/paywall/catalog.ts)
+## 지금 실제로 파는 것
+- **2027 새해 운세** — 페이앱 실결제. 주문 `api/pay/payapp/order` → 통보 `api/pay/payapp/feedback` → `saju_purchases` → `api/saju/2027-report` 가 결제 확인 뒤에만 풀이를 만든다.
+- **종합 풀이 · 묶음** — 상품표에는 있지만 아직 잠그지 않는다 (`SOLD_READINGS` 가 비어 있다). 잠긴 글을 서버에서 걸러 주는 일이 먼저다:
+  풀이 API(`api/saju/reading`·`compat`)·저장된 풀이 다시 보기·공유 화면·PDF·공유 그림이 구매 기록으로 권한을 판정해 잠긴 편의 본문을 내려 주지 않아야 한다.
+  그게 붙으면 `SOLD_READINGS` 에 넣는다 — 넣어서 머지하는 순간이 유료 전환이다.
 
-고민 질문 990원 · 연애·직업·궁합·2027 신년운세 1,900원 · 종합 풀이 2,900원. 묶음·크레딧 없음.
-무료 미리보기: 종합 3편(총평·기질·오행), 연애 1편(민낯), 직업 1편(직업), 궁합 1편(케미).
-오늘의 사주·만세력·오행·대운 표는 늘 무료.
-공유 링크(/saju/view/[id] 등 출생 정보 없이 열리는 풀이)는 잠긴 부분까지 전부 무료다 — 사용자 결정(2026-12-22). `GatedSections` 의 `enabled={!!birth}` 가 이걸 지킨다. 새 공유 화면을 만들면 잠금을 끄거나 `enabled={false}` 로 둔다. 신년운세는 종합 풀이 안의 올해·내년 2편을 연다.
-고민 질문은 상품표만 있고 입구는 아직 없다(고민 답을 따로 떼는 풀이가 없어서).
+## 지키는 것
+- 결제한 풀이는 월 호출 상한에 막히지 않는다 (`reserveLLMCall(…, { paid: true })`).
+- 크레딧 장부(충전·출석·초대 보상)는 쓰지 않는다. 코드는 설 이후 지운다.
+- 결제 화면에는 환불 조건(풀이를 연 뒤에는 단순 변심 환불 불가, 안 나오거나 잘못 나오면 전액 환불)과 사업자 정보(`NEXT_PUBLIC_BIZ_*`, 비면 "준비 중")를 보여 준다.
+- 사업자등록은 **실결제 50건**이 나오면 한다 (2026-12-24 사용자 결정: 돈이 들어오는 걸 확인하고 등록, 단가가 낮고 서비스가 간단해서 기준을 50건으로). 그때까지 파는 것은 2027 새해 운세 하나. 종합 풀이·묶음은 등록 뒤에 연다.
+- 페이앱: 카드 4% + 부가세, 건당 최소 1,000원. 가상계좌(건당 220원)는 꺼 둔다.
 
 ## 기록 (site_events)
-
 `saju_lock_view` → `saju_unlock_click` → `saju_checkout_view` → `saju_pay_click` → `saju_pay_success`/`saju_pay_fail`,
-결제 화면을 그냥 닫으면 `saju_checkout_exit`, 이어서 한 번만 묻는 `saju_exit_reason`(price·trust·enough·later).
-props: product, price, variant(base|ab_low), mode.
-
+결제 화면을 그냥 닫으면 `saju_checkout_exit`, 이어서 한 번만 묻는 `saju_exit_reason`(price·trust·enough·later). props: product, price.
 깔때기: `select * from saju_paywall_funnel order by day_kst desc;` (supabase/058-saju-paywall.sql)
-
-읽는 법: 잠금을 본 사람 대비 열기를 누른 비율이 낮으면 미리보기가 약하다. 결제 화면까지 왔는데
-결제 버튼을 안 누르면 가격이나 믿음 문제다 — `why_price` 와 `why_trust` 로 가른다.

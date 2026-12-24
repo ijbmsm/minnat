@@ -21,14 +21,14 @@ import { rateLimitOk } from '@/lib/saju/cache';
 export type ChargeVia = 'admin' | 'seen' | 'daily' | 'credit' | 'invite' | 'free';
 
 /**
- * 무료 모드 (2026-12). 기본값은 켜짐 — SAJU_FREE_MODE=0 일 때만 크레딧 규칙으로 돌아간다.
- *
- * 무료 모드에서는 크레딧을 깎지 않는다. 대신 남용과 비용 폭주를 막는 장치 두 개는 그대로 둔다:
+ * AI 풀이 요청은 크레딧을 깎지 않는다 (2026-12 무료 모드 → 2026-12-24 스위치를 없애고 코드로 고정).
+ * 유료는 크레딧이 아니라 상품 결제(paywall/catalog.ts)로만 한다. 남용과 비용 폭주를 막는 장치 두 개는 그대로다:
  *   · 월 비용 킬스위치 (spend.ts, SAJU_MONTHLY_CALL_LIMIT)
  *   · 계정당 하루 새 풀이 상한 (SAJU_FREE_DAILY_LIMIT, 기본 20) — 이미 본 풀이 재열람은 세지 않는다
+ * 크레딧 장부(충전·출석·초대 보상) 코드는 아래에 남아 있지만 쓰이지 않는다. 설 이후 지운다.
  */
 export function isSajuFree(): boolean {
-  return (process.env.SAJU_FREE_MODE ?? '1').trim() !== '0';
+  return true;
 }
 
 export function freeDailyLimit(): number {
