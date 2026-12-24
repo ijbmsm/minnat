@@ -19,7 +19,7 @@ import { findAiTells, avoidWordsLine } from './humanize/ai-tells';
 import { WRITING_STANDARD_RULES, TERMS_PER_REASON, scoreInProse, titleProblem, todoProblem } from './writing-standard';
 import { FLOW_DOMAINS } from './flow';
 import {
-  REPORT_DOMAINS, REPORT_DOMAIN_LABEL, factIndex,
+  REPORT_DOMAINS, REPORT_DOMAIN_LABEL, bigMonthsOf, factIndex,
   type Report2027Data, type ReportDomain, type ReportFact,
 } from './report2027';
 
@@ -42,7 +42,7 @@ const SITUATION_HINT: Record<Situation, string> = {
 export interface Line { t: string; b: string[] }
 
 export interface DomainText { title: string; lines: Line[]; todo: Line }
-export interface MonthText { month: number; title: string; line: Line; /** 1.2.0~ 다른 분야나 조심할 점 한 문장 (예전 풀이엔 없다) */ more?: Line; todo: Line }
+export interface MonthText { month: number; title: string; line: Line; /** 1.9.0~ 큰 달(가장 높은 두 달·가장 낮은 두 달)에만 붙는 두 문장: 나머지 분야 하나, 그달에 조심하거나 챙길 것 하나 */ deep?: Line[]; /** 1.2.0~ 다른 분야나 조심할 점 한 문장 (예전 풀이엔 없다) */ more?: Line; todo: Line }
 
 export interface Report2027Text {
   headline: Line;
@@ -113,7 +113,8 @@ JSON 하나만 써요. 앞뒤 설명 없이. 모양:
     "money":  {...},
     "love":   {...}
   },
-  "months": [{"month": 1, "title": "그 달 제목 (15자 안팎)", "line": {"t","b"}, "more": {"t","b"}, "todo": {"t","b"}}, ...],  // 1월부터 12월까지 12개. line=그달 가장 센 일, more=다른 분야나 조심할 점 한 문장
+  "months": [{"month": 1, "title": "그 달 제목 (15자 안팎)", "line": {"t","b"}, "more": {"t","b"}, "deep": [{"t","b"}, {"t","b"}], "todo": {"t","b"}}, ...],  // 1월부터 12월까지 12개. line=그달 가장 센 일, more=다른 분야나 조심할 점 한 문장
+                                                       // deep 은 Y.big 에 적힌 네 달(가장 높은 두 달·가장 낮은 두 달)에만 써요. 두 문장: line·more 가 다루지 않은 분야에서 그달 생기기 쉬운 일 하나, 그달에 챙기거나 미룰 것 하나. 다른 달에는 deep 을 넣지 않아요.
   "turns": [{"t","b"}],                                // 흐름이 바뀌는 두 달 이야기 1~2문장
   "decade": {"t","b"} 또는 null                        // D.now 가 있으면 한두 문장
 }
@@ -160,7 +161,7 @@ export function reportUserMessage(r: Report2027Data, situation: Situation | null
   // 줄기 — 이 사람의 다른 풀이(종합·연애·직업)와 같은 말을 쓰게 (canon.ts). 근거(b)로 달 fact 는 아니다
   if (canon.length) lines.push('<canon>', '  이 사람의 다른 풀이도 아래 말로 쓰여 있어요. 성격·돈·인연을 말할 때 여기서 벗어나지 않아요. 문장의 b 에는 넣지 않아요.', ...canon.map(l => `  - ${l}`), '</canon>');
   lines.push(`<context>바탕 이미지: ${r.image}. 태어난 시간 ${r.hourKnown ? '반영' : '모름. 시간까지 넣으면 달이 바뀔 수 있다는 말은 화면이 따로 한다'}.</context>`);
-  lines.push('위 facts 로 2027 새해 운세 JSON 을 써요. 12달을 빠짐없이, 달마다 line·more·todo 세 문장, 문장마다 b 를 넣어요. 모든 문장은 해요체예요.');
+  lines.push('위 facts 로 2027 새해 운세 JSON 을 써요. 12달을 빠짐없이, 달마다 line·more·todo 세 문장(Y.big 의 네 달은 deep 두 문장 더), 문장마다 b 를 넣어요. 모든 문장은 해요체예요.');
   return lines.join('\n');
 }
 
@@ -407,7 +408,7 @@ export function validateReport(raw: unknown, r: Report2027Data): { text: Report2
     }
     // 1.5.0 용어 자리: 제목·요약·분야 첫 문장·달 line·할 것엔 용어를 넣지 않는다 (근거 자리에서만)
     if (!why && termsIn(l.t.replace(r.terms ? `${r.terms.year.stem}${r.terms.year.branch}` : '\u0000', '')).length) {
-      const isEvidence = /^(career|money|love)\.[1-9]$/.test(where) || /^month\.\d+\.more$/.test(where) || where === 'decade' || where.startsWith('turns.');
+      const isEvidence = /^(career|money|love)\.[1-9]$/.test(where) || /^month\.\d+\.(more|deep\.\d)$/.test(where) || where === 'decade' || where.startsWith('turns.');
       if (!isEvidence) why = '용어 자리';
     }
     if (!why && scoreInProse(l.t)) why = '점수 숫자';
@@ -447,6 +448,7 @@ export function validateReport(raw: unknown, r: Report2027Data): { text: Report2
 
   const srcMonths = Array.isArray(o.months) ? o.months : [];
   const topMonth = r.months.reduce((a, b) => (b.scores.total > a.scores.total ? b : a)).month;
+  const bigMonths = new Set(bigMonthsOf(r));
   const months: MonthText[] = r.months.map(({ month }) => {
     const s = srcMonths.find(x => x && x.month === month);
     if (!s) { dropped.push({ where: `month.${month}`, text: '', why: '달 빠짐' }); return fallbackMonth(r, month); }
@@ -458,8 +460,11 @@ export function validateReport(raw: unknown, r: Report2027Data): { text: Report2
     // "가장 좋은 달" 같은 제목은 전체 점수가 실제로 가장 높은 달에만 — 11월(72) 제목이 "가장 좋은 달" 인데 12월(73)이 더 높았다 (2026-12-24 사용자 비평)
     const superlative = typeof s.title === 'string' && /가장|최고|으뜸|제일/.test(s.title) && month !== topMonth;
     if (superlative) dropped.push({ where: `month.${month}.title`, text: String(s.title), why: '가장 높은 달이 아님' });
+    // 큰 달에만 붙는 두 문장 — 근거 검사는 다른 줄과 같다. 큰 달이 아닌데 붙여 오면 버린다
+    const deepSrc: unknown[] = bigMonths.has(month) && Array.isArray((s as { deep?: unknown }).deep) ? ((s as { deep: unknown[] }).deep).slice(0, 2) : [];
+    const deep = deepSrc.map((x, i) => keep(`month.${month}.deep.${i}`, x as Line, [month])).filter((x): x is Line => !!x);
     const title = typeof s.title === 'string' && s.title.trim() && !superlative && !findJargon(s.title).length && !/\d+\s*월/.test(s.title) && !ELEMENT_TITLE_RE.test(s.title) && !titleProblem(s.title) ? s.title.trim() : fb.title;
-    return { month, title, line, ...(more ? { more } : {}), todo };
+    return { month, title, line, ...(more ? { more } : {}), ...(deep.length ? { deep } : {}), todo };
   });
 
   const aiTurns = (Array.isArray(o.turns) ? o.turns : []).map((l, i) => keep(`turns.${i}`, l, [r.turns.up, r.turns.down])).filter((x): x is Line => !!x);
@@ -482,7 +487,7 @@ export function reportQuality(t: Report2027Text, dropped: Dropped[]) {
   const sections = [
     { label: '요약', title: t.headline.t, body: t.summary.map(l => l.t).join(' ') },
     ...REPORT_DOMAINS.map(d => ({ label: d, title: t.domains[d].title, body: [...t.domains[d].lines, t.domains[d].todo].map(l => l.t).join(' ') })),
-    ...t.months.map(m => ({ label: `M${m.month}`, title: m.title, body: `${m.line.t} ${m.more?.t ?? ''} ${m.todo.t}` })),
+    ...t.months.map(m => ({ label: `M${m.month}`, title: m.title, body: `${m.line.t} ${m.more?.t ?? ''} ${(m.deep ?? []).map(x => x.t).join(' ')} ${m.todo.t}` })),
   ];
   const lineCount = 1 + t.summary.length + REPORT_DOMAINS.reduce((n, d) => n + t.domains[d].lines.length + 1, 0) + t.months.length * 2 + t.months.filter(m => m.more).length + t.turns.length + (t.decade ? 1 : 0);
   const verdict = judgeReading(sections);

@@ -382,9 +382,11 @@ export function Report2027Full({ data, text, note, chart }: { data: Report2027Da
                 <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 4 }}>
                   <P>{mt.line.t}</P>
                   {mt.more && <P color={HANJI.ink3}>{mt.more.t}</P>}
+                  {/* 큰 달(가장 높은 두 달·가장 낮은 두 달)에만 붙는 두 문장 */}
+                  {mt.deep?.map((x, i) => <P key={i} color={HANJI.ink3}>{x.t}</P>)}
                 </div>
                 <Todo line={mt.todo} />
-                <Why line={{ t: "", b: [...mt.line.b, ...(mt.more?.b ?? []), ...mt.todo.b].filter(id => !id.endsWith(".score")) }} facts={facts} />
+                <Why line={{ t: "", b: [...mt.line.b, ...(mt.more?.b ?? []), ...(mt.deep ?? []).flatMap(x => x.b), ...mt.todo.b].filter(id => !id.endsWith(".score")) }} facts={facts} />
               </div>
             );
           })}

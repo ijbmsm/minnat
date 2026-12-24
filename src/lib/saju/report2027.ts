@@ -214,6 +214,7 @@ export function factIndex(r: Report2027Data): Map<string, ReportFact> {
     const top = r.months.reduce((x, y) => (tot(y) > tot(x) ? y : x)), bottom = r.months.reduce((x, y) => (tot(y) < tot(x) ? y : x));
     const avg = (ms: typeof r.months) => Math.round(ms.reduce((n, mo) => n + tot(mo), 0) / ms.length);
     const h1 = avg(r.months.filter(mo => mo.month <= 6)), h2 = avg(r.months.filter(mo => mo.month > 6));
+    add({ id: 'Y.big', text: `크게 다룰 달: ${bigMonthsOf(r).join('·')}월 (가장 높은 두 달과 가장 낮은 두 달)`, delta: 0 });
     add({ id: 'Y.top', text: `전체 점수가 가장 높은 달은 ${top.month}월`, delta: 1 });
     add({ id: 'Y.bottom', text: `전체 점수가 가장 낮은 달은 ${bottom.month}월`, delta: -1 });
     add({ id: 'Y.half', text: Math.abs(h1 - h2) < 4 ? '상반기와 하반기가 비슷해요' : h1 > h2 ? '상반기가 하반기보다 나아요' : '하반기가 상반기보다 나아요', delta: 0 });
@@ -227,6 +228,12 @@ export function factIndex(r: Report2027Data): Map<string, ReportFact> {
     add({ id: `M${mm(mo.month)}.${d}.score`, text: `${mo.month}월 ${d === 'total' ? '전체' : REPORT_DOMAIN_LABEL[d as ReportDomain]} ${mo.scores[d]}점`, delta: mo.scores[d] - 50 });
   }
   return m;
+}
+
+/** 크게 다룰 달 — 전체 점수가 가장 높은 두 달과 가장 낮은 두 달 (같은 점수면 이른 달). 달 순서로 돌려준다 */
+export function bigMonthsOf(r: Pick<Report2027Data, 'months'>): number[] {
+  const by = [...r.months].sort((a, b) => b.scores.total - a.scores.total || a.month - b.month);
+  return [...by.slice(0, 2), ...by.slice(-2)].map(m => m.month).sort((a, b) => a - b);
 }
 
 /** 무료로 보여 주는 맛보기 — 계산값만, AI 없음. 결과 화면과 결제 화면이 쓴다.
