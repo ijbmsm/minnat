@@ -805,6 +805,8 @@ function Almanac({ months, year, nowMonth }: { months: FlowPoint[]; year: number
       </div>
       <div style={{ marginTop: 10, display: "flex", flexWrap: "wrap", gap: "4px 14px", fontFamily: T.sans, fontSize: 12, color: T.ink3 }}>
         {Object.keys(TONE_NAME).map((k) => <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><ToneMark tone={k} inline /> {TONE_NAME[k]}</span>)}
+        {/* 먹색 칸은 그해 가장 좋은 달 — 칸 안의 표시가 흰색으로 뒤집혀 "범례에 없는 흰 동그라미" 로 보였다 (2026-12-24 사용자 비평) */}
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><span aria-hidden style={{ display: "inline-block", width: 10, height: 10, background: T.ink }} /> 먹색 칸은 가장 좋은 달</span>
       </div>
       <p style={{ margin: "14px 0 0", fontFamily: T.serif, fontSize: 16, lineHeight: 1.6 }}>
         {year}년 가장 좋은 달은 <b>{best.month}월</b>, 조심할 달은 <b style={{ color: T.seal }}>{worst.month}월</b>이에요.

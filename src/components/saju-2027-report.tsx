@@ -103,8 +103,9 @@ function MiniBars({ scores, top }: { scores: Record<ReportDomain, number>; top: 
     <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 12 }}>
       {REPORT_DOMAINS.map(d => (
         <div key={d} style={{ display: "grid", gridTemplateColumns: "44px minmax(0, 1fr)", alignItems: "center", gap: 8 }}>
-          <span style={{ ...HANJI_TYPE.tail, color: d === top ? INK.accent : HANJI.ink3, fontWeight: d === top ? 700 : 400 }}>{REPORT_DOMAIN_LABEL[d]}</span>
-          <HanjiMeter value={scores[d]} color={d === top ? INK.accent : HANJI.ink3} label={scores[d]} />
+          {/* 그달 가장 나은 분야는 굵게. 붉은색은 "좋음"(62점) 이상일 때만 — 39점짜리 막대가 붉게 나와 좋은 것처럼 보였다 (2026-12-24 사용자 비평) */}
+          <span style={{ ...HANJI_TYPE.tail, color: d === top ? (scores[d] >= 62 ? INK.accent : HANJI.ink) : HANJI.ink3, fontWeight: d === top ? 700 : 400 }}>{REPORT_DOMAIN_LABEL[d]}</span>
+          <HanjiMeter value={scores[d]} color={d === top ? (scores[d] >= 62 ? INK.accent : HANJI.ink) : HANJI.ink3} label={scores[d]} />
         </div>
       ))}
     </div>
@@ -230,6 +231,10 @@ function ChartSection({ chart, incoming }: { chart: Report2027Chart; incoming: s
       {chart.detail && (
         <div style={{ display: "flex", flexDirection: "column", gap: 16, marginTop: 22 }}>
           <PillarTable pillars={chart.detail.pillars} />
+          {/* 글은 "물이 없다" 는데 표의 속 글자 줄에는 물 글자가 보인다는 지적 — 무엇을 기준으로 세는지 적는다 (2026-12-24 사용자 비평) */}
+          <p style={{ margin: "10px 0 0", fontFamily: SANS, fontSize: 12, lineHeight: 1.6, color: INK.ink45, wordBreak: "keep-all" }}>
+            속 글자는 아랫글자 안에 숨어 약하게 깔린 기운이에요. 풀이에서 어떤 기운이 없다고 할 때는 겉으로 드러난 여덟 글자를 기준으로 말해요.
+          </p>
           <BodyPanel detail={chart.detail} elements={chart.elements} />
         </div>
       )}
