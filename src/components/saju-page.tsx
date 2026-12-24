@@ -433,7 +433,9 @@ const POS_LABEL = { jeongi: '정기', junggi: '중기', yeogi: '여기' } as con
 type ReadingType = 'full' | 'today' | 'love' | 'career';
 
 // ── AI 해석 컴포넌트 ──
-function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoice = false, onReadingId, onShare, onShareReading, onSections, hanji, actionsSlot }: {
+function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoice = false, onReadingId, onShare, onShareReading, onSections, hanji, actionsSlot, onNeedLogin }: {
+  /** 서버가 로그인을 요구했을 때 (로그인 없는 오늘의 사주를 오늘 이미 한 번 봤다) — 화면이 로그인 안내로 바꾼다 */
+  onNeedLogin?: (used: boolean) => void;
   /** 풀이 끝 버튼 줄(다 읽었어요)을 그릴 자리. 주면 그 자리에 그린다 — 풀이 아래에 계산 편이 이어지는 화면에서 맨 끝으로 보내려고. 안 주면 풀이 바로 아래 */
   actionsSlot?: HTMLElement | null;
   birth: BirthParams | null;
@@ -550,7 +552,8 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
         return;
       }
       if (!res.ok) {
-        const j = await res.json().catch(() => ({})) as { error?: string; message?: string; earn?: { key: string; text: string }[] };
+        const j = await res.json().catch(() => ({})) as { error?: string; message?: string; reason?: string; earn?: { key: string; text: string }[] };
+        if (res.status === 401 && onNeedLogin) { onNeedLogin(j.reason === 'anon_used'); return; }
         if (res.status === 402) {
           track('saju_credit_zero', { type: initialType });
           setCreditZero({ earn: j.earn ?? [] });
@@ -1163,12 +1166,14 @@ function CreditZeroPanel({ earn }: { earn: { key: string; text: string }[] }) {
 }
 
 // ── 비로그인 안내 — 무엇이 열리는지와 왜 로그인을 받는지 먼저 말하고 버튼 하나 ──
-function PreviewGate({ type, onLogin }: { type: ReadingType; onLogin: () => void }) {
-  useEffect(() => { track('saju_preview_view', { type }); }, [type]);
+function PreviewGate({ type, onLogin, used = false }: { type: ReadingType; onLogin: () => void;
+  /** 로그인 없이 보는 오늘 몫을 이미 썼다 (오늘의 사주) */
+  used?: boolean }) {
+  useEffect(() => { track('saju_preview_view', { type, ...(used ? { used: 1 } : {}) }); }, [type, used]);
   const titles = SECTION_TITLES[type];
   return (
     <div style={{ ...HANJI_FRAME, textAlign: 'center' }}>
-      <p style={{ ...HANJI_TYPE.title, margin: 0 }}>내 사주 풀이 {titles.length}편이 준비됐어요</p>
+      <p style={{ ...HANJI_TYPE.title, margin: 0 }}>{used ? '오늘은 로그인 없이 한 번 보셨어요' : `내 사주 풀이 ${titles.length}편이 준비됐어요`}</p>
       <p style={{ ...HANJI_TYPE.desc, margin: '10px 0 0' }}>{titles.join(' · ')}</p>
       <button type="button" onClick={onLogin} style={{ ...hanjiButton(true), width: '100%', marginTop: 20 }}>카카오로 로그인하고 풀이 보기</button>
       <HanjiNote style={{ marginTop: 12 }}>
@@ -2231,6 +2236,8 @@ function ClassicResultView({ result, defaultType = 'full', cachedSections, cache
     setTimeout(() => document.getElementById('saju-today-reading')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
   };
   const mountReading = showReading || todayPrefetch;
+  // 로그인 없는 오늘의 사주가 막혔다 — 'used': 오늘 몫을 이미 봄, 'closed': 지금은 로그인해야 열림
+  const [needLogin, setNeedLogin] = useState<false | 'used' | 'closed'>(false);
   // 운 도감(/saju/dogam)이 기준으로 삼을 사주 — 출생정보가 있는 결과(공개 공유 화면 제외)만 이 기기에 남긴다
   useEffect(() => {
     const b = result.birth;
@@ -2363,9 +2370,10 @@ function ClassicResultView({ result, defaultType = 'full', cachedSections, cache
             )}
             {mountReading && (
               <div id="saju-today-reading" style={{ display: showReading ? 'block' : 'none', scrollMarginTop: 96 }}>
-                {!loggedIn && birth
-                  ? <PreviewGate type={defaultType} onLogin={() => onLogin?.()} />
-                  : <ReadingTab birth={birth} initialType={defaultType}
+                {/* 오늘의 사주는 로그인 없이 하루 한 번 열린다. 오늘 몫을 이미 썼으면 서버가 401 을 주고, 그때 로그인 안내로 바꾼다 */}
+                {!loggedIn && birth && (defaultType !== 'today' || needLogin)
+                  ? <PreviewGate type={defaultType} onLogin={() => onLogin?.()} used={needLogin === 'used'} />
+                  : <ReadingTab birth={birth} initialType={defaultType} onNeedLogin={used => setNeedLogin(used ? 'used' : 'closed')}
                       cachedSections={cachedSections} cachedOldVoice={cachedOldVoice} onReadingId={onReadingId} onShare={onShare} onShareReading={shareReading}
                       onSections={onSections} hanji={data} actionsSlot={tailSlot} />}
               </div>
