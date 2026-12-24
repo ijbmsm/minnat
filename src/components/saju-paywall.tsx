@@ -474,8 +474,9 @@ export function CheckoutSheet({ product, pw, reading, lockedTitles, onClose, onU
             </div>
 
             <div style={{ ...HANJI_BOX, padding: "16px 16px 14px" }}>
-              <p style={{ ...hanjiFieldLabel(), margin: "0 0 6px" }}>받는 것</p>
-              {/* 편 수와 분량을 적는다. 편 수 표가 없는 상품(새해 운세)만 한 줄 설명과 잠긴 제목을 쓴다 */}
+              {/* 칸 이름은 "받는 것" 이 아니라 무엇이 열리는지로 — 사용자: "받는 것 이런 말투로 하니까 이상해" (2026-12-24) */}
+              <p style={{ ...hanjiFieldLabel(), margin: "0 0 6px" }}>{p.parts ? "열리는 풀이" : "담긴 내용"}</p>
+              {/* 편 수와 편 이름을 적는다. 편 표가 없는 상품(새해 운세)만 한 줄 설명과 잠긴 제목을 쓴다 */}
               {p.parts ? (
                 <HanjiRows nameWidth={104} items={p.parts.map(t => ({ key: t.name, name: t.name, desc: t.desc }))} />
               ) : (
