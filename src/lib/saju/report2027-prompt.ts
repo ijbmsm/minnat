@@ -23,7 +23,7 @@ import {
   type Report2027Data, type ReportDomain, type ReportFact,
 } from './report2027';
 
-export const REPORT_PROMPT_VERSION = '1.7.0'; // 1.7.0 "~면 돼요" 말끝 금지(본보기 문장에도 있었다). 1.6.0 사주 글 기준 한 벌(writing-standard.ts): 점수 숫자 금지·제목 명사 끝·해볼 것 두 말끝·용어 근거 자리마다 2개·한 문장 45자. 2026-12-23 해요체·문장 더 넉넉히·달마다 more (1.2.0) + im-not-ai AI 말투 규칙 (1.3.0) + 점수·같은 말 반복·뜻 없는 제목 (1.4.0) + 사이트 공통 기준 docs/saju-style.md 맞춤 (1.5.0)
+export const REPORT_PROMPT_VERSION = '1.8.0'; // 1.8.0 (2026-12-24) 달 칸에서는 그 달만 — "5월엔 미루고 6월 이후에" 처럼 다른 달을 대면 근거 검사에 걸려 문장이 통째로 지워지고 판박이 문장이 들어갔다. 미룰 땐 "그 뒤에". 1.7.0 "~면 돼요" 말끝 금지(본보기 문장에도 있었다). 1.6.0 사주 글 기준 한 벌(writing-standard.ts): 점수 숫자 금지·제목 명사 끝·해볼 것 두 말끝·용어 근거 자리마다 2개·한 문장 45자. 2026-12-23 해요체·문장 더 넉넉히·달마다 more (1.2.0) + im-not-ai AI 말투 규칙 (1.3.0) + 점수·같은 말 반복·뜻 없는 제목 (1.4.0) + 사이트 공통 기준 docs/saju-style.md 맞춤 (1.5.0)
 
 /** 결제 직전에 고르는 "지금 상황" — 할 것(todo)을 이 사람 생활에 맞춘다 (2026-12-22 토론: 직장인 말만 나온다는 지적) */
 export const SITUATIONS = ['office', 'self', 'student', 'rest'] as const;
@@ -85,6 +85,8 @@ export const REPORT_SYSTEM = `너는 사주 계산 결과를 2027년 계획표�
 - 누구한테나 맞는 말("생각이 많아요", "혼자 있는 시간이 필요해요", "좋은 기회가 와요")로 칸을 채우지 말아요. 그 칸의 fact 가 말하는 장면을 하나 골라서 써요.
 - 칸마다 이야기를 조금 넉넉하게 해요: 무슨 일이 생기기 쉬운지(장면), 그래서 어떻게 하면 좋은지, 조심할 점이 있으면 한 가지.
 - todo 는 그 달·그 분야에 실제로 할 수 있는 일 하나. 날짜나 횟수처럼 손에 잡히게. 건강·법률·투자 결정을 대신 내리지는 말아요.
+- 달 칸(months)의 line·more·todo 에는 그 달 숫자만 써요. 미루라고 할 때 "6월 이후로" 처럼 다른 달을 대지 말고 "그 뒤에", "그 뒤로" 라고 써요. 다른 달이 그달보다 나은지는 그 칸의 fact 로 알 수 없어서예요.
+  summary·분야 칸에서도 b 에 넣은 달만 숫자로 써요.
   <reader> 에 읽는 사람 상황이 있으면 todo 를 그 생활 장면으로 써요. 학생한테 연봉 얘기를 하면 남의 풀이처럼 읽히기 때문이에요.
 - todo 는 이유를 붙여 권하는 말로 끝내요: "~해 보세요" 나 "~하는 게 좋아요" 둘 중 하나. "~하세요.", "~하지 마세요." 처럼 시키는 말로 끝내지 않아요. 정하는 건 읽는 사람이라서예요.
 - 겁주지 말아요. 조심할 달도 "무엇을 미루면 되는지" 로 써요. "반드시", "불행", "망한다" 같은 단정은 쓰지 않아요.
@@ -272,23 +274,33 @@ function josaIGa(t: string): string {
   return c >= 0 && c <= 11171 && c % 28 !== 0 ? '이' : '가';
 }
 
-/** 지운 자리를 채우는 기본 문장 — 계산값만으로 만든다 */
+/**
+ * 지운 자리를 채우는 기본 문장 — 계산값만으로 만든다.
+ * 할 것은 그달 점수에 맞춘다 (2026-12-24): 예전엔 늘 "○ 쪽이 그달 가장 나으니 그쪽 일을 먼저 잡아 보세요" 여서,
+ * 셋 다 낮은 달(가장 높은 게 39점)에도 일을 잡으라고 했고 여러 달이 같은 문장이 됐다.
+ */
 export function fallbackMonth(r: Report2027Data, month: number): MonthText {
   const m = r.months.find(x => x.month === month)!;
   const mm = String(month).padStart(2, '0');
-  const best = (['career', 'money', 'love'] as const).reduce((a, d) => (m.scores[d] > m.scores[a] ? d : a), 'career' as ReportDomain);
+  const DOMS = ['career', 'money', 'love'] as const;
+  const best = DOMS.reduce((a, d) => (m.scores[d] > m.scores[a] ? d : a), 'career' as ReportDomain);
+  const low = DOMS.reduce((a, d) => (m.scores[d] < m.scores[a] ? d : a), 'career' as ReportDomain);
   const common = new Set(m.facts.total.map(f => f.text));
   const reason = m.facts[best].find(f => !common.has(f.text)) ?? m.facts.total[0];
+  const bestLabel = REPORT_DOMAIN_LABEL[best], lowLabel = REPORT_DOMAIN_LABEL[low];
+  // 50 이 보통이다. 가장 높은 쪽도 보통 아래면 쉬어 가는 달, 보통을 넉넉히 넘으면 그쪽을 미는 달, 그 사이는 무난한 달
+  const kind: 'push' | 'rest' | 'even' = m.scores[best] >= 55 ? 'push' : m.scores[best] < 50 ? 'rest' : 'even';
   const t = reason
     ? `${month}월엔 ${factSentence(reason.text)}.`
-    : `${month}월은 ${REPORT_DOMAIN_LABEL[best]} 쪽이 그달에 가장 나아요.`;
+    : kind === 'rest' ? `${month}월은 일·돈·연애 모두 보통 아래예요.` : `${month}월은 ${bestLabel} 쪽이 그달에 가장 나아요.`;
   const b = reason ? [reason.id] : [`M${mm}.${best}.score`];
-  return {
-    month,
-    title: `${REPORT_DOMAIN_LABEL[best]} 쪽이 나은 달`,
-    line: { t, b },
-    todo: { t: `${month}월은 ${REPORT_DOMAIN_LABEL[best]} 쪽이 그달 가장 나으니, 그쪽 일을 먼저 잡아 보세요.`, b: [`M${mm}.${best}.score`] },
-  };
+  const title = kind === 'push' ? `${bestLabel} 쪽이 나은 달` : kind === 'rest' ? '쉬어 가는 달' : '무난하게 지나가는 달';
+  const todo: Line = kind === 'push'
+    ? { t: `${month}월은 ${bestLabel} 쪽이 셋 중 가장 나으니, ${bestLabel} 쪽 약속 하나를 이달 안에 먼저 잡아 보세요.`, b: [`M${mm}.${best}.score`] }
+    : kind === 'rest'
+      ? { t: `${month}월은 세 쪽 모두 보통 아래라, 새 일을 벌이기보다 하던 일 하나를 끝내는 데 쓰는 게 좋아요.`, b: DOMS.map(d => `M${mm}.${d}.score`) }
+      : { t: `${month}월은 크게 오르내리지 않는 달이라, ${lowLabel} 쪽 큰 결정만 한 번 더 살펴보는 게 좋아요.`, b: [`M${mm}.${low}.score`] };
+  return { month, title, line: { t, b }, todo };
 }
 
 /** 그달 근거 중 화면 근거(factIndex)에 들어가는 것만 — 분야 근거가 그달 전체 근거와 같으면 index 에서 빠진다 */
@@ -338,6 +350,17 @@ export function fallbackTurns(r: Report2027Data): Line[] {
 /** 1.4.0 뜻이 안 풀린 기운 제목 ("불이 들어와 가벼워지는 해", "쇠 기운의 달") */
 const ELEMENT_TITLE_RE = /(나무|불|흙|쇠|물)(\s?기운|이\s?들어|가\s?들어|이\s?세|가\s?세)/u;
 
+/**
+ * 미루라는 문장에서 달 숫자를 뗀다 — "6월 이후에" → "그 뒤에", "10월로 미루는" → "그 뒤로 미루는".
+ * 미루는 말(미루·늦추·넘기·기다리)이 있는 문장만 손댄다. 그 밖의 문장은 그대로 둔다 (검사가 지운다).
+ */
+export function deferWithoutMonth(t: string): string {
+  if (!/(미루|미뤄|늦추|늦춰|넘기|넘겨|기다리|기다려)/.test(t)) return t;
+  return t
+    .replace(/\d{1,2}\s*월\s*(이후|뒤)(로|에|부터)?/g, (_m, _w: string, j: string | undefined) => `그 뒤${j ?? ''}`)
+    .replace(/\d{1,2}\s*월(로|부터)(?=\s*(미루|미뤄|늦추|늦춰|넘기|넘겨))/g, (_m, j: string) => `그 뒤${j}`);
+}
+
 /** AI 글 검사 + 고치기. 고친 결과와 지운 문장 목록을 돌려준다. */
 export function validateReport(raw: unknown, r: Report2027Data): { text: Report2027Text; dropped: Dropped[] } {
   const dropped: Dropped[] = [];
@@ -347,16 +370,28 @@ export function validateReport(raw: unknown, r: Report2027Data): { text: Report2
   // 1.6.0 점수 숫자는 어느 칸에도 쓰지 않는다 (writing-standard SCORE_RULE — 표와 막대에 있다)
   // 1.4.0 같은 말 되풀이: 띄어쓰기를 뺀 10글자 조각이 앞선 두 문장에 이미 나왔으면 지운다
   const seen: string[] = [];
+  // 할 것은 규칙상 전부 "~는 게 좋아요 / ~해 보세요" 로 끝난다 — 그 말끝까지 같은 말로 세면 멀쩡한 할 것이 지워진다 (2026-12-24)
+  const squash = (t: string): string => t.replace(/\s+/g, '').replace(/[.,!?]/g, '').replace(/(는게좋아요|보세요)$/, '');
   const repeated = (t: string): boolean => {
-    const z = t.replace(/\s+/g, '').replace(/[.,!?]/g, '');
+    const z = squash(t);
     const grams = new Set<string>();
     for (let i = 0; i + 10 <= z.length; i++) grams.add(z.slice(i, i + 10));
     const hits = seen.filter(prev => [...grams].some(g => prev.includes(g))).length;
     return hits >= 2;
   };
-  const keep = (where: string, l: Line | undefined, ctx: number[], tone = true): Line | null => {
-    if (!l) { dropped.push({ where, text: '', why: '없음' }); return null; }
+  const keep = (where: string, l0: Line | undefined, ctx: number[], tone = true): Line | null => {
+    if (!l0) { dropped.push({ where, text: '', why: '없음' }); return null; }
+    let l = l0;
     let why = lineProblem(l, r, ctx, { tone });
+    // "5월엔 답을 미루고 6월 이후에 정하는 게 좋아요" — 근거에 없는 달을 댔지만 뜻은 '그 뒤로 미룬다' 다.
+    // 문장을 통째로 버리지 않고 그 달 숫자만 "그 뒤" 로 바꿔 살린다 (그 달이 실제로 더 나은지는 이 칸의 근거로 알 수 없다)
+    if (why && /^근거에 없는 \d+월$/.test(why)) {
+      const fixed = deferWithoutMonth(l.t);
+      if (fixed !== l.t) {
+        const again = lineProblem({ t: fixed, b: l.b }, r, ctx, { tone });
+        if (!again) { l = { t: fixed, b: l.b }; why = null; }
+      }
+    }
     if (!why) {
       const n = termsIn(l.t).length;
       if (n > TERMS_PER_REASON) why = '용어 너무 많음';
@@ -375,7 +410,7 @@ export function validateReport(raw: unknown, r: Report2027Data): { text: Report2
     if (!why && where === 'headline' && titleProblem(l.t)) why = `제목 ${titleProblem(l.t)}`;
     if (!why && where !== 'headline' && repeated(l.t)) why = '같은 말 되풀이';
     if (why) { dropped.push({ where, text: l.t ?? '', why }); return null; }
-    seen.push(l.t.replace(/\s+/g, '').replace(/[.,!?]/g, ''));
+    seen.push(squash(l.t));
     return { t: l.t.trim(), b: l.b };
   };
   const totalCtx = [...r.total.best, r.total.worst, r.turns.up, r.turns.down];
