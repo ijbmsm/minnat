@@ -51,7 +51,7 @@
 5. 칸 안 작은 상자는 테두리 없이 바탕만 다르게(`paperLight` ↔ 한지 결).
 
 ## 3. 부품
-있는 것: `HanjiCover` `HanjiPillars` `HanjiIljuAnimal` `HanjiStock` `HanjiRidge` `HanjiRoast` `HanjiSection` `HanjiDivider` `HanjiChapter` `HanjiSeal` `HanjiRemedy` `HanjiAction` `HanjiWaiting` `hanjiButton` `hanjiVisual` `hanjiSpot`.
+있는 것: `HanjiCover`(틀은 `HanjiCoverBase` — 종합과 새해 운세가 같이 쓴다) `HanjiPillars` `HanjiIljuAnimal` `HanjiStock` `HanjiRidge` `HanjiRoast` `HanjiSection` `HanjiDivider` `HanjiChapter` `HanjiSeal` `HanjiRemedy` `HanjiAction` `HanjiWaiting` `hanjiButton` `hanjiVisual` `hanjiSpot`.
 
 계산 편·입력 화면용 (2026-12-23 추가):
 | 부품 | 모양 | 대신하는 것 |
@@ -106,7 +106,7 @@
 | 탭: 만세력·오행·대운·올해 | 한지 부품으로 다시 씀 (2026-12-23) |
 | 탭: 흐름·궁합 | 옛 부품이 한지 화면 안에서 한지 모양으로 (2026-12-23) |
 | 입력 화면 | 한지 부품으로 (2026-12-23) |
-| 2027 새해 운세 — 입구(입력·무료 맛보기·결제 칸), 결제한 풀이 본문, 샘플 (`saju-2027-report*.tsx`, `saju-2027-detail.tsx`) | 한지 부품으로 (2026-12-24). 틀은 `Report2027Frame`. 결제 창(시트)은 아직 |
+| 2027 새해 운세 — 입구(입력·무료 맛보기·결제 칸), 결제한 풀이 본문, 샘플 (`saju-2027-report*.tsx`, `saju-2027-detail.tsx`) | 한지 부품으로 (2026-12-24). **결제한 풀이·샘플은 종합과 같은 책 모양 (2026-12-25)**: 표지 `HanjiCoverBase`(그해 간지 丁未) + 720 기둥 `Report2027Book`, 맨 위는 큰 점수 + 산 능선 `HanjiRidge`(열두 달), 달 표는 괘선·점수는 글자 무게로, 강조는 인주색 하나(일간 오행 색 강조 없음). 입구는 `Report2027Frame`. 결제 창(시트)은 아직 |
 | 사주 첫 화면 `/saju` 와 사이트 첫 화면 위쪽 (`saju-cards.tsx`) | 한지 부품 + 수묵 그림 `art-kind-*` (2026-12-24). 남색 비단·금선 아이콘은 뺐다 |
 | 이름의 소리 (`NameSection`) | 2026-12-23 에 만들었다가 2026-12-24 에 종합 풀이에서 뺐다 (사용자 의견). 계산(`lib/saju/name-sound.ts`)만 남아 있다 |
 | 풀이 끝 버튼 줄·로그인 안내·뜻 풀이 창·공유 창·아래 설명글 | 아직 |

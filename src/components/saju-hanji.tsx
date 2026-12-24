@@ -386,11 +386,29 @@ export function HanjiCover({ data, kicker = "綜合四柱", meta, headline, sub,
 }) {
   const { fp, traits } = data;
   const no = cycleNo(fp.day.stem, fp.day.branch);
-  const nick = iljuCard(fp.day.stem, fp.day.branch).nickname;
+  return (
+    <HanjiCoverBase art={no} kicker={kicker} kickerSub={`六十甲子 第${hanjaCount(no)}`} meta={meta}
+      hanja={hanjiHanja(fp.day.stem, fp.day.branch)} name={`${fp.day.stem}${fp.day.branch}일주`} nick={iljuCard(fp.day.stem, fp.day.branch).nickname}
+      keywords={traits.keywords} headline={headline || traits.line} sub={sub} action={action} />
+  );
+}
+
+/**
+ * 표지의 틀 — 수묵 그림 위 금박 겹선, 큰 한자, 세로 키워드, 큰 한 줄. 종합 풀이(일주)와 2027 새해 운세(그해 간지)가 같이 쓴다.
+ * 2026-12-25: 새해 운세 표지를 종합과 같은 모양으로 만들면서 떼어 냈다 — 표지 모양을 화면마다 따로 그리지 않는다.
+ */
+export function HanjiCoverBase({ art, kicker, kickerSub, meta, hanja, name, nick, keywords, headline, sub, action }: {
+  /** 수묵 그림 번호 (예순 갑자 1~60, /saju/art/ink) */
+  art: number;
+  kicker: string; kickerSub?: string; meta?: ReactNode;
+  /** 큰 한자 두 글자와 그 한글 읽기, 곁의 금박 글 */
+  hanja: string; name: string; nick?: string;
+  keywords: string[]; headline: string; sub?: ReactNode; action?: ReactNode;
+}) {
   return (
     <header style={{ position: "relative", background: T.night, color: T.onNight, overflow: "hidden" }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={`/saju/art/ink/${no}-story.jpg`} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", opacity: 0.92 }} />
+      <img src={`/saju/art/ink/${art}-story.jpg`} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", opacity: 0.92 }} />
       {/* saju-ui: 그림 — 표지 그림 위로 글자가 읽히게 아래를 어둡게 */}
       <div aria-hidden style={{ position: "absolute", inset: 0, background: "linear-gradient(to bottom, rgba(20,17,14,0.10) 0%, rgba(20,17,14,0.45) 48%, rgba(20,17,14,0.95) 100%)" }} />
       <div aria-hidden style={{ position: "absolute", inset: 12, border: "1px solid rgba(184,151,90,0.55)", pointerEvents: "none" }} />
@@ -400,8 +418,8 @@ export function HanjiCover({ data, kicker = "綜合四柱", meta, headline, sub,
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
           <div>
             <p style={{ margin: 0, fontFamily: T.serif, fontSize: 13.5, letterSpacing: "0.32em", color: T.gold }}>{kicker}</p>
-            {/* 예순 일주 가운데 몇째인지 — 작은 금박 글씨 */}
-            <p style={{ margin: "6px 0 0", fontFamily: T.serif, fontSize: 12, letterSpacing: "0.28em", color: "rgba(184,151,90,0.6)" }}>六十甲子 第{hanjaCount(no)}</p>
+            {/* 작은 금박 글씨 — 종합은 예순 일주 가운데 몇째인지 */}
+            {kickerSub && <p style={{ margin: "6px 0 0", fontFamily: T.serif, fontSize: 12, letterSpacing: "0.28em", color: "rgba(184,151,90,0.6)" }}>{kickerSub}</p>}
           </div>
           <div style={{ fontFamily: T.sans, fontSize: 12, color: T.onNight2, textAlign: "right", lineHeight: 1.6 }}>{meta}</div>
         </div>
@@ -410,15 +428,15 @@ export function HanjiCover({ data, kicker = "綜合四柱", meta, headline, sub,
         <div style={{ marginTop: "clamp(60px, 13vw, 92px)", display: "flex", alignItems: "stretch", justifyContent: "space-between", gap: 16 }}>
           <div>
             <p style={{ margin: 0, fontFamily: T.serif, fontSize: "clamp(92px, 26vw, 124px)", fontWeight: 700, lineHeight: 0.92, letterSpacing: "-0.02em", textShadow: "0 2px 28px rgba(0,0,0,0.55)" }}>
-              {hanjiHanja(fp.day.stem, fp.day.branch)}
+              {hanja}
             </p>
             <p style={{ margin: "16px 0 0", display: "flex", alignItems: "baseline", gap: 12, fontFamily: T.serif }}>
-              <span style={{ fontSize: 18, letterSpacing: "0.42em", color: T.onNight }}>{fp.day.stem}{fp.day.branch}일주</span>
-              <span style={{ fontSize: 16, letterSpacing: "0.12em", color: T.gold }}>{nick}</span>
+              <span style={{ fontSize: 18, letterSpacing: "0.42em", color: T.onNight }}>{name}</span>
+              {nick && <span style={{ fontSize: 16, letterSpacing: "0.12em", color: T.gold }}>{nick}</span>}
             </p>
           </div>
-          <div aria-label={traits.keywords.join(", ")} style={{ display: "flex", gap: 9, paddingLeft: 12, borderLeft: GOLD_HAIR }}>
-            {traits.keywords.map((k) => (
+          <div aria-label={keywords.join(", ")} style={{ display: "flex", gap: 9, paddingLeft: 12, borderLeft: GOLD_HAIR }}>
+            {keywords.map((k) => (
               <span key={k} style={{ writingMode: "vertical-rl", fontFamily: T.serif, fontSize: 13.5, letterSpacing: "0.22em", color: T.onNight2, whiteSpace: "nowrap" }}>{k}</span>
             ))}
           </div>
@@ -426,7 +444,7 @@ export function HanjiCover({ data, kicker = "綜合四柱", meta, headline, sub,
 
         {/* saju-ui: 그림 — 금박 선이 오른쪽으로 사라진다 */}
         <div aria-hidden style={{ margin: "30px 0 24px", height: 1, background: `linear-gradient(to right, ${T.gold}, rgba(184,151,90,0))` }} />
-        <h1 style={{ margin: 0, fontFamily: T.serif, fontSize: "clamp(23px, 6vw, 28px)", fontWeight: 600, lineHeight: 1.5, letterSpacing: "-0.01em", wordBreak: "keep-all" }}>{headline || traits.line}</h1>
+        <h1 style={{ margin: 0, fontFamily: T.serif, fontSize: "clamp(23px, 6vw, 28px)", fontWeight: 600, lineHeight: 1.5, letterSpacing: "-0.01em", wordBreak: "keep-all" }}>{headline}</h1>
         {sub && <p style={{ margin: "10px 0 0", fontFamily: T.sans, fontSize: 14.5, lineHeight: 1.7, color: T.onNight2, wordBreak: "keep-all" }}>{sub}</p>}
         {action && <div style={{ marginTop: 22 }}>{action}</div>}
       </div>
@@ -557,7 +575,16 @@ export function HanjiStock({ data }: { data: HanjiData }) {
  * 운 점수 흐름을 산 능선으로 — 앞산이 실제 점수, 뒤의 옅은 산 두 겹은 깊이만 준다.
  * 붓 느낌은 SVG 필터(가장자리 흔들기 + 먹이 덜 묻은 결)로 낸다. 지금 = 붉은 해, 앞으로는 안개처럼 옅다.
  */
-export function HanjiRidge({ points, nowYear, peakYear }: { points: { year: number; score: number }[]; nowYear: number; peakYear: number }) {
+export function HanjiRidge({ points, nowYear, peakYear, peakText = "가장 높은 해", label, ariaLabel = "앞뒤 10년 운 점수 흐름" }: {
+  points: { year: number; score: number }[];
+  /** "지금" 을 찍을 칸. null 이면 해를 그리지 않고 산 전체를 진하게 그린다 (한 해 열두 달처럼 지금이 없는 그림) */
+  nowYear: number | null; peakYear: number;
+  /** 깃발 옆 글자 */
+  peakText?: string;
+  /** 아래 눈금 글자. 주면 칸마다 다 적는다 (열두 달). 안 주면 연도를 하나 걸러 적는다 */
+  label?: (p: { year: number; score: number }) => string;
+  ariaLabel?: string;
+}) {
   const W = 680, H = 300, padX = 34, top = 78, base = 236;
   if (points.length < 2) return null;
   const lo = Math.min(...points.map((p) => p.score)), hi = Math.max(...points.map((p) => p.score));
@@ -575,10 +602,11 @@ export function HanjiRidge({ points, nowYear, peakYear }: { points: { year: numb
   const front = wide(pts);
   const mid = wide(pts.map(([x, y], i) => [x - 26, y * 0.55 + 62 + Math.sin(i * 1.9) * 12] as [number, number]));
   const far = wide(pts.map(([x, y], i) => [x + 34, y * 0.32 + 70 + Math.cos(i * 1.3) * 9] as [number, number]));
+  const hasNow = nowYear !== null;
   const ni = Math.max(0, points.findIndex((p) => p.year === nowYear)), pi = points.findIndex((p) => p.year === peakYear);
-  const nowX = pts[ni][0], cut = (nowX / W) * 100;
+  const nowX = pts[ni][0], cut = hasNow ? (nowX / W) * 100 : 100;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="앞뒤 10년 운 점수 흐름" style={{ display: "block", width: "100%", height: "auto", marginTop: 6 }}>
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={ariaLabel} style={{ display: "block", width: "100%", height: "auto", marginTop: 6 }}>
       <defs>
         <filter id="hj-brush" x="-5%" y="-10%" width="110%" height="120%">
           <feTurbulence type="fractalNoise" baseFrequency="0.016 0.045" numOctaves="3" seed="4" result="n" />
@@ -612,19 +640,19 @@ export function HanjiRidge({ points, nowYear, peakYear }: { points: { year: numb
       </g>
 
       {/* 지금 — 붉은 해 */}
-      <image href={`${SUMUK}/disc-fire.png`} x={nowX - 21} y={pts[ni][1] - 58} width="42" height="42" style={{ filter: "saturate(1.3) brightness(0.9)" }} />
-      <text x={nowX} y={pts[ni][1] - 66} textAnchor="middle" fontSize="19" fill={T.seal} style={{ fontFamily: T.serif, fontWeight: 700 }}>지금</text>
+      {hasNow && <image href={`${SUMUK}/disc-fire.png`} x={nowX - 21} y={pts[ni][1] - 58} width="42" height="42" style={{ filter: "saturate(1.3) brightness(0.9)" }} />}
+      {hasNow && <text x={nowX} y={pts[ni][1] - 66} textAnchor="middle" fontSize="19" fill={T.seal} style={{ fontFamily: T.serif, fontWeight: 700 }}>지금</text>}
       {/* 가장 높은 해 — 깃대 */}
-      {pi >= 0 && pi !== ni && (
+      {pi >= 0 && (!hasNow || pi !== ni) && (
         <g>
           <line x1={pts[pi][0]} y1={pts[pi][1] - 6} x2={pts[pi][0]} y2={pts[pi][1] - 46} stroke={T.ink} strokeWidth="1.2" />
           <rect x={pts[pi][0]} y={pts[pi][1] - 46} width="24" height="24" fill={T.seal} />
           <text x={pts[pi][0] + 12} y={pts[pi][1] - 28} textAnchor="middle" fontSize="16" fill="#F6E9DA" style={{ fontFamily: T.serif, fontWeight: 700 }}>頂</text>
-          <text x={pts[pi][0] + (pts[pi][0] > W - 150 ? -8 : 31)} y={pts[pi][1] - 28} textAnchor={pts[pi][0] > W - 150 ? "end" : "start"} fontSize="18" fill={T.ink} style={{ fontFamily: T.serif, fontWeight: 700 }}>가장 높은 해</text>
+          <text x={pts[pi][0] + (pts[pi][0] > W - 150 ? -8 : 31)} y={pts[pi][1] - 28} textAnchor={pts[pi][0] > W - 150 ? "end" : "start"} fontSize="18" fill={T.ink} style={{ fontFamily: T.serif, fontWeight: 700 }}>{peakText}</text>
         </g>
       )}
-      {points.map((p, i) => (p.year === nowYear || (i % 2 === 0 && Math.abs(i - ni) > 1)) && (
-        <text key={p.year} x={pts[i][0]} y={H - 10} textAnchor="middle" fontSize="18" fill={p.year === nowYear ? T.ink : T.ink3} style={{ fontFamily: T.serif, fontWeight: p.year === nowYear ? 700 : 400 }}>{p.year}</text>
+      {points.map((p, i) => (label || p.year === nowYear || (i % 2 === 0 && Math.abs(i - ni) > 1)) && (
+        <text key={p.year} x={pts[i][0]} y={H - 10} textAnchor="middle" fontSize="18" fill={p.year === nowYear || (label && p.year === peakYear) ? T.ink : T.ink3} style={{ fontFamily: T.serif, fontWeight: p.year === nowYear || (label && p.year === peakYear) ? 700 : 400 }}>{label ? label(p) : p.year}</text>
       ))}
     </svg>
   );

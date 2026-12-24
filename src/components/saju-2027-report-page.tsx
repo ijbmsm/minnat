@@ -15,7 +15,8 @@ import { track } from "@/lib/analytics";
 import { BirthDateInput } from "./saju-birth-input";
 import { GoldButton } from "./saju-compat-ui";
 import { CheckoutSheet, ev, usePaywall } from "./saju-paywall";
-import { MonthBars, Report2027Frame, Report2027Full } from "./saju-2027-report";
+import { Report2027Book, Report2027Frame } from "./saju-2027-report";
+import { HanjiRidge } from "./saju-hanji";
 import { SajuAccent } from "./saju-ui";
 import { HanjiCtx, HanjiPanel } from "./saju-hanji-panel";
 import { SIJIN, SijinChart, sijinTime, sijinValueOf } from "./saju-sijin";
@@ -190,7 +191,8 @@ export function Saju2027ReportPage() {
   }
 
   if (paid) {
-    return <Shell wide><Report2027Full data={paid.data} text={paid.text} chart={paid.chart} /></Shell>;
+    // 결제한 풀이는 종합 풀이와 같은 책 모양(표지 + 720 기둥)으로 — 입구의 넓은 틀을 같이 쓰지 않는다 (2026-12-25)
+    return <HanjiCtx.Provider value={true}><Report2027Book data={paid.data} text={paid.text} chart={paid.chart} /></HanjiCtx.Provider>;
   }
 
   const price = priceOf("report2027");
@@ -257,7 +259,13 @@ export function Saju2027ReportPage() {
               {teaser.score}점, {teaser.phrase}
             </HanjiLead>
             <div style={{ marginTop: 22 }}>
-              <MonthBars totals={teaser.totals} best={teaser.best} worst={teaser.worst} caption="달마다 전체 점수 · 50이 보통" />
+              {/* 종합의 인생 주가와 같은 산 능선 — 막대 그래프(황토색·붉은색 면)를 걷었다 (2026-12-25) */}
+              <div style={{ margin: `0 -${HANJI.gutter}px` }}>
+                <HanjiRidge nowYear={null} peakText="가장 높은 달" ariaLabel={`2027 열두 달 점수. ${teaser.totals.map((v, i) => `${i + 1}월 ${v}점`).join(", ")}`}
+                  peakYear={teaser.totals.indexOf(Math.max(...teaser.totals)) + 1}
+                  points={teaser.totals.map((v, i) => ({ year: i + 1, score: v }))} label={p => (p.year === 1 ? "1월" : String(p.year))} />
+              </div>
+              <HanjiNote style={{ marginTop: 8 }}>산이 높을수록 운이 좋은 달이에요. 50점이 보통이에요.</HanjiNote>
             </div>
             {!teaser.hourKnown && (
               <HanjiNote style={{ marginTop: 14 }}>태어난 시간 없이 계산했어요. 시간을 알면 다시 넣어 보세요. 열 명 중 네 명쯤은 가장 높은 달이 바뀌어요.</HanjiNote>
