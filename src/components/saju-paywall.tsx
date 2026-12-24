@@ -422,8 +422,10 @@ export function CheckoutSheet({ product, pw, reading, lockedTitles, onClose, onU
       onClick={e => { if (e.target === e.currentTarget) close(); }}
       style={{ ...HANJI_VARS, position: "fixed", inset: 0, zIndex: 80, background: "rgba(20,17,14,0.55)",
         display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
-      <div style={{ ...hanjiSheet(), width: "100%", maxWidth: 480, maxHeight: "92dvh", overflowY: "auto", boxSizing: "border-box",
-        padding: "10px 22px calc(24px + env(safe-area-inset-bottom))", display: "flex", flexDirection: "column", gap: 18 }}>
+      {/* 종이는 넘기는 칸과 붙박이 바닥 둘로 — 결제 버튼은 창을 열자마자 보여야 한다 (2026-12-24 사용자 비평: 내려야 버튼이 나온다) */}
+      <div style={{ ...hanjiSheet(), width: "100%", maxWidth: 480, maxHeight: "92dvh", boxSizing: "border-box", display: "flex", flexDirection: "column" }}>
+      <div style={{ flex: "1 1 auto", minHeight: 0, overflowY: "auto", boxSizing: "border-box",
+        padding: `10px 22px ${stage === "ask" ? "calc(24px + env(safe-area-inset-bottom))" : "18px"}`, display: "flex", flexDirection: "column", gap: 18 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <span style={{ fontFamily: HANJI.serif, fontSize: 16, color: HANJI.seal, letterSpacing: "0.15em" }}>
             {stage === "ask" ? "하나만 물어볼게요" : "결제"}
@@ -463,7 +465,6 @@ export function CheckoutSheet({ product, pw, reading, lockedTitles, onClose, onU
                 <p style={{ margin: "8px 0 0", fontFamily: HANJI.serif, fontSize: 30, fontWeight: 700, lineHeight: 1.15, color: HANJI.ink, fontVariantNumeric: "tabular-nums" }}>
                   {won(price)}
                 </p>
-                <HanjiNote style={{ marginTop: 6 }}>한 번만 결제해요. 정기 결제가 아니에요.</HanjiNote>
               </div>
               {product === "report2027" && (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -473,11 +474,18 @@ export function CheckoutSheet({ product, pw, reading, lockedTitles, onClose, onU
 
             <div style={{ ...HANJI_BOX, padding: "16px 16px 14px" }}>
               <p style={{ ...hanjiFieldLabel(), margin: "0 0 6px" }}>받는 것</p>
-              <p style={{ ...HANJI_TYPE.desc, margin: 0 }}>{p.gets}</p>
-              {lockedTitles.length > 0 && (
-                <div style={{ marginTop: 8 }}>
-                  <HanjiRows items={lockedTitles.map((t, i) => ({ key: `${t.label}-${i}`, name: t.label, desc: t.title }))} />
-                </div>
+              {/* 편 수와 분량을 적는다. 편 수 표가 없는 상품(새해 운세)만 한 줄 설명과 잠긴 제목을 쓴다 */}
+              {p.parts ? (
+                <HanjiRows nameWidth={104} items={p.parts.map(t => ({ key: t.name, name: t.name, desc: t.desc }))} />
+              ) : (
+                <>
+                  <p style={{ ...HANJI_TYPE.desc, margin: 0 }}>{p.gets}</p>
+                  {lockedTitles.length > 0 && (
+                    <div style={{ marginTop: 8 }}>
+                      <HanjiRows items={lockedTitles.map((t, i) => ({ key: `${t.label}-${i}`, name: t.label, desc: t.title }))} />
+                    </div>
+                  )}
+                </>
               )}
               {/* 무엇을 사는지 사기 전에 — AI 가 쓴 글이라는 걸 산 뒤에 알면 속았다고 느낀다 (2026-12-24 사용자 비평) */}
               <HanjiNote style={{ marginTop: 8 }}>
@@ -486,6 +494,8 @@ export function CheckoutSheet({ product, pw, reading, lockedTitles, onClose, onU
               <HanjiNote style={{ marginTop: 4 }}>
                 {subjectNote ?? (reading === "compat" ? "내 생일로 한 번 사면 누구와의 궁합이든 계속 볼 수 있어요." : "이 생일로 계속 다시 볼 수 있어요.")}
               </HanjiNote>
+              {/* 12월에 "올해" 편을 판다 — 해가 바뀌면 돈을 또 내는지부터 궁금해한다 (2026-12-24 사용자 비평) */}
+              {p.yearNote && <HanjiNote style={{ marginTop: 4 }}>{p.yearNote}</HanjiNote>}
             </div>
 
             {stage === "failed" && (
@@ -494,22 +504,28 @@ export function CheckoutSheet({ product, pw, reading, lockedTitles, onClose, onU
               </p>
             )}
 
-            {/* 누가 어떻게 받는지 버튼 위에서 먼저 — 모르는 곳의 문자 결제 링크는 스미싱처럼 보인다 (2026-12-24 사용자 비평 두 편) */}
-            <div style={{ ...HANJI_TYPE.sub, lineHeight: 1.7 }}>
-              <p style={{ margin: 0 }}>결제는 결제대행사 <b style={{ color: HANJI.ink }}>페이앱(PayApp)</b> 결제창에서 해요.</p>
-              <p style={{ margin: "2px 0 0" }}>버튼을 누르면 페이앱 창이 열려요. PC에서는 휴대폰 번호를 넣으면 페이앱이 보낸 문자로 결제 링크가 와요.</p>
-              <p style={{ margin: "2px 0 0" }}>풀이가 안 나오거나 잘못 나오면 전액 돌려드려요. 문의는 <b style={{ color: HANJI.ink }}>{businessInfo().find(r => r.label === "문의")?.value}</b> 로 보내 주세요.</p>
+            {/* 누가 어떻게 받는지 — 모르는 곳의 문자 결제 링크는 스미싱처럼 보인다 (2026-12-24 사용자 비평 두 편) */}
+            <div>
+              <p style={{ ...hanjiFieldLabel(), margin: "0 0 4px" }}>결제 방법</p>
+              <div style={{ ...HANJI_TYPE.sub, lineHeight: 1.7 }}>
+                <p style={{ margin: 0 }}>신용·체크카드와 간편결제로 낼 수 있어요.</p>
+                <p style={{ margin: "2px 0 0" }}>결제대행사 <b style={{ color: HANJI.ink }}>페이앱(PayApp)</b> 결제창이 열리고, 쓸 수 있는 수단은 그 창에서 고를 수 있어요.</p>
+                <p style={{ margin: "2px 0 0" }}>PC에서는 휴대폰 번호를 넣으면 페이앱이 보낸 문자로 결제 링크가 와요.</p>
+              </div>
             </div>
 
-            <button type="button" onClick={pay} disabled={stage === "paying"}
-              style={{ ...hanjiButton("pay"), ...WIDE_BUTTON, minHeight: 56, cursor: stage === "paying" ? "default" : "pointer", opacity: stage === "paying" ? 0.6 : 1 }}>
-              {stage === "paying" ? "잠시만 기다려 주세요" : `${won(price)} 결제하기`}
-            </button>
+            {/* 환불은 한곳에 — 버튼 위 "전액 돌려드려요" 와 아래 "환불 어려움" 이 갈라져 있었다 (2026-12-24 사용자 비평). 기준은 약관(saju/terms)과 같다 */}
+            <div>
+              <p style={{ ...hanjiFieldLabel(), margin: "0 0 4px" }}>환불</p>
+              <div style={{ ...HANJI_TYPE.sub, lineHeight: 1.7 }}>
+                <p style={{ margin: 0 }}>풀이가 안 나오거나 다른 생일로 나오는 것처럼 잘못 나왔으면, 연 뒤에도 전액 돌려드려요.</p>
+                <p style={{ margin: "2px 0 0" }}>풀이를 열기 전이면 7일 안에 전액 돌려드려요.</p>
+                <p style={{ margin: "2px 0 0" }}>그 밖에는 풀이를 연 뒤 환불이 어려워요. 받자마자 다 읽을 수 있는 디지털 콘텐츠라서 그래요.</p>
+                <p style={{ margin: "2px 0 0" }}>환불과 문의는 <b style={{ color: HANJI.ink }}>{businessInfo().find(r => r.label === "문의")?.value}</b> 로 보내 주세요.</p>
+              </div>
+            </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <p style={legal}>
-                풀이를 연 뒤에는 디지털 콘텐츠라 단순 변심 환불이 어려워요.
-              </p>
               <p style={legal}>
                 사주 풀이는 나를 돌아보는 참고용 해석이에요. 앞일을 정해서 말해 주지 않고, 건강·법률·투자 결정을 대신하지 않아요.
               </p>
@@ -525,6 +541,17 @@ export function CheckoutSheet({ product, pw, reading, lockedTitles, onClose, onU
             <BusinessFooter />
           </>
         )}
+      </div>
+      {stage !== "ask" && (
+        <div style={{ flex: "none", boxSizing: "border-box", borderTop: `1px solid ${HANJI.rule}`,
+          padding: "12px 22px calc(14px + env(safe-area-inset-bottom))", display: "flex", flexDirection: "column", gap: 8 }}>
+          <button type="button" onClick={pay} disabled={stage === "paying"}
+            style={{ ...hanjiButton("pay"), ...WIDE_BUTTON, minHeight: 56, cursor: stage === "paying" ? "default" : "pointer", opacity: stage === "paying" ? 0.6 : 1 }}>
+            {stage === "paying" ? "잠시만 기다려 주세요" : `${won(price)} 결제하기`}
+          </button>
+          <p style={{ ...HANJI_TYPE.tail, margin: 0, textAlign: "center" }}>한 번만 결제해요. 정기 결제가 아니에요.</p>
+        </div>
+      )}
       </div>
     </div>
   );
