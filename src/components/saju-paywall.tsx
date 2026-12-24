@@ -472,7 +472,11 @@ export function CheckoutSheet({ product, pw, reading, lockedTitles, onClose, onU
                   <HanjiRows items={lockedTitles.map((t, i) => ({ key: `${t.label}-${i}`, name: t.label, desc: t.title }))} />
                 </div>
               )}
+              {/* 무엇을 사는지 사기 전에 — AI 가 쓴 글이라는 걸 산 뒤에 알면 속았다고 느낀다 (2026-12-24 사용자 비평) */}
               <HanjiNote style={{ marginTop: 8 }}>
+                글은 내 생일로 계산한 값을 받아 AI가 써요. 편마다 왜 그렇게 봤는지 근거를 같이 적어요.
+              </HanjiNote>
+              <HanjiNote style={{ marginTop: 4 }}>
                 {subjectNote ?? (reading === "compat" ? "내 생일로 한 번 사면 누구와의 궁합이든 계속 볼 수 있어요." : "이 생일로 계속 다시 볼 수 있어요.")}
               </HanjiNote>
             </div>

@@ -6,6 +6,7 @@
  * 디자인 규칙은 정밀 풀이와 같다 — 강조색은 금색 하나, 왼쪽 색 테두리 카드 없음, 흰 칸 + 얇은 선.
  * 점수 배지는 금색 진하기(아주 좋음·좋음)와 회색 진하기(보통·조심)로만 나눈다.
  */
+import { toneOf, type FlowTone } from "@/lib/saju/flow";
 import { useState } from "react";
 import { INK, mix } from "@/lib/saju-ink";
 import type { Element, Sipshin, Stem } from "@/lib/saju/constants";
@@ -51,11 +52,14 @@ const TAG_PLAIN: Record<string, string> = { 귀인: "도와줄 사람", 도화: 
 // ── 점수 배지 ──
 
 export type Band = "best" | "good" | "mid" | "low";
+/**
+ * 등급 잣대는 엔진 하나(flow.toneOf: 78 아주 좋음 · 62 좋음 · 42 보통)를 그대로 쓴다.
+ * 2026-12-24 까지 이 화면만 62·52·42 로 따로 잘라서, 같은 59점이 직업운에서는 "보통", 여기서는 "좋음" 색이었고
+ * 62점이 "아주 좋음" 색인데 오늘의 사주 75점은 "좋음" 이었다 (사용자 비평 두 번 모두 짚음).
+ */
+const TONE_BAND: Record<FlowTone, Band> = { 대길: "best", 길: "good", 평: "mid", 주의: "low" };
 export function bandOf(score: number): Band {
-  if (score >= 62) return "best";
-  if (score >= 52) return "good";
-  if (score >= 42) return "mid";
-  return "low";
+  return TONE_BAND[toneOf(score)];
 }
 const BAND_WORD: Record<Band, string> = { best: "아주 좋음", good: "좋음", mid: "보통", low: "조심" };
 function bandStyle(b: Band): React.CSSProperties {
@@ -254,11 +258,12 @@ export function MonthTable({ rows, calendar, dayStem, best, worst }: { rows: Mon
   return (
     <div style={{ ...card, padding: 0, overflowX: "auto" }}>
       <div style={{ padding: "14px 16px 10px" }}><BandLegend /></div>
-      <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 560 }}>
+      {/* 폰 폭에서는 '한 줄' 칸을 접는다 — 옆으로 밀어야 보여서 연애 칸이 잘린 채로 읽혔다 (2026-12-24 사용자 비평). 한 줄은 바로 아래 열두 달 계획표에 있다 */}
+      <table style={{ width: "100%", borderCollapse: "collapse" }}>
         <thead>
           <tr style={{ borderTop: `1px solid ${INK.hair}` }}>
             <th style={th}>달</th><th style={th}>그달 기운</th><th style={th}>전체</th><th style={th}>일</th><th style={th}>돈</th><th style={th}>연애</th>
-            <th style={{ ...th, textAlign: "left" }}>한 줄</th>
+            <th className="max-[560px]:hidden" style={{ ...th, textAlign: "left" }}>한 줄</th>
           </tr>
         </thead>
         <tbody>
@@ -276,7 +281,7 @@ export function MonthTable({ rows, calendar, dayStem, best, worst }: { rows: Mon
                 <td style={td}><ScoreBadge score={r.career} size="sm" /></td>
                 <td style={td}><ScoreBadge score={r.money} size="sm" /></td>
                 <td style={td}><ScoreBadge score={r.love} size="sm" /></td>
-                <td style={{ ...td, textAlign: "left", fontSize: 14.5, lineHeight: 1.5, wordBreak: "keep-all", minWidth: 160 }}>{r.title}</td>
+                <td className="max-[560px]:hidden" style={{ ...td, textAlign: "left", fontSize: 14.5, lineHeight: 1.5, wordBreak: "keep-all", minWidth: 160 }}>{r.title}</td>
               </tr>
             );
           })}
