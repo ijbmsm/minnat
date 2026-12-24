@@ -2334,9 +2334,11 @@ function ClassicResultView({ result, defaultType = 'full', cachedSections, cache
 
           {parts.includes('flow') && (
             <div style={{ padding: `${HANJI.sectionPad}px ${G}px 0`, display: 'flex', flexDirection: 'column', gap: 0 }}>
-              <ImportantDayCard fp={fp} sex={birth?.sex ?? null} applyHapHwa={birth?.applyHapHwa ?? false} m={m} />
+              {/* 그 풀이에 맞는 칸만 — 오늘은 이달 달력, 연애·직업은 앞으로 10년과 열두 달 (그 분야로 고정).
+                  중요한 날·인생 그래프·올해 총점은 종합 풀이의 흐름 탭에 있다 (2026-12-24 사용자 결정) */}
               <FlowTab fp={fp} sex={birth?.sex ?? null} applyHapHwa={birth?.applyHapHwa ?? false} m={m}
-                initialDomain={defaultType === 'love' ? 'love' : defaultType === 'career' ? 'career' : 'total'} />
+                initialDomain={defaultType === 'love' ? 'love' : defaultType === 'career' ? 'career' : 'total'}
+                parts={defaultType === 'today' ? ['days'] : ['decade', 'months']} />
             </div>
           )}
           {parts.includes('gunghap') && (
@@ -2361,7 +2363,8 @@ function ClassicResultView({ result, defaultType = 'full', cachedSections, cache
                     style={{ ...hanjiButton(!!primary), flex: primary ? '1 1 100%' : '1 1 0', ...(primary ? {} : { minHeight: 46, fontSize: 14.5, padding: '0 12px' }) }}>{label}</button>
                 ))}
               </div>
-              {/* 운 도감 오늘 카드 입구는 위 흐름(중요한 날) 안에 이미 있다 — 여기서 또 내지 않는다 */}
+              {/* 매일 다시 올 이유 — 운 도감 오늘 카드. 오늘의 사주는 위에 카드가 이미 있다 */}
+              {defaultType !== 'today' && <div style={{ marginTop: 12 }}><DogamEntry compact /></div>}
             </HanjiSection>
           )}
         </div>

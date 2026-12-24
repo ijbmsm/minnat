@@ -425,14 +425,23 @@ function useWide(bp = 1024) {
   return w;
 }
 
-export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m, initialDomain = 'total' }: {
+export type FlowPart = 'dogam' | 'year' | 'decade' | 'life' | 'months' | 'days';
+
+export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m, initialDomain = 'total', parts }: {
   fp: FourPillars;
   sex: 'male' | 'female' | null;
   applyHapHwa?: boolean;
   m: boolean;
   /** 처음 골라 둘 분야 — 연애운 화면이면 연애, 직업·재물운이면 일. 총운이 눌려 있으면 다른 화면으로 넘어온 것처럼 보인다 (2026-12-24 사용자 비평) */
   initialDomain?: FlowDomain;
+  /**
+   * 보여 줄 칸. 안 주면 전부 (종합 풀이의 흐름 탭).
+   * 오늘·연애·직업 화면은 풀이 아래에 이어 붙는데, 여섯 칸이 통째로 똑같이 붙어 글 1화면에 전체 10화면이 됐다 —
+   * 그 풀이에 맞는 칸만 고른다 (2026-12-24 사용자 비평). 'year' 칸(올해 + 분야 고르기)을 빼면 분야는 initialDomain 으로 고정된다.
+   */
+  parts?: readonly FlowPart[];
 }) {
+  const has = (x: FlowPart) => !parts || parts.includes(x);
   const hj = useContext(HanjiCtx);
   const now = kstDate();
   const sex = sexIn ?? sexFromDaeun(fp) ?? 'male';
@@ -470,10 +479,10 @@ export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m, initialDomain 
   const pad = m ? '18px 16px' : '22px 26px';
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: m ? 12 : 16 }}>
-      {sexIn && <DogamEntry compact />}
+      {sexIn && has('dogam') && <DogamEntry compact />}
 
       {/* ① 올해 + 영역 고르기 */}
-      <Panel style={{ padding: pad }}>
+      {has('year') && <Panel style={{ padding: pad }}>
         <div role="group" aria-label="어떤 운을 볼까요" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 18 }}>
           {FLOW_DOMAINS.map(d => {
             const on = d === domain;
@@ -504,12 +513,12 @@ export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m, initialDomain 
             </p>
           </div>
         </div>
-      </Panel>
+      </Panel>}
 
       {/* PC 넓은 화면 — 10년·인생 그래프, 열두 달·달력을 두 칸씩 나란히 (세로로만 길던 것) */}
       <div style={wide ? { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 16, alignItems: 'start' } : { display: 'contents' }}>
       {/* ② 앞으로 10년 */}
-      <Panel style={{ padding: pad }}>
+      {has('decade') && <Panel style={{ padding: pad }}>
         <Title mark="十年" sub="막대를 누르면 그해 이유가 보여요. ★는 가장 좋은 두 해예요.">앞으로 10년</Title>
         <div style={{ display: 'flex', gap: m ? 1 : 4 }}>
           {years.map((p, i) => (
@@ -527,10 +536,10 @@ export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m, initialDomain 
           </div>
           <Reasons p={selY} domain={domain} />
         </div>
-      </Panel>
+      </Panel>}
 
       {/* ③ 인생 그래프 */}
-      {lifeShown.length >= 2 && (
+      {has('life') && lifeShown.length >= 2 && (
         <Panel style={{ padding: pad }}>
           <Title mark="一生" sub="10년마다 바뀌는 큰 흐름(대운)이에요. 점은 그 10년이 시작하는 나이예요.">인생 그래프</Title>
           <LifeGraph points={lifeShown} domain={domain} birthYear={birthYear} thisYear={now.year} m={m} />
@@ -541,7 +550,7 @@ export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m, initialDomain 
 
       <div style={wide ? { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 16, alignItems: 'start' } : { display: 'contents' }}>
       {/* ④ 열두 달 */}
-      <Panel style={{ padding: pad }}>
+      {has('months') && <Panel style={{ padding: pad }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
           <Title mark="月運" sub="달마다 바뀌는 기운이에요. 그해 흐름이 바탕에 깔려 있어요.">{`${monthYear}년 열두 달`}</Title>
           <div style={{ display: 'flex', gap: 4, flex: '0 0 auto' }}>
@@ -582,10 +591,10 @@ export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m, initialDomain 
           </div>
           <Reasons p={selM} domain={domain} />
         </div>
-      </Panel>
+      </Panel>}
 
       {/* ⑤ 이달 운세 달력 */}
-      <Panel style={{ padding: pad }}>
+      {has('days') && <Panel style={{ padding: pad }}>
         <Title mark="日辰" sub="날마다 그날 기운(일진)과 내 사주가 맞는 정도예요. 날짜를 누르면 이유가 보여요.">{`${now.year}년 ${now.month}월 운세 달력`}</Title>
         <MonthCalendar days={days} domain={domain} today={now.day} sel={selD.day!} onSel={setSelDay} m={m} />
         <div style={{ marginTop: 12, paddingTop: 12, borderTop: `1px solid ${INK.hair}` }}>
@@ -597,7 +606,7 @@ export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m, initialDomain 
           </div>
           <Reasons p={selD} domain={domain} />
         </div>
-      </Panel>
+      </Panel>}
       </div>
 
 

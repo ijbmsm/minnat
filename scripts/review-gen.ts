@@ -82,14 +82,14 @@ async function main() {
     const c = computeCompat(ME, YOU, 'lover', 'free');
     if (twoStage) {
       const r = await writeTwoStage('compat', COMPAT_FEATURE.sections.map(x => x.label), c.system, c.user, COMPAT_MAX_TOKENS);
-      save('compat', { response: { cacheKey: 'review:compat', cached: false, sections: r.sections, analysis: c.analysis, tier: 'free', credit: { via: 'seen', balance: -1, free: true } }, ...r });
+      save('compat', { response: { cacheKey: 'review:compat', cached: false, sections: r.sections, analysis: c.analysis, tier: 'free', textA: c.textA === 'a' ? 'self' : 'partner', credit: { via: 'seen', balance: -1, free: true } }, ...r });
       return;
     }
     const t0 = Date.now();
     const { text, usage } = await callSajuLLM({ label: 'review:compat', system: c.system, user: c.user, maxTokens: COMPAT_MAX_TOKENS });
     const sections = parseFittedSections(COMPAT_FEATURE.sections.map(s => s.label), 'review:compat')(text);
     save('compat', {
-      response: { cacheKey: 'review:compat', cached: false, sections, analysis: c.analysis, tier: 'free', credit: { via: 'seen', balance: -1, free: true } },
+      response: { cacheKey: 'review:compat', cached: false, sections, analysis: c.analysis, tier: 'free', textA: c.textA === 'a' ? 'self' : 'partner', credit: { via: 'seen', balance: -1, free: true } },
       prompt: { system: c.system, user: c.user }, usage, seconds: Math.round((Date.now() - t0) / 1000),
     });
   })());
