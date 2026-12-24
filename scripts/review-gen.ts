@@ -30,9 +30,9 @@ async function main() {
   const { kstDate } = await import('../src/lib/saju/time');
   const { getSipshin, getBranchSipshin } = await import('../src/lib/saju/sipshin');
 
-  // --love=single|some|dating — 연애운의 지금 상황 (features/love-status.ts)
+  // --love=single|some|dating|married — 연애운의 지금 상황 (features/love-status.ts)
   const loveArg = process.argv.find(a => a.startsWith('--love='))?.slice(7);
-  const loveStatus = loveArg === 'single' || loveArg === 'some' || loveArg === 'dating' ? loveArg : undefined;
+  const loveStatus = loveArg === 'single' || loveArg === 'some' || loveArg === 'dating' || loveArg === 'married' ? loveArg : undefined;
   const twoStage = process.argv.includes('--two-stage');
   const ts = await import('../src/lib/saju/paywall/two-stage');
   const { veilSections } = await import('../src/lib/saju/paywall/catalog');
@@ -101,13 +101,15 @@ async function main() {
   if (only.includes('report') && !twoStage) jobs.push((async () => {
     const { reportDataFor, reportCanonFor, report2027Chart, parseReportJson } = await import('../src/lib/saju/report2027-server');
     const { REPORT_SYSTEM, REPORT_MAX_TOKENS, reportUserMessage, validateReport, reportQuality } = await import('../src/lib/saju/report2027-prompt');
-    const data = reportDataFor(ME);
-    const user = reportUserMessage(data, 'office', reportCanonFor(ME));
+    // --love 를 주면 새해 운세도 그 상황으로 (기혼이면 연애 재료가 부부 사이의 말로 바뀐다)
+    const data = reportDataFor(ME, loveStatus ?? null);
+    const user = reportUserMessage(data, 'office', reportCanonFor(ME, loveStatus ?? null));
     const t0 = Date.now();
     const res = await callSajuLLM({ label: 'review:report2027', system: REPORT_SYSTEM, user, maxTokens: REPORT_MAX_TOKENS });
-    const raw = parseReportJson(res.text);
+    let raw: unknown;
+    try { raw = parseReportJson(res.text); } catch (e) { writeFileSync(join(out, 'report-raw.txt'), res.text); throw e; }
     const { text, dropped } = validateReport(raw, data);
-    save('report', { person: ME, situation: 'office', data, text, raw, chart: report2027Chart(ME), dropped, quality: reportQuality(text, dropped), prompt: { system: REPORT_SYSTEM, user }, usage: res.usage, seconds: Math.round((Date.now() - t0) / 1000) });
+    save('report', { person: ME, situation: 'office', data, text, raw, chart: report2027Chart(ME, loveStatus ?? null), dropped, quality: reportQuality(text, dropped), prompt: { system: REPORT_SYSTEM, user }, usage: res.usage, seconds: Math.round((Date.now() - t0) / 1000) });
   })());
 
   const r = await Promise.allSettled(jobs);

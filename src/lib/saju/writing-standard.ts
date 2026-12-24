@@ -67,7 +67,8 @@ const range = (r: [number, number], unit: string) => (r[0] === r[1] ? `${r[0]}${
 export function slotRulesText(size: ReadingSize, opts: { compat?: boolean } = {}): string {
   const s = SLOTS[size];
   const lines: string[] = [];
-  const order: SlotId[] = size === 'card' ? ['line', 'more', 'todo'] : size === 'long' ? ['lead', 'more', 'reason', 'todo'] : ['lead', 'reason', 'todo'];
+  // 긴 풀이의 편에는 해볼 것이 없다 (3.0.0) — 풀이 끝에 세 가지로 모은다
+  const order: SlotId[] = size === 'card' ? ['line', 'more', 'todo'] : size === 'long' ? ['lead', 'more', 'reason'] : ['lead', 'reason', 'todo'];
   for (const id of order) {
     const r = id === 'todo' && opts.compat ? COMPAT_TODO : s[id];
     if (!r) continue;
@@ -224,7 +225,19 @@ export function todoProblem(todo: string): string | null {
 // 2027 새해 운세는 report2027-prompt.ts 가 문장마다 고치고 기본 문장으로 채운다. 원국·궁합도 같은 원칙으로:
 // 칸 하나가 이상하다고 풀이 전체를 버리지 않는다. 고칠 수 있는 건 고치고, 기준을 어긴 문장만 빼고, 빈 칸은 기본 문장으로 채운다.
 
-export interface FitSection { label?: string; title: string; body: string }
+/**
+ * shape — 본문 문단을 어떻게 읽는지 (reading-body.ts). 없으면 예전 모양(마지막 문단이 해볼 것)이다.
+ *   'lmr'   결론 · 더 들여다보기 · 근거 (해볼 것 없음)
+ *   'todos' 풀이 끝의 해볼 것 편 — 줄마다 한 가지
+ */
+export type SectionShape = 'lmr' | 'todos';
+export interface FitSection { label?: string; title: string; body: string; shape?: SectionShape }
+
+/** 풀이 끝에 붙는 해볼 것 편 — 연애운·직업운·궁합. 종합은 처방 편이 그 자리다 */
+export const CLOSING_LABEL = '해볼 것';
+export const CLOSING_COUNT = 3;
+/** 오늘의 사주 세 편 — 한 장 카드 크기라 문단 구조가 없다 */
+const CARD_LABELS = new Set(['에너지', '집중', '주의']);
 export interface FitNote { label: string; what: string }
 
 /** 섹션 라벨별 기본 해볼 것 — AI 가 해볼 것을 빼먹거나 기준을 어겨 지웠을 때만 쓴다 */
@@ -238,6 +251,7 @@ export const FALLBACK_TODO: Record<string, string> = {
   '일과 돈': '이번 달 지출 중 줄일 수 있는 것 하나만 골라 두면, 다음 달이 가벼워져서 좋아요.',
   올해: '남은 몇 주 동안 미뤄 둔 일 하나를 끝내 두면, 내년 시작이 가벼워져서 좋아요.',
   내년: '내년 1월 첫 주에 올해 할 일 세 가지를 적어 두면, 흐름을 놓치지 않아서 좋아요.',
+  '한 해': '그해 첫 달에 꼭 끝낼 일 하나를 정해 두면, 흐름이 바뀌어도 중심이 남아서 좋아요.',
   '인생 흐름': '지금 10년에 꼭 해 두고 싶은 일 하나를 적어 두면, 큰 결정 때 기준이 돼서 좋아요.',
   민낯: '다음 연락이 오면 바로 답하기 전에 내 마음을 한 줄로 적어 보세요.',
   인연: '이번 달엔 평소 안 가던 모임 한 곳에 한 번 나가 보세요.',
@@ -281,22 +295,25 @@ export function fitSection(sec: FitSection, notes: FitNote[], opts: { remedy?: b
     return q;
   }).filter(Boolean);
 
-  if (!remedy && paras.length >= 3) {
-    const last = paras[paras.length - 1];
-    const lastSentences = sentencesOf(last);
-    // 할 일 문장이 하나라도 있고 시키는 말("~하세요")이 없으면 그대로 둔다. 이유를 따로 한 문장 붙인 것까지 버리면
-    // 칸 전체가 기본 문장으로 바뀐다 — 궁합 여섯 편의 해볼 것이 전부 같은 문장으로 나가던 원인 (2026-12-24)
-    const okTodo = lastSentences.some(s => TODO_LINE_RE.test(s)) && !lastSentences.some(s => TODO_COMMAND_RE.test(s));
-    if (!okTodo && FALLBACK_TODO[label]) {
-      notes.push({ label, what: `해볼 것 기본 문장 ("${last.slice(0, 20)}…")` });
-      paras[paras.length - 1] = FALLBACK_TODO[label];
-    }
-  } else if (!remedy && paras.length > 0 && paras.length < 3 && FALLBACK_TODO[label]) {
-    // 문단이 모자라면 (본문만 온 경우) 해볼 것을 채워 화면 모양을 맞춘다
-    notes.push({ label, what: '해볼 것 빠짐' });
-    paras.push(FALLBACK_TODO[label]);
+  // 3.0.0 (2026-12-25, 플랜 P2): 편은 결론 · 더 들여다보기 · 근거 세 칸이고 해볼 것은 편에 없다 — 풀이 끝 "해볼 것" 편이 세 가지를 한 번에 낸다.
+  // 예전엔 여기서 편마다 해볼 것을 검사하고 빠지면 기본 문장을 채웠다 (스물일곱 개의 숙제, 그중 몇은 판박이).
+  if (label === CLOSING_LABEL) {
+    const lines = sec.body.split(/\n+/).map(l => l.replace(/\*\*/g, '').replace(/^\s*(?:[-·•]|\d+[.)])\s*/, '').trim()).filter(Boolean)
+      .filter(l => { if (scoreInProse(l)) { notes.push({ label, what: '점수 숫자' }); return false; } return true; })
+      .slice(0, CLOSING_COUNT);
+    // 맛보기 단계에서는 본문이 비어 온다 — 그건 어긋난 게 아니다
+    if (lines.length > 0 && lines.length < CLOSING_COUNT) notes.push({ label, what: `해볼 것 ${lines.length}개` });
+    return { label: CLOSING_LABEL, title, body: lines.join('\n'), shape: 'todos' };
   }
-  return { ...(sec.label ? { label: sec.label } : {}), title, body: paras.join('\n\n') };
+  if (CARD_LABELS.has(label)) return { ...(sec.label ? { label: sec.label } : {}), title, body: paras.join('\n\n') };
+  // 버릇대로 넷째 문단에 해볼 것을 붙여 오면 뗀다 (근거 뒤에 오는 "~해 보세요" 한 문장)
+  if (!remedy && paras.length >= 4 && sentencesOf(paras[paras.length - 1]).every(x => TODO_LINE_RE.test(x) || TODO_COMMAND_RE.test(x))) {
+    notes.push({ label, what: '편에 붙은 해볼 것 뗌' });
+    paras.pop();
+  }
+  if (paras.length > 0 && paras.length < 3) notes.push({ label, what: `문단 ${paras.length}개` });
+  return { ...(sec.label ? { label: sec.label } : {}), title, body: paras.join('\n\n'), ...(paras.length >= 3 ? { shape: 'lmr' as const } : {}) };
+
 }
 
 /**

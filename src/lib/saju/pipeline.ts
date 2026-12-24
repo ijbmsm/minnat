@@ -13,10 +13,10 @@
  */
 import { parseJsonArrayLoose } from './json-repair';
 import { polishCopy } from './copy-rules';
-import { fitSections } from './writing-standard';
+import { fitSections, type SectionShape } from './writing-standard';
 import { SAJU_ERROR } from './error-copy';
 
-export interface ParsedSection { label?: string; title: string; body: string }
+export interface ParsedSection { label?: string; title: string; body: string; /** 문단을 읽는 법 (writing-standard.ts SectionShape) — 없으면 예전 모양 */ shape?: SectionShape }
 
 /** LLM 이 준 섹션 원형 — 필드가 문자열이 아닐 수 있어 String() 으로 정규화한다 */
 interface RawSection { label?: string | number | null; title?: string | number | null; body?: string | number | null }

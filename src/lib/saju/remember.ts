@@ -7,6 +7,8 @@
  * 순수 함수 + 얇은 저장소 래퍼. 저장을 못 해도(사생활 모드 등) 화면은 그대로 돈다.
  */
 
+import { isLoveStatus, type LoveStatus } from './features/love-status';
+
 export const REMEMBER_KEY = 'saju:birth:v1';
 
 export interface RememberedBirth {
@@ -20,6 +22,8 @@ export interface RememberedBirth {
   dayBoundaryRule: 'midnight' | 'zi_hour';
   applyHapHwa: boolean;
   name?: string;
+  /** 지금 상황(솔로·썸·연애 중·결혼했어요) — 한 번 고르면 연애운과 새해 운세가 같이 쓴다 (2026-12-24 플랜 P3) */
+  love?: LoveStatus;
   /** ISO — 언제 마지막으로 넣었나 */
   savedAt: string;
 }
@@ -46,6 +50,7 @@ export function parseRemembered(raw: string | null): RememberedBirth | null {
       v: 1, year: o.year, month: o.month, day: o.day, hour: o.hour, minute: o.minute,
       sex: o.sex, longitudeE: o.longitudeE, dayBoundaryRule: rule, applyHapHwa: !!o.applyHapHwa,
       ...(name ? { name } : {}),
+      ...(isLoveStatus(o.love) ? { love: o.love } : {}),
       savedAt: typeof o.savedAt === 'string' ? o.savedAt : '',
     };
   } catch {
@@ -60,6 +65,7 @@ export function toRemembered(b: RememberInput, now: Date = new Date()): Remember
     v: 1, year: b.year, month: b.month, day: b.day, hour: b.hour, minute: b.minute,
     sex: b.sex, longitudeE: b.longitudeE, dayBoundaryRule: b.dayBoundaryRule, applyHapHwa: b.applyHapHwa,
     ...(name ? { name } : {}),
+    ...(isLoveStatus(b.love) ? { love: b.love } : {}),
     savedAt: now.toISOString(),
   };
 }

@@ -69,7 +69,7 @@ interface CompatLocalResult {
 }
 
 type Mode = 'both' | 'invite';
-const RELATIONS: CompatRelation[] = ['lover', 'friend', 'coworker', 'family'];
+const RELATIONS: CompatRelation[] = ['lover', 'spouse', 'friend', 'coworker', 'family'];
 
 // ── 어떤 사이인지 고르기 ──
 function RelationChips({ value, onChange }: { value: CompatRelation; onChange: (r: CompatRelation) => void }) {

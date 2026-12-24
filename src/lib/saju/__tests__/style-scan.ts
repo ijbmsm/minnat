@@ -9,7 +9,7 @@ import { findAiTells } from '../humanize-ko';
  * - 2027 새해 운세 파일: 다른 작업(PR #229)이 고치는 중이라 그쪽이 같은 기준으로 맞춘다.
  */
 export const STYLE_EXCLUDE: readonly string[] = [
-  'src/lib/saju/voice.ts', 'src/lib/saju/prompt.ts', 'src/lib/saju/canon.ts', 'src/lib/saju/copy-rules.ts', 'src/lib/saju/barnum.ts',
+  'src/lib/saju/voice.ts', 'src/lib/saju/prompt.ts', 'src/lib/saju/canon.ts', 'src/lib/saju/evidence.ts', 'src/lib/saju/copy-rules.ts', 'src/lib/saju/barnum.ts',
   'src/lib/saju/report2027-prompt.ts', 'src/lib/saju/compat.ts', 'src/lib/saju/factsheet.ts',
   'src/lib/saju/features/natal.ts', 'src/lib/saju/features/compat.ts', 'src/lib/saju/features/focus.ts',
   'src/lib/saju/features/index.ts', 'src/lib/saju/features/types.ts', 'src/lib/saju/speech.ts', 'src/lib/saju/humanize-ko.ts', 'src/lib/saju/mcp.ts', 'src/lib/saju/flow.ts',

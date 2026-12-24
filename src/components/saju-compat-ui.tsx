@@ -10,11 +10,11 @@ import { SAJU_CARD_FRAME } from "@/components/saju-ui";
 import { useContext, useState, type CSSProperties, type ReactNode } from "react";
 import { HanjiCtx } from "@/components/saju-hanji-panel";
 import {
-  HANJI, HANJI_FRAME, HANJI_NUMERAL, HANJI_TYPE, HanjiAction, HanjiChapter, HanjiDivider, HanjiLead, HanjiNote, HanjiPage, HanjiPrice, HanjiRows, HanjiTag,
+  HANJI, HANJI_FRAME, HANJI_NUMERAL, HANJI_TYPE, HanjiAction, HanjiTodos, HanjiChapter, HanjiDivider, HanjiLead, HanjiNote, HanjiPage, HanjiPrice, HanjiRows, HanjiTag,
   hanjiButton, hanjiChoice, hanjiField, hanjiFieldLabel, hanjiFold,
 } from "@/components/saju-hanji";
 import { compatPlainRows, type PlainTone } from "@/lib/saju/compat-plain";
-import { splitReadingBody } from "@/lib/saju/reading-body";
+import { closingTodos, splitReadingBody } from "@/lib/saju/reading-body";
 import { readingPrice } from "@/lib/saju/paywall/catalog";
 import { birthDigitsError, partsToDigits } from "@/lib/saju/birth-date";
 import { BirthDateInput } from "./saju-birth-input";
@@ -348,10 +348,18 @@ export function CompatPlainSection({ analysis, nameA, nameB, first = false }: { 
 }
 
 /** AI 풀이 한 편 — 번호 도장 + 칸 이름 → 제목 → 결론 → 해볼 것 → 왜 이렇게 봤는지(접힘) */
-export function CompatReadingSection({ section, index, name }: { section: { label?: string; title: string; body: string }; index: number; name?: string }) {
+export function CompatReadingSection({ section, index, name }: { section: { label?: string; title: string; body: string; shape?: 'lmr' | 'todos' }; index: number; name?: string }) {
   // 첫 편의 근거는 펼쳐 둔다 — 글자를 보고 썼다는 걸 처음에 한 번 보여 준다
   const [open, setOpen] = useState(index === 0);
-  const { lead, why, action } = splitReadingBody(section.body);
+  const { lead, why, action } = splitReadingBody(section.body, { shape: section.shape });
+  // 풀이 끝의 둘이 해볼 것 세 가지
+  if (section.shape === 'todos') return (
+    <CompatPart>
+      <HanjiChapter mark={HANJI_NUMERAL[index] ?? String(index + 1)} title="해볼 것" />
+      <h3 style={{ ...HANJI_TYPE.title, margin: '18px 0 0' }}>{section.title}</h3>
+      <HanjiTodos items={closingTodos(section.body)} />
+    </CompatPart>
+  );
   return (
     <CompatPart>
       <HanjiChapter mark={HANJI_NUMERAL[index] ?? String(index + 1)} title={section.label ?? name ?? '풀이'} />

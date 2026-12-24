@@ -14,6 +14,7 @@ import type { Branch, Element, Stem } from './constants';
 import { analyzeChart } from './chart';
 import { report2027Detail } from './report2027-detail';
 import { flowInputFromChart } from './flow';
+import { isPartnered, type LoveStatus } from './features/love-status';
 import { callSajuLLM } from './llm';
 import { reserveLLMCall, releaseLLMCall } from './spend';
 import { escapeRawControlChars } from './json-repair';
@@ -26,40 +27,52 @@ export interface ReportPerson {
 }
 
 
-export function report2027Chart(p: ReportPerson): Report2027Chart {
+/** 짝이 있는 상황이면 연애 이유 문장이 그 사람과의 얘기로 바뀐다 (flow.ts) — 글과 근거 표가 같은 말을 하도록 모든 계산에 같이 넘긴다 */
+const partnerOf = (love?: LoveStatus | null) => (isPartnered(love) ? love : undefined);
+
+export function report2027Chart(p: ReportPerson, love?: LoveStatus | null): Report2027Chart {
   const fp = calcSajuServer(p.year, p.month, p.day, p.hour, p.sex, p.longitudeE, p.minute, p.dayBoundaryRule);
   const c = analyzeChart(fp);
   const lite = (x: { stem: Stem; branch: Branch }) => ({ stem: x.stem, branch: x.branch });
   return {
     pillars: { year: lite(fp.year), month: lite(fp.month), day: lite(fp.day), hour: p.hour !== null && fp.hour ? lite(fp.hour) : null },
     elements: (['목', '화', '토', '금', '수'] as Element[]).map(el => ({ el, count: c.elements[el] })),
-    detail: report2027Detail(c, flowInputFromChart(c, p.sex)),
+    detail: report2027Detail(c, flowInputFromChart(c, p.sex, partnerOf(love))),
   };
 }
 
 /** 이 사람의 줄기 — 다른 풀이와 같은 말 (canon.ts) */
-export function reportCanonFor(p: ReportPerson): string[] {
+export function reportCanonFor(p: ReportPerson, love?: LoveStatus | null): string[] {
   const fp = calcSajuServer(p.year, p.month, p.day, p.hour, p.sex, p.longitudeE, p.minute, p.dayBoundaryRule);
   const chart = analyzeChart(fp);
   return canonLines({
     stem: fp.day.stem, image: STEM_DATA[fp.day.stem].image, ratios: chart.advanced.strengths.ratios, bodyStrength: chart.advanced.bodyStrength,
-    elements: chart.elements, tenGodCounts: chart.tenGodCounts, sex: p.sex, flow: flowInputFromChart(chart, p.sex), year: kstYear(), month: kstDate().month,
+    elements: chart.elements, tenGodCounts: chart.tenGodCounts, sex: p.sex, flow: flowInputFromChart(chart, p.sex, partnerOf(love)), year: kstYear(), month: kstDate().month, love: love ?? null,
   });
 }
 
-export function reportDataFor(p: ReportPerson): Report2027Data {
+export function reportDataFor(p: ReportPerson, love?: LoveStatus | null): Report2027Data {
   const fp = calcSajuServer(p.year, p.month, p.day, p.hour, p.sex, p.longitudeE, p.minute, p.dayBoundaryRule);
-  return report2027Of(flowInputFromChart(analyzeChart(fp), p.sex), { hourKnown: p.hour !== null });
+  return report2027Of(flowInputFromChart(analyzeChart(fp), p.sex, partnerOf(love)), { hourKnown: p.hour !== null });
 }
 
-export async function generateReport2027(p: ReportPerson, userId: string | null, situation: Situation | null = null): Promise<{
+export async function generateReport2027(p: ReportPerson, userId: string | null, situation: Situation | null = null, love: LoveStatus | null = null): Promise<{
   data: Report2027Data; text: Report2027Text; dropped: Dropped[]; quality: ReturnType<typeof reportQuality>;
 }> {
-  const data = reportDataFor(p);
+  const data = reportDataFor(p, love);
   await reserveLLMCall(userId, { paid: true }); // 결제 확인 뒤에만 불린다 (api/saju/2027-report)
   try {
-    const res = await callSajuLLM({ label: 'report:2027', system: REPORT_SYSTEM, user: reportUserMessage(data, situation, reportCanonFor(p)), maxTokens: REPORT_MAX_TOKENS });
-    const raw = parseReportJson(res.text);
+    const user = reportUserMessage(data, situation, reportCanonFor(p, love));
+    // 돈을 받은 뒤에 쓰는 글이다 — AI 가 깨진 JSON 을 돌려주면(문자열 안의 따옴표 등) 한 번 더 쓴다. 2026-12-25 검토용 생성에서 실제로 한 번 깨졌다
+    let raw: unknown;
+    for (let attempt = 1; ; attempt++) {
+      const res = await callSajuLLM({ label: attempt === 1 ? 'report:2027' : 'report:2027:retry', system: REPORT_SYSTEM, user, maxTokens: REPORT_MAX_TOKENS });
+      try { raw = parseReportJson(res.text); break; }
+      catch (e) {
+        console.error(`[report2027] JSON 파싱 실패 (${attempt}번째)`, e instanceof Error ? e.message : e);
+        if (attempt >= 2) throw e;
+      }
+    }
     const { text, dropped } = validateReport(raw, data);
     return { data, text, dropped, quality: reportQuality(text, dropped) };
   } catch (e) {

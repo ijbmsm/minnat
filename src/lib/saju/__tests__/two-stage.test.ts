@@ -4,7 +4,7 @@ import { veilSections, FREE_LABELS } from '../paywall/catalog';
 import { SECTION_TITLES } from '../sections';
 import { freeDailyLimit } from '../credits';
 
-const preview = (reading: 'love' | 'full'): { label: string; title: string; body: string; locked?: boolean }[] => SECTION_TITLES[reading].map(label => ({
+const preview = (reading: 'love' | 'full'): { label: string; title: string; body: string; locked?: boolean; shape?: 'lmr' | 'todos' }[] => SECTION_TITLES[reading].map(label => ({
   label, title: `${label} 제목`, body: FREE_LABELS[reading].includes(label) ? `${label} 본문` : '',
 }));
 
@@ -29,12 +29,15 @@ describe('두 단계로 쓰기 (2026-12-24) — 사지 않은 사람에게는 �
     const s = restSuffix(preview('love'));
     expect(s).toContain('민낯 본문');
     expect(s).toContain('- 인연: 인연 제목');
-    expect(s).toContain('이 4개 섹션만');
+    expect(s).toContain('이 5개 섹션만'); // 네 편 + 끝의 해볼 것
   });
   it('이어 쓴 본문을 제자리에 넣고, 먼저 보여 준 제목은 바꾸지 않는다', () => {
     const cur = preview('love');
-    const rest = ['인연', '타이밍', '피할 유형', '무기'].map(label => ({ label, title: '바뀐 제목', body: `${label} 새 본문` }));
+    const rest = ['인연', '타이밍', '피할 유형', '무기', '해볼 것'].map(label => ({ label, title: '바뀐 제목', body: `${label} 새 본문`, shape: label === '해볼 것' ? 'todos' as const : 'lmr' as const }));
     const out = mergeRest(cur, rest)!;
+    // 이어 쓴 편의 모양 표시가 따라온다 — 빠지면 화면이 근거 문단을 해볼 것 칸에 그린다
+    expect(out.find(x => x.label === '무기')!.shape).toBe('lmr');
+    expect(out.find(x => x.label === '해볼 것')!.shape).toBe('todos');
     expect(out.map(x => x.title)).toEqual(cur.map(x => x.title));
     expect(out.find(x => x.label === '무기')!.body).toBe('무기 새 본문');
     expect(out.find(x => x.label === '민낯')!.body).toBe('민낯 본문');
@@ -48,7 +51,7 @@ describe('두 단계로 쓰기 (2026-12-24) — 사지 않은 사람에게는 �
   });
   it('산 사람이라도 아직 안 쓰인 편은 빈 채로 그리지 않고 잠긴 줄로 둔다', () => {
     const out = veilSections('love', preview('love'), true);
-    expect(out.filter(x => x.locked).map(x => x.label)).toEqual(['인연', '타이밍', '피할 유형', '무기']);
+    expect(out.filter(x => x.locked).map(x => x.label)).toEqual(['인연', '타이밍', '피할 유형', '무기', '해볼 것']);
     expect(out[0].locked).toBeUndefined();
   });
   it('계정당 하루 새 풀이는 기본 3편', () => {

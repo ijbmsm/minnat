@@ -52,7 +52,7 @@ export default async function SajuLabPage({ searchParams }: { searchParams: Prom
 
           {q.wait && (
             <HanjiSection>
-              <HanjiWaiting title="풀이를 쓰고 있어요" lines={["여덟 글자를 하나씩 읽고 있어요", "다섯 기운을 세고 있어요", "풀이 11편을 적고 있어요"]} />
+              <HanjiWaiting title="풀이를 쓰고 있어요" lines={["여덟 글자를 하나씩 읽고 있어요", "다섯 기운을 세고 있어요", "풀이 열 편을 적고 있어요"]} />
             </HanjiSection>
           )}
 

@@ -193,7 +193,7 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
   const [error, setError] = useState<string | null>(null);
   const [autoAccept, setAutoAccept] = useState(false);
   const [more, setMore] = useState(false);
-  const needSex = invite?.relation === 'lover';
+  const needSex = invite?.relation === 'lover' || invite?.relation === 'spouse';
 
   // 로그인 전 입력 복원 → 자동 수락
   useEffect(() => {

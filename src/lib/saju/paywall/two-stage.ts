@@ -9,7 +9,7 @@
  */
 import { FREE_LABELS, SOLD_READINGS, isGated } from './catalog';
 
-export interface StageSection { label?: string; title: string; body: string }
+export interface StageSection { label?: string; title: string; body: string; /** 문단을 읽는 법 (writing-standard.ts SectionShape) — 이어 쓴 편의 것을 그대로 옮긴다 */ shape?: 'lmr' | 'todos' }
 
 /** 이 풀이를 두 단계로 쓰는가 — 파는 풀이만 */
 export function isTwoStage(reading: string): boolean {
@@ -61,7 +61,7 @@ export function mergeRest<S extends StageSection>(current: S[], rest: StageSecti
   const out = current.map(s => {
     if (s.body.trim()) return s;
     const r = s.label ? byLabel.get(s.label) : undefined;
-    return r ? { ...s, body: r.body } : s;
+    return r ? { ...s, body: r.body, ...(r.shape ? { shape: r.shape } : {}) } : s;
   });
   return out.some(s => !s.body.trim()) ? null : out;
 }

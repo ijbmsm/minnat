@@ -78,6 +78,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   const token = newInviteToken();
   const expiresAt = new Date(Date.now() + INVITE_TTL_DAYS * 86400 * 1000).toISOString();
 
+  // 관계에 부부(spouse)가 들어간다 — supabase/063 (2026-12-25 운영 적용)
   const { error } = await svc.from('saju_invites').insert({
     token, inviter_id: user?.id ?? null, person_a: stored, relation, expires_at: expiresAt,
   });
