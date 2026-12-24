@@ -30,7 +30,7 @@ const WIDE_BUTTON: React.CSSProperties = { width: "100%", whiteSpace: "normal", 
 /**
  * 문의 메일 — 사업자등록 전에도 돈을 받는 화면에는 연락할 곳이 있어야 한다 (2026-12-24 사용자 결정: help@drinkplace.kr).
  * 운영자 이름은 아직 내지 않는다. 개인 메일은 쓰지 않는다 (검색하면 개인 계정이 줄줄이 나온다).
- * ⚠ 이 주소로 오는 메일을 받는 설정(전달 또는 Resend 등)을 붙인 뒤에 머지한다 — 안 붙이면 문의가 사라진다.
+ * ⚠ 이 주소로 오는 메일은 ImprovMX 가 운영자 메일함으로 넘긴다 (2026-12-24 사용자 결정, 코드 없음 — 가비아 DNS 의 MX 레코드). 설정 전에 머지하면 문의가 사라진다.
  */
 export { BIZ_CONTACT_DEFAULT };
 
