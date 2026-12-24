@@ -537,7 +537,8 @@ export function monthPicks(inp: FlowInput, year: number): Record<FlowDomain, { b
   for (const d of FLOW_DOMAINS) {
     const best = [...months].sort((a, b) => b.scores[d] - a.scores[d] || (a.month ?? 0) - (b.month ?? 0)).slice(0, 2)
       .sort((a, b) => (a.month ?? 0) - (b.month ?? 0));
-    const worst = [...months].sort((a, b) => a.scores[d] - b.scores[d] || (a.month ?? 0) - (b.month ?? 0))[0];
+    // 가장 낮은 점수가 동점이면 늦은 달 — 2027 카드·새해 운세(wrapped.ts, report2027.ts)와 같은 규칙 (2026-12-24 엔진 일치 검사: 13.7% 가 다른 달을 봤다)
+    const worst = [...months].sort((a, b) => a.scores[d] - b.scores[d] || (b.month ?? 0) - (a.month ?? 0))[0];
     out[d] = { best, worst };
   }
   return out;

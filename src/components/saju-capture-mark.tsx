@@ -6,7 +6,7 @@ import { INK } from "@/lib/saju-ink";
  */
 export function CaptureMark({ align = "right", style }: { align?: "left" | "right" | "center"; style?: React.CSSProperties }) {
   return (
-    <div aria-hidden style={{ fontFamily: 'var(--font-sans), "Apple SD Gothic Neo", sans-serif', fontSize: 11, letterSpacing: 0.4,
+    <div aria-hidden style={{ fontFamily: 'var(--font-sans), "Apple SD Gothic Neo", sans-serif', fontSize: 12, letterSpacing: 0.4,
       color: INK.ink45, textAlign: align, userSelect: "none", ...style }}>
       drinkplace.kr/saju
     </div>

@@ -8,18 +8,22 @@
  * 솔직히 말하고 무료로 연다. 단계마다 site_events 에 기록해 어디서 멈추는지 본다.
  * 모드·가격·잠금 구간은 lib/saju/paywall 에 있다.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { track } from "@/lib/analytics";
-import { INK, mix } from "@/lib/saju-ink";
+import {
+  HANJI, HANJI_BOX, HANJI_NUMERAL, HANJI_PAPER, HANJI_TYPE, HANJI_VARS, SUMUK,
+  HanjiNote, HanjiPrice, HanjiRows, HanjiTag, hanjiButton, hanjiChoice, hanjiFieldLabel, hanjiSheet,
+} from "@/components/saju-hanji";
+import { HanjiCtx } from "@/components/saju-hanji-panel";
 import {
   PRODUCTS, lockPlan, objParticle, priceOf, won,
   type GatedReading, type ProductId, type SectionLike,
 } from "@/lib/saju/paywall/catalog";
 import { newOrderId, type PayRequest, type PayResult } from "@/lib/saju/paywall/adapter";
 
-const SERIF = 'var(--font-noto-serif-kr), "Apple SD Gothic Neo", serif';
-const SANS  = 'var(--font-sans), "Apple SD Gothic Neo", sans-serif';
+/** 결제 창·잠긴 편은 어느 화면에서 뜨든 한지 종이다 (docs/saju-hanji-spec.md §3 hanjiSheet). 값은 HANJI 하나 */
+const WIDE_BUTTON: React.CSSProperties = { width: "100%", whiteSpace: "normal", wordBreak: "keep-all" };
 
 /** 결제 화면·약관에 쓰는 사업자 정보 — 사업자등록 뒤 환경변수로 채운다. 비어 있으면 "준비 중" */
 export function businessInfo(): { label: string; value: string }[] {
@@ -157,63 +161,57 @@ export function GatedSections<S extends SectionLike & { title: string }>({ readi
 
 function Fragment2({ children }: { children: ReactNode }) { return <>{children}</>; }
 
-function UnlockBox({ reading, offers, pw, lockedCount, lockedLabels, onPick }: {
+/** 무료 구간이 끝나는 자리 — 테두리 없이 밝은 종이 한 장. 붉은색은 돈 내는 버튼에만 */
+function UnlockBox({ reading, offers, lockedCount, lockedLabels, onPick }: {
   reading: GatedReading; offers: ProductId[]; pw: PaywallState; lockedCount: number; lockedLabels: string[]; onPick: (id: ProductId) => void;
 }) {
   const main = offers[0];
   const rest = offers.slice(1);
   return (
-    <div style={{ padding: "22px 18px", borderRadius: 12, background: "var(--sj-bg-raise)",
-      border: `1px solid ${mix(INK.gold, 0x55)}`, textAlign: "center", display: "flex", flexDirection: "column", gap: 10 }}>
-      <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.gold }}>
-        여기까지가 무료 미리보기예요
-      </p>
-      <p style={{ margin: 0, fontFamily: SERIF, fontSize: 19, fontWeight: 700, color: INK.ink, lineHeight: 1.45, wordBreak: "keep-all" }}>
+    <div style={{ ...HANJI_BOX, padding: "26px 20px 22px", marginBottom: 14, textAlign: "center", display: "flex", flexDirection: "column", gap: 10 }}>
+      <p style={{ ...HANJI_TYPE.sub, margin: 0 }}>여기까지가 무료 미리보기예요</p>
+      <p style={{ ...HANJI_TYPE.title, margin: 0 }}>
         내 사주로 쓴 나머지 {lockedCount}편이 아래에 있어요
       </p>
-      <p style={{ margin: 0, fontFamily: SANS, fontSize: 14, color: INK.ink70, lineHeight: 1.6, wordBreak: "keep-all" }}>
+      <p style={{ ...HANJI_TYPE.desc, margin: 0 }}>
         {/* 일부를 이미 열었으면 남은 것만 — 상품 설명(gets)을 그대로 쓰면 편 수가 어긋난다 */}
-        {lockedLabels.length > 0 ? lockedLabels.join("·") : PRODUCTS[main].gets}
+        {lockedLabels.length > 0 ? lockedLabels.join(" · ") : PRODUCTS[main].gets}
       </p>
-      <button type="button" onClick={() => onPick(main)}
-        style={{ marginTop: 4, width: "100%", minHeight: 52, borderRadius: 10, border: "none", cursor: "pointer",
-          background: INK.gold, color: INK.onGold, fontFamily: SANS, fontSize: 16.5, fontWeight: 700 }}>
+      <button type="button" onClick={() => onPick(main)} style={{ ...hanjiButton("pay"), ...WIDE_BUTTON, marginTop: 8 }}>
         {PRODUCTS[main].name} 열기 · {won(priceOf(main))}
       </button>
       {rest.map(id => (
-        <button key={id} type="button" onClick={() => onPick(id)}
-          style={{ width: "100%", minHeight: 46, borderRadius: 10, border: `1px solid ${INK.cardLine}`, cursor: "pointer",
-            background: "transparent", color: INK.ink, fontFamily: SANS, fontSize: 15 }}>
+        <button key={id} type="button" onClick={() => onPick(id)} style={{ ...hanjiButton(false), ...WIDE_BUTTON }}>
           {PRODUCTS[id].name}만 열기 · {won(priceOf(id))}
         </button>
       ))}
-      <p style={{ margin: 0, fontFamily: SANS, fontSize: 12.5, color: INK.ink45, lineHeight: 1.6 }}>
-        {reading === "compat" ? "이 두 사람 궁합" : "이 생일"}로 한 번 열면 계속 다시 볼 수 있어요
-      </p>
+      <HanjiNote>
+        {reading === "compat" ? "이 두 사람 궁합으로" : "이 생일로"} 한 번 열면 계속 다시 볼 수 있어요.
+      </HanjiNote>
     </div>
   );
 }
 
+/** 잠긴 편 한 줄 — 편 번호(붉은 한자) + 칸 이름 + 제목. 본문 자리는 옅은 먹 줄로만 보여 준다 */
 function LockedRow({ section, index, numbered, onClick }: {
   section: SectionLike & { title: string }; index: number; numbered: boolean; onClick: () => void;
 }) {
   return (
     <button type="button" id={`saju-sec-${index}`} onClick={onClick}
-      style={{ width: "100%", textAlign: "left", cursor: "pointer", padding: "16px 18px", borderRadius: 12,
-        border: `1px solid ${INK.cardLine}`, background: INK.card, display: "flex", flexDirection: "column", gap: 8 }}>
-      <span style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "baseline" }}>
-        <span style={{ fontFamily: SANS, fontSize: 12.5, fontWeight: 600, color: INK.ink45 }}>
-          {numbered ? `${String(index + 1).padStart(2, "0")} ` : ""}{section.label ?? ""}
+      style={{ width: "100%", textAlign: "left", cursor: "pointer", padding: "14px 0", border: "none", background: "transparent",
+        display: "flex", flexDirection: "column", gap: 6, color: HANJI.ink, scrollMarginTop: 96 }}>
+      <span style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
+        <span style={{ display: "flex", alignItems: "baseline", gap: 10, minWidth: 0 }}>
+          {numbered && <span aria-hidden style={{ fontFamily: HANJI.serif, fontSize: 16, color: HANJI.seal }}>{HANJI_NUMERAL[index] ?? index + 1}</span>}
+          <span style={HANJI_TYPE.head}>{section.label ?? ""}</span>
         </span>
-        <span style={{ fontFamily: SANS, fontSize: 12.5, color: INK.ink45 }}>잠김</span>
+        <span style={HANJI_TYPE.tail}>잠김</span>
       </span>
-      <span style={{ fontFamily: SERIF, fontSize: 16.5, fontWeight: 600, color: INK.ink, lineHeight: 1.5, wordBreak: "keep-all" }}>
-        {section.title}
-      </span>
+      <span style={{ ...HANJI_TYPE.strong, color: HANJI.ink2 }}>{section.title}</span>
       {/* 본문은 그리지 않고 자리만 보여 준다. 글은 아직 브라우저에 와 있다 — 실결제 전에 서버에서 빼야 한다 */}
-      <span aria-hidden style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 2 }}>
+      <span aria-hidden style={{ display: "flex", flexDirection: "column", gap: 9, marginTop: 6 }}>
         {[100, 100, 64].map((w, k) => (
-          <span key={k} style={{ display: "block", height: 10, borderRadius: 3, width: `${w}%`, background: mix(INK.ink, 0x1c) }} />
+          <span key={k} style={{ display: "block", height: 4, width: `${w}%`, background: "rgba(31,27,23,0.10)" }} />
         ))}
       </span>
     </button>
@@ -315,101 +313,100 @@ export function CheckoutSheet({ product, pw, reading, lockedTitles, onClose, onU
     onClose();
   };
 
+  const legal: React.CSSProperties = { ...HANJI_TYPE.tail, margin: 0, lineHeight: 1.65, wordBreak: "keep-all" };
+  const legalLink: React.CSSProperties = { color: HANJI.ink2, textUnderlineOffset: 3 };
+
   return (
-    <div role="dialog" aria-modal="true" aria-label={`${p.name} 결제`}
+    <div role="dialog" aria-modal="true" aria-label={`${p.name} 결제`} data-theme="light"
       onClick={e => { if (e.target === e.currentTarget) close(); }}
-      style={{ position: "fixed", inset: 0, zIndex: 80, background: mix("#000", 0x88),
+      style={{ ...HANJI_VARS, position: "fixed", inset: 0, zIndex: 80, background: "rgba(20,17,14,0.55)",
         display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
-      <div style={{ width: "100%", maxWidth: 480, maxHeight: "92dvh", overflowY: "auto", background: INK.bg,
-        borderRadius: "18px 18px 0 0", padding: "20px 20px calc(20px + env(safe-area-inset-bottom))",
-        display: "flex", flexDirection: "column", gap: 16, color: INK.ink }}>
+      <div style={{ ...hanjiSheet(), width: "100%", maxWidth: 480, maxHeight: "92dvh", overflowY: "auto", boxSizing: "border-box",
+        padding: "10px 22px calc(24px + env(safe-area-inset-bottom))", display: "flex", flexDirection: "column", gap: 18 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <span style={{ fontFamily: SANS, fontSize: 13, fontWeight: 600, color: INK.ink45 }}>
+          <span style={{ fontFamily: HANJI.serif, fontSize: 16, color: HANJI.seal, letterSpacing: "0.15em" }}>
             {stage === "ask" ? "하나만 물어볼게요" : "결제"}
           </span>
-          <button type="button" onClick={close} aria-label="닫기"
-            style={{ minWidth: 44, minHeight: 44, border: "none", background: "transparent", color: INK.ink70, fontSize: 22, cursor: "pointer" }}>
-            ×
+          <button type="button" onClick={close}
+            style={{ ...HANJI_TYPE.sub, minWidth: 44, minHeight: 44, padding: 0, border: "none", background: "transparent", cursor: "pointer", textAlign: "right" }}>
+            닫기
           </button>
         </div>
 
         {stage === "ask" ? (
           <>
-            <p style={{ margin: 0, fontFamily: SERIF, fontSize: 19, fontWeight: 700, lineHeight: 1.45, wordBreak: "keep-all" }}>
+            <p style={{ ...HANJI_TYPE.title, margin: 0 }}>
               {p.name}{objParticle(p.name)} 안 여신 이유가 뭐예요?
             </p>
-            <p style={{ margin: 0, fontFamily: SANS, fontSize: 14, color: INK.ink70, lineHeight: 1.6 }}>
-              한 번 누르면 끝나요. 다음 가격과 미리보기를 정하는 데만 써요.
+            <p style={{ ...HANJI_TYPE.desc, margin: 0 }}>
+              다음 가격과 미리보기를 정하는 데만 써요. 하나만 눌러 주세요.
             </p>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
               {EXIT_REASONS.map(r => (
                 <button key={r.key} type="button" onClick={() => answer(r.key)}
-                  style={{ minHeight: 52, borderRadius: 10, border: `1px solid ${INK.cardLine}`, background: INK.card,
-                    color: INK.ink, fontFamily: SANS, fontSize: 15, cursor: "pointer", padding: "0 10px", wordBreak: "keep-all" }}>
+                  style={{ ...hanjiChoice(false), minHeight: 52, whiteSpace: "normal", wordBreak: "keep-all", color: HANJI.ink }}>
                   {r.text}
                 </button>
               ))}
             </div>
             <button type="button" onClick={() => { markAsked(product); onClose(); }}
-              style={{ minHeight: 44, border: "none", background: "transparent", color: INK.ink45, fontFamily: SANS, fontSize: 14, cursor: "pointer" }}>
+              style={{ ...HANJI_TYPE.sub, minHeight: 44, border: "none", background: "transparent", cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 3 }}>
               그냥 닫기
             </button>
           </>
         ) : (
           <>
-            <div>
-              <p style={{ margin: 0, fontFamily: SERIF, fontSize: 20, fontWeight: 700, lineHeight: 1.4 }}>{p.name}</p>
-              <p style={{ margin: "6px 0 0", fontFamily: SANS, fontSize: 30, fontWeight: 700, color: INK.gold, letterSpacing: -0.5 }}>
-                {won(price)}
-              </p>
-              <p style={{ margin: "4px 0 0", fontFamily: SANS, fontSize: 13.5, color: INK.ink70 }}>
-                한 번만 결제해요. 정기 결제가 아니에요.
-              </p>
+            <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", alignItems: "end", gap: 12 }}>
+              <div>
+                <p style={{ ...HANJI_TYPE.title, margin: 0 }}>{p.name}</p>
+                <p style={{ margin: "8px 0 0", fontFamily: HANJI.serif, fontSize: 30, fontWeight: 700, lineHeight: 1.15, color: HANJI.ink, fontVariantNumeric: "tabular-nums" }}>
+                  {won(price)}
+                </p>
+                <HanjiNote style={{ marginTop: 6 }}>한 번만 결제해요. 정기 결제가 아니에요.</HanjiNote>
+              </div>
+              {product === "report2027" && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={`${SUMUK}/art-sunrise.webp`} alt="" width={480} height={480} style={{ display: "block", width: 104, height: "auto" }} />
+              )}
             </div>
 
-            <div style={{ borderTop: `1px solid ${INK.hair}`, paddingTop: 14 }}>
-              <p style={{ margin: "0 0 8px", fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.ink45 }}>받는 것</p>
-              <p style={{ margin: "0 0 10px", fontFamily: SANS, fontSize: 15, lineHeight: 1.6, wordBreak: "keep-all" }}>{p.gets}</p>
+            <div style={{ ...HANJI_BOX, padding: "16px 16px 14px" }}>
+              <p style={{ ...hanjiFieldLabel(), margin: "0 0 6px" }}>받는 것</p>
+              <p style={{ ...HANJI_TYPE.desc, margin: 0 }}>{p.gets}</p>
               {lockedTitles.length > 0 && (
-                <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 6 }}>
-                  {lockedTitles.map((t, i) => (
-                    <li key={i} style={{ display: "flex", gap: 10, fontFamily: SANS, fontSize: 14, lineHeight: 1.5 }}>
-                      <span style={{ flex: "0 0 68px", color: INK.ink45 }}>{t.label}</span>
-                      <span style={{ flex: 1, color: INK.ink70, wordBreak: "keep-all" }}>{t.title}</span>
-                    </li>
-                  ))}
-                </ul>
+                <div style={{ marginTop: 8 }}>
+                  <HanjiRows items={lockedTitles.map((t, i) => ({ key: `${t.label}-${i}`, name: t.label, desc: t.title }))} />
+                </div>
               )}
-              <p style={{ margin: "10px 0 0", fontFamily: SANS, fontSize: 13.5, color: INK.ink70, lineHeight: 1.6 }}>
-                {subjectNote ?? `${reading === "compat" ? "이 두 사람 궁합" : "이 생일"}로 계속 다시 볼 수 있어요.`}
-              </p>
+              <HanjiNote style={{ marginTop: 8 }}>
+                {subjectNote ?? `${reading === "compat" ? "이 두 사람 궁합으로" : "이 생일로"} 계속 다시 볼 수 있어요.`}
+              </HanjiNote>
             </div>
 
             {stage === "failed" && (
-              <p role="alert" style={{ margin: 0, fontFamily: SANS, fontSize: 14, color: "#c0453a", lineHeight: 1.6 }}>
+              <p role="alert" style={{ ...HANJI_TYPE.desc, margin: 0, color: HANJI.seal }}>
                 결제가 끝나지 않았어요. 돈이 나갔다면 자동으로 취소돼요. 다시 시도해 주세요.
               </p>
             )}
 
             <button type="button" onClick={pay} disabled={stage === "paying"}
-              style={{ width: "100%", minHeight: 54, borderRadius: 10, border: "none", cursor: stage === "paying" ? "default" : "pointer",
-                background: INK.gold, color: INK.onGold, fontFamily: SANS, fontSize: 17, fontWeight: 700, opacity: stage === "paying" ? 0.6 : 1 }}>
-              {stage === "paying" ? "잠시만요" : `${won(price)} 결제하기`}
+              style={{ ...hanjiButton("pay"), ...WIDE_BUTTON, minHeight: 56, cursor: stage === "paying" ? "default" : "pointer", opacity: stage === "paying" ? 0.6 : 1 }}>
+              {stage === "paying" ? "잠시만 기다려 주세요" : `${won(price)} 결제하기`}
             </button>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: 6, fontFamily: SANS, fontSize: 12.5, color: INK.ink45, lineHeight: 1.6, wordBreak: "keep-all" }}>
-              <p style={{ margin: 0 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              <p style={legal}>
                 풀이를 연 뒤에는 디지털 콘텐츠라 단순 변심 환불이 어려워요. 결제했는데 풀이가 안 나오거나 잘못 나오면 전액 돌려드려요.
               </p>
-              <p style={{ margin: 0 }}>
+              <p style={legal}>
                 사주 풀이는 나를 돌아보는 참고용 해석이에요. 앞일을 정해서 말해 주지 않고, 건강·법률·투자 결정을 대신하지 않아요.
               </p>
-              <p style={{ margin: 0 }}>
+              <p style={legal}>
                 만 19세 미만은 보호자 동의 없이 결제하면 취소될 수 있어요.
               </p>
-              <p style={{ margin: 0 }}>
-                결제하면 <Link href="/saju/terms" style={{ color: INK.ink70 }}>이용약관·환불 규정</Link>과{" "}
-                <Link href="/saju/terms#privacy" style={{ color: INK.ink70 }}>개인정보 처리방침</Link>에 동의하는 것으로 봐요. 카드 정보는 결제대행사가 처리하고 저희는 저장하지 않아요.
+              <p style={legal}>
+                결제하면 <Link href="/saju/terms" style={legalLink}>이용약관·환불 규정</Link>과{" "}
+                <Link href="/saju/terms#privacy" style={legalLink}>개인정보 처리방침</Link>에 동의하게 돼요. 카드 정보는 결제대행사가 처리하고 저희는 저장하지 않아요.
               </p>
             </div>
 
@@ -421,14 +418,14 @@ export function CheckoutSheet({ product, pw, reading, lockedTitles, onClose, onU
   );
 }
 
+/** 사업자 정보 — 이름–값 줄. 결제 창 맨 아래와 약관 화면이 같이 쓴다 */
 export function BusinessFooter() {
   return (
-    <dl style={{ margin: 0, paddingTop: 12, borderTop: `1px solid ${INK.hair}`, display: "grid", gridTemplateColumns: "auto 1fr",
-      columnGap: 12, rowGap: 2, fontFamily: SANS, fontSize: 11.5, color: INK.ink45, lineHeight: 1.6 }}>
+    <dl style={{ ...HANJI_TYPE.tail, margin: 0, display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", columnGap: 14, rowGap: 3, lineHeight: 1.65 }}>
       {businessInfo().map(r => (
         <div key={r.label} style={{ display: "contents" }}>
-          <dt>{r.label}</dt>
-          <dd style={{ margin: 0 }}>{r.value}</dd>
+          <dt style={{ color: HANJI.ink2 }}>{r.label}</dt>
+          <dd style={{ margin: 0, wordBreak: "keep-all" }}>{r.value}</dd>
         </div>
       ))}
     </dl>
@@ -438,6 +435,7 @@ export function BusinessFooter() {
 /** 2027 페이지 — 2027 새해 운세로 보내는 한 줄 */
 export function NewYearOffer() {
   const pw = usePaywall();
+  const hanji = useContext(HanjiCtx);
   const logged = useRef(false);
   useEffect(() => {
     if (!pw.on || logged.current) return;
@@ -445,17 +443,27 @@ export function NewYearOffer() {
     track("saju_lock_view", ev(pw, "report2027", { reading: "page", place: "2027" }));
   }, [pw]);
   if (!pw.on) return null;
+  const price = priceOf("report2027");
   return (
-    <div style={{ background: INK.bg, padding: "0 16px 24px", display: "flex", justifyContent: "center" }}>
+    // 한지 화면 안이면 그 종이 위에 그대로, 아직 옮기지 않은 화면 사이에 끼면 한지 띠 한 장을 스스로 깐다
+    <div data-theme="light" style={hanji ? undefined : { ...HANJI_VARS, background: HANJI_PAPER, padding: "20px 16px 24px", display: "flex", justifyContent: "center" }}>
       <Link href="/saju/2027/report"
         onClick={() => track("saju_unlock_click", ev(pw, "report2027", { reading: "page", place: "2027" }))}
-        style={{ width: "100%", maxWidth: 520, textDecoration: "none", color: INK.ink, padding: "18px 18px", borderRadius: 12,
-          border: `1px solid ${INK.cardLine}`, background: INK.card, display: "flex", flexDirection: "column", gap: 6 }}>
-        <span style={{ fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.gold }}>더 자세한 2027</span>
-        <span style={{ fontFamily: SERIF, fontSize: 17, fontWeight: 700, lineHeight: 1.45, wordBreak: "keep-all" }}>
-          열두 달마다 일·돈·연애와 그 달에 할 일, 2027 새해 운세 {won(priceOf("report2027"))}
+        style={{ width: "100%", maxWidth: hanji ? undefined : 520, boxSizing: "border-box", textDecoration: "none", color: HANJI.ink, padding: "8px 4px",
+          borderTop: `3px double ${HANJI.ruleStrong}`, borderBottom: `3px double ${HANJI.ruleStrong}`,
+          display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", alignItems: "center", gap: 14 }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={`${SUMUK}/art-sunrise.webp`} alt="" width={480} height={480} loading="lazy" style={{ display: "block", width: 84, height: "auto" }} />
+        <span style={{ minWidth: 0 }}>
+          <span style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            <HanjiTag>{PRODUCTS.report2027.name}</HanjiTag>
+            <HanjiPrice price={price} />
+          </span>
+          <span style={{ ...HANJI_TYPE.strong, display: "block", fontWeight: 700, marginTop: 6 }}>
+            열두 달마다 일·돈·연애와 그 달에 할 일을 풀어 드려요
+          </span>
+          <span style={{ ...HANJI_TYPE.sub, display: "block", marginTop: 2 }}>내 열두 달 그래프는 무료로 먼저 볼 수 있어요</span>
         </span>
-        <span style={{ fontFamily: SANS, fontSize: 13.5, color: INK.ink70 }}>내 열두 달 그래프는 무료로 먼저 볼 수 있어요 ›</span>
       </Link>
     </div>
   );

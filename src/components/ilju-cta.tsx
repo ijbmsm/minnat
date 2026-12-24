@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { track } from "@/lib/analytics";
-import { INK } from "@/lib/saju-ink";
+import { HANJI_TYPE, hanjiButton } from "@/components/saju-hanji";
 import { iljuStoryPath, parseIlju } from "@/lib/saju/ilju";
 import { canShareImageFile, shareImage } from "@/lib/share-image";
 
-const SANS = 'var(--font-sans), "Apple SD Gothic Neo", sans-serif';
+/** 링크를 버튼 모양으로 — 가운데 정렬 */
+const asButton = (primary: boolean): React.CSSProperties => ({ ...hanjiButton(primary), display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none", whiteSpace: "normal", textAlign: "center" });
 
 /**
  * 일주 카드 페이지의 행동 버튼 — 누른 수를 센다 (ilju_cta_click · ilju_share)
@@ -37,25 +38,20 @@ export function IljuCta({ pillar }: { pillar: string }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-      <Link href="/saju/full?from=ilju" onClick={() => track("ilju_cta_click", { pillar, to: "full" })}
-        style={{ display: "block", textAlign: "center", padding: "15px 0", borderRadius: 12, background: INK.gold, color: "var(--sj-on-gold)",
-          fontFamily: SANS, fontSize: 16, fontWeight: 700, textDecoration: "none" }}>
-        내 일주 찾기 · 생일만 넣으면 돼요
+      <Link href="/saju/full?from=ilju" onClick={() => track("ilju_cta_click", { pillar, to: "full" })} style={asButton(true)}>
+        생일 넣고 내 일주 찾기
       </Link>
-      <Link href="/saju/compat?mode=invite&from=ilju" onClick={() => track("ilju_cta_click", { pillar, to: "compat" })}
-        style={{ display: "block", textAlign: "center", padding: "13px 0", borderRadius: 12, border: `1px solid ${INK.cardLine}`,
-          color: INK.ink70, fontFamily: SANS, fontSize: 15, fontWeight: 600, textDecoration: "none" }}>
+      <Link href="/saju/compat?mode=invite&from=ilju" onClick={() => track("ilju_cta_click", { pillar, to: "compat" })} style={asButton(false)}>
         친구랑 궁합 보기
       </Link>
       {p && (
         <button type="button" onClick={story} disabled={busy}
-          style={{ minHeight: 48, borderRadius: 12, border: `1px solid ${INK.cardLine}`, background: "transparent", color: INK.ink70,
-            fontFamily: SANS, fontSize: 15, fontWeight: 600, cursor: busy ? "default" : "pointer", opacity: busy ? 0.6 : 1 }}>
-          {busy ? "카드 만드는 중…" : canFile ? "내 일주라면 · 스토리에 카드 올리기" : "내 일주라면 · 스토리용 카드 저장"}
+          style={{ ...asButton(false), cursor: busy ? "default" : "pointer", opacity: busy ? 0.6 : 1 }}>
+          {busy ? "카드를 만들고 있어요" : canFile ? "내 일주라면 스토리에 카드 올리기" : "내 일주라면 스토리용 카드 저장"}
         </button>
       )}
       {note && (
-        <p role="status" style={{ margin: 0, textAlign: "center", fontFamily: SANS, fontSize: 13, color: INK.ink45 }}>{note}</p>
+        <p role="status" style={{ ...HANJI_TYPE.sub, margin: 0, textAlign: "center" }}>{note}</p>
       )}
     </div>
   );

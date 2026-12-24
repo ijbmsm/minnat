@@ -18,7 +18,7 @@ import { CheckoutSheet, ev, usePaywall } from "./saju-paywall";
 import { MonthBars, Report2027Frame, Report2027Full } from "./saju-2027-report";
 import { SajuAccent } from "./saju-ui";
 import { HanjiCtx, HanjiPanel } from "./saju-hanji-panel";
-import { SIJIN, SijinChart } from "./saju-sijin";
+import { SIJIN, SijinChart, sijinTime, sijinValueOf } from "./saju-sijin";
 import {
   HANJI, HANJI_TYPE, SUMUK,
   HanjiChapter, HanjiLead, HanjiMeter, HanjiNote, HanjiRows, hanjiCell, hanjiChoice, hanjiField, hanjiFieldLabel,
@@ -27,39 +27,19 @@ import type { Stem } from "@/lib/saju/constants";
 import { priceOf, won } from "@/lib/saju/paywall/catalog";
 import { PAYAPP_SCRIPT } from "@/lib/saju/paywall/payapp";
 import type { PayResult } from "@/lib/saju/paywall/adapter";
-import { REMEMBER_KEY, parseRemembered } from "@/lib/saju/remember";
+import { REMEMBER_KEY, parseRemembered, type RememberedBirth } from "@/lib/saju/remember";
 import type { Report2027Chart, Report2027Data, Report2027Teaser } from "@/lib/saju/report2027";
 import { SITUATIONS, SITUATION_LABEL, type Report2027Text, type Situation } from "@/lib/saju/report2027-prompt";
 
 // 좋은 달·센 분야 강조는 이 사람 일간 오행 색 하나 (SajuAccent 가 정한다). 붉은색은 표식·꼬리표·결제에만
 const ACCENT = "var(--sj-accent, var(--sj-gold))";
 
-interface Person { year: number; month: number; day: number; hour: number | null; minute: number; sex: "male" | "female"; longitudeE: number; dayBoundaryRule: "midnight" }
+interface Person { year: number; month: number; day: number; hour: number | null; minute: number; sex: "male" | "female"; longitudeE: number; dayBoundaryRule: "midnight" | "zi_hour" }
 const PENDING_KEY = "saju:report2027:pending";
 const PAID_WAIT_MS = 4000;
 const PAID_WAIT_TRIES = 150; // 4초 x 150 = 10분
 const PENDING_SIT_KEY = "saju:report2027:situation";
 const DOMAIN_ROWS = [["career", "일"], ["money", "돈"], ["love", "연애"]] as const;
-
-/**
- * 태어난 시간 — 시(時) 단위로 고른다 (2026-12-23 사용자: 대기업 운세처럼 지지 단위·조자시·야자시).
- * 한국 표준시 기준 구간이고, 값은 구간 한가운데 시각이라 경도 보정(약 32분)을 해도 같은 시로 떨어진다.
- */
-const SI_OPTIONS: { v: string; label: string; from: number; to: number }[] = [
-  { v: "0:45", label: "자시 · 조자시 (00:00~01:30)", from: 0, to: 90 },
-  ...["축", "인", "묘", "진", "사", "오", "미", "신", "유", "술", "해"].map((b, i) => {
-    const from = 91 + i * 120, to = from + 119, mid = from + 59;
-    const hm = (t: number) => `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
-    return { v: `${Math.floor(mid / 60)}:${mid % 60}`, label: `${b}시 (${hm(from)}~${hm(to)})`, from, to };
-  }),
-  { v: "23:45", label: "자시 · 야자시 (23:31~24:00)", from: 1411, to: 1439 },
-];
-
-/** 이 기기에 기억한 시각 → 고를 칸 값 */
-function siOptionOf(hour: number, minute: number): string {
-  const t = hour * 60 + minute;
-  return (SI_OPTIONS.find(o => t >= o.from && t <= o.to) ?? SI_OPTIONS[0]).v;
-}
 
 type PayAppLite = { setDefault(k: string, v: string): void; setParam(k: string, v: string): void; setTarget(t: string): void; call(): void };
 
@@ -88,12 +68,18 @@ export function Saju2027ReportPage() {
   const [waiting, setWaiting] = useState<string | null>(null);
   const [situation, setSituation] = useState<Situation | null>(null);
   const resultRef = useRef<HTMLDivElement>(null);
+  // 기억해 둔 생일로 채운 그대로면 칸 가운데 시각 대신 실제 시·분·지역·자시 규칙으로 계산한다 — 종합 풀이와 같은 원국이 나오게 (2026-12-24 엔진 일치 검사).
+  // 생일이나 시간을 손대면 지운다
+  const exact = useRef<RememberedBirth | null>(null);
 
   // 이 기기에 기억한 생일로 채운다 (사주 다른 화면에서 넣었던 것)
   useEffect(() => {
     try {
       const r = parseRemembered(window.localStorage.getItem(REMEMBER_KEY));
-      if (r) setF({ year: String(r.year), month: String(r.month), day: String(r.day), hour: r.hour === null ? "x" : siOptionOf(r.hour, r.minute ?? 0), sex: r.sex });
+      if (r) {
+        setF({ year: String(r.year), month: String(r.month), day: String(r.day), hour: r.hour === null ? "x" : sijinValueOf(r.hour, r.minute ?? 0), sex: r.sex });
+        exact.current = r;
+      }
     } catch { /* ignore */ }
   }, []);
 
@@ -151,8 +137,11 @@ export function Saju2027ReportPage() {
     setTried(true);
     const y = parseInt(f.year, 10), m = parseInt(f.month, 10), d = parseInt(f.day, 10);
     if (!y || !m || !d || !f.sex || f.hour === "") return;
-    const [hh, mi] = f.hour === "x" ? [null, 0] : f.hour.split(":").map(n => parseInt(n, 10));
-    const p: Person = { year: y, month: m, day: d, hour: hh, minute: mi ?? 0, sex: f.sex, longitudeE: 127.0, dayBoundaryRule: "midnight" };
+    const e = exact.current;
+    const t = sijinTime(f.hour);
+    const p: Person = e
+      ? { year: y, month: m, day: d, hour: e.hour, minute: e.hour === null ? 0 : (e.minute ?? 0), sex: f.sex, longitudeE: e.longitudeE, dayBoundaryRule: e.dayBoundaryRule }
+      : { year: y, month: m, day: d, hour: t.hour, minute: t.minute, sex: f.sex, longitudeE: 127.0, dayBoundaryRule: "midnight" };
     setBusy(true); setErr(null);
     try {
       const res = await fetch("/api/saju/2027-report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ person: p }) });
@@ -219,12 +208,12 @@ export function Saju2027ReportPage() {
         )}
         <label htmlFor="r-birth" style={hanjiFieldLabel()}>생년월일</label>
         <BirthDateInput id="r-birth" year={f.year} month={f.month} day={f.day} minYear={1900} forceShowError={tried}
-          inputStyle={hanjiField()} onChange={p => setF(prev => ({ ...prev, ...p }))} />
+          inputStyle={hanjiField()} onChange={p => { exact.current = null; setF(prev => ({ ...prev, ...p })); }} />
         <p id="r-time-label" style={{ ...hanjiFieldLabel(), margin: "22px 0 8px" }}>
           태어난 시간 <span style={{ fontWeight: 400, color: HANJI.ink3 }}>· 해당하는 때를 눌러 고르세요</span>
         </p>
         <SijinChart picked={pickedSi !== null && pickedSi >= 0 ? pickedSi : null} unknown={f.hour === "x"} labelledBy="r-time-label" unknownNote="시간 없이 보기"
-          onPick={(h, m) => setF(prev => ({ ...prev, hour: `${h}:${m}` }))} onUnknown={() => setF(prev => ({ ...prev, hour: "x" }))} />
+          onPick={(h, m) => { exact.current = null; setF(prev => ({ ...prev, hour: `${h}:${m}` })); }} onUnknown={() => { exact.current = null; setF(prev => ({ ...prev, hour: "x" })); }} />
         <HanjiNote style={{ marginTop: 8 }}>시간을 넣으면 달마다 점수가 더 정확해요.</HanjiNote>
         <p style={{ ...hanjiFieldLabel(), margin: "22px 0 8px" }}>성별</p>
         <div role="radiogroup" aria-label="성별" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>

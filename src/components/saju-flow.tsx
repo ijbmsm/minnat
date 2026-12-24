@@ -52,7 +52,7 @@ function Panel({ children, style }: { children: React.ReactNode; style?: React.C
   const hanji = useContext(HanjiCtx);
   if (hanji) return <HanjiPanel style={style}>{children}</HanjiPanel>;
   return (
-    <section style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 8, background: INK.card, ...style }}>
+    <section style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 2, background: INK.card, ...style }}>
       {children}
     </section>
   );
@@ -68,8 +68,8 @@ function Title({ children, sub, mark }: { children: string; sub?: string; mark?:
   );
   return (
     <div style={{ marginBottom: 14 }}>
-      <h3 style={{ margin: 0, fontFamily: SERIF, fontSize: 17, fontWeight: 700, color: INK.ink }}>{children}</h3>
-      {sub && <p style={{ margin: '4px 0 0', fontFamily: SANS, fontSize: 13, color: INK.ink45, lineHeight: 1.5 }}>{sub}</p>}
+      <h3 style={{ margin: 0, fontFamily: SERIF, fontSize: 18, fontWeight: 700, color: INK.ink }}>{children}</h3>
+      {sub && <p style={{ margin: '4px 0 0', fontFamily: SANS, fontSize: 13.5, color: INK.ink45, lineHeight: 1.5 }}>{sub}</p>}
     </div>
   );
 }
@@ -84,12 +84,12 @@ function ToneBadge({ tone }: { tone: FlowTone }) {
 
 function Reasons({ p, domain }: { p: FlowPoint; domain: FlowDomain }) {
   const rs = p.reasons[domain];
-  if (!rs.length) return <p style={{ margin: 0, fontFamily: SANS, fontSize: 14, color: INK.ink70 }}>{QUIET_LINE}</p>;
+  if (!rs.length) return <p style={{ margin: 0, fontFamily: SANS, fontSize: 14.5, color: INK.ink70 }}>{QUIET_LINE}</p>;
   return (
     <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 6 }}>
       {rs.map((r, i) => (
         <li key={i} style={{ display: 'flex', gap: 8, alignItems: 'baseline', fontFamily: SANS, fontSize: 14.5, color: INK.ink70, lineHeight: 1.55, wordBreak: 'keep-all' }}>
-          <span aria-hidden style={{ color: INK.ink45, fontFamily: MONO, fontSize: 12 }}>
+          <span aria-hidden style={{ color: INK.ink45, fontFamily: SANS, fontSize: 12 }}>
             {r.delta >= 0 ? '▲' : '▼'}
           </span>
           <span>{plainText(r.text)}</span>
@@ -112,8 +112,8 @@ function Bar({ p, domain, on, star, label, sub, height, onClick, delay }: {
     <button type="button" onClick={onClick} aria-pressed={on}
       aria-label={`${label} ${FLOW_DOMAIN_LABEL[domain]} ${v}점 ${TONE_WORD[p.tone[domain]]}`}
       style={{ flex: '1 1 0', minWidth: 0, border: 'none', background: on ? INK.panel : 'transparent',
-        borderRadius: hj ? 0 : 6, padding: '6px 0 4px', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-      <span style={{ fontFamily: MONO, fontSize: 11, color: on ? INK.ink : INK.ink45, height: 14 }}>{star ? `★${v}` : v}</span>
+        borderRadius: hj ? 0 : 2, padding: '6px 0 4px', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+      <span style={{ fontFamily: SANS, fontSize: 12, color: on ? INK.ink : INK.ink45, height: 14 }}>{star ? `★${v}` : v}</span>
       <div style={{ height, width: '100%', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
         <motion.div
           initial={reduce ? false : { height: 0 }}
@@ -122,8 +122,8 @@ function Bar({ p, domain, on, star, label, sub, height, onClick, delay }: {
           style={{ width: '62%', maxWidth: 26, borderRadius: hj ? 0 : '4px 4px 2px 2px', background: color,
             opacity: on ? 1 : 0.78, boxShadow: 'none' }} />
       </div>
-      <span style={{ fontFamily: MONO, fontSize: 11, color: on ? INK.gold : INK.ink70, whiteSpace: 'nowrap' }}>{label}</span>
-      {sub && <span style={{ fontFamily: SANS, fontSize: 10.5, color: INK.ink45, whiteSpace: 'nowrap' }}>{sub}</span>}
+      <span style={{ fontFamily: SANS, fontSize: 12, color: on ? INK.gold : INK.ink70, whiteSpace: 'nowrap' }}>{label}</span>
+      {sub && <span style={{ fontFamily: SANS, fontSize: 12, color: INK.ink45, whiteSpace: 'nowrap' }}>{sub}</span>}
     </button>
   );
 }
@@ -196,12 +196,12 @@ function MonthCalendar({ days, domain, today, sel, onSel, m }: {
             <button key={p.key} type="button" onClick={() => onSel(p.day!)} aria-pressed={on}
               aria-label={`${p.month}월 ${p.day}일 ${v}점 ${TONE_WORD[tone]}${star ? ', 이달 좋은 날' : ''}${isToday ? ', 오늘' : ''}`}
               style={{ aspectRatio: '1 / 1', minHeight: 40, border: on ? `2px solid ${INK.gold}` : isToday ? `1px solid ${INK.ink70}` : `1px solid transparent`,
-                borderRadius: hj ? 2 : 8, cursor: 'pointer', padding: 0, position: 'relative',
+                borderRadius: hj ? 2 : 2, cursor: 'pointer', padding: 0, position: 'relative',
                 background: mix(TONE_COLOR[tone], tone === '평' ? 0.12 : tone === '주의' ? 0.2 : tone === '길' ? 0.26 : 0.38),
                 display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 1 }}>
-              <span style={{ fontFamily: MONO, fontSize: m ? 13 : 13.5, color: INK.ink, fontWeight: isToday ? 700 : 500 }}>{p.day}</span>
-              <span style={{ fontFamily: SERIF, fontSize: 10.5, color: INK.ink45, lineHeight: 1 }}>{p.stem}{p.branch}</span>
-              {star && <span aria-hidden style={{ position: 'absolute', top: 2, right: 4, fontSize: 10, color: INK.gold }}>★</span>}
+              <span style={{ fontFamily: SANS, fontSize: m ? 13.5 : 13.5, color: INK.ink, fontWeight: isToday ? 700 : 500 }}>{p.day}</span>
+              <span style={{ fontFamily: SERIF, fontSize: 12, color: INK.ink45, lineHeight: 1 }}>{p.stem}{p.branch}</span>
+              {star && <span aria-hidden style={{ position: 'absolute', top: 2, right: 4, fontSize: 12, color: INK.gold }}>★</span>}
             </button>
           );
         })}
@@ -265,12 +265,12 @@ export function ImportantDayCard({ fp, sex: sexIn, applyHapHwa = false, m }: {
       <div style={{ display: 'flex', flexDirection: m ? 'column' : 'row', justifyContent: 'space-between', gap: m ? 12 : 20, alignItems: m ? 'stretch' : 'flex-end' }}>
         <div>
           {hj ? <HanjiChapter mark="擇日" title="중요한 날 미리 보기" />
-            : <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.accent }}>중요한 날 미리 보기</p>}
-          <h3 id="important-day-title" style={hj ? { ...HANJI_TYPE.title, margin: '18px 0 0' } : { margin: '4px 0 0', fontFamily: SERIF, fontSize: m ? 20 : 22, fontWeight: 700, color: INK.ink, lineHeight: 1.4, wordBreak: 'keep-all' }}>
+            : <p style={{ margin: 0, fontFamily: SANS, fontSize: 13.5, fontWeight: 700, color: INK.accent }}>중요한 날 미리 보기</p>}
+          <h3 id="important-day-title" style={hj ? { ...HANJI_TYPE.title, margin: '18px 0 0' } : { margin: '4px 0 0', fontFamily: SERIF, fontSize: m ? 22 : 22, fontWeight: 700, color: INK.ink, lineHeight: 1.4, wordBreak: 'keep-all' }}>
             큰일 있는 날, 내 흐름과 얼마나 맞는 날인지
           </h3>
           {/* 2026-12-22 외부 검토: "참고값" 설명이 맨 끝에 있으면 이미 믿고 본 뒤라 늦다 — 제목 바로 아래로 */}
-          <p style={{ margin: '6px 0 0', fontFamily: SANS, fontSize: 12.5, color: INK.ink45, lineHeight: 1.5, wordBreak: 'keep-all' }}>
+          <p style={{ margin: '6px 0 0', fontFamily: SANS, fontSize: 12, color: INK.ink45, lineHeight: 1.5, wordBreak: 'keep-all' }}>
             그날과 내 사주가 맞는 정도를 계산한 참고값이에요. 날짜를 정해 주는 점수는 아니에요.
           </p>
         </div>
@@ -285,13 +285,13 @@ export function ImportantDayCard({ fp, sex: sexIn, applyHapHwa = false, m }: {
           ))}
           <input type="date" value={iso} min={range.min} max={range.max} aria-label="날짜 고르기"
             onChange={e => pick(e.target.value, 'date')}
-            style={{ minHeight: hj ? 44 : 38, padding: '0 10px', borderRadius: hj ? 2 : 8, border: `1px solid ${INK.cardLine}`, background: hj ? HANJI.paperLight : 'transparent',
+            style={{ minHeight: hj ? 44 : 38, padding: '0 10px', borderRadius: hj ? 2 : 2, border: `1px solid ${INK.cardLine}`, background: hj ? HANJI.paperLight : 'transparent',
               color: INK.ink, fontFamily: SANS, fontSize: 14.5, colorScheme: 'light dark' }} />
         </div>
       </div>
 
       {!r ? (
-        <p style={{ margin: '14px 0 0', fontFamily: SANS, fontSize: 14, color: INK.ink45 }}>오늘부터 1년 안의 날짜를 골라 주세요.</p>
+        <p style={{ margin: '14px 0 0', fontFamily: SANS, fontSize: 14.5, color: INK.ink45 }}>오늘부터 1년 안의 날짜를 골라 주세요.</p>
       ) : (
         <DayResult r={r} m={m} onPick={pick} />
       )}
@@ -334,10 +334,10 @@ function DayResult({ r, m, onPick }: {
     <>
       {/* 1. 그날 한 줄 */}
       <div style={{ marginTop: 18, paddingTop: 16, borderTop: `1px solid ${INK.hair}` }}>
-        <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, color: INK.ink45 }}>
+        <p style={{ margin: 0, fontFamily: SANS, fontSize: 13.5, color: INK.ink45 }}>
           {r.point.year}년 {dateLabel(r.point)} · {r.point.stem}{r.point.branch}일
         </p>
-        <p style={{ margin: '6px 0 0', fontFamily: SERIF, fontSize: m ? 19 : 21, fontWeight: 700, color: INK.ink, lineHeight: 1.45, wordBreak: 'keep-all' }}>
+        <p style={{ margin: '6px 0 0', fontFamily: SERIF, fontSize: m ? 18 : 22, fontWeight: 700, color: INK.ink, lineHeight: 1.45, wordBreak: 'keep-all' }}>
           {headline}
         </p>
         {(shared || r.sharedHour) && (
@@ -355,7 +355,7 @@ function DayResult({ r, m, onPick }: {
           return (
             <li key={it.occasion} style={{ padding: '12px 0', borderTop: `1px solid ${INK.hair}` }}>
               <div style={{ display: 'grid', gridTemplateColumns: m ? '7.4em minmax(0, 1fr) auto' : '10em minmax(0, 1fr) auto',
-                alignItems: 'center', columnGap: m ? 10 : 16, rowGap: 6, fontSize: 14 }}>
+                alignItems: 'center', columnGap: m ? 10 : 16, rowGap: 6, fontSize: 14.5 }}>
                 <span style={{ fontFamily: SANS, fontSize: m ? 13.5 : 14.5, fontWeight: top ? 700 : 500, color: top ? INK.ink : INK.ink70, wordBreak: 'keep-all', lineHeight: 1.3 }}>
                   {it.label}
                 </span>
@@ -364,7 +364,7 @@ function DayResult({ r, m, onPick }: {
                     background: top ? INK.accent : INK.ink28 }} />
                 </span>
                 <span style={{ display: 'flex', alignItems: 'baseline', gap: 4, minWidth: m ? 58 : 70, justifyContent: 'flex-end' }}>
-                  <b style={{ fontFamily: MONO, fontSize: m ? 17 : 19, color: top ? INK.accent : INK.ink, lineHeight: 1 }}>{it.score}</b>
+                  <b style={{ fontFamily: SANS, fontSize: m ? 18 : 18, color: top ? INK.accent : INK.ink, lineHeight: 1 }}>{it.score}</b>
                   <span style={{ fontFamily: SANS, fontSize: 12, color: INK.ink45, whiteSpace: 'nowrap' }}>{TONE_WORD[it.tone]}</span>
                 </span>
                 <p style={{ gridColumn: m ? '1 / -1' : '2 / -1', margin: 0, fontFamily: SANS, fontSize: 13.5, color: INK.ink70, lineHeight: 1.55, wordBreak: 'keep-all' }}>
@@ -380,7 +380,7 @@ function DayResult({ r, m, onPick }: {
       {/* 3. 더 나은 날 — 한 곳에 */}
       {betterDays.length > 0 && (
         <div style={{ marginTop: 4, paddingTop: 14, borderTop: `1px solid ${INK.hair}` }}>
-          <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.ink70 }}>앞뒤 사흘 안에 더 나은 날</p>
+          <p style={{ margin: 0, fontFamily: SANS, fontSize: 13.5, fontWeight: 700, color: INK.ink70 }}>앞뒤 사흘 안에 더 나은 날</p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 8 }}>
             {betterDays.map(([key, g]) => (
               <button key={key} type="button" onClick={() => onPick(key, `better_${g.items[0].occasion}`)}
@@ -397,12 +397,12 @@ function DayResult({ r, m, onPick }: {
 
       {/* 4. 점수 이유 — 궁금한 사람만 */}
       <details style={{ marginTop: 14 }}>
-        <summary style={{ cursor: 'pointer', fontFamily: SANS, fontSize: 13, color: INK.ink45 }}>점수가 이렇게 나온 이유</summary>
+        <summary style={{ cursor: 'pointer', fontFamily: SANS, fontSize: 13.5, color: INK.ink45 }}>점수가 이렇게 나온 이유</summary>
         <ul style={{ listStyle: 'none', margin: '8px 0 0', padding: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
           {r.items.map(it => {
             const why = [...r.shared, ...it.own].map(x => plainText(x.text));
             return (
-              <li key={it.occasion} style={{ fontFamily: SANS, fontSize: 13, color: INK.ink70, lineHeight: 1.55, wordBreak: 'keep-all' }}>
+              <li key={it.occasion} style={{ fontFamily: SANS, fontSize: 13.5, color: INK.ink70, lineHeight: 1.55, wordBreak: 'keep-all' }}>
                 <b style={{ color: INK.ink, fontWeight: 600 }}>{it.label}</b> · {why.length ? why.join(', ') : QUIET_LINE.replace(/\.$/, '')}
               </li>
             );
@@ -487,16 +487,16 @@ export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m }: {
         </div>
         <div style={{ display: 'flex', gap: m ? 16 : 26, alignItems: m ? 'flex-start' : 'center', flexDirection: m ? 'column' : 'row' }}>
           <div style={{ flex: '0 0 auto' }}>
-            <div style={{ fontFamily: SANS, fontSize: 13, color: INK.ink45 }}>{now.year}년 {FLOW_DOMAIN_LABEL[domain]}</div>
+            <div style={{ fontFamily: SANS, fontSize: 13.5, color: INK.ink45 }}>{now.year}년 {FLOW_DOMAIN_LABEL[domain]}</div>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginTop: 2 }}>
               <span style={{ fontFamily: SERIF, fontSize: 52, fontWeight: 700, color: TONE_COLOR[thisYear.tone[domain]], lineHeight: 1 }}>{v}</span>
-              <span style={{ fontFamily: SANS, fontSize: 14, color: INK.ink45 }}>/ 100</span>
+              <span style={{ fontFamily: SANS, fontSize: 14.5, color: INK.ink45 }}>/ 100</span>
               <ToneBadge tone={thisYear.tone[domain]} />
             </div>
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <Reasons p={thisYear} domain={domain} />
-            <p style={{ margin: '10px 0 0', fontFamily: SANS, fontSize: 14, color: INK.ink70, lineHeight: 1.6, wordBreak: 'keep-all' }}>
+            <p style={{ margin: '10px 0 0', fontFamily: SANS, fontSize: 14.5, color: INK.ink70, lineHeight: 1.6, wordBreak: 'keep-all' }}>
               {SUBJ[domain]} 가장 좋은 해는 <b style={{ color: INK.ink }}>{peaks.best[domain].map(y => `${y}년`).join(', ')}</b>
               {peaks.worst[domain] ? <>, 조심할 해는 <b style={{ color: INK.ink }}>{peaks.worst[domain]}년</b></> : null}이에요.
             </p>
@@ -519,8 +519,8 @@ export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m }: {
         <div style={{ marginTop: 14, paddingTop: 14, borderTop: `1px solid ${INK.hair}` }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
             <b style={{ fontFamily: SERIF, fontSize: 16, color: INK.ink }}>{selY.year}년</b>
-            <span style={{ fontFamily: SERIF, fontSize: 14, color: INK.ink45 }}>{selY.stem}{selY.branch}년</span>
-            <span style={{ fontFamily: MONO, fontSize: 14, color: INK.ink }}>{selY.scores[domain]}점</span>
+            <span style={{ fontFamily: SERIF, fontSize: 14.5, color: INK.ink45 }}>{selY.stem}{selY.branch}년</span>
+            <span style={{ fontFamily: SANS, fontSize: 14.5, color: INK.ink }}>{selY.scores[domain]}점</span>
             <ToneBadge tone={selY.tone[domain]} />
           </div>
           <Reasons p={selY} domain={domain} />
@@ -532,7 +532,7 @@ export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m }: {
         <Panel style={{ padding: pad }}>
           <Title mark="一生" sub="10년마다 바뀌는 큰 흐름(대운)이에요. 점은 그 10년이 시작하는 나이예요.">인생 그래프</Title>
           <LifeGraph points={lifeShown} domain={domain} birthYear={birthYear} thisYear={now.year} m={m} />
-          <p style={{ margin: '4px 0 0', fontFamily: SANS, fontSize: 12.5, color: INK.ink45, lineHeight: 1.5 }}>아래 숫자는 만 나이, 점선은 보통(50점)이에요.</p>
+          <p style={{ margin: '4px 0 0', fontFamily: SANS, fontSize: 12, color: INK.ink45, lineHeight: 1.5 }}>아래 숫자는 만 나이, 점선은 보통(50점)이에요.</p>
         </Panel>
       )}
       </div>
@@ -546,7 +546,7 @@ export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m }: {
             {[now.year, now.year + 1].map(y => (
               <button key={y} type="button" aria-pressed={monthYear === y}
                 onClick={() => { setMonthYear(y); setSelMonth(y === now.year ? now.month : 1); }}
-                style={hj ? { ...hanjiChoice(monthYear === y), minHeight: 36, padding: '0 12px', fontSize: 13.5 } : { minHeight: 34, padding: '0 12px', borderRadius: 6, cursor: 'pointer', fontFamily: SANS, fontSize: 13,
+                style={hj ? { ...hanjiChoice(monthYear === y), minHeight: 36, padding: '0 12px', fontSize: 13.5 } : { minHeight: 34, padding: '0 12px', borderRadius: 2, cursor: 'pointer', fontFamily: SANS, fontSize: 13.5,
                   border: `1px solid ${monthYear === y ? INK.ink45 : INK.cardLine}`, background: monthYear === y ? INK.panel : 'transparent',
                   color: monthYear === y ? INK.ink : INK.ink70 }}>
                 {y === now.year ? '올해' : '내년'}
@@ -555,7 +555,7 @@ export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m }: {
           </div>
         </div>
         {best && (
-          <p style={{ margin: '0 0 10px', fontFamily: SANS, fontSize: 14, color: INK.ink70, lineHeight: 1.6, wordBreak: 'keep-all' }}>
+          <p style={{ margin: '0 0 10px', fontFamily: SANS, fontSize: 14.5, color: INK.ink70, lineHeight: 1.6, wordBreak: 'keep-all' }}>
             {monthYear}년 {SUBJ[domain]} 가장 좋은 달은{' '}
             <MonthLink p={best.best} domain={domain} onPick={(mo) => { setSelMonth(mo); track('saju_best_month_tap', { domain, ahead: false }); }} />
             {best.bestAhead ? (
@@ -575,7 +575,7 @@ export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m }: {
         <div style={{ marginTop: 12, paddingTop: 12, borderTop: `1px solid ${INK.hair}` }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
             <b style={{ fontFamily: SERIF, fontSize: 16, color: INK.ink }}>{selM.year}년 {selM.month}월</b>
-            <span style={{ fontFamily: MONO, fontSize: 14, color: INK.ink }}>{selM.scores[domain]}점</span>
+            <span style={{ fontFamily: SANS, fontSize: 14.5, color: INK.ink }}>{selM.scores[domain]}점</span>
             <ToneBadge tone={selM.tone[domain]} />
           </div>
           <Reasons p={selM} domain={domain} />
@@ -589,8 +589,8 @@ export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m }: {
         <div style={{ marginTop: 12, paddingTop: 12, borderTop: `1px solid ${INK.hair}` }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
             <b style={{ fontFamily: SERIF, fontSize: 16, color: INK.ink }}>{selD.month}월 {selD.day}일{selD.day === now.day ? ' (오늘)' : ''}</b>
-            <span style={{ fontFamily: SERIF, fontSize: 14, color: INK.ink45 }}>{selD.stem}{selD.branch}일</span>
-            <span style={{ fontFamily: MONO, fontSize: 14, color: INK.ink }}>{selD.scores[domain]}점</span>
+            <span style={{ fontFamily: SERIF, fontSize: 14.5, color: INK.ink45 }}>{selD.stem}{selD.branch}일</span>
+            <span style={{ fontFamily: SANS, fontSize: 14.5, color: INK.ink }}>{selD.scores[domain]}점</span>
             <ToneBadge tone={selD.tone[domain]} />
           </div>
           <Reasons p={selD} domain={domain} />
@@ -599,7 +599,7 @@ export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m }: {
       </div>
 
 
-      <p style={{ margin: '2px 4px 0', fontFamily: SANS, fontSize: 12.5, color: INK.ink45, lineHeight: 1.6, wordBreak: 'keep-all' }}>
+      <p style={{ margin: '2px 4px 0', fontFamily: SANS, fontSize: 12, color: INK.ink45, lineHeight: 1.6, wordBreak: 'keep-all' }}>
         점수는 타고난 사주와 그해·그달·그날 기운이 얼마나 맞는지 계산한 참고값이에요. 같은 사주면 언제 봐도 같은 숫자가 나와요.
         풀이에서 말하는 좋은 해도 이 계산에서 나와요.
       </p>
@@ -613,7 +613,7 @@ function MonthLink({ p, domain, onPick }: { p: FlowPoint; domain: FlowDomain; on
     <button
       type="button"
       onClick={() => onPick(p.month!)}
-      style={{ padding: 0, border: 0, background: 'none', cursor: 'pointer', fontFamily: SANS, fontSize: 14,
+      style={{ padding: 0, border: 0, background: 'none', cursor: 'pointer', fontFamily: SANS, fontSize: 14.5,
         color: INK.gold, fontWeight: 700, textDecoration: 'underline', textDecorationStyle: 'dotted', textUnderlineOffset: 3 }}
     >
       {p.month}월({p.scores[domain]}점)

@@ -12,19 +12,22 @@ import type { CompatAnalysis } from "@/lib/saju/compat";
 import { RELATION_LABEL } from "@/lib/saju/compat";
 import { COMPAT_SECTION_TITLES, COMPAT_SECTION_SUBTITLES } from "@/lib/saju/sections";
 import { track } from "@/lib/analytics";
-import { PlainReadingBody } from "./saju-why-fold";
-import { INK } from "@/lib/saju-ink";
-import { SAJU_CARD_FRAME } from "@/components/saju-ui";
+import { SajuAccent } from "@/components/saju-ui";
+import { HANJI, HANJI_BOX, HANJI_TYPE, HanjiChapter, HanjiLead, HanjiNote, hanjiButton, hanjiField, hanjiFieldLabel, hanjiFold } from "@/components/saju-hanji";
 import type { InviteCreateResponse } from "@/app/api/saju/compat/invite/route";
 import { InviteShareActions } from "./saju-invite-share";
-import { CompatPersonInput, CompatPlainPanel, CompatLockedGate, CompatPair, GoldButton, COMPAT_PERSON_DEFAULTS, compatFormError, SANS, type CompatPersonForm } from "./saju-compat-ui";
+import {
+  CompatPersonInput, CompatPlainSection, CompatLockedGate, CompatPair, CompatPart, CompatReadingSection, CompatShell, GoldButton,
+  COMPAT_ALERT, COMPAT_PERSON_DEFAULTS, compatFormError, compatHourMinute, type CompatPersonForm,
+} from "./saju-compat-ui";
 import { BirthDateInput } from "./saju-birth-input";
 import { chemiOf } from "@/lib/saju/chemi";
 import { GROUP_ME_KEY } from "@/lib/saju/group";
 import { iljuCard, iljuOgPath } from "@/lib/saju/ilju";
 import type { Stem, Branch } from "@/lib/saju/constants";
 
-const SERIF = 'var(--font-noto-serif-kr), "Apple SD Gothic Neo", serif';
+/** 좋은 것 강조 — 보낸 사람 일간 오행 색 하나 (SajuAccent 가 정한다) */
+const ACCENT = 'var(--sj-accent, var(--sj-gold))';
 
 type PersonForm = CompatPersonForm;
 const DEFAULTS: PersonForm = { ...COMPAT_PERSON_DEFAULTS };
@@ -42,7 +45,7 @@ function toPerson(f: PersonForm) {
   const n = (s: string) => (s.trim() === '' ? null : parseInt(s, 10));
   const year = n(f.year), month = n(f.month), day = n(f.day);
   if (!year || !month || !day || !f.sex) return null;
-  return { year, month, day, hour: f.unknownHour || f.hour.trim() === '' ? null : n(f.hour), minute: 0, sex: f.sex as 'male' | 'female', longitudeE: 127.0, dayBoundaryRule: 'midnight' as const, name: f.name.trim() || undefined };
+  return { year, month, day, ...compatHourMinute(f), sex: f.sex as 'male' | 'female', longitudeE: 127.0, dayBoundaryRule: 'midnight' as const, name: f.name.trim() || undefined };
 }
 
 /** 보낸 사람이 공유한 일주 카드 그대로 — 받은 사람이 "이 사람 카드" 를 먼저 본다 */
@@ -51,7 +54,7 @@ function SenderCard({ v }: { v: InvitePublicView }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img src={iljuOgPath(c.stem, c.branch)} alt={`${c.nickname} ${c.pillar}일주 카드`}
-      style={{ display: 'block', width: '100%', aspectRatio: '1200 / 630', ...SAJU_CARD_FRAME }} />
+      style={{ display: 'block', width: '100%', aspectRatio: '1200 / 630', border: `1px solid ${HANJI.rule}` }} />
   );
 }
 
@@ -74,16 +77,15 @@ function useCountUp(n: number, ms = 900): number {
 function ChemiBlock({ a, relation, nameA }: { a: CompatAnalysis; relation: InvitePublicView['relation']; nameA: string }) {
   const ch = chemiOf(a, relation);
   const shown = useCountUp(ch.pct);
-  const color = a.score >= 80 ? 'var(--sj-gold)' : a.score >= 65 ? 'var(--sj-el-wood)' : a.score >= 45 ? 'var(--sj-el-water)' : a.score >= 30 ? 'var(--sj-el-earth)' : 'var(--sj-el-fire)';
   return (
-    <div style={{ ...SAJU_CARD_FRAME, padding: '22px 18px 20px', textAlign: 'center' }}>
-      <div style={{ fontFamily: SANS, fontSize: 14, fontWeight: 600, color: INK.ink70 }}>{nameA}님이랑 나</div>
-      <div style={{ fontFamily: SANS, fontSize: 64, fontWeight: 800, color, lineHeight: 1.1, marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>
-        <span style={{ fontSize: 22, fontWeight: 700, marginRight: 8, color: INK.ink70 }}>케미</span>{shown}<span style={{ fontSize: 26, fontWeight: 700, marginLeft: 2 }}>%</span>
-      </div>
-      <p style={{ margin: '10px 0 0', fontFamily: SERIF, fontSize: 19, fontWeight: 600, lineHeight: 1.5, color: INK.ink, wordBreak: 'keep-all' }}>{ch.line}</p>
-      <div style={{ display: 'inline-block', marginTop: 10, padding: '3px 12px', borderRadius: 20, border: `1px solid ${color}`, color, fontFamily: SANS, fontSize: 13, fontWeight: 600 }}>{ch.level}</div>
-      <CaptureMark align="center" style={{ marginTop: 12 }} />
+    <div style={{ ...HANJI_BOX, padding: '26px 18px 18px', textAlign: 'center' }}>
+      <p style={{ ...HANJI_TYPE.desc, margin: 0 }}>{nameA}님이랑 나</p>
+      <p style={{ margin: '6px 0 0', fontFamily: HANJI.serif, fontSize: 64, fontWeight: 700, color: ACCENT, lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>
+        <span style={{ fontSize: 22, marginRight: 10, color: HANJI.ink2 }}>케미</span>{shown}<span style={{ fontSize: 26, marginLeft: 2 }}>%</span>
+      </p>
+      <p style={{ ...HANJI_TYPE.title, margin: '12px 0 0' }}>{ch.line}</p>
+      <p style={{ ...HANJI_TYPE.desc, margin: '8px 0 0', fontWeight: 700 }}>{ch.level}</p>
+      <CaptureMark align="center" style={{ marginTop: 14 }} />
     </div>
   );
 }
@@ -93,31 +95,38 @@ type Extras = Pick<InvitePreviewResponse, 'situations' | 'roles'>;
 // ── 상황별 궁합 + 술자리 역할 (규칙 엔진만) ──
 function SituationsBlock({ x, nameA }: { x: Extras; nameA: string }) {
   const best = bestSituation(x.situations).key;
-  const row = { display: 'flex', alignItems: 'baseline', gap: 10, padding: '12px 0' } as const;
+  const bestLabel = x.situations.find(s => s.key === best)?.label ?? '';
   return (
-    <div style={{ ...SAJU_CARD_FRAME, padding: '16px 18px 6px' }}>
-      <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.ink70 }}>상황별로 보면</div>
-      {x.situations.map((s, i) => (
-        <div key={s.key} style={{ ...row, borderTop: i ? `1px solid ${INK.cardLine}` : 'none' }}>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontFamily: SANS, fontSize: 15, fontWeight: 700, color: s.key === best ? 'var(--sj-gold)' : INK.ink }}>{s.label}</div>
-            <div style={{ fontFamily: SANS, fontSize: 14, lineHeight: 1.5, color: INK.ink70, marginTop: 2, wordBreak: 'keep-all' }}>{s.line}</div>
-          </div>
-          <div style={{ fontFamily: SANS, fontSize: 20, fontWeight: 800, color: s.key === best ? 'var(--sj-gold)' : INK.ink, fontVariantNumeric: 'tabular-nums' }}>{s.pct}%</div>
+    <>
+      <CompatPart>
+        <HanjiChapter mark="場面" title="상황별로 보면" />
+        <HanjiLead>가장 잘 맞는 자리는 {bestLabel}</HanjiLead>
+        <div style={{ marginTop: 20 }}>
+          {x.situations.map((s, i) => (
+            <div key={s.key} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', alignItems: 'baseline', gap: 12, marginTop: i ? 16 : 0 }}>
+              <div style={{ minWidth: 0 }}>
+                <p style={{ ...HANJI_TYPE.strong, margin: 0, fontWeight: 700 }}>{s.label}</p>
+                <p style={{ ...HANJI_TYPE.desc, margin: '2px 0 0' }}>{s.line}</p>
+              </div>
+              <span style={{ ...HANJI_TYPE.value, color: s.key === best ? ACCENT : HANJI.ink, fontVariantNumeric: 'tabular-nums' }}>{s.pct}%</span>
+            </div>
+          ))}
         </div>
-      ))}
-      <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.ink70, marginTop: 10 }}>술자리에선</div>
-      {([[nameA, x.roles.a], ['나', x.roles.b]] as const).map(([who, r], i) => (
-        <div key={i} style={{ ...row, borderTop: i ? `1px solid ${INK.cardLine}` : 'none' }}>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontFamily: SANS, fontSize: 15, fontWeight: 700, color: INK.ink }}>{who} <span style={{ fontWeight: 600, color: INK.ink70 }}>· {r.nickname}</span></div>
-            <div style={{ fontFamily: SANS, fontSize: 14, lineHeight: 1.5, color: INK.ink70, marginTop: 2, wordBreak: 'keep-all' }}>{r.line}</div>
-          </div>
-          <div style={{ fontFamily: SANS, fontSize: 14, fontWeight: 700, color: 'var(--sj-gold)', whiteSpace: 'nowrap' }}>{r.label}</div>
+      </CompatPart>
+      <CompatPart>
+        <HanjiChapter mark="酒席" title="술자리에서는" />
+        <HanjiLead>{nameA}님은 {x.roles.a.label}, 나는 {x.roles.b.label}</HanjiLead>
+        <div style={{ marginTop: 20 }}>
+          {([[nameA, x.roles.a], ['나', x.roles.b]] as const).map(([who, r], i) => (
+            <div key={i} style={{ marginTop: i ? 16 : 0 }}>
+              <p style={{ ...HANJI_TYPE.strong, margin: 0, fontWeight: 700 }}>{who} <span style={{ ...HANJI_TYPE.tail, marginLeft: 6, fontWeight: 400 }}>{r.nickname}</span></p>
+              <p style={{ ...HANJI_TYPE.desc, margin: '2px 0 0' }}>{r.line}</p>
+            </div>
+          ))}
         </div>
-      ))}
-      <CaptureMark style={{ margin: '2px 0 10px' }} />
-    </div>
+        <CaptureMark style={{ marginTop: 12 }} />
+      </CompatPart>
+    </>
   );
 }
 
@@ -141,32 +150,32 @@ function PassItOn({ form, relation }: { form: PersonForm; relation: InvitePublic
     finally { setBusy(false); }
   }
   return (
-    <div style={{ border: `1px solid rgb(var(--sj-gold-rgb) / 0.35)`, borderRadius: 14, background: 'rgb(var(--sj-gold-rgb) / 0.06)', padding: '18px 16px' }}>
-      <p style={{ margin: 0, fontFamily: SANS, fontSize: 16, fontWeight: 700, color: INK.ink }}>
-        {mine ? '내 링크 나왔어요' : '나도 단톡방에 던져 보세요'}
-      </p>
-      <p style={{ margin: '6px 0 12px', fontFamily: SANS, fontSize: 14, lineHeight: 1.6, color: INK.ink70, wordBreak: 'keep-all' }}>
-        {mine ? '받은 사람이 생일만 넣으면 나랑 케미가 바로 나와요. 내 생년월일은 안 보여요.' : '방금 넣은 생일로 내 링크를 만들어요. 친구들이 누군지 알아보게 이름만 적어 주세요.'}
-      </p>
-      {mine
-        ? <InviteShareActions path={mine.path} hookLine={mine.hook.line} place="invite_received" />
-        : (
-          <>
-            <input type="text" value={name} maxLength={10} placeholder="이름이나 별명 (없어도 돼요)" aria-label="내 이름"
-              onChange={e => setName(e.target.value)}
-              style={{ width: '100%', boxSizing: 'border-box', marginBottom: 10, border: `1px solid ${INK.cardLine}`, borderRadius: 10, background: INK.bg, outline: 'none', color: INK.ink, fontFamily: SANS, fontSize: 16, padding: '12px 12px' }} />
-            <GoldButton onClick={make} disabled={busy}>{busy ? '만드는 중…' : '내 링크 만들기'}</GoldButton>
-          </>
-        )}
-      {err && <p role="alert" style={{ color: '#c0453a', fontFamily: SANS, fontSize: 14, textAlign: 'center', margin: '10px 0 0' }}>{err}</p>}
+    <CompatPart>
+      <HanjiChapter mark="招待" title="내 링크" />
+      <HanjiLead sub={mine ? '받은 사람이 생일을 넣으면 나와의 케미가 바로 나와요. 내 생년월일은 보이지 않아요.' : '방금 넣은 생일로 내 링크를 만들어요. 친구들이 누군지 알아보게 이름을 적어 주세요.'}>
+        {mine ? '보낼 내 링크 완성' : '나도 단톡방에 보내기'}
+      </HanjiLead>
+      <div style={{ marginTop: 20 }}>
+        {mine
+          ? <InviteShareActions path={mine.path} hookLine={mine.hook.line} place="invite_received" />
+          : (
+            <>
+              <label htmlFor="iv-pass-name" style={hanjiFieldLabel()}>이름이나 별명 <span style={{ fontWeight: 400, color: HANJI.ink3 }}>· 비워 둬도 링크는 만들어져요</span></label>
+              <input id="iv-pass-name" type="text" value={name} maxLength={10} placeholder="예) 하늘"
+                onChange={e => setName(e.target.value)} style={{ ...hanjiField(), marginBottom: 10 }} />
+              <button type="button" onClick={make} disabled={busy} style={{ ...hanjiButton(false), width: '100%', opacity: busy ? 0.6 : 1 }}>{busy ? '만드는 중이에요' : '내 링크 만들기'}</button>
+            </>
+          )}
+      </div>
+      {err && <p role="alert" style={{ ...COMPAT_ALERT, marginTop: 10 }}>{err}</p>}
       <button type="button" onClick={() => {
           try { sessionStorage.setItem(GROUP_ME_KEY, JSON.stringify({ year: +form.year, month: +form.month, day: +form.day, name: name.trim() || undefined })); } catch { /* ignore */ }
           window.location.href = '/saju/group';
         }}
-        style={{ display: 'block', margin: '12px auto 0', padding: '4px 0', border: 'none', background: 'none', cursor: 'pointer', fontFamily: SANS, fontSize: 14, color: INK.ink70, textDecoration: 'underline' }}>
+        style={{ ...hanjiFold(), margin: '10px auto 0', textDecoration: 'underline', textUnderlineOffset: 3 }}>
         여럿이면 단톡방 궁합이 더 재밌어요
       </button>
-    </div>
+    </CompatPart>
   );
 }
 
@@ -248,10 +257,13 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
 
   if (!invite) {
     return (
-      <main style={{ minHeight: '100dvh', background: INK.bg, color: INK.ink, fontFamily: SERIF, padding: '120px 20px', textAlign: 'center' }}>
-        <p style={{ fontSize: 18 }}>초대 링크를 찾을 수 없어요.</p>
-        <p style={{ fontSize: 14, color: INK.ink45, fontFamily: SANS }}>링크가 잘못됐거나 지워졌어요. 보낸 사람에게 다시 받아 주세요.</p>
-      </main>
+      <CompatShell sub="친구가 보낸 궁합 초대를 여는 화면이에요.">
+        <HanjiChapter mark="招待" title="궁합 초대" />
+        <HanjiLead sub="링크가 잘못됐거나 지워졌어요. 보낸 사람에게 다시 받아 주세요.">찾을 수 없는 초대 링크</HanjiLead>
+        <div style={{ marginTop: 24 }}>
+          <button type="button" onClick={() => router.push('/saju/compat')} style={{ ...hanjiButton(false), width: '100%' }}>궁합 직접 보기</button>
+        </div>
+      </CompatShell>
     );
   }
 
@@ -259,87 +271,71 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
   const sender = invite.inviter.name?.trim() || '이 사람';
 
   return (
-    <main style={{ minHeight: '100dvh', background: INK.bg, color: INK.ink, fontFamily: SERIF, paddingTop: 56, paddingBottom: 48 }}>
-      <div style={{ maxWidth: 480, margin: '0 auto', padding: '0 16px' }}>
-        <div style={{ textAlign: 'center', padding: '24px 0 16px' }}>
-          <h1 style={{ margin: 0, fontSize: 26, fontWeight: 600, lineHeight: 1.4, wordBreak: 'keep-all' }}>
-            {sender}님이랑 나, 케미 몇 %?
-          </h1>
-          {invite.relation !== 'friend' && (
-            <p style={{ margin: '6px 0 0', fontFamily: SANS, fontSize: 13, fontWeight: 600, color: INK.ink45 }}>{rel} 궁합</p>
-          )}
-        </div>
+    <CompatShell kicker={`宮合 · ${rel} 궁합`} sub="보낸 사람의 일주와 내 생일로 두 사람의 케미를 계산해요.">
+      <SajuAccent stem={invite.inviter.stem as Stem}>
+        <h2 style={{ ...HANJI_TYPE.title, margin: '0 0 18px' }}>{sender}님이랑 나, 케미 몇 %?</h2>
 
         <SenderCard v={invite} />
 
         {invite.expired && (
-          <p style={{ marginTop: 14, textAlign: 'center', color: 'var(--sj-el-fire)', fontFamily: SANS, fontSize: 14 }}>초대 기간이 지났어요. 보낸 사람에게 다시 보내 달라고 해 주세요.</p>
+          <HanjiNote style={{ marginTop: 16, color: HANJI.ink2 }}>초대 기간이 지났어요. 보낸 사람에게 다시 보내 달라고 해 주세요.</HanjiNote>
         )}
         {isInviter && (
-          <p style={{ marginTop: 14, textAlign: 'center', color: INK.ink45, fontFamily: SANS, fontSize: 14 }}>내가 만든 초대예요. 상대가 수락하면 마이페이지에 결과가 올라와요.</p>
+          <HanjiNote style={{ marginTop: 16, color: HANJI.ink2 }}>내가 만든 초대예요. 상대가 수락하면 마이페이지에 결과가 올라와요.</HanjiNote>
         )}
 
         {!invite.expired && !isInviter && !result && (
-          <div style={{ marginTop: 16, ...SAJU_CARD_FRAME, padding: '20px 18px' }}>
+          <div style={{ marginTop: 28 }}>
             {needSex || more ? (
               <CompatPersonInput idPrefix="iv" label="내 생일" form={form} onChange={setForm} showName={false} />
             ) : (
               <>
-                <label htmlFor="iv-birth" style={{ display: 'block', fontFamily: SANS, fontSize: 15, fontWeight: 700, color: INK.ink, margin: '0 0 10px' }}>내 생일 8자리</label>
+                <label htmlFor="iv-birth" style={hanjiFieldLabel()}>내 생일 <span style={{ fontWeight: 400, color: HANJI.ink3 }}>· 양력 숫자 8자리</span></label>
                 <BirthDateInput id="iv-birth" year={form.year} month={form.month} day={form.day}
-                  onChange={p => setForm({ ...form, ...p })} minYear={1900}
-                  inputStyle={{ width: '100%', boxSizing: 'border-box', border: `1px solid ${INK.cardLine}`, borderRadius: 10, background: INK.bg, outline: 'none', color: INK.ink, fontFamily: SANS, fontSize: 18, padding: '14px 12px' }} />
-                <button type="button" onClick={() => setMore(true)}
-                  style={{ marginTop: 8, padding: '6px 0', border: 'none', background: 'none', cursor: 'pointer', fontFamily: SANS, fontSize: 13, color: INK.ink45, textDecoration: 'underline' }}>
-                  태어난 시간·성별도 넣기
+                  onChange={p => setForm({ ...form, ...p })} minYear={1900} inputStyle={hanjiField()} />
+                <button type="button" onClick={() => setMore(true)} style={{ ...hanjiFold(), marginTop: 4 }}>
+                  태어난 시간·성별도 넣기 <span aria-hidden>▾</span>
                 </button>
               </>
             )}
-            {error && !analysis && <p role="alert" style={{ color: '#c0453a', fontFamily: SANS, fontSize: 14, textAlign: 'center', margin: '12px 0 0' }}>{error}</p>}
             {!analysis ? (
-              <div style={{ marginTop: 16 }}>
-                <GoldButton onClick={preview} disabled={loading}>{loading ? '보는 중…' : '케미 보기'}</GoldButton>
+              <div style={{ marginTop: 18 }}>
+                <GoldButton onClick={preview} disabled={loading}>{loading ? '보는 중이에요' : '케미 보기 · 무료'}</GoldButton>
               </div>
             ) : null}
-            <p style={{ margin: '10px 0 0', textAlign: 'center', fontFamily: SANS, fontSize: 13, color: INK.ink45, wordBreak: 'keep-all' }}>
+            {error && !analysis && <p role="alert" style={{ ...COMPAT_ALERT, marginTop: 10 }}>{error}</p>}
+            <HanjiNote style={{ marginTop: 10, textAlign: 'center' }}>
               {invite.open ? '로그인 없이 바로 나와요. 내 생일은 보낸 사람에게 안 가요.' : '로그인 없이 바로 나와요. 내 생일은 상대에게 안 보여요.'}
-            </p>
+            </HanjiNote>
           </div>
         )}
 
         {analysis && (
-          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 14 }}>
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} style={{ marginTop: 32 }}>
             <ChemiBlock a={analysis} relation={invite.relation} nameA={sender} />
+            <div style={{ marginTop: 14, textAlign: 'center' }}>
+              <CompatPair a={analysis.stems} b={analysis.dayBranches} nameA={invite.inviter.name?.trim() || '상대'} nameB="나" />
+            </div>
             {extras && <SituationsBlock x={extras} nameA={sender} />}
-            <CompatPair a={analysis.stems} b={analysis.dayBranches} nameA={invite.inviter.name?.trim() || '상대'} nameB="나" />
-            <CompatPlainPanel analysis={analysis} nameA={invite.inviter.name?.trim() || '상대'} nameB="나" />
+            <CompatPlainSection analysis={analysis} nameA={invite.inviter.name?.trim() || '상대'} nameB="나" />
             <PassItOn form={withDefaultSex(form, needSex)} relation={invite.relation} />
             {result ? (
               <>
-                {result.sections.map((s, i) => (
-                  <section key={i} style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 12, background: INK.card, padding: '18px 18px 20px' }}>
-                    <h3 style={{ margin: 0, fontFamily: SERIF, fontSize: 18, fontWeight: 700, lineHeight: 1.45, color: INK.ink, wordBreak: 'keep-all' }}>{s.title}</h3>
-                    <div style={{ height: 1, background: INK.hair, margin: '14px 0 16px' }} />
-                    <PlainReadingBody body={s.body} serif />
-                  </section>
-                ))}
-                <p style={{ textAlign: 'center', fontFamily: SANS, fontSize: 13, color: INK.ink45, margin: '4px 0 0' }}>
-                  이 결과는 마이페이지에서 다시 볼 수 있어요.
-                </p>
-                <button onClick={() => router.push('/saju/full')}
-                  style={{ padding: 13, borderRadius: 10, border: `1px solid ${INK.cardLine}`, background: 'transparent', color: INK.ink70, fontFamily: SANS, fontSize: 15, minHeight: 48, cursor: 'pointer' }}>
-                  내 사주도 보기 →
+                {result.sections.map((s, i) => <CompatReadingSection key={i} section={s} index={i} name={COMPAT_SECTION_TITLES[i]} />)}
+                <HanjiNote style={{ marginTop: 32, textAlign: 'center' }}>이 결과는 마이페이지에서 다시 볼 수 있어요.</HanjiNote>
+                <button type="button" onClick={() => router.push('/saju/full')} style={{ ...hanjiButton(false), width: '100%', marginTop: 12 }}>
+                  내 사주도 보기
                 </button>
               </>
             ) : (
               <CompatLockedGate titles={COMPAT_SECTION_TITLES} subtitles={COMPAT_SECTION_SUBTITLES}
-                heading={`두 사람 궁합 풀이 ${COMPAT_SECTION_TITLES.length}편이 준비됐어요`}
+                heading={`글로 읽는 궁합 풀이 ${COMPAT_SECTION_TITLES.length}편`}
                 button={loggedIn ? '풀이 보기' : '카카오로 로그인하고 풀이 보기'} onClick={loggedIn ? accept : goLogin} loading={loading} error={error}
                 note={invite.open ? '로그인하면 풀이를 무료로 보고 마이페이지에 저장돼요. 위의 점수와 분석은 로그인 없이 볼 수 있어요.' : '초대받은 궁합은 두 사람 다 볼 수 있어요. 결과를 저장하려면 로그인이 필요해요.'} />
             )}
           </motion.div>
         )}
-      </div>
-    </main>
+      </SajuAccent>
+    </CompatShell>
   );
 }

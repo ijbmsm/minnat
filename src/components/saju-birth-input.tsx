@@ -7,15 +7,15 @@
  * 칸을 떠날 때 검사하고, 틀린 걸 고치면 바로 문구가 사라진다.
  */
 import { useEffect, useId, useRef, useState } from "react";
-import { INK } from "@/lib/saju-ink";
+import { HANJI, HANJI_TYPE } from "@/components/saju-hanji";
 import { CLARITY_MASK } from "@/lib/clarity";
 import {
   birthDigitsError, birthReadable, digitsToParts, formatBirthDigits, normalizeBirthInput, partsToDigits,
   type BirthParts, type CalType,
 } from "@/lib/saju/birth-date";
 
-const SANS = 'var(--font-sans), "Apple SD Gothic Neo", sans-serif';
-const ERR = "var(--sj-el-fire)";
+/** 틀렸을 때 — 한지 화면의 다른 오류 문구와 같은 인주색 */
+const ERR = HANJI.seal;
 
 export interface BirthDateInputProps extends BirthParts {
   id: string;
@@ -87,19 +87,20 @@ export function BirthDateInput({
           ...inputStyle,
           letterSpacing: 0.5,
           fontVariantNumeric: "tabular-nums",
-          ...(showError ? { border: `1px solid ${ERR}` } : {}),
+          // 테두리를 바꾸지 않고 안쪽 선을 얹는다 — 부르는 쪽 inputStyle 이 border·borderBottom 을 같이 쓰면 React 가 충돌 경고를 낸다
+          ...(showError ? { boxShadow: `inset 0 0 0 1px ${ERR}` } : {}),
         }}
       />
       <p
         id={hintId}
         aria-live="polite"
         style={{
-          fontFamily: SANS, fontSize: 13, lineHeight: 1.55, margin: "8px 0 0",
-          color: showError ? ERR : (readable ? INK.ink70 : INK.ink45),
-          fontWeight: showError ? 500 : 400,
+          ...HANJI_TYPE.sub, margin: "8px 0 0",
+          color: showError ? ERR : (readable ? HANJI.ink2 : HANJI.ink3),
+          fontWeight: showError ? 600 : 400,
         }}
       >
-        {showError ? error : readable ?? "숫자 8자리 · 1995년 3월 14일이면 19950314"}
+        {showError ? error : readable ?? "숫자 8자리로 적어 주세요. 1995년 3월 14일은 19950314예요."}
       </p>
     </div>
   );

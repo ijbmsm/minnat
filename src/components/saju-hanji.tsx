@@ -783,7 +783,7 @@ function ToneMark({ tone, light = false, inline = false }: { tone: string; light
 /** 올해 — 책력처럼 열두 칸 */
 function Almanac({ months, year, nowMonth }: { months: FlowPoint[]; year: number; nowMonth: number }) {
   const sc = months.map((m) => m.scores.total);
-  const best = months[sc.indexOf(Math.max(...sc))], worst = months[sc.indexOf(Math.min(...sc))];
+  const best = months[sc.indexOf(Math.max(...sc))], worst = months[sc.lastIndexOf(Math.min(...sc))]; // 동점이면 늦은 달 (flow.monthPicks 와 같은 규칙)
   return (
     <div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", borderTop: HAIR_RULE, borderLeft: HAIR_RULE }}>
@@ -812,7 +812,7 @@ function Almanac({ months, year, nowMonth }: { months: FlowPoint[]; year: number
 function YearTurn({ from, months }: { from: number; months: FlowPoint[] }) {
   const a = yearPillarOf(from), b = yearPillarOf(from + 1);
   const sc = months.map((m) => m.scores.total);
-  const best = months[sc.indexOf(Math.max(...sc))], worst = months[sc.indexOf(Math.min(...sc))];
+  const best = months[sc.indexOf(Math.max(...sc))], worst = months[sc.lastIndexOf(Math.min(...sc))]; // 동점이면 늦은 달 (flow.monthPicks 와 같은 규칙)
   return (
     <div>
       <div style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "center", gap: 14 }}>

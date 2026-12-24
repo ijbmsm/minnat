@@ -37,6 +37,19 @@ export function sijinIndex(hour: string, minute: string): number | null {
   return 2 + Math.floor((t - 90) / 120);
 }
 
+/** 시각이 속한 칸의 값 ("시:분", 칸 가운데 시각). 기억해 둔 생일을 표에 표시할 때 */
+export function sijinValueOf(hour: number, minute: number): string {
+  const i = sijinIndex(String(hour), String(minute)) ?? 0;
+  return `${SIJIN[i].h}:${SIJIN[i].m}`;
+}
+
+/** 표에서 고른 값("시:분" | "x" | "") → 계산에 넘길 시·분. 모름·안 고름이면 시 null */
+export function sijinTime(v: string): { hour: number | null; minute: number } {
+  if (v === "" || v === "x") return { hour: null, minute: 0 };
+  const [h, m] = v.split(":").map(n => parseInt(n, 10));
+  return { hour: Number.isFinite(h) ? h : null, minute: Number.isFinite(m) ? m : 0 };
+}
+
 /** picked = SIJIN 의 순서(고른 칸), unknown = "모름" 을 골랐는지 */
 export function SijinChart({ picked, unknown, onPick, onUnknown, labelledBy, unknownNote = "시간 없이 보기" }: {
   picked: number | null; unknown: boolean; onPick: (h: string, m: string) => void; onUnknown: () => void; labelledBy?: string; unknownNote?: string;

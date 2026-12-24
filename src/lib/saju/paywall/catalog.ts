@@ -103,6 +103,11 @@ export function readingPrice(reading: string): number | null {
   return isGated(reading) && SOLD_READINGS.includes(reading) ? PRODUCTS[PRODUCT_FOR[reading]].price : null;
 }
 
+/** 지금 실제로 파는 상품 — 따로 만든 화면(잠금 구간 없음)이거나, 여는 풀이가 전부 SOLD_READINGS 에 있는 것. 약관·상품표는 이것만 보여 준다 */
+export function soldProducts(sold: readonly GatedReading[] = SOLD_READINGS): Product[] {
+  return (Object.values(PRODUCTS) as Product[]).filter(p => p.unlocks.length === 0 || p.unlocks.every(r => sold.includes(r)));
+}
+
 export function priceOf(id: ProductId): number {
   return PRODUCTS[id].price;
 }
