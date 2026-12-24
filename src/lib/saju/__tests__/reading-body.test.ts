@@ -59,8 +59,9 @@ describe('공통 말투 규칙', () => {
 });
 
 describe('종합 풀이 깊이 (2.4.0)', () => {
-  it('종합만 4문단 규칙과 대운 흐름을 받고, 다른 풀이는 그대로', async () => {
-    const { RICH_BODY_RULE, NATAL_BODY_RULE } = await import('../voice');
+  // 2026-12-24: 연애·직업도 4문단(더 들여다보기)으로 — "편이 얕다" 는 비평. 대운 흐름은 여전히 종합만
+  it('종합·연애·직업은 4문단 규칙을 받고, 대운 흐름은 종합만 받는다', async () => {
+    const { RICH_BODY_RULE } = await import('../voice');
     const { calcSajuServer } = await import('../server');
     const { buildFactSheet } = await import('../factsheet');
     const fp = calcSajuServer(1990, 6, 15, 14, 'female', 127, 0, 'midnight');
@@ -70,8 +71,7 @@ describe('종합 풀이 깊이 (2.4.0)', () => {
     expect(full.user).toContain('[대운 흐름');
     expect(full.user).toContain('← 지금');
     const love = buildPrompt(buildFactSheet(fp, 'free', 'love', {}), { tier: 'free', type: 'love', sex: 'female' });
-    expect(love.system).toContain(NATAL_BODY_RULE);
-    expect(love.system).not.toContain(RICH_BODY_RULE);
+    expect(love.system).toContain(RICH_BODY_RULE);
     expect(love.user).not.toContain('[대운 흐름');
   });
 });

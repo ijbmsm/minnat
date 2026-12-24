@@ -88,7 +88,10 @@ export const LOVE: NatalFeatureSpec<'love'> = {
     { label: '무기', subtitle: '나의 이성 무기와 어필법',
       instruction: '이성에게 통하는 나만의 매력(도화·홍염·식상 기준)과 실제로 통하는 행동. 마지막 문단은 이번 달 안에 해볼 수 있는 행동 1가지.' },
   ],
-  tokenBudget: { free: 4200, paid: 6000 },
+  // 2026-12-24: 편마다 "더 들여다보기" 문단을 넣어 종합과 같은 긴 풀이로 — "설명 3~4줄 + 해볼 것 1줄이라 얕다" (사용자 비평, agy 회의).
+  // 편 수는 그대로 두고 편을 깊게 한다. 편당 230~350자 → 450~550자
+  bodyRule: RICH_BODY_RULE,
+  tokenBudget: { free: 6800, paid: 8000 },
   focusSignals: loveFocusSignals,
   cache: { scope: 'year' },
 };
@@ -109,7 +112,8 @@ export const CAREER: NatalFeatureSpec<'career'> = {
     { label: '환경', subtitle: '빛나는 환경 / 소진되는 환경',
       instruction: '빛나는 환경과 금방 지치는 일·조직 (용신·기신 기준, 구체적 상황으로). 마지막 문단은 이번 달 안에 점검할 것 1가지.' },
   ],
-  tokenBudget: { free: 4200, paid: 6000 },
+  bodyRule: RICH_BODY_RULE, // 연애운과 같은 이유로 긴 풀이 (2026-12-24)
+  tokenBudget: { free: 6800, paid: 8000 },
   focusSignals: (fs) => careerFocusSignals(fs),
   cache: { scope: 'year' },
 };

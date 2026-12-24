@@ -24,7 +24,7 @@ describe('세 지시문이 같은 글 기준을 쓴다', () => {
   it('본문 구조는 칸 사전에서 나온다 (길이 숫자를 지시문마다 따로 적지 않는다)', () => {
     expect(RICH_BODY_RULE).toContain(slotRulesText('long'));
     expect(NATAL_BODY_RULE).toContain(slotRulesText('short'));
-    expect(COMPAT_BODY_RULE).toContain(slotRulesText('short', { compat: true }));
+    expect(COMPAT_BODY_RULE).toContain(slotRulesText('long', { compat: true })); // 2026-12-24: 궁합도 긴 풀이
   });
   it('지시문이 "~하는 편이에요" 를 기본 말끝으로 권하지 않는다 (검사기 barnum 과 부딪히던 것)', () => {
     for (const t of [VOICE_RULES, REPORT_SYSTEM]) expect(t).not.toMatch(/대신[^\n]{0,20}~하는 편이에요/);
