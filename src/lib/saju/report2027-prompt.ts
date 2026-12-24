@@ -1,5 +1,5 @@
 /**
- * 2027 정밀 풀이 — AI 에게 줄 프롬프트, 받은 글의 모양, 근거 검사기. 순수 함수 (호출은 서버 쪽에서).
+ * 2027 새해 운세 — AI 에게 줄 프롬프트, 받은 글의 모양, 근거 검사기. 순수 함수 (호출은 서버 쪽에서).
  *
  * 설계 (Anthropic 프롬프트 가이드 기준, 2026-12-22 조사):
  *   1. 계산은 report2027.ts, 글만 AI — 근거는 <facts> 안의 id 붙은 줄로만 준다. "여기 없는 달·사실은 쓰지 마".
@@ -151,7 +151,7 @@ export function reportUserMessage(r: Report2027Data, situation: Situation | null
   if (terms.length) lines.push('<terms>', ...terms, '</terms>');
   if (situation) lines.push(`<reader>${SITUATION_HINT[situation]}</reader>`);
   lines.push(`<context>바탕 이미지: ${r.image}. 태어난 시간 ${r.hourKnown ? '반영' : '모름. 시간까지 넣으면 달이 바뀔 수 있다는 말은 화면이 따로 한다'}.</context>`);
-  lines.push('위 facts 로 2027 정밀 풀이 JSON 을 써요. 12달을 빠짐없이, 달마다 line·more·todo 세 문장, 문장마다 b 를 넣어요. 모든 문장은 해요체예요.');
+  lines.push('위 facts 로 2027 새해 운세 JSON 을 써요. 12달을 빠짐없이, 달마다 line·more·todo 세 문장, 문장마다 b 를 넣어요. 모든 문장은 해요체예요.');
   return lines.join('\n');
 }
 

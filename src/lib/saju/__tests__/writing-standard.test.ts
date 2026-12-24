@@ -17,7 +17,7 @@ import { FLOW_DOMAINS } from '../flow';
 import { WRAPPED_DOMAIN_TONE } from '../wrapped';
 
 describe('세 지시문이 같은 글 기준을 쓴다', () => {
-  it('원국·궁합(VOICE_RULES)과 2027 정밀 풀이(REPORT_SYSTEM) 둘 다 같은 블록을 담는다', () => {
+  it('원국·궁합(VOICE_RULES)과 2027 새해 운세(REPORT_SYSTEM) 둘 다 같은 블록을 담는다', () => {
     expect(VOICE_RULES).toContain(WRITING_STANDARD_RULES);
     expect(REPORT_SYSTEM).toContain(WRITING_STANDARD_RULES);
   });
@@ -29,7 +29,7 @@ describe('세 지시문이 같은 글 기준을 쓴다', () => {
   it('지시문이 "~하는 편이에요" 를 기본 말끝으로 권하지 않는다 (검사기 barnum 과 부딪히던 것)', () => {
     for (const t of [VOICE_RULES, REPORT_SYSTEM]) expect(t).not.toMatch(/대신[^\n]{0,20}~하는 편이에요/);
   });
-  it('2027 정밀 풀이는 점수 숫자를 허용하지 않는다', () => {
+  it('2027 새해 운세는 점수 숫자를 허용하지 않는다', () => {
     expect(REPORT_SYSTEM).not.toMatch(/점수[^\n]{0,40}(한 번만 써도 돼요|한 번까지예요)/);
   });
 });

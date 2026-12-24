@@ -53,9 +53,13 @@ export function aiMonthLimitUsd(now = new Date()): number {
   return now.getUTCFullYear() === 2026 && now.getUTCMonth() === 11 ? 14 : 125;
 }
 
-export async function reserveLLMCall(userId: string | null): Promise<void> {
+/**
+ * opts.paid — 돈을 낸 풀이. 호출 수는 세지만 상한(호출 수·월 지출)으로 막지 않는다.
+ * 무료 사용자가 상한을 먼저 채워도 결제한 사람은 풀이를 받아야 한다 (2026-12-24).
+ */
+export async function reserveLLMCall(userId: string | null, opts: { paid?: boolean } = {}): Promise<void> {
   if (isAdmin(userId)) return;
-  const limit = monthlyCallLimit();
+  const limit = opts.paid ? 1_000_000_000 : monthlyCallLimit();
   const month = spendMonth();
   try {
     const { data, error } = await createServiceClient()
@@ -63,6 +67,7 @@ export async function reserveLLMCall(userId: string | null): Promise<void> {
     if (error) throw new Error(error.message);
     const r = data as { ok: boolean; count: number } | null;
     if (r && !r.ok) throw new MonthlyCapError(r.count, limit);
+    if (opts.paid) return;
     // 돈 한도 (2026-12-16) — 크롤러와 같은 장부(api_spend)의 이번 달 합계
     const { data: t } = await createServiceClient().rpc('api_spend_totals', { p_day: new Date().toISOString().slice(0, 10) });
     const usd = Number((Array.isArray(t) ? t[0] : t)?.month_usd ?? 0);

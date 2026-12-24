@@ -16,7 +16,7 @@ const dataFor = (y: number, m: number, d: number, h: number | null, s: 'male' | 
 };
 const sample = () => dataFor(SAMPLE_BIRTH.year, SAMPLE_BIRTH.month, SAMPLE_BIRTH.day, SAMPLE_BIRTH.hour, SAMPLE_BIRTH.sex);
 
-describe('2027 정밀 풀이 계산', () => {
+describe('2027 새해 운세 계산', () => {
   it('같은 사주면 같은 결과 (버전 따라 결론이 뒤집히지 않게)', () => {
     expect(JSON.stringify(sample())).toBe(JSON.stringify(sample()));
   });
@@ -133,15 +133,6 @@ describe('페이앱 통보 검증', () => {
     expect(payappState('9')).toBe('refunded');
     expect(payappState(16)).toBe('cancelled');
     expect(payappState(10)).toBe('waiting');
-  });
-});
-
-describe('2027 정밀 풀이 문', () => {
-  it('끄는 값만 off, 나머지는 켜짐', async () => {
-    const { report2027DoorOn } = await import('../paywall/mode');
-    expect(report2027DoorOn(undefined)).toBe(true);
-    expect(report2027DoorOn('')).toBe(true);
-    expect(report2027DoorOn(' off ')).toBe(false);
   });
 });
 

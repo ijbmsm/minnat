@@ -1,7 +1,7 @@
 /**
  * 사주 글 기준 — 칸 사전 하나 (2026-12-23 사용자: "다른 서비스여도 같은 풀이를 보여준다면 기준이 같아야지", "추천대로 다 가").
  *
- * 종합·오늘·연애·직업·궁합·2027 정밀 풀이의 AI 지시문 세 벌(voice.ts+prompt.ts / compat.ts / report2027-prompt.ts)과
+ * 종합·오늘·연애·직업·궁합·2027 새해 운세의 AI 지시문 세 벌(voice.ts+prompt.ts / compat.ts / report2027-prompt.ts)과
  * 고정 문구가 같은 칸을 같은 기준으로 쓰게 한다. 칸 이름·길이·말끝·점수·용어·등급 이름이 여기 한 곳에만 있다.
  * 순수 데이터 + 작은 검사 함수 (IO 없음). 문서: docs/saju-style.md §7.
  *
@@ -221,7 +221,7 @@ export function todoProblem(todo: string): string | null {
 }
 
 // ── 6. 칸 단위로 고치기 (원국 풀이·궁합) ──────────────────────────────────────────
-// 2027 정밀 풀이는 report2027-prompt.ts 가 문장마다 고치고 기본 문장으로 채운다. 원국·궁합도 같은 원칙으로:
+// 2027 새해 운세는 report2027-prompt.ts 가 문장마다 고치고 기본 문장으로 채운다. 원국·궁합도 같은 원칙으로:
 // 칸 하나가 이상하다고 풀이 전체를 버리지 않는다. 고칠 수 있는 건 고치고, 기준을 어긴 문장만 빼고, 빈 칸은 기본 문장으로 채운다.
 
 export interface FitSection { label?: string; title: string; body: string }

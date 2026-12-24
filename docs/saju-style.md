@@ -50,13 +50,13 @@
 ## 4. 화면 부품 — 하나씩만
 | 부품 | 표준 (파일) | 쓰는 곳 |
 |---|---|---|
-| 원국 표 | `PillarColumns` (saju-visual.tsx) — 시·일·월·년, 한자는 오행 색 글자, 일주 칸만 옅은 강조색, 아래 줄(지장간·12운성)은 extraRows | /saju/manse, 영어·일본어 풀이, 2027 정밀 풀이 |
+| 원국 표 | `PillarColumns` (saju-visual.tsx) — 시·일·월·년, 한자는 오행 색 글자, 일주 칸만 옅은 강조색, 아래 줄(지장간·12운성)은 extraRows | /saju/manse, 영어·일본어 풀이, 2027 새해 운세 |
 | 기둥 타일 | `PillarTile` (saju-visual.tsx) | 입력 미리보기, 작은 차트 |
 | 눌러 보는 원국 | 종합 풀이 원국 카드·만세력 탭 (saju-page.tsx) — 같은 색·같은 일주 표시, 글자를 누르면 plain-terms 뜻 | 종합 풀이 |
 | 오행 균형 | `OhaengStackBar` (saju-rich.tsx) — 가로 누적 막대 + 다섯 칸 범례. 개수는 showCount, 다른 말은 nameOf | 오행 탭, 풀이 카드, /saju/manse, 영어·일본어 |
-| 섹션 카드 | `SajuCard` / `SAJU_CARD` (saju-ui.tsx) — 배경 `var(--sj-bg-raise)`, 1px `INK.cardLine`, 둥근 14, 안쪽 여백 폰 22/20·PC 30/34. 종합 풀이 일주 칸과 같은 값 | 종합 풀이, 2027 정밀 풀이·무료 맛보기 |
+| 섹션 카드 | `SajuCard` / `SAJU_CARD` (saju-ui.tsx) — 배경 `var(--sj-bg-raise)`, 1px `INK.cardLine`, 둥근 14, 안쪽 여백 폰 22/20·PC 30/34. 종합 풀이 일주 칸과 같은 값 | 종합 풀이, 2027 새해 운세·무료 맛보기 |
 | 용어 | plain-terms.ts 사전 하나 → 풀이 글 점선 밑줄(PlainTermText), 표·칩 누르기(Term) 둘 다 같은 뜻 | 전체 |
-| 12운성 | `lib/saju/unsung.ts` 일간 기준 하나 | 만세력 탭, /saju/manse, 2027 정밀 풀이 |
+| 12운성 | `lib/saju/unsung.ts` 일간 기준 하나 | 만세력 탭, /saju/manse, 2027 새해 운세 |
 | 분야 이름 | 일 · 돈 · 연애 (· 건강) | 무료 2027 카드, 정밀 풀이 |
 - 디자인 규칙 유지: 색 왼쪽 테두리 카드 금지, 국기 이모지 금지, 강조색은 하나(`INK.accent` = 이 사람 일간 오행 색, 정하지 않은 화면은 금색). 카드 바탕을 종이색으로 박아 두지 않는다(다크 모드).
 - world 의 "한국 vs 다른 도시" 비교 격자는 비교 전용이라 따로 둔다 (바뀐 글자만 금색).
@@ -84,7 +84,7 @@
 - 하지 않는 것: 그라데이션 칸, 왼쪽 색 테두리, 반투명 칸(INK.card), 모서리 15~24 칸, 화면마다 새 `card` 스타일, 회색 알약 칩.
 - 버튼(결제·보기)은 `GoldButton` 그대로(금색). 강조색은 글자·막대·숫자에만.
 - 검사: `__tests__/saju-design-guard.test.ts`
-  - 2027 정밀 풀이 세 화면(MIGRATED)은 위 금지 패턴 전부를 막는다.
+  - 2027 새해 운세 세 화면(MIGRATED)은 위 금지 패턴 전부를 막는다.
   - 2026-12-23 사용자 "머지하고 나머지도": 사주 화면 전체(components/saju-*, intl-saju, app/saju·en/saju·ja/saju)에서 그라데이션, 왼쪽 색 테두리, SAJU_RADII 밖 모서리, 손으로 그린 칸(모서리 14 + cardLine + 흰 바탕)을 막는다.
   - 예외는 그림뿐(공유 이미지 위 그림자, 도감 게임 카드, 남색 아이콘 액자). 그 줄 위 6줄 안에 `saju-ui: 그림` 표시를 단다.
 - 종합 풀이 화면에서 바뀐 것(2026-12-23): 행운 카드·운 카드 입구의 옅은 그라데이션 바탕을 뺐고, 모서리 16·18 몇 곳을 14 로 맞췄다. 나머지는 값이 같은 공용 부품으로 바꿨을 뿐이다.
@@ -126,7 +126,7 @@
   - 궁합·단톡방·2027·세계 운세 카드는 아직 예전 먹물 디자인.
 
 ## 5. AI 프롬프트
-- 원국·궁합은 voice.ts 의 VOICE_RULES, 2027 정밀 풀이는 REPORT_SYSTEM 을 쓰고, 둘 다 writing-standard.ts 의 WRITING_STANDARD_RULES 블록을 그대로 담는다 (§7).
+- 원국·궁합은 voice.ts 의 VOICE_RULES, 2027 새해 운세는 REPORT_SYSTEM 을 쓰고, 둘 다 writing-standard.ts 의 WRITING_STANDARD_RULES 블록을 그대로 담는다 (§7).
 - 말투 줄을 "반말"에서 "해요체"로, 용어 줄을 "0개"에서 "근거 문단에서만, 쉬운 뜻 먼저"로 바꾼다.
 - 바꾸면 FACTSHEET_VERSION·COMPAT promptVersion·REPORT_PROMPT_VERSION 을 올린다.
 - 저장된 옛 풀이는 다시 만들지 않는다. 화면에서 polishCopy 로 고칠 수 있는 것만 고친다.

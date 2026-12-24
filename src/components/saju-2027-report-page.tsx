@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * /saju/2027/report — 2027 정밀 풀이 입구.
+ * /saju/2027/report — 2027 새해 운세 입구.
  *
  * 과업 4단계 (UX 체크리스트): ① 생일·시간 넣기 → ② 내 2027 핵심(점수·열두 달 막대·좋은 달) 무료로 보기
  *   → ③ 결제하면 뭘 더 받는지 (잠긴 편 제목 + 샘플 전체) → ④ 결제.
@@ -14,7 +14,7 @@ import { INK } from "@/lib/saju-ink";
 import { track } from "@/lib/analytics";
 import { BirthDateInput } from "./saju-birth-input";
 import { GoldButton } from "./saju-compat-ui";
-import { CheckoutSheet, ev, useReport2027Paywall } from "./saju-paywall";
+import { CheckoutSheet, ev, usePaywall } from "./saju-paywall";
 import { MonthBars, Report2027Full, SANS, SERIF } from "./saju-2027-report";
 import { SAJU_CARD, SajuAccent, SajuCard, SajuKicker, SajuRule } from "./saju-ui";
 import type { Stem } from "@/lib/saju/constants";
@@ -58,10 +58,6 @@ function siOptionOf(hour: number, minute: number): string {
   return (SI_OPTIONS.find(o => t >= o.from && t <= o.to) ?? SI_OPTIONS[0]).v;
 }
 
-function payappConfiguredInBrowser(): boolean {
-  return !!(process.env.NEXT_PUBLIC_PAYAPP_USERID ?? "").trim();
-}
-
 type PayAppLite = { setDefault(k: string, v: string): void; setParam(k: string, v: string): void; setTarget(t: string): void; call(): void };
 
 async function loadPayApp(): Promise<PayAppLite | null> {
@@ -76,7 +72,7 @@ async function loadPayApp(): Promise<PayAppLite | null> {
 }
 
 export function Saju2027ReportPage() {
-  const pw = useReport2027Paywall();
+  const pw = usePaywall();
   const [f, setF] = useState({ year: "", month: "", day: "", hour: "" as string, sex: "" as "" | "male" | "female" });
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -109,7 +105,7 @@ export function Saju2027ReportPage() {
       tries++;
       // 결제가 확인되면 같은 요청 안에서 AI가 풀이를 써서 30초~1분 걸린다. 결제 전(402)은 바로 돌아오니
       // 요청이 몇 초 넘게 걸리면 쓰는 중이라고 바꿔 보여 준다 (12-23 첫 결제: 쓰는 동안 '문자에서 결제해 주세요'가 떠서 헷갈림)
-      const slow = setTimeout(() => setWaiting("결제가 확인됐어요. 내 계산값으로 정밀 풀이를 쓰는 중이에요. 1분쯤 걸려요."), 2500);
+      const slow = setTimeout(() => setWaiting("결제가 확인됐어요. 내 계산값으로 새해 운세를 쓰는 중이에요. 1분쯤 걸려요."), 2500);
       try {
         const res = await fetch("/api/saju/2027-report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ person: p, orderId: order, situation: sit }) });
         clearTimeout(slow);
@@ -142,7 +138,7 @@ export function Saju2027ReportPage() {
     let p: Person | null = null;
     try { p = JSON.parse(window.sessionStorage.getItem(PENDING_KEY) ?? "null") as Person | null; } catch { /* ignore */ }
     // 문자 링크로 다른 기기(폰)에서 결제하고 넘어오면 생일이 없다 → 다시 넣으면 preview() 가 이어서 연다
-    if (!p) { setErr("결제한 생일을 다시 넣어 주시면 정밀 풀이를 열어 드려요."); return; }
+    if (!p) { setErr("결제한 생일을 다시 넣어 주시면 새해 운세를 열어 드려요."); return; }
     let sit: Situation | null = null;
     try { const v = window.sessionStorage.getItem(PENDING_SIT_KEY); sit = (SITUATIONS as readonly string[]).includes(v ?? "") ? v as Situation : null; } catch { /* ignore */ }
     return waitForPaid(p, order, sit);
@@ -173,8 +169,8 @@ export function Saju2027ReportPage() {
     if (!person) return { kind: "failed", reason: "no_person" };
     let vid: string | null = null;
     try { vid = window.localStorage.getItem("mn_vid"); } catch { /* ignore */ }
-    const res = await fetch("/api/pay/payapp/order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ person, variant: pw.variant, visitorId: vid ?? undefined }) });
-    if (res.status === 503) return { kind: "fake" };
+    const res = await fetch("/api/pay/payapp/order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ person, visitorId: vid ?? undefined }) });
+    if (res.status === 503) return { kind: "failed", reason: "not_configured" };
     if (!res.ok) return { kind: "failed", reason: "order" };
     const { params } = await res.json() as { orderId: string; params: Record<string, string> };
     try {
@@ -197,7 +193,7 @@ export function Saju2027ReportPage() {
     return <Shell wide><Report2027Full data={paid.data} text={paid.text} chart={paid.chart} /></Shell>;
   }
 
-  const price = priceOf("report2027", pw.variant);
+  const price = priceOf("report2027");
   const sexBtn = (v: "male" | "female", text: string) => (
     <button type="button" onClick={() => setF({ ...f, sex: v })} aria-pressed={f.sex === v}
       style={{ flex: 1, minHeight: 46, borderRadius: 10, cursor: "pointer", fontFamily: SANS, fontSize: 15, fontWeight: 700,
@@ -284,7 +280,7 @@ export function Saju2027ReportPage() {
 
           <div style={SAJU_CARD}>
             <p style={{ margin: 0, fontFamily: SERIF, fontSize: 19, fontWeight: 700, lineHeight: 1.45, wordBreak: "keep-all" }}>
-              정밀 풀이에서 더 보는 것
+              새해 운세에서 더 보는 것
             </p>
             <ul style={{ margin: "12px 0 0", padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 8 }}>
               {teaser.lockedTitles.map(t => (
@@ -316,13 +312,9 @@ export function Saju2027ReportPage() {
               </div>
             )}
             <div style={{ marginTop: 14 }}>
-              {pw.on ? (
-                <GoldButton onClick={() => { setSheet(true); track("saju_unlock_click", ev(pw, "report2027", { reading: "page", place: "report", situation: situation ?? "none" })); }}>
-                  {`2027 정밀 풀이 ${won(price)}`}
-                </GoldButton>
-              ) : (
-                <p style={{ margin: 0, textAlign: "center", fontFamily: SANS, fontSize: 14, color: INK.ink70 }}>정밀 풀이는 곧 열어요.</p>
-              )}
+              <GoldButton onClick={() => { setSheet(true); track("saju_unlock_click", ev(pw, "report2027", { reading: "page", place: "report", situation: situation ?? "none" })); }}>
+                  {`2027 새해 운세 ${won(price)}`}
+              </GoldButton>
             </div>
             <p style={{ margin: "10px 0 0", textAlign: "center" }}>
               <Link href="/saju/2027/report/sample" onClick={() => track("saju_report_sample_click", ev(pw, "report2027", { place: "report" }))}
@@ -340,10 +332,9 @@ export function Saju2027ReportPage() {
       {sheet && teaser && (
         <CheckoutSheet product="report2027" pw={pw} reading="page" lockedTitles={teaser.lockedTitles}
           subjectNote="결제한 생일로 이 기기에서 다시 열 수 있어요."
-          payWith={payappConfiguredInBrowser() ? () => payWithPayApp() : undefined}
-          fakeDone={{ title: "아직 결제는 받지 않고 있어요", body: "눌러 주셔서 고마워요. 결제를 준비하는 중이라 돈은 나가지 않았어요. 정밀 풀이가 어떻게 나오는지 샘플로 먼저 보여 드릴게요.", button: "샘플 풀이 보기" }}
+          payWith={() => payWithPayApp()}
           onClose={() => setSheet(false)}
-          onUnlocked={() => { setSheet(false); window.location.href = "/saju/2027/report/sample"; }} />
+          onUnlocked={() => setSheet(false)} />
       )}
     </Shell>
   );
@@ -372,13 +363,13 @@ function Taste({ taste }: { taste: Report2027Teaser["taste"] }) {
         </p>
       )}
       <p style={{ margin: "8px 0 0", fontFamily: SANS, fontSize: 13.5, color: INK.ink70, lineHeight: 1.6, wordBreak: "keep-all" }}>
-        이 달에 뭘 하면 좋은지, 나머지 열한 달은 어떤지는 정밀 풀이에 같은 식으로 나와요.
+        이 달에 뭘 하면 좋은지, 나머지 열한 달은 어떤지는 새해 운세에 같은 식으로 나와요.
       </p>
     </div>
   );
 }
 
-/** 가장 낮은 달 — 왜 낮은지는 무료로, 그 달 피할 것은 정밀 풀이에 */
+/** 가장 낮은 달 — 왜 낮은지는 무료로, 그 달 피할 것은 새해 운세에 */
 function LowMonth({ low }: { low: Report2027Teaser["low"] }) {
   return (
     <div style={SAJU_CARD}>
@@ -392,13 +383,13 @@ function LowMonth({ low }: { low: Report2027Teaser["low"] }) {
         </p>
       )}
       <p style={{ margin: "8px 0 0", fontFamily: SANS, fontSize: 13.5, color: INK.ink70, lineHeight: 1.6, wordBreak: "keep-all" }}>
-        이 달에 미룰 일과 조심할 말, 분야마다 조심할 달은 정밀 풀이에 나와요.
+        이 달에 미룰 일과 조심할 말, 분야마다 조심할 달은 새해 운세에 나와요.
       </p>
     </div>
   );
 }
 
-/** 분야별 한 해 평균 — 어느 분야가 센 해인지만. 달은 정밀 풀이 몫 */
+/** 분야별 한 해 평균 — 어느 분야가 센 해인지만. 달은 새해 운세 몫 */
 function DomainYear({ rows }: { rows: Report2027Teaser["domainYear"] }) {
   const lead = rows[0];
   return (
@@ -419,7 +410,7 @@ function DomainYear({ rows }: { rows: Report2027Teaser["domainYear"] }) {
         ))}
       </div>
       <p style={{ margin: "10px 0 0", fontFamily: SANS, fontSize: 13.5, color: INK.ink70, lineHeight: 1.6, wordBreak: "keep-all" }}>
-        분야마다 가장 좋은 달과 그 달에 할 것은 정밀 풀이에 나와요. 50이 보통이에요.
+        분야마다 가장 좋은 달과 그 달에 할 것은 새해 운세에 나와요. 50이 보통이에요.
       </p>
     </div>
   );

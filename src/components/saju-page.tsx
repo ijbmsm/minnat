@@ -41,8 +41,8 @@ import { findTerms, segment } from "@/lib/glossary";
 import { unsungByDayStem, UNSUNG_PLAIN } from "@/lib/saju/unsung";
 import { josa } from "@/lib/saju/compat-plain";
 import { sajuTerm, sajuTermMatcher } from "@/lib/saju/plain-terms";
-import { GatedSections, usePaywall } from "./saju-paywall";
-import { FREE_LABELS } from "@/lib/saju/paywall/catalog";
+import { GatedSections } from "./saju-paywall";
+import { FREE_LABELS, SOLD_READINGS, isGated, type GatedReading } from "@/lib/saju/paywall/catalog";
 import { INK, mix } from "@/lib/saju-ink";
 import { HanjiCtx, HanjiPanel } from "@/components/saju-hanji-panel";
 import { nameSound, readName, SOUND_RULE_LINE } from "@/lib/saju/name-sound";
@@ -534,7 +534,8 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
   /** 새 디자인(한지) 계산값 — 있으면 한지 화면으로 그린다 (지금은 종합 풀이만) */
   hanji?: HanjiData | null;
 }) {
-  const paywall = usePaywall();
+  // 이 풀이를 지금 잠그고 파는지 — 상품표(catalog.ts)가 정한다
+  const sold = isGated(initialType) && SOLD_READINGS.includes(initialType);
   // PC 넓은 화면 — 요약(왼쪽, 따라 내려옴) + 본문(오른쪽, 읽기 좋은 폭) 두 칸. 태블릿·폰은 지금처럼 한 줄
   const wide = !useIsMobile(1024);
   const rich = useMemo<RichData | null>(
@@ -809,7 +810,7 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
                 <aside style={{ position: 'sticky', top: 84, maxHeight: 'calc(100vh - 100px)', overflowY: 'auto',
                   display: 'flex', flexDirection: 'column', gap: 12, scrollbarWidth: 'none' }}>
                   <ReadingSummary sections={reading.sections} type={initialType} lucky={rich?.lucky ?? null} titleInHero={titleInHero}
-                    freeLabels={paywall.on && birth ? FREE_LABELS[initialType] : null} side />
+                    freeLabels={sold && birth ? FREE_LABELS[initialType as GatedReading] : null} side />
                   <ReadingToc sections={reading.sections} vertical />
                 </aside>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 }}>
@@ -827,7 +828,7 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
               </div>
             : <>
                 <ReadingSummary sections={reading.sections} type={initialType} lucky={rich?.lucky ?? null} titleInHero={titleInHero}
-                  freeLabels={paywall.on && birth ? FREE_LABELS[initialType] : null} />
+                  freeLabels={sold && birth ? FREE_LABELS[initialType as GatedReading] : null} />
                 {/* 종합 풀이도 10년 흐름 표시를 본다 — 연애·직업은 탭 위에 따로 있다 */}
                 {initialType === 'full' && result && <TimingTimeline result={result} type="full" />}
                 {birth?.concern && <ConcernNote concern={birth.concern} />}
