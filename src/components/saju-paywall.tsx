@@ -483,6 +483,13 @@ export function CheckoutSheet({ product, pw, reading, lockedTitles, onClose, onU
               </p>
             )}
 
+            {/* 누가 어떻게 받는지 버튼 위에서 먼저 — 모르는 곳의 문자 결제 링크는 스미싱처럼 보인다 (2026-12-24 사용자 비평 두 편) */}
+            <div style={{ ...HANJI_TYPE.sub, lineHeight: 1.7 }}>
+              <p style={{ margin: 0 }}>결제는 결제대행사 <b style={{ color: HANJI.ink }}>페이앱(PayApp)</b> 결제창에서 해요.</p>
+              <p style={{ margin: "2px 0 0" }}>버튼을 누르면 페이앱 창이 열려요. PC에서는 휴대폰 번호를 넣으면 페이앱이 보낸 문자로 결제 링크가 와요.</p>
+              <p style={{ margin: "2px 0 0" }}>풀이가 안 나오거나 잘못 나오면 전액 돌려드려요.</p>
+            </div>
+
             <button type="button" onClick={pay} disabled={stage === "paying"}
               style={{ ...hanjiButton("pay"), ...WIDE_BUTTON, minHeight: 56, cursor: stage === "paying" ? "default" : "pointer", opacity: stage === "paying" ? 0.6 : 1 }}>
               {stage === "paying" ? "잠시만 기다려 주세요" : `${won(price)} 결제하기`}
@@ -490,7 +497,7 @@ export function CheckoutSheet({ product, pw, reading, lockedTitles, onClose, onU
 
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               <p style={legal}>
-                풀이를 연 뒤에는 디지털 콘텐츠라 단순 변심 환불이 어려워요. 결제했는데 풀이가 안 나오거나 잘못 나오면 전액 돌려드려요.
+                풀이를 연 뒤에는 디지털 콘텐츠라 단순 변심 환불이 어려워요.
               </p>
               <p style={legal}>
                 사주 풀이는 나를 돌아보는 참고용 해석이에요. 앞일을 정해서 말해 주지 않고, 건강·법률·투자 결정을 대신하지 않아요.

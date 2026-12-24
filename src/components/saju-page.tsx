@@ -42,7 +42,7 @@ import { unsungByDayStem, UNSUNG_PLAIN } from "@/lib/saju/unsung";
 import { josa } from "@/lib/saju/compat-plain";
 import { sajuTerm, sajuTermMatcher } from "@/lib/saju/plain-terms";
 import { GatedSections } from "./saju-paywall";
-import { readingPrice } from "@/lib/saju/paywall/catalog";
+import { PRODUCT_FOR, isGated, readingPrice } from "@/lib/saju/paywall/catalog";
 import { INK } from "@/lib/saju-ink";
 import { HanjiCtx, HanjiPanel } from "@/components/saju-hanji-panel";
 import { SIJIN, sijinIndex, SijinChart } from "@/components/saju-sijin";
@@ -1085,7 +1085,17 @@ const NEXT_LINKS: Record<ReadingType, { href: string; kind: 'love' | 'career' | 
   career: [{ href: '/saju/full', kind: 'full', ko: '종합 사주', why: '전체 그림부터 다시 볼 수 있어요.' }, { href: '/saju/today', kind: 'today', ko: '오늘의 사주', why: '오늘 정해도 되는 날인지 볼 수 있어요.' }],
   today:  [{ href: '/saju/compat?mode=invite', kind: 'compat', ko: '궁합', why: '오늘 두 사람 사이가 어떤지 볼 수 있어요.' }, { href: '/saju/full', kind: 'full', ko: '종합 사주', why: '올해 흐름까지 한 번에 볼 수 있어요.' }],
 };
-export function NextReadings({ type }: { type: ReadingType }) {
+export function NextReadings({ type, opened = false }: { type: ReadingType;
+  /** 지금 보는 풀이가 전부 열려 있는지 (샀거나 받아 둔 풀이) — 같은 묶음의 다른 풀이에 값을 또 붙이지 않는다 */
+  opened?: boolean }) {
+  // 연애·직업·궁합은 1,000원 묶음 하나다. 풀이마다 "1,000원" 을 붙이면 따로 파는 것처럼 보이고(2,000원),
+  // 묶음을 산 사람에게도 또 내라는 것처럼 보였다 (2026-12-24 사용자 비평)
+  const tagOf = (kind: string): { price: number | null; label?: string } => {
+    const price = readingPrice(kind);
+    if (price === null || !isGated(kind) || PRODUCT_FOR[kind] !== 'trio') return { price };
+    const sameBundle = isGated(type) && PRODUCT_FOR[type] === 'trio';
+    return sameBundle && opened ? { price: null, label: '묶음에 포함 · 열려 있어요' } : { price, label: `묶음 ${price.toLocaleString('ko-KR')}원` };
+  };
   return (
     <HanjiSection style={{ paddingLeft: 0, paddingRight: 0, paddingBottom: 0, marginTop: HANJI.sectionPad }}>
       <HanjiChapter mark="次" title="다음으로 볼 풀이" />
@@ -1095,7 +1105,7 @@ export function NextReadings({ type }: { type: ReadingType }) {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={`${SUMUK}/art-kind-${l.kind}.webp`} alt="" width={64} height={64} style={{ display: 'block', width: 64, height: 64, objectFit: 'contain' }} />
             <span style={{ minWidth: 0 }}>
-              <span style={{ ...HANJI_TYPE.strong, display: 'block' }}>{l.ko} <HanjiPrice price={readingPrice(l.kind)} style={{ marginLeft: 4 }} /></span>
+              <span style={{ ...HANJI_TYPE.strong, display: 'block' }}>{l.ko} <HanjiPrice {...tagOf(l.kind)} style={{ marginLeft: 4 }} /></span>
               <span style={{ ...HANJI_TYPE.desc, display: 'block', marginTop: 2 }}>{l.why}</span>
             </span>
             <span aria-hidden style={{ ...HANJI_TYPE.strong, color: HANJI.ink3 }}>›</span>
@@ -2031,7 +2041,8 @@ function FullResultView({ result, cachedSections, cachedOldVoice = false, onRead
             <HanjiSection style={{ marginTop: HANJI.sectionPad, paddingBottom: 0 }}>
               <HanjiChapter mark="同行" title="나누고 더 보기" />
               <div style={{ marginTop: 18, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                {actions.filter(a => !(shareReading && a.primary)).map(({ label, action, primary }) => (
+                {/* 로그인한 사람은 풀이 끝('풀이를 다 읽었어요')에 공유 버튼이 이미 있다 — 바로 아래에 또 내지 않는다 */}
+                {actions.filter(a => !(a.primary && loggedIn)).map(({ label, action, primary }) => (
                   <button key={label} onClick={action} style={{ ...hanjiButton(!!primary), flex: primary ? '1 1 100%' : '1 1 0', ...(primary ? {} : { minHeight: 46, fontSize: 14.5, padding: '0 12px' }) }}>{label}</button>
                 ))}
               </div>
@@ -2210,7 +2221,9 @@ function ClassicResultView({ result, defaultType = 'full', cachedSections, cache
   }, [result]);
   const { birth, pillars: fp, sipshinMap } = result;
   const [secsVersion, setSecsVersion] = useState<string | null>(() => cachedSections?.length ? sectionsVersion(cachedSections) : null);
-  const onSections = useCallback((secs: ReadingSection[]) => { setSecsVersion(secs.length ? sectionsVersion(secs) : null); }, []);
+  // 풀이가 전부 열려 있는지 — '다음으로 볼 풀이' 의 값 표시가 본다
+  const [allOpen, setAllOpen] = useState(() => !!cachedSections?.length && !cachedSections.some(x => x.locked));
+  const onSections = useCallback((secs: ReadingSection[]) => { setSecsVersion(secs.length ? sectionsVersion(secs) : null); setAllOpen(secs.length > 0 && !secs.some(x => x.locked)); }, []);
   // 풀이가 저장돼 있어야(id) 풀이 링크·카드·PDF 를 만들 수 있다. 아직이면 일주 카드 공유만
   const shareReading = currentReadingId && secsVersion && onShareReading ? () => onShareReading(secsVersion) : undefined;
   const ctx = useMemo(() => ({ m, openDetail: setDetail }), [m]);
@@ -2333,7 +2346,7 @@ function ClassicResultView({ result, defaultType = 'full', cachedSections, cache
 
           <div style={{ padding: `0 ${G}px` }}>
             <div ref={setTailSlot} />
-            {loggedIn && birth && showReading && <NextReadings type={defaultType} />}
+            {loggedIn && birth && showReading && <NextReadings type={defaultType} opened={allOpen} />}
           </div>
 
           {/* 공유·다른 화면으로 가는 버튼 — 풀이 앞에 있으면 읽는 흐름이 끊겨서 맨 끝에 둔다 (2026-12-24 사용자 의견) */}
@@ -2341,7 +2354,8 @@ function ClassicResultView({ result, defaultType = 'full', cachedSections, cache
             <HanjiSection style={{ marginTop: HANJI.sectionPad, paddingBottom: 0 }}>
               <HanjiChapter mark="同行" title="나누고 더 보기" />
               <div style={{ marginTop: 18, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                {actions.filter(x => !(shareReading && x.primary)).map(({ label, action, primary }) => (
+                {/* 풀이를 연 사람은 풀이 끝에 공유 버튼이 이미 있다 — 바로 아래에 또 내지 않는다 */}
+                {actions.filter(x => !(x.primary && loggedIn && showReading)).map(({ label, action, primary }) => (
                   <button key={label} type="button" onClick={action}
                     style={{ ...hanjiButton(!!primary), flex: primary ? '1 1 100%' : '1 1 0', ...(primary ? {} : { minHeight: 46, fontSize: 14.5, padding: '0 12px' }) }}>{label}</button>
                 ))}

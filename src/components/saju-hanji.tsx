@@ -268,12 +268,14 @@ export function HanjiTag({ children, style }: { children: ReactNode; style?: CSS
  * 값 표시 — 무료는 먹색 선 "무료", 값이 있으면 붉은 선 "1,000원" (2026-12-24 "무료인 건 무료, 가격 있는 건 제대로 표시").
  * 풀이·도구 이름 바로 곁에 둔다. 붉은색은 돈 내는 것에만.
  */
-export function HanjiPrice({ price, style }: { price: number | null; style?: CSSProperties }) {
+export function HanjiPrice({ price, style, label }: { price: number | null; style?: CSSProperties;
+  /** 값 대신 보여 줄 말 — "묶음 1,000원", "열려 있어요" 처럼 값만으로는 오해할 때 */
+  label?: string }) {
   const paid = price !== null;
   return (
     <span style={{ display: "inline-block", fontFamily: T.sans, fontSize: 12, fontWeight: 700, lineHeight: 1.4, padding: "2px 7px", whiteSpace: "nowrap", verticalAlign: "middle",
       color: paid ? T.seal : T.ink2, border: `1px solid ${paid ? T.seal : T.ink3}`, fontVariantNumeric: "tabular-nums", ...style }}>
-      {paid ? `${price.toLocaleString("ko-KR")}원` : "무료"}
+      {label ?? (paid ? `${price.toLocaleString("ko-KR")}원` : "무료")}
     </span>
   );
 }
