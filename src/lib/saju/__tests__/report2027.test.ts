@@ -48,7 +48,7 @@ describe('2027 새해 운세 계산', () => {
 
   it('상위 % 는 엔진 분포표에서 — 높을수록 작고, 가운데 아래면 숫자를 안 붙인다', () => {
     expect(shareAtLeast(59)).toBeGreaterThan(shareAtLeast(65));
-    expect(topPercentOf(59)).toBe(24);
+    expect(topPercentOf(59)).toBe(32); // 2026-12-24 총운 식을 바꾸고 표를 다시 만들었다 (24 → 32)
     expect(topPercentOf(40)).toBeNull();
     expect(topPercentOf(99)).toBe(1);
   });

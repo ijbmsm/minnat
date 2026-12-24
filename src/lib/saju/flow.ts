@@ -361,7 +361,10 @@ function finalize(raw: Raw): Record<FlowDomain, number> {
     love:   base + adj.love,
     money:  base + adj.money,
     career: base + adj.career,
-    total:  base + adj.total + (adj.love + adj.money + adj.career) / 6,
+    // 총운 = 바탕 + 총운 보정 + 세 분야 보정의 평균. 2026-12-24 까지는 평균의 절반(/6)이라, 세 분야가 모두 오른 날
+    // 총점이 셋 다보다 낮게 나왔다 (연애 73·돈 73·일 78 인데 총점 68). 사용자 결정으로 평균(/3)으로 바꿨다.
+    // 바꾸면 report2027-percentile.ts 표를 다시 만든다 (scripts/report2027-percentile.ts)
+    total:  base + adj.total + (adj.love + adj.money + adj.career) / 3,
   };
 }
 

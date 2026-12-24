@@ -296,12 +296,13 @@ describe('현재 동작 고정 — 입구마다 결과가 갈리는 생일', () 
    * 입력이 완전히 같아도 무작위 3,000명 중 412명(13.7%)의 조심할 달이 달랐다.
    * 고친 뒤: wrapped.ts·report2027.ts 가 monthPicks 를 쓰면 두 값이 같아진다.
    */
-  it('④ 1999-12-11 11:36 여 — 종합 풀이·새해 운세·카드가 같은 달(7월)을 조심할 달로 고른다 (동점이면 늦은 달)', () => {
-    const fp = calc(1999, 12, 11, 11, 36, 'female');
+  // 2026-12-24: 총운 식이 바뀌어(세 분야 평균) 예전 본보기(1999-12-11)는 더는 동점이 아니다 — 1월과 10월이 동점인 생일로 바꿨다
+  it('④ 1997-09-05 07:38 여 — 종합 풀이·새해 운세·카드가 같은 달(10월)을 조심할 달로 고른다 (1월과 동점이면 늦은 달)', () => {
+    const fp = calc(1997, 9, 5, 7, 38, 'female');
     const inp = flowIn(fp, 'female');
-    expect(monthPicks(inp, 2027).total.worst.month).toBe(7);
-    expect(report2027Of(inp, { hourKnown: true }).total.worst).toBe(7);
-    expect(wrappedOf(inp, fp.day.branch).worst).toBe(7);
+    expect(monthPicks(inp, 2027).total.worst.month).toBe(10);
+    expect(report2027Of(inp, { hourKnown: true }).total.worst).toBe(10);
+    expect(wrappedOf(inp, fp.day.branch).worst).toBe(10);
   });
 
   /**
