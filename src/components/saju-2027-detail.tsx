@@ -351,12 +351,17 @@ export function Calendar2027({ calendar }: { calendar: CalendarMonth[] }) {
         </div>
 
         <div style={{ ...card, padding: "6px 0" }}>
-          <ol style={{ margin: 0, padding: 0, listStyle: "none", maxHeight: 640, overflowY: "auto", position: "relative" }}>
-            {cm.days.map(d => {
+          {/* 365일을 다 펼치지 않는다 — 같은 문장이 줄줄이 이어져 "기계 문장 나열" 로 읽혔다 (2026-12-24 사용자 비평).
+              그달에 골라낸 날(좋은 날 셋·조심할 날 둘)과 달력에서 누른 날만 보여 준다. 나머지 날은 달력의 점수와 색이 말한다 */}
+          <p style={{ margin: 0, padding: "10px 14px 8px", fontFamily: SANS, fontSize: 13.5, color: INK.ink45, wordBreak: "keep-all" }}>
+            이달에 챙길 날만 골랐어요. 다른 날은 달력에서 누르면 한 줄이 나와요.
+          </p>
+          <ol style={{ margin: 0, padding: 0, listStyle: "none", position: "relative" }}>
+            {cm.days.filter(d => d.mark !== null || d.day === pick).map(d => {
               const on = pick === d.day;
               return (
                 <li key={d.day} id={`r27-d-${d.day}`} style={{ display: "grid", gridTemplateColumns: "64px 1fr auto", gap: 10, alignItems: "start", padding: "10px 14px",
-                  borderTop: d.day === 1 ? "none" : `1px solid ${INK.hair}`, background: on ? mix(INK.accent, 0.08) : d.mark === "good" ? mix(INK.accent, 0.04) : undefined }}>
+                  borderTop: `1px solid ${INK.hair}`, background: on ? mix(INK.accent, 0.08) : d.mark === "good" ? mix(INK.accent, 0.04) : undefined }}>
                   <div style={{ fontFamily: SANS }}>
                     <p style={{ margin: 0, fontSize: 14.5, fontWeight: 800, color: d.weekday === 0 ? INK.accent : INK.ink }}>{d.day}일 <span style={{ fontWeight: 500, color: INK.ink45 }}>{WEEK[d.weekday]}</span></p>
                     <p style={{ margin: "1px 0 0", fontFamily: SERIF, fontSize: 13.5, color: INK.ink45 }}>{d.stem}{d.branch}일</p>
