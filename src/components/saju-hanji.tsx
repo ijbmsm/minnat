@@ -324,6 +324,50 @@ export function hanjiSheet(): CSSProperties {
   return { background: HANJI_PAPER, color: T.ink, borderTop: `3px double ${T.ruleStrong}`, borderRadius: 0, boxShadow: "0 -14px 34px rgba(31,27,23,0.18)" };
 }
 
+/* ── 화면 틀 — 사주 화면은 전부 이 틀 하나 (2026-12-24) ── */
+
+/**
+ * 먹색 머리(화면 끝까지) + 한지 기둥. 서버 화면에서도 쓴다 (훅 없음).
+ * 사이트 테마와 상관없이 한지색이다: data-theme="light" + HANJI_VARS 로 안에 든 옛 부품도 밝게 그린다.
+ * 머리 글은 사이트 머리줄(max-w-6xl, 좌우 16)과 같은 세로선에서 시작한다. wide 면 기둥도 그 폭(1152), 아니면 읽는 폭(720).
+ * 클라이언트 화면에서 옛 공용 부품(GoldButton·Panel·입력칸)을 한지 모양으로 그리려면 바깥을 <HanjiCtx.Provider value> 로 감싼다.
+ */
+export function HanjiPage({ title, kicker, sub, wide = false, as = "main", fill = true, children }: {
+  title: ReactNode; kicker?: ReactNode; sub?: ReactNode; wide?: boolean; as?: "main" | "div";
+  /** 화면 높이를 가득 채울지 — 아래에 다른 구획이 이어지면 false */
+  fill?: boolean; children: ReactNode;
+}) {
+  const Tag = as;
+  return (
+    <Tag data-theme="light" style={{ ...HANJI_VARS, minHeight: fill ? "100dvh" : undefined, background: T.paperDeep, color: T.ink, paddingTop: 56 }}>
+      <style>{HANJI_TAB_CSS}</style>
+      <div style={{ background: T.night, color: T.onNight }}>
+        <div style={{ maxWidth: 1152, margin: "0 auto", boxSizing: "border-box", padding: "30px 16px 34px" }} className="max-[760px]:!px-[22px]">
+          {kicker && <p style={{ margin: "0 0 8px", fontFamily: T.serif, fontSize: 13.5, letterSpacing: "0.12em", color: T.gold }}>{kicker}</p>}
+          <h1 style={{ margin: 0, fontFamily: T.brush, fontSize: "clamp(38px, 9vw, 52px)", fontWeight: 400, lineHeight: 1.15, letterSpacing: 1, color: T.onNight }}>{title}</h1>
+          {sub && <p style={{ ...HANJI_TYPE.desc, color: T.onNight2, margin: "10px 0 0" }}>{sub}</p>}
+        </div>
+      </div>
+      <div style={{ maxWidth: wide ? 1152 : T.pageMax, margin: "0 auto", boxSizing: "border-box", background: HANJI_PAPER, boxShadow: "0 0 60px rgba(31,27,23,0.10)", minHeight: fill ? "70dvh" : undefined, padding: "36px 22px 64px" }}
+        className="min-[761px]:!px-10">
+        {children}
+      </div>
+    </Tag>
+  );
+}
+
+/** 틀 아래에 이어 붙이는 한지 구획 (안내 글·검색용 설명). 머리 없이 종이 기둥만 */
+export function HanjiPaper({ wide = false, children }: { wide?: boolean; children: ReactNode }) {
+  return (
+    <div data-theme="light" style={{ ...HANJI_VARS, background: T.paperDeep, color: T.ink }}>
+      <div style={{ maxWidth: wide ? 1152 : T.pageMax, margin: "0 auto", boxSizing: "border-box", background: HANJI_PAPER, boxShadow: "0 0 60px rgba(31,27,23,0.10)", padding: "8px 22px 72px" }}
+        className="min-[761px]:!px-10">
+        {children}
+      </div>
+    </div>
+  );
+}
+
 /* ── 표지 ── */
 
 export function HanjiCover({ data, kicker = "綜合四柱", meta, headline, sub, action }: {

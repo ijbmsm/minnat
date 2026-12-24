@@ -25,7 +25,7 @@ export default async function CompatPage({ searchParams }: { searchParams: Promi
     <>
       <Nav />
       <SajuCompatPage loggedIn={!!user} initialMode={mode === 'invite' ? 'invite' : 'both'} />
-      <SajuGuide type="compat" />
+      <SajuGuide type="compat" wide />
     </>
   );
 }

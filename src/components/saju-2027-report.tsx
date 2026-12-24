@@ -7,7 +7,7 @@
  */
 import { SajuAccent, SajuKeywords } from "./saju-ui";
 import {
-  HANJI, HANJI_BLOCK, HANJI_EL, HANJI_FRAME, HANJI_NUMERAL, HANJI_PAPER, HANJI_TAB_CSS, HANJI_TYPE, HANJI_VARS,
+  HANJI, HANJI_BLOCK, HANJI_EL, HANJI_FRAME, HANJI_NUMERAL, HANJI_TYPE, HanjiPage,
   HanjiAction, HanjiChapter, HanjiDivider, HanjiMeter, HanjiTable, HanjiTag, hanjiCell, tintedAnimal,
 } from "./saju-hanji";
 import { INK, mix } from "@/lib/saju-ink";
@@ -29,22 +29,7 @@ const TONE_WORD: Record<string, string> = TONE_GRADE;
  * 사이트 테마와 상관없이 한지색이다 (data-theme="light" + HANJI_VARS 로 안에 든 옛 부품도 밝게).
  */
 export function Report2027Frame({ children, title = "2027 새해 운세", sub, wide = false }: { children: React.ReactNode; title?: string; sub?: React.ReactNode; wide?: boolean }) {
-  return (
-    <main data-theme="light" style={{ ...HANJI_VARS, minHeight: "100dvh", background: HANJI.paperDeep, color: HANJI.ink, paddingTop: 56 }}>
-      <style>{HANJI_TAB_CSS}</style>
-      <div style={{ background: HANJI.night, color: HANJI.onNight }}>
-        <div style={{ maxWidth: 1152, margin: "0 auto", boxSizing: "border-box", padding: "30px 16px 34px" }} className="max-[760px]:!px-[22px]">
-          <p style={{ margin: 0, fontFamily: HANJI.serif, fontSize: 13.5, letterSpacing: "0.12em", color: HANJI.gold }}>丁未年 · 붉은 양의 해</p>
-          <h1 style={{ margin: "8px 0 0", fontFamily: HANJI.brush, fontSize: "clamp(38px, 9vw, 52px)", fontWeight: 400, lineHeight: 1.15, letterSpacing: 1, color: HANJI.onNight }}>{title}</h1>
-          {sub && <p style={{ ...HANJI_TYPE.desc, color: HANJI.onNight2, margin: "10px 0 0" }}>{sub}</p>}
-        </div>
-      </div>
-      <div style={{ maxWidth: wide ? 1152 : 720, margin: "0 auto", boxSizing: "border-box", background: HANJI_PAPER, boxShadow: "0 0 60px rgba(31,27,23,0.10)", minHeight: "70dvh", padding: "36px 22px 64px" }}
-        className="min-[761px]:!px-10">
-        {children}
-      </div>
-    </main>
-  );
+  return <HanjiPage title={title} kicker="丁未年 · 붉은 양의 해" sub={sub} wide={wide}>{children}</HanjiPage>;
 }
 
 /** 열두 달 막대 — 좋은 달은 금색, 조심할 달은 숫자만 진하게 */

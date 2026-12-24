@@ -45,7 +45,7 @@ export default async function SajuTypePage({ params }: { params: Promise<{ type:
       <Suspense fallback={<Skeleton />}>
         <SajuPage fixedType={type as ReadingType} loggedIn={!!user} />
       </Suspense>
-      <SajuGuide type={type as SajuPageKey} />
+      <SajuGuide type={type as SajuPageKey} wide />
     </>
   );
 }
