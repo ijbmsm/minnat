@@ -18,6 +18,7 @@ export interface SavedReading {
   birth_longitude: number;
   birth_name:     string | null;
   concern:        string | null;
+  cache_key?:     string | null;
   ai_sections:    ReadingSection[] | null;
   chart:          FourPillars | null;
   engine_version: string | null;
@@ -38,7 +39,7 @@ export async function GET(
 
   const { data, error } = await supabase
     .from('saju_readings')
-    .select('id,type,birth_year,birth_month,birth_day,birth_hour,birth_minute,birth_sex,birth_longitude,birth_name,concern,ai_sections,chart,engine_version,partner,day_stem,day_element,created_at')
+    .select('id,type,birth_year,birth_month,birth_day,birth_hour,birth_minute,birth_sex,birth_longitude,birth_name,concern,cache_key,ai_sections,chart,engine_version,partner,day_stem,day_element,created_at')
     .eq('id', id)
     .eq('user_id', user.id)
     .single();

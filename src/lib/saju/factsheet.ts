@@ -6,6 +6,7 @@
  * LLM이 generic 출력을 뱉지 않도록 notableSignals에 차트 고유 팩트를 3-8개 뽑음.
  */
 
+import type { LoveStatus } from './features/love-status';
 import type { FourPillars } from './engine';
 import { ELEMENTS, STEM_DATA, type Element, type Stem, type Branch, type Sipshin } from './constants';
 import { DAY_MASTER_PROFILE, SIPSHIN_DESC } from './interpret';
@@ -82,6 +83,8 @@ export interface SajuFactSheet {
   name?: string;
   /** 현재 고민 (있으면 AI 맥락 주입) */
   concern?: string;
+  /** 연애운의 지금 상황 — 솔로·썸·연애 중 (features/love-status.ts) */
+  loveStatus?: LoveStatus;
   /** 이 차트에서 가장 두드러진 팩트 3-8개 — LLM anchoring용 */
   notableSignals: string[];
   /** LLM이 단정 해석을 피해야 하는 주의사항 */
@@ -111,7 +114,7 @@ export function buildFactSheet(
   fp: FourPillars,
   tier: 'free' | 'paid' = 'free',
   readingType: 'full' | 'today' | 'love' | 'career' = 'full',
-  opts: { name?: string; concern?: string; applyHapHwa?: boolean; chart?: ChartFacts } = {},
+  opts: { name?: string; concern?: string; loveStatus?: LoveStatus; applyHapHwa?: boolean; chart?: ChartFacts } = {},
 ): SajuFactSheet {
   const dm       = fp.day.stem;
   const dmData   = STEM_DATA[dm];
@@ -276,6 +279,7 @@ export function buildFactSheet(
     advanced: adv,
     name:    opts.name    || undefined,
     concern: opts.concern || undefined,
+    loveStatus: readingType === 'love' ? opts.loveStatus : undefined,
     notableSignals: filteredSignals,
     cautions,
     sinsal,

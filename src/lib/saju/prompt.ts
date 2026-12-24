@@ -6,6 +6,7 @@
  * system 은 타입별 4종으로 고정(사용자 데이터 없음) → prompt cache 대상.
  * 이름·현재 대운·모순 규칙·주의·고민·오늘 일진은 전부 user 메시지.
  */
+import type { LoveStatus } from './features/love-status';
 import type { SajuFactSheet } from './factsheet';
 import { NATAL_FEATURES, sectionsPromptBlock, type ReadingType } from './features';
 import { currentDaeun } from './chart';
@@ -221,10 +222,22 @@ ${flowBlock}${thisYearBlock}${plainBlock}
 ${focusSignals.map(s => `- ${s}`).join('\n')}
 
 [모순 금지 규칙]
-${contradictionRule}${cautionNote}${nameNote}${concernRef}
+${contradictionRule}${cautionNote}${nameNote}${concernRef}${type === 'love' ? loveStatusNote(fs.loveStatus) : ''}
 
 위 system 의 섹션 구성대로, 라벨과 순서를 그대로 지켜서 작성해줘. (총 ${tokenBudget}토큰 이내) JSON 배열만 출력.`;
 
   return { system, user };
 }
 
+// 연애운의 지금 상황 — 지시문이라 여기 둔다 (화면 말투 검사 밖). 값과 화면 이름은 features/love-status.ts
+const LOVE_NOTE: Record<LoveStatus, string> = {
+  single: '지금 만나는 사람이 없어(솔로). 풀이 전체를 "새 인연을 어디서·언제·어떻게 만날지"에 맞춰. 사귀는 사람이 있는 것처럼 쓰지 마.',
+  some: '지금 마음 가는 사람이 있고 사귀기 전이야(썸). 풀이 전체를 "이 마음을 어떻게 확인하고 언제 표현할지"에 맞춰. 인연 편은 그 사람이 나와 맞는지 알아볼 기준으로, 타이밍 편은 표현하기 좋은 때와 서두르면 안 되는 때로.',
+  dating: '지금 사귀는 사람이 있어(연애 중). 풀이 전체를 "지금 관계를 어떻게 오래 가져갈지"에 맞춰. 인연 편은 새 사람이 아니라 나와 잘 맞는 상대의 모습과 지금 상대에게서 확인할 점으로, 타이밍 편은 관계가 깊어지는 때와 다투기 쉬운 때로. 헤어지고 새 사람을 만나라는 식으로 쓰지 마.',
+};
+
+/** AI 에 넘기는 한 덩어리 — 연애운에서만 */
+export function loveStatusNote(status?: LoveStatus | null): string {
+  if (!status) return '';
+  return `\n\n[지금 연애 상황]\n${LOVE_NOTE[status]}\n→ 몇 년 뒤 얘기만 하고 끝내지 마. 편마다 해볼 것은 이 상황의 사람이 석 달 안에 할 수 있는 행동으로 써. 상황을 본문에 그대로 되풀이해 적지는 마 ("솔로인 지금" 같은 말 금지).`;
+}

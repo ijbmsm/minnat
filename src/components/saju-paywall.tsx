@@ -8,6 +8,7 @@
  * 결제는 페이앱: 주문(api/pay/payapp/order) → 이 탭에서 결제창 → 돌아오면(?order=) 결제 확인(api/pay/payapp/status)을 기다린다.
  * 단계마다 site_events 에 기록해 어디서 멈추는지 본다. 가격·잠금 구간은 lib/saju/paywall/catalog.ts.
  */
+import { BIZ_CONTACT_DEFAULT } from "@/lib/saju/paywall/contact";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { track } from "@/lib/analytics";
@@ -31,7 +32,7 @@ const WIDE_BUTTON: React.CSSProperties = { width: "100%", whiteSpace: "normal", 
  * 운영자 이름은 아직 내지 않는다. 개인 메일은 쓰지 않는다 (검색하면 개인 계정이 줄줄이 나온다).
  * ⚠ 이 주소로 오는 메일을 받는 설정(전달 또는 Resend 등)을 붙인 뒤에 머지한다 — 안 붙이면 문의가 사라진다.
  */
-export const BIZ_CONTACT_DEFAULT = "help@drinkplace.kr";
+export { BIZ_CONTACT_DEFAULT };
 
 /** 결제 화면·약관에 쓰는 사업자 정보 — 사업자등록 뒤 환경변수로 채운다. 비어 있으면 "준비 중" */
 export function businessInfo(): { label: string; value: string }[] {

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BIZ_CONTACT_DEFAULT } from "@/lib/saju/paywall/contact";
 
 /**
  * 모든 화면 공통 바닥글.
@@ -17,17 +18,15 @@ const LINKS: { href: string; label: string }[] = [
   { href: "/about#privacy", label: "방문 기록" },
 ];
 
-export function SiteFooter() {
+function FooterShell({ name, links, children }: { name: string; links: { href: string; label: string }[]; children: React.ReactNode }) {
   return (
     <footer className="border-t border-line px-6 py-10">
       <div className="mx-auto max-w-[720px]">
-        <p className="m-0 text-meta font-semibold text-fg-2">술자리</p>
-        <p className="m-0 mt-1 text-caption leading-[1.7] text-fg-3">
-          정치 기사를 편 가르지 않고 쉽게 풀어 기록하고, 사주를 풀어 드려요. 정치 점수에는 법원·검찰 같은 공식 기관의 결정만 반영하고, 모든 기록에 원문을 붙여요. 사주는 계산 화면과 오늘의 사주가 무료이고, 자세한 풀이는 1,000원이에요.
-        </p>
+        <p className="m-0 text-meta font-semibold text-fg-2">{name}</p>
+        <p className="m-0 mt-1 text-caption leading-[1.7] text-fg-3">{children}</p>
         <nav aria-label="사이트 안내" className="mt-4">
           <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0">
-            {LINKS.map((l) => (
+            {links.map((l) => (
               <li key={l.href}>
                 <Link href={l.href} className="inline-block py-1.5 text-caption text-fg-3 transition-colors hover:text-fg">
                   {l.label}
@@ -38,5 +37,30 @@ export function SiteFooter() {
         </nav>
       </div>
     </footer>
+  );
+}
+
+export function SiteFooter() {
+  return (
+    <FooterShell name="술자리" links={LINKS}>
+      정치 기사를 편 가르지 않고 쉽게 풀어 기록하고, 사주를 풀어 드려요. 정치 점수에는 법원·검찰 같은 공식 기관의 결정만 반영하고, 모든 기록에 원문을 붙여요. 사주는 계산 화면과 오늘의 사주가 무료이고, 자세한 풀이는 1,000원이에요.
+    </FooterShell>
+  );
+}
+
+/** 사주 화면의 바닥글 — 사주 얘기만 한다. 정치 쪽으로 가는 길은 "술자리 소개" 하나만 남긴다 */
+const SAJU_LINKS: { href: string; label: string }[] = [
+  { href: "/saju", label: "사주 첫 화면" },
+  { href: "/saju/terms", label: "이용약관·환불" },
+  { href: "/saju/terms#privacy", label: "개인정보" },
+  { href: "/developers", label: "만세력 API" },
+  { href: "/about", label: "술자리 소개" },
+];
+
+export function SajuFooter() {
+  return (
+    <FooterShell name="술자리 사주" links={SAJU_LINKS}>
+      생년월일과 태어난 시각으로 여덟 글자를 계산하고, 그 값을 근거로 풀이를 써요. 계산 화면과 오늘의 사주는 무료이고, 자세한 풀이는 1,000원이에요. 문의와 환불 요청은 {BIZ_CONTACT_DEFAULT} 로 보내 주세요.
+    </FooterShell>
   );
 }

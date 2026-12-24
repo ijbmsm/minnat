@@ -1,5 +1,6 @@
 "use client";
 
+import { LOVE_STATUSES, LOVE_STATUS_LABEL, loveStatusFromKey, type LoveStatus } from '@/lib/saju/features/love-status';
 import { useState, useEffect, useCallback, createContext, useContext, useMemo, Fragment, useRef } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -355,6 +356,8 @@ interface BirthParams {
   applyHapHwa: boolean;
   name?: string;
   concern?: string;
+  /** 연애운의 지금 상황 (features/love-status.ts) */
+  loveStatus?: LoveStatus;
 }
 
 interface SajuUIResult {
@@ -476,6 +479,7 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
     hour: b.hour, minute: b.minute, sex: b.sex, longitudeE: b.longitudeE,
     dayBoundaryRule: b.dayBoundaryRule, applyHapHwa: b.applyHapHwa,
     name: b.name, concern: b.concern, tier: 'free', type: initialType,
+    ...(initialType === 'love' && b.loveStatus ? { loveStatus: b.loveStatus } : {}),
   });
 
   const show = (data: ReadingResponse) => {
@@ -2400,7 +2404,7 @@ interface SavedReadingLike {
   birth_year?: number; birth_month?: number; birth_day?: number;
   birth_hour?: number | null; birth_minute?: number | null;
   birth_sex?: 'male' | 'female'; birth_longitude?: number | null;
-  birth_name?: string | null; concern?: string | null;
+  birth_name?: string | null; concern?: string | null; cache_key?: string | null;
 }
 
 // ── 입력하는 동안 원국 미리보기 — 빈 폼 대신 내 여덟 글자가 채워지는 걸 바로 본다 ──
@@ -2499,7 +2503,7 @@ const RESULT_KEY = 'saju:result-birth';
 
 // ── 폼 기본값 ──
 const FORM_DEFAULTS = {
-  name: '', concern: '',
+  name: '', concern: '', loveStatus: '' as '' | LoveStatus,
   year: '', month: '', day: '', hour: '', minute: '',
   unknownHour: false,
   sex: '' as '' | 'male' | 'female', // 기본값 없음 — 잘못 눌린 채 넘어가면 대운 방향이 뒤집힌다
@@ -2597,6 +2601,7 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
           hour: d.birth_hour ?? null, minute: d.birth_minute ?? 0, sex: d.birth_sex ?? 'male',
           longitudeE: lon, dayBoundaryRule: 'midnight', applyHapHwa: false,
           name: d.birth_name ?? undefined, concern: d.concern ?? undefined,
+          loveStatus: d.type === 'love' ? loveStatusFromKey(d.cache_key) : undefined,
         };
         const fpNow = computeFourPillars(index, fromKST(birthParams.year, birthParams.month, birthParams.day, birthParams.hour, birthParams.minute, lon, 'midnight'), birthParams.sex);
         // 저장된 스냅샷이 있으면 그것으로 렌더 — "내가 봤던 원국" 보존. 현재 엔진과 다르면 배너.
@@ -2806,6 +2811,7 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
       year: y, month: m, day: d, hour: h, minute: min, sex,
       longitudeE, dayBoundaryRule: form.dayBoundaryRule, applyHapHwa: form.applyHapHwa,
       name: form.name.trim() || undefined, concern: form.concern.trim() || undefined,
+      loveStatus: selectedType === 'love' && form.loveStatus ? form.loveStatus : undefined,
     };
     try { sessionStorage.setItem(RESULT_KEY, JSON.stringify(birthParams)); } catch { /* ignore */ }
     // 다음에 와도 다시 치지 않게 이 기기에 기억한다 (고민은 빼고). 로그인한 사람도 같이 — 로그아웃해도 남게
@@ -3311,6 +3317,24 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
               </div>
               </>)}
             </div>
+
+            {/* 연애운만: 지금 상황 — 묻지 않으면 "언젠가 만날 인연" 얘기로만 흘러 지금 고민에 답이 없다 (2026-12-24 사용자 결정) */}
+            {selectedType === 'love' && (
+              <div style={{ paddingTop: HANJI.sectionPad }}>
+                <HanjiDivider />
+                <h2 style={{ ...HANJI_TYPE.head, margin: 0 }}>지금 연애 상황</h2>
+                <HanjiNote style={{ margin: '6px 0 14px' }}>상황에 따라 풀이가 답하는 질문이 달라져요. 고르지 않아도 풀이는 나와요.</HanjiNote>
+                <div role="radiogroup" aria-label="지금 연애 상황" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
+                  {LOVE_STATUSES.map(s => (
+                    <button key={s} type="button" role="radio" aria-checked={form.loveStatus === s}
+                      onClick={() => set('loveStatus', form.loveStatus === s ? '' : s)}
+                      style={{ ...hanjiChoice(form.loveStatus === s), minHeight: 48, padding: '0 4px', fontSize: 14.5 }}>
+                      {LOVE_STATUS_LABEL[s]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* 고민/질문 */}
             <div style={{ paddingTop: HANJI.sectionPad }}>

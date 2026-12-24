@@ -22,7 +22,7 @@ import { createClient } from '@/lib/supabase/server';
 import { callSajuLLM } from '@/lib/saju/llm';
 import { cacheGet, cacheSet, cacheDel, rateLimitOk } from '@/lib/saju/cache';
 import { buildPrompt } from '@/lib/saju/prompt';
-import { NATAL_FEATURES, READING_TYPES, readingCacheKey, type ReadingType } from '@/lib/saju/features';
+import { LOVE_STATUSES, NATAL_FEATURES, READING_TYPES, readingCacheKey, type ReadingType } from '@/lib/saju/features';
 import { dayPillarOn } from '@/lib/saju/chart';
 import { kstDate } from '@/lib/saju/time';
 import { parseFittedSections, runPaidReading } from '@/lib/saju/pipeline';
@@ -51,6 +51,8 @@ const RequestSchema = z.object({
   longitudeE:  z.number().min(-180).max(180).default(127.0),
   name:        z.string().max(20).optional(),
   concern:     z.string().max(200).optional(),
+  // 연애운의 지금 상황 — 다른 풀이에서는 버린다
+  loveStatus:  z.enum(LOVE_STATUSES).optional(),
   // "다시 풀이받기" — 캐시를 우회하고 새로 생성한다. 결과는 캐시에 덮어써서
   // 이후 일반 조회는 다시 동일하게(안정) 나온다. 일일 캡은 그대로 적용된다.
   refresh:     z.boolean().default(false),
@@ -149,6 +151,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   }
 
   const { year, month, day, hour, minute, dayBoundaryRule, sex, tier, type, longitudeE, name, concern, applyHapHwa, refresh, peek, since } = body;
+  const loveStatus = body.type === 'love' ? body.loveStatus : undefined;
 
   // AI 풀이는 로그인 필수 (원국 미리보기는 클라이언트 엔진이 담당)
   const supabase = await createClient();
@@ -166,7 +169,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   }
 
   // 팩트시트 — daysFromJie는 buildFactSheet가 fp.trace.birthUTC(canonical UTC)로 직접 계산
-  const fs = buildFactSheet(fp, tier, type, { name, concern, applyHapHwa: applyHapHwa ?? false });
+  const fs = buildFactSheet(fp, tier, type, { name, concern, loveStatus, applyHapHwa: applyHapHwa ?? false });
 
   const spec = NATAL_FEATURES[type];
 
@@ -185,7 +188,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   }
 
   // 원국 키 + 범위(연도: 세운이 바뀌면 새 풀이 / 날짜: 오늘의 사주) + 고민(다르면 다른 해석)
-  const cacheKey = readingCacheKey(fs.meta.cacheKey, spec, { concern });
+  const cacheKey = readingCacheKey(fs.meta.cacheKey, spec, { concern, loveStatus });
   const cacheTtl = spec.cache.ttlSeconds;
 
   // 잠긴 편은 본문을 빼고 내려 준다 — 샀거나(그 생일로) 유료 전환 전에 받아 둔 풀이면 전부
