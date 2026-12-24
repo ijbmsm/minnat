@@ -208,6 +208,11 @@ export interface CompatAnalysis {
 
   /** 종합 점수 (0~100) */
   score: number;
+  /**
+   * 점수가 어디서 나왔는지 — 항목마다 받은 점수와 만점. 넷을 더하면 score 다 (반올림 차이는 가장 큰 항목에 몬다).
+   * 화면이 "잘 맞아요가 셋인데 왜 57점인지" 를 보여 주려고 쓴다 (2026-12-24 사용자 비평). 예전 저장분에는 없다.
+   */
+  parts?: Record<'stem' | 'branch' | 'sipshin' | 'element', { got: number; max: number }>;
   level: CompatLevel;
   /** 핵심 요약 3~5줄 */
   summary: string[];
@@ -406,9 +411,23 @@ export function compareCharts(
     ...(relation ? { relation } : {}),
     ...(spouse ? { spouseStar: spouse } : {}),
     score: total,
+    parts: scoreParts(total, { stem: [stemScore, w.stem], branch: [branchScore, w.branch], sipshin: [sipshinScore, w.sipshin], element: [elemScore, w.element] }),
     level,
     summary,
   };
+}
+
+/** 항목 점수를 정수로 — 합이 총점과 같게, 반올림에서 남는 1~2점은 만점이 가장 큰 항목에 */
+function scoreParts<K extends string>(total: number, raw: Record<K, [number, number]>): Record<K, { got: number; max: number }> {
+  const keys = Object.keys(raw) as K[];
+  const out = {} as Record<K, { got: number; max: number }>;
+  for (const k of keys) out[k] = { got: Math.round(raw[k][0]), max: raw[k][1] };
+  const diff = total - keys.reduce((n, k) => n + out[k].got, 0);
+  if (diff) {
+    const big = [...keys].sort((a, b) => raw[b][1] - raw[a][1]).find(k => out[k].got + diff >= 0 && out[k].got + diff <= out[k].max) ?? keys[0];
+    out[big].got += diff;
+  }
+  return out;
 }
 
 /**

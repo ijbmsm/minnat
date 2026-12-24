@@ -6,6 +6,7 @@
  *
  * 기준 사주는 결과 화면에서 마지막으로 본 내 사주(rememberMyChart). 없으면 사주 보러 가는 버튼만 보인다.
  */
+import { sijinClock } from '@/lib/saju/time';
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
@@ -105,9 +106,7 @@ function gzPlain(gz: number): string {
 }
 
 function hourLabel(range: string): string {
-  const [a, b] = range.split('~').map(Number);
-  const f = (h: number) => (h === 0 || h === 24 ? '밤 12시' : h < 12 ? `오전 ${h}시` : h === 12 ? '낮 12시' : `오후 ${h - 12}시`);
-  return `${f(a)}~${f(b)}`;
+  return sijinClock(range);
 }
 
 /** 'YYYY-MM-DD' → "12월 24일" (withYear 면 "2026년 12월 24일") */

@@ -292,6 +292,12 @@ export function CompatPlainPanel({ analysis, nameA = 'A', nameB = 'B', title = '
               {r.tone === 'care'
                 ? <HanjiTag>{TONE.care.word}</HanjiTag>
                 : <span style={{ ...HANJI_TYPE.tail, fontWeight: r.tone === 'good' ? 700 : 400, color: r.tone === 'good' ? ACCENT : HANJI.ink3 }}>{TONE[r.tone].word}</span>}
+              {/* 이 항목이 총점에 보탠 점수 — "잘 맞아요" 가 셋인데 왜 57점인지가 여기서 보인다 */}
+              {(r.points || r.pointsNote) && (
+                <span style={{ ...HANJI_TYPE.tail, marginLeft: 'auto', fontVariantNumeric: 'tabular-nums' }}>
+                  {r.points ? `${r.points.max}점 중 ${r.points.got}점` : r.pointsNote}
+                </span>
+              )}
             </p>
             <p style={{ ...HANJI_TYPE.body, margin: '4px 0 0' }}>{r.text}</p>
             <p style={{ ...HANJI_TYPE.sub, margin: '4px 0 0' }}>{r.term}</p>
@@ -329,6 +335,11 @@ export function CompatPlainSection({ analysis, nameA, nameB, first = false }: { 
       <HanjiLead sub={care > 0 ? `신경 쓸 점은 ${care}가지예요. 아래에서 어디인지 볼 수 있어요.` : '크게 부딪히는 곳은 없어요.'}>
         {good > 0 ? `${rows.length}가지 중 ${good}가지가 잘 맞는 사이` : '맞춰 갈 곳이 더 많은 사이'}
       </HanjiLead>
+      {analysis.parts && (
+        <HanjiNote style={{ marginTop: 10 }}>
+          {analysis.score}점은 아래 네 항목의 점수를 더한 값이에요. 잘 맞는 항목도 만점이 아니면 그만큼 덜 받아요.
+        </HanjiNote>
+      )}
       <div style={{ marginTop: 24 }}>
         <CompatPlainPanel analysis={analysis} nameA={nameA} nameB={nameB} title="" />
       </div>

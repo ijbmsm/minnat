@@ -267,7 +267,7 @@ export function Saju2027ReportPage() {
             <div style={{ marginTop: 12 }}>
               <HanjiRows nameWidth={76} items={teaser.lockedTitles.map(t => ({ key: t.label, name: t.label, desc: t.title }))} />
             </div>
-            <HanjiNote style={{ marginTop: 10 }}>글은 결제한 뒤 내 계산값으로 새로 써요. 근거 없는 문장은 자동으로 지워요.</HanjiNote>
+            <HanjiNote style={{ marginTop: 10 }}>글은 결제한 뒤 내 계산값으로 AI가 새로 써요. 계산값과 어긋나는 문장은 자동으로 지워요.</HanjiNote>
             <p style={{ ...hanjiFieldLabel(), margin: "20px 0 8px" }}>
               지금 상황 <span style={{ fontWeight: 400, color: HANJI.ink3 }}>· 고르면 달마다 할 것을 여기에 맞춰 써요</span>
             </p>

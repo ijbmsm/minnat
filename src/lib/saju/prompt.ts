@@ -16,7 +16,7 @@ import { SINSAL_PLAIN, uniqueSinsal } from './plain-flow';
 import { TERM_GLOSS } from './writing-standard';
 import type { Sipshin } from './constants';
 import { nearDaeun } from './features/focus';
-import { kstYear, kstDate } from './time';
+import { kstYear, kstDate, sijinClock } from './time';
 import { VOICE_RULES, NATAL_BODY_RULE, TITLE_RULE } from './voice';
 import { chartTraits } from './chart-traits';
 
@@ -183,9 +183,7 @@ export function buildPrompt(
       const energy = sc.total >= 78 ? 5 : sc.total >= 62 ? 4 : sc.total >= 42 ? 3 : sc.total >= 30 ? 2 : 1;
       const grade = sc.total >= 78 ? '아주 좋음' : sc.total >= 62 ? '좋음' : sc.total >= 42 ? '보통' : '조심';
       const best = hourFlow(flowIn, y, mo, d).reduce((p, c) => (c.scores.total > p.scores.total ? c : p));
-      const [h0, h1] = best.hourRange.split('~').map(Number);
-      const clock = (h: number) => `${h < 12 ? '오전' : '오후'} ${h % 12 === 0 ? 12 : h % 12}시`;
-      return `\n[오늘 점수 — 화면의 오늘 카드에 이 값이 나온다. 글이 이 값과 다른 말을 하면 안 된다]\n  오늘 전체 ${sc.total}점 (${grade}) · 연애 ${sc.love} · 돈 ${sc.money} · 일 ${sc.career}\n  에너지 머리표는 "에너지 ${energy}/5." 로 써 (계산값, 바꾸지 마). 글의 온도도 "${grade}" 에 맞춰.\n  오늘 가장 좋은 시간대: ${clock(h0)}~${clock(h1)}. 시간을 권할 땐 이 시간대만 — 다른 시간(오전 등)을 지어내지 마.\n  주의 섹션은 셋 중 점수가 가장 낮은 분야에서 골라. 에너지 섹션에서 한 말(차분해진다 등)과 반대되는 이유를 대지 마. 점수 숫자는 본문에 쓰지 마.`;
+      return `\n[오늘 점수 — 화면의 오늘 카드에 이 값이 나온다. 글이 이 값과 다른 말을 하면 안 된다]\n  오늘 전체 ${sc.total}점 (${grade}) · 연애 ${sc.love} · 돈 ${sc.money} · 일 ${sc.career}\n  에너지 머리표는 "에너지 ${energy}/5." 로 써 (계산값, 바꾸지 마). 글의 온도도 "${grade}" 에 맞춰.\n  오늘 가장 좋은 시간대: ${sijinClock(best.hourRange)}. 시간을 권할 땐 이 시간대만 — 다른 시간(오전 등)을 지어내지 마.\n  주의 섹션은 셋 중 점수가 가장 낮은 분야에서 골라. 에너지 섹션에서 한 말(차분해진다 등)과 반대되는 이유를 대지 마. 점수 숫자는 본문에 쓰지 마.`;
     } catch { return ''; }
   })();
   const todayLine = type === 'today'

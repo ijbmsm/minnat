@@ -163,7 +163,7 @@ export function BodyPanel({ detail, elements }: { detail: Report2027Detail; elem
           <span>약함</span><span>가운데</span><span>셈</span>
         </div>
         <p style={{ margin: "12px 0 0", fontFamily: SANS, fontSize: 14.5, lineHeight: 1.65, color: INK.ink, wordBreak: "keep-all" }}>
-          여덟 글자 중 나를 돕는 기운이 {b.selfPct}%예요. {b.plain}.
+          힘의 크기로 보면 나를 돕는 쪽이 {b.selfPct}%예요. 글자 수가 아니라 자리와 태어난 계절의 무게까지 넣은 값이에요. {b.plain}.
         </p>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, marginTop: 14 }}>
           {[

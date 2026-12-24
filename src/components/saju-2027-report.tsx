@@ -314,6 +314,10 @@ export function Report2027Full({ data, text, note, chart }: { data: Report2027Da
         <div style={card}>
           <MonthBars totals={data.months.map(m => m.scores.total)} best={data.total.best} worst={data.total.worst}
             caption={`전체 점수 · 50이 보통 · ${data.total.worst}월이 가장 낮아요`} />
+          {/* 한 해 점수(47)와 열두 달 평균(약 54)이 다르다는 지적 — 셈이 다르다는 걸 적어 둔다 (2026-12-24 사용자 비평) */}
+          <p style={{ margin: "10px 0 0", fontFamily: SANS, fontSize: 12, lineHeight: 1.6, color: INK.ink45, wordBreak: "keep-all" }}>
+            한 해 점수 {data.year1.score}점은 그해 기운만 본 값이에요. 달 점수는 그달 기운을 더 크게 봐서, 열두 달을 평균 내도 한 해 점수와 같지 않아요.
+          </p>
           {text.turns.length > 0 && (
             <div style={{ marginTop: 16, paddingTop: 14, borderTop: `1px solid ${INK.hair}`, display: "flex", flexDirection: "column", gap: 4 }}>
               {text.turns.map((l, i) => <P key={i}>{l.t}</P>)}
@@ -423,7 +427,7 @@ export function Report2027Full({ data, text, note, chart }: { data: Report2027Da
       <footer style={{ display: "flex", flexDirection: "column", gap: 6, fontFamily: SANS, fontSize: 12, color: INK.ink45, lineHeight: 1.6, wordBreak: "keep-all" }}>
         {note && <p style={{ margin: 0 }}>{note}</p>}
         <p style={{ margin: 0 }}>{data.hourKnown ? "태어난 시간까지 넣어 계산했어요." : "태어난 시간 없이 계산했어요. 시간을 넣으면 좋은 달이 바뀔 수 있어요."} 점수는 전통 명리의 일반 원칙을 단순화한 참고값이에요.</p>
-        <p style={{ margin: 0 }}>모든 문장은 계산된 근거에 묶여 있고, 근거가 없는 문장은 자동으로 지웠어요.</p>
+        <p style={{ margin: 0 }}>글은 AI가 썼어요. 문장마다 계산값을 근거로 달게 했고, 계산값과 어긋나는 문장은 자동으로 지웠어요.</p>
       </footer>
     </article>
     </SajuAccent>

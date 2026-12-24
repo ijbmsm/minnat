@@ -8,7 +8,13 @@ import { STEM_DATA, BRANCH_DATA, GENERATES, CONTROLS, type Sipshin, type Element
 import type { CompatAnalysis } from './compat';
 
 export type PlainTone = 'good' | 'mid' | 'care';
-export interface PlainRow { key: string; label: string; text: string; tone: PlainTone; term: string }
+export interface PlainRow {
+  key: string; label: string; text: string; tone: PlainTone; term: string;
+  /** 이 항목이 총점에 보탠 점수와 만점. '연인으로' 는 따로 점수가 없고 '서로에게' 에 더해진다 */
+  points?: { got: number; max: number };
+  /** 점수 자리에 숫자 대신 쓰는 말 */
+  pointsNote?: string;
+}
 
 /** 마지막 글자에 받침이 있으면 a, 없으면 b (한글이 아니면 b) */
 export function josa(word: string, withBatchim: string, without: string): string {
@@ -66,7 +72,7 @@ export function compatPlainRows(an: CompatAnalysis, nameA = 'A', nameB = 'B'): P
     const [giver, taker] = GENERATES[elA] === elB ? [nameA, nameB] : [nameB, nameA];
     stemText = `${ga(giver)} ${eul(taker)} 자연스럽게 챙겨 주는 사이예요. 같이 있으면 ${ga(taker)} 힘을 얻어요.`;
   } else stemText = '첫인상에서 특별히 끌리거나 부딪히는 점은 없어요.';
-  rows.push({ key: 'stem', label: '첫인상', text: stemText, tone: st.score > 0 ? 'good' : st.score < 0 ? 'care' : 'mid', term: stemTerm });
+  rows.push({ key: 'stem', label: '첫인상', text: stemText, tone: st.score > 0 ? 'good' : st.score < 0 ? 'care' : 'mid', term: stemTerm, points: an.parts?.stem });
 
   // 2) 같이 지낼 때 — 일지 관계
   const br = an.dayBranchRelation;
@@ -84,12 +90,12 @@ export function compatPlainRows(an: CompatAnalysis, nameA = 'A', nameB = 'B'): P
     br.type === 'chung'  ? `${brHead} · 정면으로 부딪히는 짝(충)이에요` :
     brA === brB           ? `${brHead} · 둘 다 ${EL_PLAIN[brA]} 기운이에요` :
                             `${brHead} · 맞물리지도 부딪히지도 않아요`;
-  rows.push({ key: 'branch', label: '같이 지낼 때', text: brText, tone: br.type === 'chung' ? 'care' : br.score >= 3 ? 'good' : 'mid', term: brTerm });
+  rows.push({ key: 'branch', label: '같이 지낼 때', text: brText, tone: br.type === 'chung' ? 'care' : br.score >= 3 ? 'good' : 'mid', term: brTerm, points: an.parts?.branch });
 
   // 3) 서로에게 — 십신 역학
   const sd = an.sipshinDynamic;
   rows.push({
-    key: 'sipshin', label: '서로에게',
+    key: 'sipshin', label: '서로에게', points: an.parts?.sipshin,
     text: `${eunNeun(ege(nameA))} ${ga(nameB)} ${SIPSHIN_PLAIN[sd.theyToMe]}, ${eunNeun(ege(nameB))} ${ga(nameA)} ${SIPSHIN_PLAIN[sd.meToThem]}이에요.`,
     tone: sd.score >= 2 ? 'good' : sd.score < 0 ? 'care' : 'mid',
     term: `서로에게 어떤 사람인지(십신) · ${eunNeun(ege(nameA))} ${sd.theyToMe}, ${eunNeun(ege(nameB))} ${sd.meToThem}${josa(sd.meToThem, '이에요', '예요')}`,
@@ -98,7 +104,7 @@ export function compatPlainRows(an: CompatAnalysis, nameA = 'A', nameB = 'B'): P
   // 4) 서로 채워 주는 것 — 오행 보완
   const m = an.elementComplement.mutual;
   rows.push({
-    key: 'element', label: '채워 주는 것',
+    key: 'element', label: '채워 주는 것', points: an.parts?.element,
     text: m >= 0.6 ? '서로 부족한 면을 잘 채워 줘요. 같이 있으면 둘 다 균형이 잡혀요.'
         : m >= 0.3 ? '어느 정도 서로 부족한 면을 채워 줘요.'
         : '성향이 비슷한 편이라, 채워 주기보다는 공감해 주는 사이예요.',
@@ -121,7 +127,7 @@ export function compatPlainRows(an: CompatAnalysis, nameA = 'A', nameB = 'B'): P
       const whose = sp.aSpouseInPartnerBranch && sp.bSpouseInPartnerBranch ? '서로의' : sp.aSpouseInPartnerBranch ? ui(nameB) : ui(nameA);
       parts.push(parts.length ? `${whose} 일지에도 그 기운이 있어요` : `${whose} 일지에 상대의 짝을 뜻하는 기운(배우자성)이 있어요`);
     }
-    rows.push({ key: 'spouse', label: '연인으로', text: `${who} 오래 함께할 사람으로 느끼기 쉬운 조합이에요.`, tone: 'good', term: parts.join(' · ') });
+    rows.push({ key: 'spouse', label: '연인으로', text: `${who} 오래 함께할 사람으로 느끼기 쉬운 조합이에요.`, tone: 'good', term: parts.join(' · '), ...(an.parts ? { pointsNote: '서로에게 점수에 더했어요' } : {}) });
   }
   return rows;
 }

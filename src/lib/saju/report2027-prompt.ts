@@ -439,6 +439,7 @@ export function validateReport(raw: unknown, r: Report2027Data): { text: Report2
   }
 
   const srcMonths = Array.isArray(o.months) ? o.months : [];
+  const topMonth = r.months.reduce((a, b) => (b.scores.total > a.scores.total ? b : a)).month;
   const months: MonthText[] = r.months.map(({ month }) => {
     const s = srcMonths.find(x => x && x.month === month);
     if (!s) { dropped.push({ where: `month.${month}`, text: '', why: '달 빠짐' }); return fallbackMonth(r, month); }
@@ -447,7 +448,10 @@ export function validateReport(raw: unknown, r: Report2027Data): { text: Report2
     const todo = keep(`month.${month}.todo`, s.todo, [month]) ?? fb.todo;
     const more = (s.more ? keep(`month.${month}.more`, s.more, [month]) : null)
       ?? fallbackMore(r, month, [...line.b, ...todo.b]) ?? undefined;
-    const title = typeof s.title === 'string' && s.title.trim() && !findJargon(s.title).length && !/\d+\s*월/.test(s.title) && !ELEMENT_TITLE_RE.test(s.title) && !titleProblem(s.title) ? s.title.trim() : fb.title;
+    // "가장 좋은 달" 같은 제목은 전체 점수가 실제로 가장 높은 달에만 — 11월(72) 제목이 "가장 좋은 달" 인데 12월(73)이 더 높았다 (2026-12-24 사용자 비평)
+    const superlative = typeof s.title === 'string' && /가장|최고|으뜸|제일/.test(s.title) && month !== topMonth;
+    if (superlative) dropped.push({ where: `month.${month}.title`, text: String(s.title), why: '가장 높은 달이 아님' });
+    const title = typeof s.title === 'string' && s.title.trim() && !superlative && !findJargon(s.title).length && !/\d+\s*월/.test(s.title) && !ELEMENT_TITLE_RE.test(s.title) && !titleProblem(s.title) ? s.title.trim() : fb.title;
     return { month, title, line, ...(more ? { more } : {}), todo };
   });
 

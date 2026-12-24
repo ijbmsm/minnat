@@ -26,3 +26,18 @@ export function kstDateKey(now: Date = new Date()): string {
   const { year, month, day } = kstDate(now);
   return `${year}${String(month).padStart(2, '0')}${String(day).padStart(2, '0')}`;
 }
+
+/**
+ * 시진 범위("21~23")를 시계 시각으로 — "오후 9시 30분~오후 11시 30분".
+ * 한국 표준시는 동경 135도 기준이라 서울에서는 시진이 시계보다 30분쯤 늦게 바뀐다 (입력 화면의 시진 표 saju-sijin.tsx 와 같은 값).
+ * 예전엔 오늘 카드가 "오후 9시~11시", 시진 표가 "21:30~23:30" 으로 같은 해시를 다르게 적었다 (2026-12-24 사용자 비평).
+ */
+export function sijinClock(range: string): string {
+  const f = (h: number) => {
+    const hh = ((h % 24) + 24) % 24;
+    const ampm = hh < 12 ? '오전' : '오후';
+    return `${ampm} ${hh % 12 === 0 ? 12 : hh % 12}시 30분`;
+  };
+  const [a, b] = range.split('~').map(Number);
+  return `${f(a)}~${f(b)}`;
+}

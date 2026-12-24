@@ -12,6 +12,7 @@
  *
  * 숫자는 전부 계산값이라 같은 사주면 언제 봐도 같다.
  */
+import { sijinClock } from '@/lib/saju/time';
 import { useContext, useEffect, useMemo, useState } from "react";
 import { HanjiCtx, HanjiPanel } from "@/components/saju-hanji-panel";
 import { HANJI, HANJI_TYPE, HanjiChapter, hanjiChoice } from "@/components/saju-hanji";
@@ -343,7 +344,7 @@ function DayResult({ r, m, onPick }: {
         {(shared || r.sharedHour) && (
           <p style={{ margin: '8px 0 0', fontFamily: SANS, fontSize: 14.5, color: INK.ink70, lineHeight: 1.6, wordBreak: 'keep-all' }}>
             {shared && <>그날은 {shared}. </>}
-            {r.sharedHour && <>시간을 고를 수 있다면 <b style={{ color: INK.ink, fontWeight: 700 }}>{r.sharedHour}시</b>가 가장 나아요.</>}
+            {r.sharedHour && <>시간을 고를 수 있다면 <b style={{ color: INK.ink, fontWeight: 700 }}>{sijinClock(r.sharedHour)}</b> 사이가 가장 나아요.</>}
           </p>
         )}
       </div>
@@ -369,7 +370,7 @@ function DayResult({ r, m, onPick }: {
                 </span>
                 <p style={{ gridColumn: m ? '1 / -1' : '2 / -1', margin: 0, fontFamily: SANS, fontSize: 13.5, color: INK.ink70, lineHeight: 1.55, wordBreak: 'keep-all' }}>
                   {it.tip}
-                  {!r.sharedHour && it.bestHour && <span style={{ color: INK.ink45 }}> {it.bestHour.hourRange}시가 가장 나아요.</span>}
+                  {!r.sharedHour && it.bestHour && <span style={{ color: INK.ink45 }}> {sijinClock(it.bestHour.hourRange)} 사이가 가장 나아요.</span>}
                 </p>
               </div>
             </li>
