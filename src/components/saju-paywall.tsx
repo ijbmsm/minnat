@@ -105,7 +105,11 @@ async function payForReading(req: PayRequest, person: PayPerson, onLeave?: () =>
   if (res.status === 503) return { kind: "failed", reason: "not_configured" };
   if (res.status === 401) return { kind: "failed", reason: "login" };
   if (!res.ok) return { kind: "failed", reason: "order" };
-  const { params } = await res.json() as { orderId: string; params: Record<string, string> };
+  const made = await res.json() as { already?: boolean; orderId?: string; params?: Record<string, string> };
+  // 이미 이 생일로 산 상품 — 결제창을 열지 않고 바로 풀이를 다시 받는다 (서버가 나머지를 이어 쓴다)
+  if (made.already) return { kind: "paid", paymentId: "already" };
+  const params = made.params;
+  if (!params) return { kind: "failed", reason: "order" };
   const sdk = await loadPayApp().catch(() => null);
   if (!sdk) return { kind: "failed", reason: "sdk_load" };
   onLeave?.();
@@ -381,7 +385,11 @@ export function CheckoutSheet({ product, pw, reading, lockedTitles, onClose, onU
       const res: PayResult = payWith
         ? await payWith({ product, name: p.name, amount: price, orderId: newOrderId(product) })
         : { kind: "failed", reason: "not_configured" };
-      if (res.kind === "paid") { track("saju_pay_success", ev(pw, product, { reading, via: "payapp" })); onUnlocked(); return; }
+      if (res.kind === "paid") {
+        // already = 전에 결제해 둔 것을 다시 여는 경우 — 새 결제로 세지 않는다
+        if (res.paymentId !== "already") track("saju_pay_success", ev(pw, product, { reading, via: "payapp" }));
+        onUnlocked(); return;
+      }
       if (res.kind === "cancelled") { track("saju_pay_fail", ev(pw, product, { reading, reason: "cancelled" })); setStage("checkout"); clicked.current = false; return; }
       track("saju_pay_fail", ev(pw, product, { reading, reason: res.reason }));
       clicked.current = false;

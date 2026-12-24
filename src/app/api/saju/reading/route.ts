@@ -12,6 +12,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { veilSections } from '@/lib/saju/paywall/catalog';
 import { readingOpenFor } from '@/lib/saju/paywall/entitle';
+import { freeCount, isIncomplete, isTwoStage, mergeRest, previewMaxTokens, previewSuffix, restSuffix } from '@/lib/saju/paywall/two-stage';
 import { z } from 'zod';
 import { calcSajuServer, getSeolgiIndex } from '@/lib/saju/server';
 import { buildFactSheet, FACTSHEET_VERSION, type SajuFactSheet } from '@/lib/saju/factsheet';
@@ -107,13 +108,15 @@ export interface ReadingResponse {
 async function callLLM(
   fs: SajuFactSheet,
   opts: { tier: 'free' | 'paid'; type: ReadingType; sex: 'male' | 'female'; todayPillar?: { stem: string; branch: string; sipshinStem: string; sipshinBranch: string } },
+  /** 두 단계 쓰기 — user 메시지 끝에 붙일 지시와 그때의 출력 한도 (paywall/two-stage.ts) */
+  stage?: { suffix: string; maxTokens?: number; label: string },
 ): Promise<string> {
   const { system, user } = buildPrompt(fs, opts);
   // 프롬프트는 "총 N토큰 이내"로 content 분량을 지시한다. max_tokens는 그보다
   // 작으면 JSON이 닫히기 전에 강제 절단되어 파싱이 깨진다(특히 5섹션 love/career).
   // 한국어는 글자당 토큰이 많으므로 지시 분량 위에 헤드룸을 둔다.
-  const maxToks = Math.round(NATAL_FEATURES[opts.type].tokenBudget[opts.tier] * 1.45);
-  const { text } = await callSajuLLM({ label: `reading:${opts.type}`, system, user, maxTokens: maxToks });
+  const maxToks = stage?.maxTokens ?? Math.round(NATAL_FEATURES[opts.type].tokenBudget[opts.tier] * 1.45);
+  const { text } = await callSajuLLM({ label: `reading:${opts.type}${stage ? `:${stage.label}` : ''}`, system, user: user + (stage?.suffix ?? ''), maxTokens: maxToks });
   return text;
 }
 
@@ -186,8 +189,15 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   const cacheTtl = spec.cache.ttlSeconds;
 
   // 잠긴 편은 본문을 빼고 내려 준다 — 샀거나(그 생일로) 유료 전환 전에 받아 둔 풀이면 전부
-  const veil = async (secs: ReadingSection[]) =>
-    veilSections(type, secs, await readingOpenFor(authUser.id, type, { year, month, day, hour, minute, sex, longitudeE }));
+  const twoStage = isTwoStage(type);
+  const open = await readingOpenFor(authUser.id, type, { year, month, day, hour, minute, sex, longitudeE });
+  const veil = (secs: ReadingSection[]) => veilSections(type, secs, open);
+  // 파는 풀이는 두 단계로 쓴다: 사지 않은 사람에게는 무료 편 본문 + 나머지 제목만, 나머지 본문은 산 뒤에
+  const labels = spec.sections.map(x => x.label);
+  const fullMax = Math.round(spec.tokenBudget[tier] * 1.45);
+  const previewStage = twoStage && !open
+    ? { label: 'preview', suffix: previewSuffix(type, labels), maxTokens: previewMaxTokens(fullMax, labels.length, freeCount(type, labels)) }
+    : undefined;
 
   if (peek) {
     // 기기 시계가 조금 틀려도 놓치지 않게 since 를 2분 당긴다 (같은 키의 다른 풀이는 since 보다 훨씬 오래됐다)
@@ -206,7 +216,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       return NextResponse.json({ pending: true, generating }, { status: 202 });
     }
     const response: ReadingResponse = {
-      cacheKey, cached: true, sections: await veil(data!.ai_sections!), tier, cautions: fs.cautions,
+      cacheKey, cached: true, sections: veil(data!.ai_sections!), tier, cautions: fs.cautions,
       ...(todayPillar ? { todayPillar } : {}),
       readingId: data!.id,
       credit: { via: 'seen', balance: -1, free: isSajuFree() },
@@ -230,6 +240,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     seenCredit: () => ({ via: 'seen', balance: -1, free: isSajuFree() }),
     // 결정 ①②⑨: 계정당 1회 무료 → 日 매일 무료 → 획득 크레딧 → 402
     charge: async () => {
+      // 산 풀이는 하루 새 풀이 상한에 세지 않는다 — 돈 내고 막히면 안 된다
+      if (twoStage && open) return { ok: true, credit: { via: 'free', balance: -1, free: isSajuFree() }, refundable: false };
       const c = await chargeForReading({ supabase, userId: authUser.id, type, cacheKey, refresh });
       if (!c.ok) return c;
       const credit: ReadingCredit = { via: c.via, balance: c.balance, free: isSajuFree(), ...(c.streak !== undefined ? { streak: c.streak } : {}), ...(c.streakReward ? { streakReward: true } : {}) };
@@ -238,21 +250,42 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     creditMessage: SAJU_ERROR.creditReading,
     refund: () => refundCredit(authUser.id, cacheKey),
     reserveLLM: async () => {
-      try { await reserveLLMCall(authUser.id); return 'ok'; }
+      try { await reserveLLMCall(authUser.id, { paid: twoStage && open }); return 'ok'; }
       catch (err) { if (err instanceof MonthlyCapError) return 'cap'; throw err; }
     },
     releaseLLM: () => releaseLLMCall(authUser.id),
-    callLLM: () => callLLM(fs, { tier, type, sex, todayPillar }),
+    callLLM: () => callLLM(fs, { tier, type, sex, todayPillar }, previewStage),
     parse: parseFittedSections(NATAL_FEATURES[type].sections.map(s => s.label), `reading:${type}`),
     save,
     rewardReferrer: () => { void maybeRewardReferrer(authUser.id); },
   });
 
   if (!result.ok) return NextResponse.json(result.body, { status: result.status });
+
+  // 산 사람인데 맛보기만 쓰여 있으면(결제 직후, 또는 같은 원국의 맛보기가 캐시에 있던 경우) 나머지를 이어 쓴다
+  let sections = result.sections;
+  let readingId = result.readingId;
+  if (twoStage && open && isIncomplete(type, sections)) {
+    try {
+      await reserveLLMCall(authUser.id, { paid: true });
+      const todo = sections.filter(x => !x.body.trim()).map(x => x.label ?? '');
+      const raw = await callLLM(fs, { tier, type, sex, todayPillar }, { label: 'rest', suffix: restSuffix(sections) });
+      const merged = mergeRest(sections, parseFittedSections(todo, `reading:${type}:rest`)(raw));
+      if (!merged) throw new Error('이어 쓴 편이 모자람');
+      sections = merged;
+      await cacheSet(cacheKey, JSON.stringify(sections), cacheTtl);
+      readingId = (await save(sections)) ?? readingId;
+    } catch (err) {
+      if (err instanceof MonthlyCapError) return NextResponse.json({ error: 'monthly_cap', message: '지금 풀이를 쓸 수 없어요. 결제는 그대로 남아 있으니 잠시 뒤 다시 열어 주세요.' }, { status: 503 });
+      console.error(`[saju] 이어 쓰기 실패 ${cacheKey}: ${err instanceof Error ? err.message : err}`);
+      return NextResponse.json({ error: SAJU_ERROR.aiFailed, message: '나머지 풀이를 쓰다 멈췄어요. 결제는 그대로 남아 있으니 다시 열어 주세요.' }, { status: 502 });
+    }
+  }
+
   const response: ReadingResponse = {
-    cacheKey, cached: result.cached, sections: await veil(result.sections), tier, cautions: fs.cautions,
+    cacheKey, cached: result.cached, sections: veil(sections), tier, cautions: fs.cautions,
     ...(todayPillar ? { todayPillar } : {}),
-    ...(result.readingId ? { readingId: result.readingId } : {}),
+    ...(readingId ? { readingId } : {}),
     credit: result.credit,
   };
   return NextResponse.json(response);

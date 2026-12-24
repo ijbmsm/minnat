@@ -161,6 +161,28 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
       .finally(() => setLoading(false));
   }, [readingId, reloadKey]);
 
+  /** 저장된 궁합에서 결제가 확인됐을 때 — 같은 두 사람으로 풀이를 다시 받는다 (서버가 나머지 편을 이어 쓴다) */
+  async function reopenSaved() {
+    const d = saved;
+    const pb = d?.partner?.birth;
+    if (!d || !pb || (d.birth_sex !== 'male' && d.birth_sex !== 'female')) { setReloadKey(k => k + 1); return; }
+    setLoading(true); setError(null);
+    try {
+      const res = await fetch('/api/saju/compat', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          personA: { year: d.birth_year, month: d.birth_month, day: d.birth_day, hour: d.birth_hour, minute: d.birth_minute ?? 0, sex: d.birth_sex, longitudeE: d.birth_longitude ?? 127.0, name: d.birth_name ?? undefined },
+          personB: { year: pb.year, month: pb.month, day: pb.day, hour: pb.hour, minute: pb.minute ?? 0, sex: d.partner!.sex, longitudeE: pb.longitudeE ?? 127.0, name: d.partner!.name ?? undefined },
+          relation: d.partner!.relation, tier: 'free',
+        }),
+      });
+      const data = await res.json() as CompatResponse & { error?: string; message?: string };
+      if (!res.ok) { setError(data.message ?? data.error ?? '풀이를 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.'); return; }
+      setResult(r => ({ ...data, readingId: data.readingId ?? r?.readingId }));
+    } catch { setError('인터넷 연결이 잠깐 끊겼어요. 다시 눌러 주세요.'); }
+    finally { setLoading(false); }
+  }
+
   async function deleteSaved() {
     if (!saved) return;
     if (!window.confirm('이 궁합 기록과 상대 출생정보를 지울까요?')) return;
@@ -389,7 +411,7 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
                         : null)}
                     // 결제창으로 떠나기 전에 두 사람 입력을 남겨, 돌아오면 같은 궁합을 바로 다시 연다
                     onLeave={() => { if (!saved) { try { sessionStorage.setItem('saju:compat-form', JSON.stringify({ a: formA, b: formB, relation, mode: 'both', resume: true })); } catch { /* ignore */ } } }}
-                    onPaid={() => { if (saved) setReloadKey(k => k + 1); else void handleSubmit(); }}
+                    onPaid={() => { if (saved) void reopenSaved(); else void handleSubmit(); }}
                     renderOpen={(s, i) => <CompatReadingSection section={s} index={i} name={COMPAT_SECTION_TITLES[i]} />} />
                 : loggedIn
                   ? loading

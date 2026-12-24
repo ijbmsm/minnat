@@ -6,7 +6,8 @@
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { veilSections } from '@/lib/saju/paywall/catalog';
-import { readingOpenFor } from '@/lib/saju/paywall/entitle';
+import { inviteCompatWillOpen, readingOpenFor } from '@/lib/saju/paywall/entitle';
+import { freeCount, isTwoStage, previewMaxTokens, previewSuffix } from '@/lib/saju/paywall/two-stage';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
@@ -55,6 +56,15 @@ export async function POST(
   catch (err) { return NextResponse.json({ error: SAJU_ERROR.calc, detail: String(err instanceof Error ? err.message : err).slice(0, 120) }, { status: 500 }); }
   const { fpA, fpB, analysis, cacheKey, system, user: userMsg } = computed;
 
+  // 두 단계 쓰기 — 두 사람 중 한 명에게라도 전부 열릴 궁합이면(첫 초대 궁합·산 사람) 전체를 쓰고, 아니면 첫 편만.
+  // 한쪽만 열리는 경우에도 전체를 쓴다: 저장분은 같은 글이고, 볼 때 사람마다 잠근다.
+  const selfB = { ...personB, minute: personB.minute ?? 0 };
+  const selfA = { ...invite.person_a, minute: invite.person_a.minute ?? 0 };
+  const writeFull = !isTwoStage('compat')
+    || await inviteCompatWillOpen(user.id, selfB, invite.person_a)
+    || (!!invite.inviter_id && await inviteCompatWillOpen(invite.inviter_id, selfA, personB));
+  const labels = COMPAT_FEATURE.sections.map(x => x.label);
+
   // 풀이 원문: 캐시 → LLM (pipeline 의 ③④ 와 같은 단계. 초대 경유는 크레딧을 쓰지 않아 되돌릴 것도 없다)
   const gen = await generateSections<CompatSectionLike>({
     cacheKey, useCache: true,
@@ -64,7 +74,11 @@ export async function POST(
       catch (err) { if (err instanceof MonthlyCapError) return 'cap'; throw err; }
     },
     releaseLLM: () => releaseLLMCall(user.id),
-    callLLM: async () => (await callSajuLLM({ label: `compat:invite:${invite.relation}`, system, user: userMsg, maxTokens: COMPAT_MAX_TOKENS })).text,
+    callLLM: async () => (await callSajuLLM({
+      label: `compat:invite:${invite.relation}${writeFull ? '' : ':preview'}`, system,
+      user: userMsg + (writeFull ? '' : previewSuffix('compat', labels)),
+      maxTokens: writeFull ? COMPAT_MAX_TOKENS : previewMaxTokens(COMPAT_MAX_TOKENS, labels.length, freeCount('compat', labels)),
+    })).text,
     parse: parseFittedSections(COMPAT_FEATURE.sections.map(s => s.label), `compat:invite:${invite.relation}`),
   });
   if (!gen.ok) return NextResponse.json(gen.body, { status: gen.status });

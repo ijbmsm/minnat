@@ -43,12 +43,21 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     userId = user.id;
   }
 
+  const subject = await subjectHash({ ...body.person, minute: body.person.minute ?? 0 });
+  // 이미 이 생일로 산 상품이면 다시 받지 않는다 — 결제하고 창을 닫아 나머지가 아직 안 쓰인 사람이 또 결제하지 않게.
+  // 화면은 already 를 받으면 풀이를 다시 받아 이어 쓴다
+  if (userId) {
+    const { data: had } = await createServiceClient().from('saju_purchases').select('id')
+      .eq('user_id', userId).eq('product', body.product).eq('status', 'paid').eq('subject_hash', subject).limit(1);
+    if (had?.length) return NextResponse.json({ already: true });
+  }
+
   const product = PRODUCTS[body.product];
   const amount = priceOf(body.product);
   const orderId = newOrderId(body.product);
   const { error } = await createServiceClient().from('saju_purchases').insert({
     order_id: orderId, provider: 'payapp', product: product.id, amount, price_variant: 'base', user_id: userId,
-    visitor_id: body.visitorId ?? null, subject_hash: await subjectHash({ ...body.person, minute: body.person.minute ?? 0 }),
+    visitor_id: body.visitorId ?? null, subject_hash: subject,
   });
   if (error) return NextResponse.json({ error: '주문을 만들지 못했어요.' }, { status: 500 });
 

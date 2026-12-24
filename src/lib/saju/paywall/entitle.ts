@@ -65,3 +65,17 @@ async function firstInviteCompat(db: ReturnType<typeof createServiceClient>, use
     && data.birth_year === self.year && data.birth_month === self.month && data.birth_day === self.day
     && b.year === partner.year && b.month === partner.month && b.day === partner.day;
 }
+
+/**
+ * 초대를 수락해 지금 쓰려는 궁합이 그 계정에게 전부 열릴 것인가 — 쓰기 전에 어느 단계로 쓸지 정하려고 본다.
+ * 이미 열려 있거나(샀거나 예전에 본 것), 아직 초대 궁합을 본 적이 없으면(이번이 첫 번째) 열린다.
+ */
+export async function inviteCompatWillOpen(userId: string | null | undefined, self: Subject, partner: PartnerBirth): Promise<boolean> {
+  if (!userId) return false;
+  if (await readingOpenFor(userId, 'compat', self, partner)) return true;
+  try {
+    const { count } = await createServiceClient().from('saju_readings').select('id', { count: 'exact', head: true })
+      .eq('user_id', userId).eq('type', 'compat').not('partner->>invite', 'is', null);
+    return (count ?? 0) === 0;
+  } catch { return false; }
+}

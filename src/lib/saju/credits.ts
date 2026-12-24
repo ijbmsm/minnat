@@ -24,7 +24,7 @@ export type ChargeVia = 'admin' | 'seen' | 'daily' | 'credit' | 'invite' | 'free
  * AI 풀이 요청은 크레딧을 깎지 않는다 (2026-12 무료 모드 → 2026-12-24 스위치를 없애고 코드로 고정).
  * 유료는 크레딧이 아니라 상품 결제(paywall/catalog.ts)로만 한다. 남용과 비용 폭주를 막는 장치 두 개는 그대로다:
  *   · 월 비용 킬스위치 (spend.ts, SAJU_MONTHLY_CALL_LIMIT)
- *   · 계정당 하루 새 풀이 상한 (SAJU_FREE_DAILY_LIMIT, 기본 20) — 이미 본 풀이 재열람은 세지 않는다
+ *   · 계정당 하루 새 풀이 상한 (SAJU_FREE_DAILY_LIMIT, 기본 3 — 2026-12-24 에 20 에서 낮춤. 산 풀이는 세지 않는다) — 이미 본 풀이 재열람은 세지 않는다
  * 크레딧 장부(충전·출석·초대 보상) 코드는 아래에 남아 있지만 쓰이지 않는다. 설 이후 지운다.
  */
 export function isSajuFree(): boolean {
@@ -33,7 +33,7 @@ export function isSajuFree(): boolean {
 
 export function freeDailyLimit(): number {
   const n = Number((process.env.SAJU_FREE_DAILY_LIMIT ?? '').trim());
-  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 20;
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 3;
 }
 
 /** 자정마다 여기까지 채워준다. 화면의 N/1 에서 분모. */

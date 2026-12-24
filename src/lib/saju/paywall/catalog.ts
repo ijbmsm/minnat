@@ -101,9 +101,11 @@ export function lockPlan(reading: GatedReading, sections: SectionLike[], owned: 
  * 라벨과 제목은 남긴다: 화면이 "무엇이 잠겨 있는지" 를 보여 줘야 한다.
  */
 export function veilSections<S extends SectionLike & { title: string; body: string }>(reading: string, sections: S[], open: boolean): S[] {
-  if (open || !isGated(reading) || !SOLD_READINGS.includes(reading)) return sections;
+  if (!isGated(reading) || !SOLD_READINGS.includes(reading)) return sections;
+  // 본문이 아직 안 쓰인 편(맛보기만 쓴 상태)은 산 사람에게도 잠긴 줄로 — 빈 편을 그리지 않는다. 다시 열면 이어 쓴다 (two-stage.ts)
+  if (open) return sections.some(s => !s.body.trim()) ? sections.map(s => (s.body.trim() ? s : { ...s, locked: true })) : sections;
   const plan = lockPlan(reading, sections, new Set());
-  return sections.map((s, i) => (plan[i] ? { ...s, body: '', locked: true } : s));
+  return sections.map((s, i) => (plan[i] || !s.body.trim() ? { ...s, body: '', locked: true } : s));
 }
 
 /** 서버가 잠가서 내려 준 편마다 그 편을 여는 상품 (열린 편은 null) — 화면은 이것만 본다 */

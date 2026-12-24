@@ -10,6 +10,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { veilSections } from '@/lib/saju/paywall/catalog';
 import { readingOpenFor } from '@/lib/saju/paywall/entitle';
+import { freeCount, isIncomplete, isTwoStage, mergeRest, previewMaxTokens, previewSuffix, restSuffix } from '@/lib/saju/paywall/two-stage';
 import { z } from 'zod';
 import type { CompatAnalysis } from '@/lib/saju/compat';
 import { createClient } from '@/lib/supabase/server';
@@ -89,6 +90,12 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   // 같은 두 사람·같은 관계는 해가 바뀌어도, 점수 기준이 바뀌어도 다시 무료 (예전 키로 본 것도 포함)
   const seen = refresh ? null : await findSeenCompat(supabase, user.id, cacheKey, seenPattern);
 
+  // 두 단계 쓰기 — 묶음을 사지 않은 사람에게는 첫 편 본문 + 나머지 제목만 (paywall/two-stage.ts)
+  const twoStage = isTwoStage('compat');
+  const open = await readingOpenFor(user.id, 'compat', { ...a, minute: a.minute ?? 0 }, b);
+  const labels = COMPAT_FEATURE.sections.map(x => x.label);
+  const preview = twoStage && !open;
+
   const save = (sections: CompatSection[]) => saveCompatReading({
     client: supabase, userId: user.id, self: a, fpSelf: fpA, partner: b, fpPartner: fpB, relation, cacheKey, sections,
   });
@@ -104,6 +111,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     charge: async () => {
       // 예전 키로 이미 본 두 사람 — 새 기준으로 다시 쓰지만 차감·하루 한도 없이
       if (seen?.earlier) return { ok: true, credit: { via: 'seen', balance: -1, free: isSajuFree() }, refundable: false };
+      // 산 풀이는 하루 새 풀이 상한에 세지 않는다
+      if (twoStage && open) return { ok: true, credit: { via: 'free', balance: -1, free: isSajuFree() }, refundable: false };
       const c = await chargeForReading({ supabase, userId: user.id, type: 'compat', cacheKey, refresh });
       if (!c.ok) return c;
       return { ok: true, credit: { via: c.via, balance: c.balance, free: isSajuFree() }, refundable: c.via === 'credit' };
@@ -111,22 +120,46 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     creditMessage: SAJU_ERROR.creditCompat,
     refund: () => refundCredit(user.id, cacheKey),
     reserveLLM: async () => {
-      try { await reserveLLMCall(user.id); return 'ok'; }
+      try { await reserveLLMCall(user.id, { paid: twoStage && open }); return 'ok'; }
       catch (err) { if (err instanceof MonthlyCapError) return 'cap'; throw err; }
     },
     releaseLLM: () => releaseLLMCall(user.id),
-    callLLM: async () => (await callSajuLLM({ label: `compat:${relation}`, system, user: userMsg, maxTokens: COMPAT_MAX_TOKENS })).text,
+    callLLM: async () => (await callSajuLLM({
+      label: `compat:${relation}${preview ? ':preview' : ''}`, system,
+      user: userMsg + (preview ? previewSuffix('compat', labels) : ''),
+      maxTokens: preview ? previewMaxTokens(COMPAT_MAX_TOKENS, labels.length, freeCount('compat', labels)) : COMPAT_MAX_TOKENS,
+    })).text,
     parse: parseFittedSections(COMPAT_FEATURE.sections.map(s => s.label), `compat:${relation}`),
     save,
     rewardReferrer: () => { void maybeRewardReferrer(user.id); },
   });
 
   if (!result.ok) return NextResponse.json(result.body, { status: result.status });
+  // 산 사람인데 맛보기만 쓰여 있으면 나머지를 이어 쓴다
+  let sections = result.sections;
+  let readingId = result.readingId;
+  if (twoStage && open && isIncomplete('compat', sections)) {
+    try {
+      await reserveLLMCall(user.id, { paid: true });
+      const todo = sections.filter(x => !x.body.trim()).map(x => x.label ?? '');
+      const raw = (await callSajuLLM({ label: `compat:${relation}:rest`, system, user: userMsg + restSuffix(sections), maxTokens: COMPAT_MAX_TOKENS })).text;
+      const merged = mergeRest(sections, parseFittedSections(todo, `compat:${relation}:rest`)(raw));
+      if (!merged) throw new Error('이어 쓴 편이 모자람');
+      sections = merged;
+      await cacheSet(cacheKey, JSON.stringify(sections));
+      readingId = (await save(sections)) ?? readingId;
+    } catch (err) {
+      if (err instanceof MonthlyCapError) return NextResponse.json({ error: 'monthly_cap', message: '지금 풀이를 쓸 수 없어요. 결제는 그대로 남아 있으니 잠시 뒤 다시 열어 주세요.' }, { status: 503 });
+      console.error(`[saju] 궁합 이어 쓰기 실패 ${cacheKey}: ${err instanceof Error ? err.message : err}`);
+      return NextResponse.json({ error: SAJU_ERROR.aiFailed, message: '나머지 풀이를 쓰다 멈췄어요. 결제는 그대로 남아 있으니 다시 열어 주세요.' }, { status: 502 });
+    }
+  }
+
   const response: CompatResponse = {
     cacheKey, cached: result.cached, analysis, tier,
-    // 궁합은 '나'(A) 쪽 생일로 산 묶음이 연다. 유료 전환 전에 같은 상대와 본 궁합은 계속 열려 있다
-    sections: veilSections('compat', result.sections, await readingOpenFor(user.id, 'compat', { ...a, minute: a.minute ?? 0 }, b)),
-    ...(result.readingId ? { readingId: result.readingId } : {}),
+    // 궁합은 '나'(A) 쪽 생일로 산 묶음이 연다. 유료 전환 전에 같은 상대와 본 궁합, 첫 초대 궁합은 열려 있다
+    sections: veilSections('compat', sections, open),
+    ...(readingId ? { readingId } : {}),
     credit: result.credit,
   };
   return NextResponse.json(response);
