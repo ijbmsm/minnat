@@ -28,7 +28,7 @@ import type { RoastGroup } from "@/lib/saju/roast";
 import { FlowTab, ImportantDayCard } from "./saju-flow";
 import { rememberMyChart, DogamEntry, TodayLuckCard } from "./saju-dogam";
 import { loadRemembered, rememberBirth, forgetBirth, rememberedLabel, type RememberedBirth } from "@/lib/saju/remember";
-import { flowInputFromChart, flowPeaks, dayPillarOf } from "@/lib/saju/flow";
+import { yearFlow as flowYears, flowInputFromChart, flowPeaks, dayPillarOf } from "@/lib/saju/flow";
 import { NATAL_FEATURES, type ResultTab } from "@/lib/saju/features";
 import { kstYear, kstDate } from "@/lib/saju/time";
 import { SECTION_TITLES } from "@/lib/saju/sections";
@@ -1028,12 +1028,22 @@ function TimingTimeline({ result, type }: { result: SajuUIResult; type: 'love' |
       past,
     };
   });
+  const flowIn = flowInputFromChart(analyzeChart(fp, { applyHapHwa: result.birth?.applyHapHwa ?? false }), sex);
+  // 표시는 점수가 가장 높은 10년 칸 둘에만 — 예전엔 글자만 보고 붙여서 거의 모든 칸에 "승진·이직"·"인연" 이 달렸다.
+  // 늘 붙어 있으면 시기가 아니다 (2026-12-24 사용자 비평). 점수는 아래 그래프와 같은 계산(yearFlow)의 10년 평균
+  {
+    const dom = type === 'love' ? 'love' : 'career';
+    const scored = all.filter(x => x.tag).map(x => ({ x, avg: flowYears(flowIn, x.startYear, 10).reduce((n, p) => n + p.scores[dom], 0) / 10 }))
+      .sort((a, b) => b.avg - a.avg || a.x.startYear - b.x.startYear);
+    const keep = new Set(scored.slice(0, 2).map(v => v.x.startYear));
+    for (const x of all) if (!keep.has(x.startYear)) x.tag = null;
+  }
   const firstLive = all.findIndex(x => !x.past);
   const marks = all.filter((x, i) => (firstLive < 0 || i >= firstLive - 1) && x.startYear <= currentYear + 30);
   const nowMark = marks.find(x => x.current);
   // "좋은 해"는 운 흐름 엔진(flowPeaks)에서 — AI 풀이가 받는 [정해진 시기]와 같은 연도다.
   // 예전엔 세운 십신만 보고 따로 골라서 풀이 본문과 이 줄의 연도가 어긋날 수 있었다.
-  const peaks = flowPeaks(flowInputFromChart(analyzeChart(fp, { applyHapHwa: result.birth?.applyHapHwa ?? false }), sex), currentYear, kstDate().month);
+  const peaks = flowPeaks(flowIn, currentYear, kstDate().month);
   const hitYears = type === 'love'
     ? peaks.best.love.map(y => ({ y, tag: '인연' as string | null }))
     : [...peaks.best.career.map(y => ({ y, tag: '일' as string | null })), ...peaks.best.money.map(y => ({ y, tag: '돈' as string | null }))]
@@ -1075,8 +1085,8 @@ function TimingTimeline({ result, type }: { result: SajuUIResult; type: 'love' |
         <p style={{ ...HANJI_TYPE.desc, margin: '8px 0 0' }}>
           {type === 'love'
             ? `앞으로 10년 가운데 연애 흐름이 가장 좋은 해는 ${hitYears.map(y => `${y.y}년`).join(', ')}이에요.`
-            : `앞으로 10년 가운데 눈여겨볼 해는 ${hitYears.map(y => `${y.y}년(${y.tag})`).join(', ')}이에요.`}
-          {' '}해마다 흐름은 풀이 아래에 이어져요.
+            : `앞으로 10년 가운데 눈여겨볼 해는 ${years.map(y => `${y}년(${hitYears.filter(h => h.y === y).map(h => h.tag).join('·')})`).join(', ')}이에요.`}
+          {' '}해마다 흐름은 바로 아래 그래프에 이어져요.
         </p>
       )}
     </HanjiSection>
@@ -2181,7 +2191,8 @@ function CareerGroupSection({ data }: { data: HanjiData }) {
   const tops = rows.filter(r => r.n === max);
   const title = max === 0 ? '일과 돈의 글자가 드러나지 않은 사주'
     : tops.length === rows.length ? '재물·자리·표현이 고른 사주'
-    : `${tops.map(r => r.plain).join('·')} 쪽이 두드러진 사주`;
+    // 셋(재물·자리·표현)끼리만 견준 말이다 — "표현 쪽이 두드러진 사주" 라고만 쓰면 글의 "배움이 가장 세다" 와 부딪혀 보였다 (2026-12-24 사용자 비평)
+    : `재물·자리·표현 가운데 ${tops.map(r => r.plain).join('·')} 글자가 많은 사주`;
   return (
     <HanjiSection>
       <HanjiChapter mark="職財" title="일과 돈의 글자" />
