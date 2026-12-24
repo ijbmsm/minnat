@@ -25,8 +25,20 @@ const LOW_LINE: Record<Element, string> = {
   화: '좋아도 티가 안 나서 다들 화난 줄 알아요.',
   토: '약속은 잡는데 장소 정하는 건 늘 남한테 넘겨요.',
   금: '거절을 못 해서 2차까지 끌려가요.',
-  수: '일단 저지르고 생각은 다음 날 해요.',
+  // 2026-12-24: "일단 저지르고 생각은 다음 날 해요" 였다. 물이 없다는 건 '식히지 못한다' 는 뜻인데 '생각 없이 저지른다' 로 써서,
+  // 바로 아래 총평("먼저 듣고 오래 생각한 다음에 움직여요")과 한 화면에서 정반대가 됐다 (사용자 비평 두 편이 모두 짚음)
+  수: '한번 꽂히면 새벽까지 달려요. 식히는 법은 아직 못 배웠어요.',
 };
+
+/**
+ * 1줄·3줄과 정반대가 되는 2줄은 다른 문장으로 바꾼다 — 세 줄이 서로 다른 규칙에서 나와 한 사람 얘기로 안 읽히던 것.
+ * 쇠가 적다(끊지 못한다) × 자기 뜻대로 하는 사람·고집 센 사람: "거절을 못 해서 끌려가요" 가 앞뒤 줄과 부딪힌다.
+ */
+const LOW_LINE_ALT: Partial<Record<Element, string>> = {
+  금: '정리할 걸 알면서도 서랍에 다시 넣어 둬요.',
+};
+const lowLineFor = (low: Element, group: RoastGroup, body: BodyStrength): string =>
+  low === '금' && (group === '비겁' || body === 'strong') ? LOW_LINE_ALT.금! : LOW_LINE[low];
 
 export type BodyStrength = 'strong' | 'weak' | 'neutral';
 
@@ -59,7 +71,8 @@ export function lowestElement(ratios: Record<Element, number>): Element {
 
 /** 팩폭 3줄 — 같은 사주면 늘 같은 3줄 */
 export function roastLines(stem: Stem, ratios: Record<Element, number>, body: BodyStrength): [string, string, string] {
-  return [GROUP_LINE[roastGroupOf(stem, ratios)], LOW_LINE[lowestElement(ratios)], BODY_LINE[body]];
+  const group = roastGroupOf(stem, ratios);
+  return [GROUP_LINE[group], lowLineFor(lowestElement(ratios), group, body), BODY_LINE[body]];
 }
 
-export const ROAST_ALL_LINES: string[] = [...Object.values(GROUP_LINE), ...Object.values(LOW_LINE), ...Object.values(BODY_LINE)];
+export const ROAST_ALL_LINES: string[] = [...Object.values(GROUP_LINE), ...Object.values(LOW_LINE), ...Object.values(LOW_LINE_ALT), ...Object.values(BODY_LINE)];
