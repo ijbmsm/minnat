@@ -442,6 +442,8 @@ export interface CompatFactSheet {
     element: Element;
     bodyStrength: 'strong' | 'weak' | 'neutral';
     yongsin: Element | null;
+    /** 성향 한 줄·키워드 (chart-traits.ts) — 다른 풀이와 같은 사람으로 쓰게 */
+    trait?: { line: string; keywords: string[] };
   };
   personB: {
     stem: Stem;
@@ -449,12 +451,27 @@ export interface CompatFactSheet {
     element: Element;
     bodyStrength: 'strong' | 'weak' | 'neutral';
     yongsin: Element | null;
+    trait?: { line: string; keywords: string[] };
   };
   analysis: CompatAnalysis;
 }
 
 /** 십신을 쉬운 말과 함께 — "꾸준히 만들어 내는 재주(식신)" */
 const gloss = (tg: string): string => (TERM_GLOSS[tg] ? `${TERM_GLOSS[tg]}(${tg})` : tg);
+
+/**
+ * 두 사람의 성향 — 종합·연애 풀이가 쓰는 것과 같은 한 줄 (chart-traits).
+ * 예전엔 일간과 신강약만 넘겨서, 다른 풀이에서 "오래 재는 사람" 이던 사람이 궁합에서는 "말이 앞서 나가는 사람" 이 됐다 (2026-12-24 사용자 비평).
+ */
+function traitBlock(a?: { line: string; keywords: string[] }, b?: { line: string; keywords: string[] }): string {
+  if (!a || !b) return '';
+  return `
+
+[두 사람의 성향 — 성격·속도를 말할 땐 여기서 벗어나지 마. 이 사람의 다른 풀이도 이 말로 쓰여 있다]
+A: ${a.line} (${a.keywords.join(', ')})
+B: ${b.line} (${b.keywords.join(', ')})
+십신 관계(누가 누구에게 어떤 사람인지)는 "둘 사이에서 주고받는 것" 을 말할 때만 쓰고, 그것으로 한 사람의 성격을 뒤집지 마.`;
+}
 
 export function buildCompatPrompt(cfs: CompatFactSheet): { system: string; user: string } {
   const { personA, personB, analysis } = cfs;
@@ -474,6 +491,8 @@ ${VOICE_RULES}
 5. ${COMPAT_BODY_RULE}
 6. 구체적으로 — "잘 맞는다/안 맞는다" 뭉뚱그리기 금지. 어떤 상황에서 어떻게 나타나는지 장면으로.
 7. 부딪히는 기운이 있어도 갈등을 과장하지 마. [글 기준]대로 장면 하나 + 그때 각자 미루거나 줄일 것 하나.
+   이 사이의 가장 큰 고비는 풀이 전체에서 하나로 정해 — 갈등 섹션과 오래가려면 섹션이 서로 다른 것을 "가장 큰 고비" 라고 하지 마.
+   "부딪히는 글자가 없어서 오히려 ~" 처럼 무엇이 나와도 맞는 근거는 쓰지 마.
 9. 점수는 화면 맨 위에 따로 나온다. 본문·제목에 점수 숫자나 등급 이름을 쓰지 마.
 10. 시기를 말할 땐 지금부터 20년 안쪽만.
 8. 같은 비유를 다른 섹션에서 다시 쓰지 마.`;
@@ -481,6 +500,7 @@ ${VOICE_RULES}
   const user = `[궁합 데이터]
 A: ${personA.stem}일간(${personA.element}) 일지 ${personA.branch} — 신강약: ${personA.bodyStrength} / 용신: ${personA.yongsin ?? '중화'}
 B: ${personB.stem}일간(${personB.element}) 일지 ${personB.branch} — 신강약: ${personB.bodyStrength} / 용신: ${personB.yongsin ?? '중화'}
+${traitBlock(personA.trait, personB.trait)}
 
 [핵심 궁합 분석]
 ${analysis.summary.map(s => `- ${s}`).join('\n')}

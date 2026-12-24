@@ -480,13 +480,22 @@ export function flowPromptBlock(inp: FlowInput, thisYear: number, monthNow: numb
   const lines = years.map(p =>
     `  ${p.year}년(${p.stem}${p.branch}): 총운 ${p.scores.total} · 연애 ${p.scores.love} · 재물 ${p.scores.money} · 일 ${p.scores.career}`);
   const yrs = (a: number[]) => a.map(y => `${y}년`).join(', ');
+  // 가장 낮은 해가 "조심" 등급(42 미만, toneOf)일 때만 조심할 해라고 부른다. 화면은 47점을 "보통" 이라고 그리는데
+  // 글이 "조심할 해" 라고 겁을 주면 둘이 다른 말을 한다 (2026-12-24 사용자 비평).
+  const low = (d: FlowDomain) => {
+    const y = worst[d];
+    const sc = years.find(p => p.year === y)?.scores[d] ?? 50;
+    return toneOf(sc) === '주의'
+      ? `조심할 해: ${y}년`
+      : `가장 낮은 해: ${y}년 (등급은 보통 — "조심할 해" 라고 쓰지 말고 "속도를 늦추는 해" 정도로)`;
+  };
   return [
-    '[운 흐름 — 엔진이 계산한 점수. 0~100, 50=보통]',
+    '[운 흐름 — 엔진이 계산한 점수. 0~100, 50=보통. 78 이상 아주 좋음 · 62 이상 좋음 · 42 이상 보통 · 그 아래 조심]',
     ...lines,
     '[정해진 시기 — 시기를 말할 땐 이 연도만 써]',
-    `  연애가 가장 좋은 해: ${yrs(best.love)} / 조심할 해: ${worst.love}년`,
-    `  재물이 가장 좋은 해: ${yrs(best.money)} / 조심할 해: ${worst.money}년`,
-    `  일이 가장 좋은 해: ${yrs(best.career)} / 조심할 해: ${worst.career}년`,
+    `  연애가 가장 좋은 해: ${yrs(best.love)} / ${low('love')}`,
+    `  재물이 가장 좋은 해: ${yrs(best.money)} / ${low('money')}`,
+    `  일이 가장 좋은 해: ${yrs(best.career)} / ${low('career')}`,
     `  전체가 가장 좋은 해: ${yrs(best.total)}`,
     ...monthPickLines(inp, flowPeaks(inp, thisYear, monthNow).from),
   ].join('\n');

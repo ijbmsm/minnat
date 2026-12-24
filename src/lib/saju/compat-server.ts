@@ -3,6 +3,7 @@
  * 계산(공통 엔진: calcSajuServer → analyzeChart → compareCharts) → 캐시 키 → 프롬프트 → 저장(양쪽 saju_readings, type='compat', partner JSONB).
  * 요청 처리 순서(크레딧·캐시·LLM)는 pipeline.ts 가 원국 풀이와 같이 쓴다.
  */
+import { chartTraits } from './chart-traits';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { calcSajuServer } from '@/lib/saju/server';
@@ -124,6 +125,7 @@ export function computeCompat(personA: CompatPerson, personB: CompatPerson, rela
   const side = (fp: FourPillars, c: ChartFacts) => ({
     stem: fp.day.stem, branch: fp.day.branch, element: STEM_DATA[fp.day.stem].element,
     bodyStrength: c.advanced.bodyStrength, yongsin: c.advanced.yongSin.yongsin,
+    trait: (t => ({ line: t.line, keywords: t.keywords }))(chartTraits(fp.day.stem, c.advanced.strengths.ratios, c.advanced.bodyStrength, STEM_DATA[fp.day.stem].image)),
   });
   const { system, user } = buildCompatPrompt({
     personA: swapped ? side(fpB, chartB) : side(fpA, chartA),
