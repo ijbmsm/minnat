@@ -17,6 +17,7 @@ import { roastLines } from "@/lib/saju/roast";
 import { luckyFor, type LuckyCard } from "@/lib/saju/lucky";
 import { cycleNo, iljuCard } from "@/lib/saju/ilju";
 import { kstDate } from "@/lib/saju/time";
+import { relationSinsal } from "@/lib/saju/plain-flow";
 import type { FourPillars } from "@/lib/saju/engine";
 import { STEM_DATA, BRANCH_DATA, ELEMENTS, GENERATES, type Element, type Sipshin, type Stem, type Branch } from "@/lib/saju/constants";
 
@@ -652,7 +653,7 @@ export function hanjiVisual(label: string | undefined, data: HanjiData): ReactNo
   switch (label) {
     case "기질": return <Balance ratio={data.bodyRatio} body={chart.advanced.bodyStrength} geok={chart.advanced.geokGuk.name} />;
     case "오행": return <FiveCycle counts={chart.elements} />;
-    case "관계": return <SinsalList items={chart.sinsal.slice(0, 3)} />;
+    case "관계": return <SinsalList items={relationSinsal(chart.sinsal, 3)} />;
     case "일과 돈": return <GroupColumns counts={chart.tenGodCounts} total={chart.elementTotal - 1} />;
     case "올해": return <Almanac months={data.months} year={data.now.year} nowMonth={data.now.month} />;
     case "내년": return <YearTurn from={data.now.year} months={data.nextMonths} />;
@@ -735,14 +736,16 @@ function FiveCycle({ counts }: { counts: Record<Element, number> }) {
   );
 }
 
-function SinsalList({ items }: { items: { name: string; desc: string }[] }) {
+function SinsalList({ items }: { items: { name: string; line: string }[] }) {
   if (!items.length) return null;
   return (
     <div>
+      {/* 이름만 늘어놓으면 "내게 있다는 건지 그냥 설명인지" 알 수 없다 — 내 사주에 있다고 먼저 밝히고, 낱말 대신 한 문장으로 푼다 (2026-12-24 사용자 의견) */}
+      <p style={{ margin: "0 0 4px", fontFamily: T.sans, fontSize: 13.5, color: T.ink3 }}>내 여덟 글자에 들어 있는 기운이에요</p>
       {items.map((s) => (
-        <div key={s.name} style={{ padding: "8px 0", display: "grid", gridTemplateColumns: "92px 1fr", gap: 8, alignItems: "baseline" }}>
+        <div key={s.name} style={{ padding: "8px 0", display: "grid", gridTemplateColumns: "76px 1fr", gap: 8, alignItems: "baseline" }}>
           <span style={{ fontFamily: T.serif, fontSize: 16, fontWeight: 700 }}>{s.name}</span>
-          <span style={{ fontFamily: T.sans, fontSize: 14.5, lineHeight: 1.6, color: T.ink2, wordBreak: "keep-all" }}>{s.desc}</span>
+          <span style={{ fontFamily: T.sans, fontSize: 14.5, lineHeight: 1.6, color: T.ink2, wordBreak: "keep-all" }}>{s.line}</span>
         </div>
       ))}
     </div>
@@ -790,11 +793,10 @@ function Almanac({ months, year, nowMonth }: { months: FlowPoint[]; year: number
         {months.map((m) => {
           const isBest = m === best, isNow = m.month === nowMonth;
           return (
-            <div key={m.key} style={{ position: "relative", padding: "9px 0 10px", textAlign: "center", borderRight: HAIR_RULE, borderBottom: HAIR_RULE, background: isBest ? T.ink : isNow ? T.paperLight : undefined, color: isBest ? T.paperLight : T.ink }}>
+            <div key={m.key} aria-current={isNow ? "date" : undefined} style={{ position: "relative", padding: "9px 0 10px", textAlign: "center", borderRight: HAIR_RULE, borderBottom: HAIR_RULE, background: isBest ? T.ink : isNow ? T.paperLight : undefined, color: isBest ? T.paperLight : T.ink }}>
               <div style={{ fontFamily: T.sans, fontSize: 12, color: isBest ? "rgba(250,247,240,0.7)" : T.ink3 }}>{m.month}월</div>
               <div style={{ fontFamily: T.serif, fontSize: 16, fontWeight: 700, marginTop: 2 }}>{hanjiHanja(m.stem, m.branch)}</div>
               <ToneMark tone={m.tone.total} light={isBest} />
-              {isNow && <span style={{ position: "absolute", top: 3, right: 4, fontFamily: T.sans, fontSize: 12, color: isBest ? T.gold : T.seal }}>지금</span>}
             </div>
           );
         })}

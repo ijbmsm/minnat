@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, createContext, useContext, useMemo, Fragment, useRef } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
@@ -44,7 +45,6 @@ import { GatedSections } from "./saju-paywall";
 import { readingPrice } from "@/lib/saju/paywall/catalog";
 import { INK } from "@/lib/saju-ink";
 import { HanjiCtx, HanjiPanel } from "@/components/saju-hanji-panel";
-import { nameSound, readName, SOUND_RULE_LINE } from "@/lib/saju/name-sound";
 import { SIJIN, sijinIndex, SijinChart } from "@/components/saju-sijin";
 import {
   HANJI, HANJI_PAPER, HANJI_NUMERAL, SUMUK, HANJI_BOX, HANJI_FRAME, HanjiPrice, tintedAnimal, buildHanjiData, hanjiButton, hanjiVisual, hanjiSpot,
@@ -430,7 +430,9 @@ const POS_LABEL = { jeongi: '정기', junggi: '중기', yeogi: '여기' } as con
 type ReadingType = 'full' | 'today' | 'love' | 'career';
 
 // ── AI 해석 컴포넌트 ──
-function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoice = false, onReadingId, onShare, onShareReading, onSections, hanji }: {
+function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoice = false, onReadingId, onShare, onShareReading, onSections, hanji, actionsSlot }: {
+  /** 풀이 끝 버튼 줄(다 읽었어요)을 그릴 자리. 주면 그 자리에 그린다 — 풀이 아래에 계산 편이 이어지는 화면에서 맨 끝으로 보내려고. 안 주면 풀이 바로 아래 */
+  actionsSlot?: HTMLElement | null;
   birth: BirthParams | null;
   initialType?: ReadingType;
   cachedSections?: ReadingSection[] | null;
@@ -664,8 +666,11 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
                   subject={birth ? [birth.year, birth.month, birth.day, birth.hour ?? 'x', birth.minute ?? 'x', birth.sex].join('-') : 'shared'}
                   renderOpen={(s: ReadingSection, i: number) => <HanjiSectionCard section={s} index={i} data={hanji} />} />
               </>}
-          {birth && <ReadingActions showTop={initialType !== 'today' && reading.sections.length > 3}
-            onShareReading={onShareReading} onShare={onShare} onRefresh={() => load(true)} refreshCosts={refreshCosts} />}
+          {birth && (() => {
+            const el = <ReadingActions showTop={initialType !== 'today' && reading.sections.length > 3}
+              onShareReading={onShareReading} onShare={onShare} onRefresh={() => load(true)} refreshCosts={refreshCosts} />;
+            return actionsSlot === undefined ? el : actionsSlot ? createPortal(el, actionsSlot) : null;
+          })()}
           {/* 공유받은 화면 — 이 풀이를 카드·PDF 로 간직 */}
           {!birth && onShareReading && (
             <div style={{ display: 'flex', justifyContent: 'center', marginTop: 12 }}>
@@ -1074,7 +1079,7 @@ function TimingTimeline({ result, type }: { result: SajuUIResult; type: 'love' |
           {type === 'love'
             ? `앞으로 10년 가운데 연애 흐름이 가장 좋은 해는 ${hitYears.map(y => `${y.y}년`).join(', ')}이에요.`
             : `앞으로 10년 가운데 눈여겨볼 해는 ${hitYears.map(y => `${y.y}년(${y.tag})`).join(', ')}이에요.`}
-          {' '}흐름 탭에서 해마다 볼 수 있어요.
+          {' '}해마다 흐름은 풀이 아래에 이어져요.
         </p>
       )}
     </HanjiSection>
@@ -1893,34 +1898,6 @@ function ResultView(props: ResultViewProps) {
 }
 
 /**
- * 이름의 소리 — 계산 편 (docs/saju-hanji-spec.md §4: 표식 + 이름 → 한 줄 결론 → 표 → 설명 → 해볼 것).
- * 글자마다 첫소리가 어느 기운인지 보고, 사주에서 필요한 쪽과 맞댄다. AI 글이 아니라 계산이다 (lib/saju/name-sound).
- */
-function NameSection({ name, yongsin, gisin }: { name: string; yongsin: Element | null; gisin: Element | null }) {
-  const sound = nameSound(name);
-  if (!sound) return null;
-  const r = readName(sound, yongsin, gisin);
-  return (
-    <HanjiSection>
-      <HanjiChapter mark="姓名" title="이름의 소리" />
-      <HanjiLead>{r.title}</HanjiLead>
-      <HanjiTable style={{ marginTop: 22, display: 'grid', gridTemplateColumns: `repeat(${Math.min(sound.syllables.length, 6)}, minmax(0, 1fr))` }}>
-        {sound.syllables.map((x, i) => (
-          <div key={i} style={{ ...hanjiCell({ first: i % 6 === 0, top: i >= 6 }), padding: '14px 2px 12px' }}>
-            <span style={{ display: 'block', fontFamily: HANJI.serif, fontSize: 34, fontWeight: 700, lineHeight: 1.15, color: HANJI_EL[x.element].ink }}>{x.char}</span>
-            <span style={{ ...HANJI_TYPE.tail, display: 'block', marginTop: 4, color: HANJI.ink2 }}>{x.cho} <span style={{ color: HANJI.ink3 }}>{HANJI_EL[x.element].plain}</span></span>
-          </div>
-        ))}
-      </HanjiTable>
-      <p style={{ ...HANJI_TYPE.body, margin: '20px 0 0' }}>{r.body}</p>
-      <p style={{ ...HANJI_TYPE.body, margin: '14px 0 0' }}>{r.flow}</p>
-      <HanjiAction>{r.todo}</HanjiAction>
-      <HanjiNote style={{ marginTop: 18 }}>{SOUND_RULE_LINE}</HanjiNote>
-    </HanjiSection>
-  );
-}
-
-/**
  * 종합 풀이 결과 — 한지 디자인 (2026-12-23). 먹색 표지 → 명식 → 인생 주가 → 팩폭 → 탭(풀이·흐름·만세력…).
  * 사이트 테마와 상관없이 한지색이다: data-theme="light" 로 안에 든 옛 부품(탭 내용·버튼 줄)도 밝게 그린다.
  * "중요한 날" 은 흐름 탭 맨 위로 옮겼다 — 풀이를 읽기 전에 날짜 고르는 도구가 먼저 나오던 것.
@@ -2014,17 +1991,7 @@ function FullResultView({ result, cachedSections, cachedOldVoice = false, onRead
             <div style={{ marginTop: 22 }}><HanjiPillars data={data} onTap={tapPillar} /></div>
             <p style={{ margin: '8px 0 0', textAlign: 'right', fontFamily: SANS, fontSize: 12, color: HANJI.ink4 }}>글자를 누르면 뜻을 볼 수 있어요</p>
             <HanjiIljuAnimal data={data} />
-            {birth && (
-              <div style={{ marginTop: 22, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                {actions.map(({ label, action, primary }) => (
-                  <button key={label} onClick={action} style={{ ...hanjiButton(!!primary), flex: primary ? '1 1 100%' : '1 1 0', ...(primary ? {} : { minHeight: 46, fontSize: 14.5, padding: '0 12px' }) }}>{label}</button>
-                ))}
-              </div>
-            )}
-            {birth && <div style={{ marginTop: 12 }}><DogamEntry compact /></div>}
           </HanjiSection>
-
-          {birth?.name && <NameSection name={birth.name} yongsin={result.advanced.yongSin.yongsin} gisin={result.advanced.yongSin.gisin} />}
 
           <HanjiSection bleed><HanjiStock data={data} /></HanjiSection>
           <HanjiSection><HanjiRoast data={data} /></HanjiSection>
@@ -2064,6 +2031,20 @@ function FullResultView({ result, cachedSections, cachedOldVoice = false, onRead
               {tab === 'olhae'   && <OlhaeTab result={result} />}
               {tab === 'gunghap' && <GunghapTab result={result} />}
             </motion.div>
+          )}
+
+          {/* 공유·다른 화면으로 가는 버튼 — 여덟 글자 바로 아래에 있으면 읽는 흐름이 끊겨서 맨 끝에 둔다 (2026-12-24 사용자 의견).
+              풀이 탭 끝에는 이미 '풀이 공유 · PDF 저장'이 있으니 여기서는 그 버튼을 다시 내지 않는다 */}
+          {birth && (
+            <HanjiSection style={{ marginTop: HANJI.sectionPad, paddingBottom: 0 }}>
+              <HanjiChapter mark="同行" title="나누고 더 보기" />
+              <div style={{ marginTop: 18, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                {actions.filter(a => !(shareReading && a.primary)).map(({ label, action, primary }) => (
+                  <button key={label} onClick={action} style={{ ...hanjiButton(!!primary), flex: primary ? '1 1 100%' : '1 1 0', ...(primary ? {} : { minHeight: 46, fontSize: 14.5, padding: '0 12px' }) }}>{label}</button>
+                ))}
+              </div>
+              <div style={{ marginTop: 12 }}><DogamEntry compact /></div>
+            </HanjiSection>
           )}
         </div>
       </div>
@@ -2205,14 +2186,16 @@ function CareerGroupSection({ data }: { data: HanjiData }) {
 
 /**
  * 오늘·연애·직업 결과 — 종합 풀이(FullResultView)와 같은 뼈대의 한지 화면 (2026-12-24).
- * 먹색 표지 → 명식 → 그 풀이의 계산 편(오늘 일진 / 배우자 자리 / 일과 돈의 글자 + 시기 표) → 탭(풀이·흐름·궁합).
- * 인생 주가·팩폭은 종합 풀이에만 두고, "중요한 날" 은 종합처럼 흐름 탭 맨 위에 둔다.
+ * 먹색 표지 → 명식 → 그 풀이의 계산 편(오늘 일진 / 배우자 자리 / 일과 돈의 글자 + 시기 표) → 풀이 → 흐름 → 궁합 → 끝 버튼.
+ * 탭 없이 아래로 이어진다 (2026-12-24). 인생 주가·팩폭은 종합 풀이에만 두고, "중요한 날" 은 흐름 맨 위에 둔다.
  */
 function ClassicResultView({ result, defaultType = 'full', cachedSections, cachedOldVoice = false, onReadingId, currentReadingId, onReset, onShare, onShareReading, onInvite, engineChanged = false, loggedIn = true, onLogin }: ResultViewProps) {
   const m = useIsMobile();
-  // 기능 스펙이 탭 구성을 정한다 (오늘·직업: 풀이·흐름 / 연애: 풀이·흐름·궁합)
-  const visibleTabs = NATAL_FEATURES[defaultType].ui.tabs;
-  const [tab, setTab] = useState<TabId>('ai');
+  // 기능 스펙이 무엇을 보여 줄지 정한다 (오늘·직업: 풀이·흐름 / 연애: 풀이·흐름·궁합).
+  // 탭으로 나누지 않고 아래로 이어서 보여 준다 (2026-12-24 사용자 의견: "탭으로 꼭 나눌 필요가 없어 보인다")
+  const parts = NATAL_FEATURES[defaultType].ui.tabs;
+  // 풀이 끝 버튼 줄(다 읽었어요)은 흐름·궁합까지 다 지난 맨 끝에 둔다
+  const [tailSlot, setTailSlot] = useState<HTMLElement | null>(null);
   const [detail, setDetail] = useState<DetailPayload | null>(null);
   // 오늘의 사주 — 가벼운 오늘의 운 카드를 먼저, 자세한 풀이는 '오늘의 사주 풀이 보기'를 누르면 (2026-12-22 사용자 의견).
   // 카드를 뒤집으면 풀이를 뒤에서 미리 받아 둔다(예전엔 화면을 열자마자 받았다). 출생정보가 없는 공유 화면은 예전처럼 바로 풀이.
@@ -2222,7 +2205,7 @@ function ClassicResultView({ result, defaultType = 'full', cachedSections, cache
   const [todayPrefetch, setTodayPrefetch] = useState(false);
   const showReading = !todayFirst || todayOpen;
   const openToday = (via: 'card' | 'tab') => {
-    setTodayOpen(true); setTab('ai');
+    setTodayOpen(true);
     track('saju_today_reading_open', { prefetched: todayPrefetch, via });
     setTimeout(() => document.getElementById('saju-today-reading')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
   };
@@ -2322,37 +2305,11 @@ function ClassicResultView({ result, defaultType = 'full', cachedSections, cache
           {defaultType === 'career' && <CareerGroupSection data={data} />}
           {(defaultType === 'love' || defaultType === 'career') && <TimingTimeline result={result} type={defaultType} />}
 
-          {birth && (
-            <section aria-label="이 결과로 더 하기" style={{ padding: `0 ${G}px ${HANJI.sectionPad}px` }}>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                {actions.map(({ label, action, primary }) => (
-                  <button key={label} type="button" onClick={action}
-                    style={{ ...hanjiButton(false), flex: primary ? '1 1 100%' : '1 1 0', ...(primary ? {} : { minHeight: 46, fontSize: 14.5, padding: '0 12px' }) }}>{label}</button>
-                ))}
-              </div>
-              {/* 매일 다시 올 이유 — 운 도감 오늘 카드. 오늘의 사주는 위에 카드가 이미 있다 */}
-              {defaultType !== 'today' && <div style={{ marginTop: 12 }}><DogamEntry compact /></div>}
-            </section>
-          )}
-
-          {/* 탭 — 글자만, 고른 탭 아래 붉은 줄 */}
-          <div role="tablist" style={{ display: 'flex', gap: 2, padding: `0 ${G - 8}px`, borderBottom: `1px solid ${HANJI.rule}`, overflowX: 'auto', scrollbarWidth: 'none' }}>
-            {visibleTabs.map(id => TABS.find(t => t.id === id)!).map(t => {
-              const on = tab === t.id;
-              return (
-                <button key={t.id} type="button" role="tab" aria-selected={on} onClick={() => setTab(t.id)}
-                  style={{ flex: '0 0 auto', minHeight: 48, padding: '0 10px', background: 'transparent', border: 'none', cursor: 'pointer', whiteSpace: 'nowrap',
-                    fontFamily: SERIF, fontSize: 16, fontWeight: on ? 700 : 500, color: on ? HANJI.ink : HANJI.ink3,
-                    boxShadow: on ? `inset 0 -3px 0 ${HANJI.seal}` : 'none' }}>
-                  {t.ko}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* 풀이는 탭과 무관하게 늘 마운트 — 다른 탭을 보는 동안 뒤에서 미리 쓴다 */}
-          <div style={{ display: tab === 'ai' ? 'block' : 'none', padding: `${HANJI.sectionPad}px ${G}px 0` }}>
-            {/* 오늘의 사주 — 버튼을 누르기 전엔 풀이 탭이 통째로 비어 보였다 (2026-12-22 "왜 풀이가 안 보여"). 탭 안에도 같은 버튼을 둔다 */}
+          {/* 풀이 → 흐름 → 궁합 → 다 읽었어요 → 다음 풀이 → 나누고 더 보기. 탭 없이 아래로 이어진다 */}
+          <div style={{ padding: `0 ${G}px` }}>
+            {/* 연애·직업 풀이는 첫 편이 붓 자국을 스스로 긋는다. 오늘의 사주와 로그인 안내 칸은 없어서 여기서 긋는다 */}
+            {(defaultType === 'today' || (!loggedIn && !!birth)) && <HanjiDivider />}
+            {/* 오늘의 사주 — 풀이는 버튼을 눌러야 쓴다 (2026-12-22). 누르기 전에는 이 자리에 같은 버튼을 둔다 */}
             {!showReading && (
               <div>
                 <p style={{ ...HANJI_TYPE.strong, margin: 0 }}>에너지·집중·주의 세 편으로 오늘을 자세히 풀어 드려요.</p>
@@ -2365,19 +2322,40 @@ function ClassicResultView({ result, defaultType = 'full', cachedSections, cache
                   ? <PreviewGate type={defaultType} onLogin={() => onLogin?.()} />
                   : <ReadingTab birth={birth} initialType={defaultType}
                       cachedSections={cachedSections} cachedOldVoice={cachedOldVoice} onReadingId={onReadingId} onShare={onShare} onShareReading={shareReading}
-                      onSections={onSections} hanji={data} />}
-                {loggedIn && birth && <NextReadings type={defaultType} />}
+                      onSections={onSections} hanji={data} actionsSlot={tailSlot} />}
               </div>
             )}
           </div>
-          {/* exit 를 기다리지 않는다 — 탭을 누르면 바로 바뀌어야 한다 */}
-          {tab !== 'ai' && (
-            <motion.div key={tab} className="hj-tab" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.15 }}
-              style={{ padding: `36px ${G}px 0`, display: 'flex', flexDirection: 'column', gap: 0 }}>
-              {tab === 'flow'    && <ImportantDayCard fp={fp} sex={birth?.sex ?? null} applyHapHwa={birth?.applyHapHwa ?? false} m={m} />}
-              {tab === 'flow'    && <FlowTab fp={fp} sex={birth?.sex ?? null} applyHapHwa={birth?.applyHapHwa ?? false} m={m} />}
-              {tab === 'gunghap' && <GunghapTab result={result} />}
-            </motion.div>
+
+          {parts.includes('flow') && (
+            <div style={{ padding: `${HANJI.sectionPad}px ${G}px 0`, display: 'flex', flexDirection: 'column', gap: 0 }}>
+              <ImportantDayCard fp={fp} sex={birth?.sex ?? null} applyHapHwa={birth?.applyHapHwa ?? false} m={m} />
+              <FlowTab fp={fp} sex={birth?.sex ?? null} applyHapHwa={birth?.applyHapHwa ?? false} m={m} />
+            </div>
+          )}
+          {parts.includes('gunghap') && (
+            <div style={{ padding: `${HANJI.sectionPad}px ${G}px 0`, display: 'flex', flexDirection: 'column', gap: 0 }}>
+              <GunghapTab result={result} />
+            </div>
+          )}
+
+          <div style={{ padding: `0 ${G}px` }}>
+            <div ref={setTailSlot} />
+            {loggedIn && birth && showReading && <NextReadings type={defaultType} />}
+          </div>
+
+          {/* 공유·다른 화면으로 가는 버튼 — 풀이 앞에 있으면 읽는 흐름이 끊겨서 맨 끝에 둔다 (2026-12-24 사용자 의견) */}
+          {birth && (
+            <HanjiSection style={{ marginTop: HANJI.sectionPad, paddingBottom: 0 }}>
+              <HanjiChapter mark="同行" title="나누고 더 보기" />
+              <div style={{ marginTop: 18, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                {actions.filter(x => !(shareReading && x.primary)).map(({ label, action, primary }) => (
+                  <button key={label} type="button" onClick={action}
+                    style={{ ...hanjiButton(!!primary), flex: primary ? '1 1 100%' : '1 1 0', ...(primary ? {} : { minHeight: 46, fontSize: 14.5, padding: '0 12px' }) }}>{label}</button>
+                ))}
+              </div>
+              {/* 운 도감 오늘 카드 입구는 위 흐름(중요한 날) 안에 이미 있다 — 여기서 또 내지 않는다 */}
+            </HanjiSection>
           )}
         </div>
       </div>
@@ -3198,10 +3176,10 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
                     </>
                   )}
                 </div>
-                {/* 이름 — 선택. 사주 계산에는 쓰이지 않고, 한글 이름을 넣으면 결과에 "이름의 소리" 편이 나온다 (lib/saju/name-sound) */}
+                {/* 이름 — 선택. 사주 계산에는 쓰이지 않고 결과 표지와 풀이 글에 이 이름으로 나온다. "이름의 소리" 편은 뺐다 (2026-12-24 사용자 의견) */}
                 <div style={{ marginTop: fieldGap }}>
                   <label htmlFor="sj-name" style={labelStyle}>
-                    이름 <span style={{ fontWeight: 400, color: HANJI.ink3 }}>· 선택 · 한글로 넣으면 이름의 소리도 풀어 드려요</span>
+                    이름 <span style={{ fontWeight: 400, color: HANJI.ink3 }}>· 선택 · 결과에 이 이름으로 나와요</span>
                   </label>
                   <input
                     id="sj-name" type="text" placeholder="예) 홍길동" maxLength={20} value={form.name} autoComplete="name"
