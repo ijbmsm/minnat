@@ -134,7 +134,7 @@ JSON 하나만 써요. 앞뒤 설명 없이. 모양:
 </examples>`;
 
 /** 사용자 메시지 — 근거를 위에, 할 일을 맨 아래에 (긴 자료는 위, 질문은 끝) */
-export function reportUserMessage(r: Report2027Data, situation: Situation | null = null): string {
+export function reportUserMessage(r: Report2027Data, situation: Situation | null = null, canon: string[] = []): string {
   const idx = factIndex(r);
   const pick = (prefix: string) => [...idx.values()].filter(f => f.id.startsWith(prefix)).map(f => `  ${f.id}: ${f.text}`);
   const lines: string[] = ['<facts>'];
@@ -152,6 +152,8 @@ export function reportUserMessage(r: Report2027Data, situation: Situation | null
   const terms = [...idx.values()].filter(f => f.id.startsWith('T.')).map(f => `  ${f.id}: ${f.text}`);
   if (terms.length) lines.push('<terms>', ...terms, '</terms>');
   if (situation) lines.push(`<reader>${SITUATION_HINT[situation]}</reader>`);
+  // 줄기 — 이 사람의 다른 풀이(종합·연애·직업)와 같은 말을 쓰게 (canon.ts). 근거(b)로 달 fact 는 아니다
+  if (canon.length) lines.push('<canon>', '  이 사람의 다른 풀이도 아래 말로 쓰여 있어요. 성격·돈·인연을 말할 때 여기서 벗어나지 않아요. 문장의 b 에는 넣지 않아요.', ...canon.map(l => `  - ${l}`), '</canon>');
   lines.push(`<context>바탕 이미지: ${r.image}. 태어난 시간 ${r.hourKnown ? '반영' : '모름. 시간까지 넣으면 달이 바뀔 수 있다는 말은 화면이 따로 한다'}.</context>`);
   lines.push('위 facts 로 2027 새해 운세 JSON 을 써요. 12달을 빠짐없이, 달마다 line·more·todo 세 문장, 문장마다 b 를 넣어요. 모든 문장은 해요체예요.');
   return lines.join('\n');

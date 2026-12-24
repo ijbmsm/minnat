@@ -121,11 +121,16 @@ describe('풀이 프롬프트 — 이 차트만의 근거를 실제로 넘긴다
   const fp = calcSajuServer(1990, 6, 15, 14, 'female', 127, 0, 'midnight');
 
   it('운 흐름 연도표·정해진 달이 user 메시지에 들어간다 (2.5.0 은 계산만 하고 빠뜨렸다)', () => {
-    for (const type of ['full', 'love', 'career', 'today'] as const) {
+    for (const type of ['full', 'love', 'career'] as const) {
       const { user } = buildPrompt(buildFactSheet(fp, 'free', type, {}), { tier: 'free', type, sex: 'female' });
       expect(user, type).toContain('[정해진 시기');
       expect(user, type).toContain('[정해진 달');
+      expect(user, type).toContain('[줄기');
     }
+    // 오늘의 사주는 올해·내년 점수 두 줄만 받는다 — 10년 표와 좋은 달은 다른 풀이의 몫
+    const today = buildPrompt(buildFactSheet(fp, 'free', 'today', {}), { tier: 'free', type: 'today', sex: 'female' }).user;
+    expect(today).toContain('[운 흐름');
+    expect(today).not.toContain('[정해진 달');
   });
 
   it('말투 규칙에 베껴 쓸 공감 예문이 없다 — 예문이 실제 풀이에 그대로 나왔다', () => {
@@ -173,7 +178,30 @@ describe('풀이 프롬프트 — 이 차트만의 근거를 실제로 넘긴다
     const { user } = buildPrompt(buildFactSheet(fp, 'free', 'full', {}), { tier: 'free', type: 'full', sex: 'female' });
     const from = user.indexOf('[정해진 달');
     const block = user.slice(from, user.indexOf('\n\n', from));
-    expect(block.split('\n')).toHaveLength(5);
+    // 종합은 전체 흐름 한 줄 + "분야별 해·달은 다른 풀이가 다룬다" 한 줄 (2026-12-24 재료를 풀이마다 갈랐다)
+    expect(block.split('\n')).toHaveLength(3);
     expect(block).not.toMatch(/\((정관|편관|정재|편재|식신|상관|정인|편인|비견|겁재|수|목|화|토|금)\)/);
+  });
+});
+
+describe('풀이마다 재료를 가른다 — 같은 달·해를 네 풀이가 되풀이하지 않게', () => {
+  const fp = calcSajuServer(1990, 6, 15, 14, 'female', 127, 0, 'midnight');
+  const userOf = (type: 'full' | 'love' | 'career') => buildPrompt(buildFactSheet(fp, 'free', type, {}), { tier: 'free', type, sex: 'female' }).user;
+  const picks = (u: string) => u.slice(u.indexOf('[정해진 시기'), u.indexOf('\n\n', u.indexOf('[정해진 달')));
+
+  it('연애운은 연애만, 직업운은 일·돈만, 종합은 전체만 받는다', () => {
+    expect(picks(userOf('love'))).toMatch(/연애가 가장 좋은 해/);
+    expect(picks(userOf('love'))).not.toMatch(/재물이|일이 가장|전체가/);
+    expect(picks(userOf('career'))).toMatch(/일이 가장 좋은 해/);
+    expect(picks(userOf('career'))).not.toMatch(/연애가/);
+    expect(picks(userOf('full'))).toMatch(/전체가 가장 좋은 해/);
+    expect(picks(userOf('full'))).not.toMatch(/연애가|재물이/);
+  });
+
+  it('줄기는 풀이가 달라도 같은 줄이다', () => {
+    const stem = (u: string) => u.slice(u.indexOf('[줄기'), u.indexOf('\n\n', u.indexOf('[줄기')));
+    expect(stem(userOf('love'))).toBe(stem(userOf('career')));
+    expect(stem(userOf('love'))).toBe(stem(userOf('full')));
+    expect(stem(userOf('full'))).toMatch(/성격: .+\n- 오행: .+\n- 돈: .+\n- 인연: /);
   });
 });

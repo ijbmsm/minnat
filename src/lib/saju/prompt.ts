@@ -19,6 +19,7 @@ import { nearDaeun } from './features/focus';
 import { kstYear, kstDate, sijinClock } from './time';
 import { VOICE_RULES, NATAL_BODY_RULE, TITLE_RULE } from './voice';
 import { chartTraits } from './chart-traits';
+import { canonBlock } from './canon';
 
 // 렌즈(기능)별 정의는 features/ 로 옮겼다. 기존 import 경로를 위해 같은 이름으로 다시 내보낸다.
 export { loveFocusSignals, careerFocusSignals, HONGYEOM_MAP } from './features';
@@ -75,7 +76,7 @@ export function buildPrompt(
 
   // 앞으로 10년 운 흐름 — 엔진 계산값. 시기는 여기서만 고른다 (다시 풀어도 같은 연도)
   const flowIn = flowInputFromFacts(fs, sex);
-  const flowBlock = flowPromptBlock(flowIn, kstYear(), kstDate().month);
+  const flowBlock = flowPromptBlock(flowIn, kstYear(), kstDate().month, type);
   // "올해" 섹션이 있는 풀이만 — 올해 들어온 기운과 남은 달 (연말엔 [정해진 달] 이 내년 것이라 따로 준다)
   const thisYearBlock = spec.sections.some(s => s.label === '올해')
     ? `\n\n${thisYearPromptBlock(flowIn, kstYear(), kstDate().month)}`
@@ -206,7 +207,7 @@ ${VOICE_RULES}
 6. 구체적으로 — "좋다/나쁘다" 뭉뚱그리기 금지. 어떤 상황에서 어떻게 나타나는지 장면으로.
 7. 타이밍이 있는 섹션은 "2028년", "30대 초반" 처럼 연도·나이대를 1개 이상 써 (간지 이름 말고 숫자로).
    "좋은 해"·"조심할 해"는 사용자 메시지의 [정해진 시기]에 적힌 연도만, 달은 [정해진 달]에 적힌 달만 써. 다른 해·달을 지어내지 마. 점수 숫자는 본문에 쓰지 마.
-   내년·연애·돈·일 섹션은 [정해진 달]에서 달 하나 이상을 골라 "그 달에 무슨 일이 생기기 쉬운지" 장면으로 써.
+   시기를 다루는 섹션은 [정해진 달]에 달이 적혀 있으면 하나 이상을 골라 "그 달에 무슨 일이 생기기 쉬운지" 장면으로 써. [정해진 시기]·[정해진 달]에 없는 분야의 해·달은 말하지 마.
    올해 섹션은 [올해] 블록의 "올해 들어온 기운"(쉬운 말 그대로)과 "올해 남은 달" 중 하나 이상을 문장에 꼭 넣어. 근거 없는 "마무리 잘 해" 류로만 채우지 마.
 8. 신살·격국은 팩트시트에 없으면 근거로 삼지 마.
 9. 사용자 메시지의 [모순 금지 규칙]을 반드시 지켜. 신강약에 반하는 오행 보완 권장은 오답이다.
@@ -237,6 +238,8 @@ ${sections}`;
 가장 센 쪽: ${traits.plain}
 한 줄: ${traits.line}
 키워드: ${traits.keywords.join(', ')}
+
+${canonBlock({ stem: dm.stem, image: dm.image, ratios: adv.strengths.ratios, bodyStrength, elements, tenGodCounts, sex, flow: flowIn, year: kstYear() })}
 
 [격국 · 용신]
 격국: ${adv.geokGuk.name}${adv.geokGuk.projected ? ' (투간 확인)' : ' (추정)'}

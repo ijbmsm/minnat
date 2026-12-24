@@ -99,10 +99,10 @@ async function main() {
   })());
 
   if (only.includes('report') && !twoStage) jobs.push((async () => {
-    const { reportDataFor, report2027Chart, parseReportJson } = await import('../src/lib/saju/report2027-server');
+    const { reportDataFor, reportCanonFor, report2027Chart, parseReportJson } = await import('../src/lib/saju/report2027-server');
     const { REPORT_SYSTEM, reportUserMessage, validateReport, reportQuality } = await import('../src/lib/saju/report2027-prompt');
     const data = reportDataFor(ME);
-    const user = reportUserMessage(data, 'office');
+    const user = reportUserMessage(data, 'office', reportCanonFor(ME));
     const t0 = Date.now();
     const res = await callSajuLLM({ label: 'review:report2027', system: REPORT_SYSTEM, user, maxTokens: 10000 });
     const raw = parseReportJson(res.text);
