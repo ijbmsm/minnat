@@ -61,7 +61,7 @@ export const INTL_CITIES: readonly IntlCity[] = [
   { id: 'taipei', name: { en: 'Taipei, Taiwan', ja: '台北（台湾）' }, tz: 'Asia/Taipei', lon: 121.56 },
   { id: 'shanghai', name: { en: 'Shanghai, China', ja: '上海（中国）' }, tz: 'Asia/Shanghai', lon: 121.47 },
   { id: 'beijing', name: { en: 'Beijing, China', ja: '北京（中国）' }, tz: 'Asia/Shanghai', lon: 116.4 },
-  { id: 'seoul', name: { en: 'Seoul, South Korea', ja: 'ソウル（韓国）' }, tz: 'Asia/Seoul', lon: 126.98 },
+  { id: 'seoul', name: { en: 'Seoul, South Korea', ja: 'ソウル（韓国）' }, tz: 'Asia/Seoul', lon: 127.0 }, // 한국어 화면의 서울과 같은 값 (126.98 이면 홀수 시 32분 출생의 시주가 갈렸다)
   { id: 'busan', name: { en: 'Busan, South Korea', ja: '釜山（韓国）' }, tz: 'Asia/Seoul', lon: 129.08 },
   { id: 'tokyo', name: { en: 'Tokyo, Japan', ja: '東京' }, tz: 'Asia/Tokyo', lon: 139.69 },
   { id: 'yokohama', name: { en: 'Yokohama, Japan', ja: '横浜' }, tz: 'Asia/Tokyo', lon: 139.64 },

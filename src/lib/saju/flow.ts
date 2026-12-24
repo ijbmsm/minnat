@@ -326,13 +326,13 @@ function scoreRaw(inp: FlowInput, stem: Stem, branch: Branch): Raw {
   const yearB = at('년');
   if (dayB) {
     if (pairIn(YUKHAP, branch, dayB)) {
-      push(r, 'love', 12, '연인·배우자와 마음이 잘 맞아 가까워지기 쉬워요');
+      push(r, 'love', 12, '가까운 사람과 마음이 잘 맞아 사이가 깊어지기 쉬워요');
       push(r, 'total', 3, '');
     } else if (samhapWith(branch, dayB)) {
-      push(r, 'love', 5, '연인·배우자와 손발이 잘 맞아요');
+      push(r, 'love', 5, '가까운 사람과 손발이 잘 맞아요');
     }
     if (pairIn(CHUNG, branch, dayB)) {
-      push(r, 'love', -10, '연인·배우자와 부딪혀서 관계가 크게 바뀔 수 있어요');
+      push(r, 'love', -10, '가까운 사람과 부딪혀서 사이가 크게 바뀔 수 있어요');
       push(r, 'total', -4, '내 자리(일지)가 흔들려서 이사나 관계 변화가 생기기 쉬워요');
     }
   }
@@ -361,7 +361,10 @@ function finalize(raw: Raw): Record<FlowDomain, number> {
     love:   base + adj.love,
     money:  base + adj.money,
     career: base + adj.career,
-    total:  base + adj.total + (adj.love + adj.money + adj.career) / 6,
+    // 총운 = 바탕 + 총운 보정 + 세 분야 보정의 평균. 2026-12-24 까지는 평균의 절반(/6)이라, 세 분야가 모두 오른 날
+    // 총점이 셋 다보다 낮게 나왔다 (연애 73·돈 73·일 78 인데 총점 68). 사용자 결정으로 평균(/3)으로 바꿨다.
+    // 바꾸면 report2027-percentile.ts 표를 다시 만든다 (scripts/report2027-percentile.ts)
+    total:  base + adj.total + (adj.love + adj.money + adj.career) / 3,
   };
 }
 
@@ -470,22 +473,50 @@ export function flowPeaks(inp: FlowInput, thisYear: number, monthNow: number): {
   return { from, years, best, worst };
 }
 
-/** AI 프롬프트용 — 앞으로 10년 영역별 점수와 정해진 "좋은 해". 같은 사주면 언제 풀어도 같은 연도가 나온다. */
-export function flowPromptBlock(inp: FlowInput, thisYear: number, monthNow: number): string {
-  const years = yearFlow(inp, thisYear, 11);
-  const { best, worst } = flowPeaks(inp, thisYear, monthNow);
+/** 풀이마다 받는 재료의 범위 — 연애운은 연애만, 직업운은 일·돈만, 종합은 전체 흐름만, 오늘은 올해·내년 한 줄만 */
+export type FlowLens = 'all' | 'full' | 'love' | 'career' | 'today';
+const LENS_DOMAINS: Record<FlowLens, FlowDomain[]> = {
+  all: ['total', 'love', 'money', 'career'], full: ['total'], love: ['love'], career: ['career', 'money'], today: ['total'],
+};
+const SCORE_KO: Record<FlowDomain, string> = { total: '총운', love: '연애', money: '재물', career: '일' };
+const YEAR_KO: Record<FlowDomain, string> = { total: '전체가', love: '연애가', money: '재물이', career: '일이' };
+
+/**
+ * AI 프롬프트용 — 앞으로 10년 점수와 정해진 "좋은 해"·"좋은 달". 같은 사주면 언제 풀어도 같은 연도가 나온다.
+ *
+ * lens (2026-12-24): 예전엔 네 풀이가 전부 같은 표(네 분야 × 10년 + 네 분야의 좋은 달)를 받아서, 어느 풀이를 열어도
+ * "6월 조심 / 8월 부수입 / 11·12월 / 2031·2032년" 이 되풀이됐다 (사용자 비평: "따로 산 풀이가 같은 말", "재탕").
+ * 풀이마다 자기 분야의 재료만 받는다 — 같은 사실을 여러 풀이가 말할 수 없게 재료를 나눈다. 숫자는 같은 계산이라 서로 어긋나지 않는다.
+ */
+export function flowPromptBlock(inp: FlowInput, thisYear: number, monthNow: number, lens: FlowLens = 'all'): string {
+  const domains = LENS_DOMAINS[lens];
+  const years = yearFlow(inp, thisYear, lens === 'today' ? 2 : 11);
+  const { best, worst, from } = flowPeaks(inp, thisYear, monthNow);
   const lines = years.map(p =>
-    `  ${p.year}년(${p.stem}${p.branch}): 총운 ${p.scores.total} · 연애 ${p.scores.love} · 재물 ${p.scores.money} · 일 ${p.scores.career}`);
+    `  ${p.year}년(${p.stem}${p.branch}): ${domains.map(d => `${SCORE_KO[d]} ${p.scores[d]}`).join(' · ')}`);
+  const head = '[운 흐름 — 엔진이 계산한 점수. 0~100, 50=보통. 78 이상 아주 좋음 · 62 이상 좋음 · 42 이상 보통 · 그 아래 조심]';
+  if (lens === 'today') return [head, ...lines].join('\n');
   const yrs = (a: number[]) => a.map(y => `${y}년`).join(', ');
+  // 가장 낮은 해가 "조심" 등급(42 미만, toneOf)일 때만 조심할 해라고 부른다. 화면은 47점을 "보통" 이라고 그리는데
+  // 글이 "조심할 해" 라고 겁을 주면 둘이 다른 말을 한다 (2026-12-24 사용자 비평).
+  const low = (d: FlowDomain) => {
+    const y = worst[d];
+    const sc = years.find(p => p.year === y)?.scores[d] ?? 50;
+    return toneOf(sc) === '주의'
+      ? `조심할 해: ${y}년`
+      : `${from}년부터 10년 중 가장 낮은 해: ${y}년 (등급은 보통 — "속도를 늦추는 해" 라고만 불러. "가장 낮은 해" 라고 쓰지 마 — 위 표의 지난 해가 더 낮을 수 있다. "조심할 해는 아니다" 처럼 이 구분을 글에 설명하지도 마)`;
+  };
+  const elsewhere = lens === 'full'
+    ? ['  (연애·일·돈의 해와 달은 여기 없다 — 연애운·직업운 풀이가 다룬다. 이 풀이는 전체 흐름으로 말하고, 분야별 연도·달을 지어내지 마.)']
+    : lens === 'love' ? ['  (일·돈의 해와 달은 여기 없다 — 이 풀이는 연애만 말한다.)']
+    : lens === 'career' ? ['  (연애의 해와 달은 여기 없다 — 이 풀이는 일과 돈만 말한다.)'] : [];
   return [
-    '[운 흐름 — 엔진이 계산한 점수. 0~100, 50=보통]',
+    head,
     ...lines,
     '[정해진 시기 — 시기를 말할 땐 이 연도만 써]',
-    `  연애가 가장 좋은 해: ${yrs(best.love)} / 조심할 해: ${worst.love}년`,
-    `  재물이 가장 좋은 해: ${yrs(best.money)} / 조심할 해: ${worst.money}년`,
-    `  일이 가장 좋은 해: ${yrs(best.career)} / 조심할 해: ${worst.career}년`,
-    `  전체가 가장 좋은 해: ${yrs(best.total)}`,
-    ...monthPickLines(inp, flowPeaks(inp, thisYear, monthNow).from),
+    ...domains.map(d => `  ${YEAR_KO[d]} 가장 좋은 해: ${yrs(best[d])} / ${low(d)}`),
+    ...monthPickLines(inp, from, domains, lens === 'love' || lens === 'career'),
+    ...elsewhere,
   ].join('\n');
 }
 
@@ -537,22 +568,34 @@ export function monthPicks(inp: FlowInput, year: number): Record<FlowDomain, { b
   for (const d of FLOW_DOMAINS) {
     const best = [...months].sort((a, b) => b.scores[d] - a.scores[d] || (a.month ?? 0) - (b.month ?? 0)).slice(0, 2)
       .sort((a, b) => (a.month ?? 0) - (b.month ?? 0));
-    const worst = [...months].sort((a, b) => a.scores[d] - b.scores[d] || (a.month ?? 0) - (b.month ?? 0))[0];
+    // 가장 낮은 점수가 동점이면 늦은 달 — 2027 카드·새해 운세(wrapped.ts, report2027.ts)와 같은 규칙 (2026-12-24 엔진 일치 검사: 13.7% 가 다른 달을 봤다)
+    const worst = [...months].sort((a, b) => a.scores[d] - b.scores[d] || (b.month ?? 0) - (a.month ?? 0))[0];
     out[d] = { best, worst };
   }
   return out;
 }
 
-function monthPickLines(inp: FlowInput, year: number): string[] {
+function monthPickLines(inp: FlowInput, year: number, domains: readonly FlowDomain[] = FLOW_DOMAINS, more = false): string[] {
   const picks = monthPicks(inp, year);
+  const months = monthFlow(inp, year);
   const fmt = (p: FlowPoint, d: FlowDomain) => {
     const why = plainReason(p, d);
     return why ? `${p.month}월(${why})` : `${p.month}월`;
   };
+  // 자기 분야만 다루는 풀이(연애운·직업운)는 좋은 달 둘 말고도 "좋음" 등급(62 이상)인 달을 둘까지 더 받는다 —
+  // 새해 운세가 "3월도 좋은 때" 라고 하는데 연애운은 11·12월만 알아서 서로 다른 말을 했다
+  const extra = (d: FlowDomain) => {
+    if (!more) return '';
+    const got = new Set(picks[d].best.map(p => p.month));
+    const rest = months.filter(p => !got.has(p.month) && p.scores[d] >= 62)
+      .sort((a, b) => b.scores[d] - a.scores[d] || (a.month ?? 0) - (b.month ?? 0)).slice(0, 2)
+      .sort((a, b) => (a.month ?? 0) - (b.month ?? 0));
+    return rest.length ? ` / 그 밖에 좋은 달 ${rest.map(p => fmt(p, d)).join(', ')}` : '';
+  };
   return [
     `[정해진 달 — ${year}년 안에서 달을 말할 땐 이 달만 써. 괄호는 그 달에 실제로 생기는 일]`,
-    ...FLOW_DOMAINS.map(d =>
-      `  ${DOMAIN_KO[d]}: 좋은 달 ${picks[d].best.map(p => fmt(p, d)).join(', ')} / 조심할 달 ${fmt(picks[d].worst, d)}`),
+    ...domains.map(d =>
+      `  ${DOMAIN_KO[d]}: 좋은 달 ${picks[d].best.map(p => fmt(p, d)).join(', ')}${extra(d)} / 조심할 달 ${fmt(picks[d].worst, d)}`),
   ];
 }
 

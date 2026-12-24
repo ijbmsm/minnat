@@ -4,14 +4,9 @@
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/service';
-import { Ratelimit } from '@upstash/ratelimit';
-import { Redis } from '@upstash/redis';
+import { rateTake } from '@/lib/pg-kv';
 import { ipHashFrom } from '@/lib/saju/credits';
 import { cleanId, cleanPath, cleanProps, deviceOf, isBotUA, isSiteEvent, referrerHost } from '@/lib/site-events';
-
-const limiter = process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN
-  ? new Ratelimit({ redis: Redis.fromEnv(), limiter: Ratelimit.slidingWindow(240, '10 m'), prefix: 'rl:t' })
-  : null;
 
 const NO_CONTENT = () => new NextResponse(null, { status: 204 });
 
@@ -29,12 +24,10 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   }
   if (!isSiteEvent(body.e)) return NO_CONTENT();
 
-  if (limiter) {
+  {
+    // 10분에 240번까지. 세지 못해도 측정은 계속한다
     const key = (await ipHashFrom(req.headers)) ?? 'noip';
-    try {
-      const { success } = await limiter.limit(key);
-      if (!success) return NO_CONTENT();
-    } catch { /* 레디스가 죽어도 측정은 계속 */ }
+    if ((await rateTake(`rl:t:${key}`, 240, 600)) === false) return NO_CONTENT();
   }
 
   const src = typeof body.src === 'string' ? body.src.toLowerCase().replace(/[^a-z0-9_.-]/g, '').slice(0, 40) || null : null;

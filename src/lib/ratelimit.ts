@@ -1,25 +1,19 @@
-import { Ratelimit } from "@upstash/ratelimit";
-import { Redis } from "@upstash/redis";
+/**
+ * 횟수 제한 — Postgres (lib/pg-kv.ts, supabase/062).
+ * 2026-12-24 까지는 Upstash Redis 였다. 부르는 쪽 모양(createLimiter·checkRateLimit)은 그대로 뒀다.
+ * 창은 고정 창이다 (예전엔 미끄러지는 창): "10분에 5번" 은 10분 칸마다 5번이라, 칸이 넘어가는 순간에는 잠깐 두 배까지 통과할 수 있다.
+ */
+import { rateTake } from "@/lib/pg-kv";
 
-function getRedis() {
-  if (!process.env.UPSTASH_REDIS_REST_URL || !process.env.UPSTASH_REDIS_REST_TOKEN) {
-    return null;
-  }
-  // 레디스가 죽었을 때 재시도로 요청이 몇 초씩 묶이지 않게 한 번만 시도한다.
-  return Redis.fromEnv({ retry: { retries: 0, backoff: () => 0 } });
-}
+export interface Limiter { prefix: string; requests: number; windowSec: number }
 
-export function createLimiter(prefix: string, requests: number, window: string) {
-  const redis = getRedis();
-  if (!redis) return null;
+const UNIT: Record<string, number> = { s: 1, m: 60, h: 3600, d: 86400 };
 
-  return new Ratelimit({
-    redis,
-    limiter: Ratelimit.slidingWindow(requests, window as Parameters<typeof Ratelimit.slidingWindow>[1]),
-    prefix: `rl:${prefix}`,
-    // 1.5초 안에 답이 없으면 통과시킨다 (ratelimit 자체 옵션).
-    timeout: 1500,
-  });
+/** window: "10 m", "1 d" 처럼 숫자 + 단위(s·m·h·d) */
+export function createLimiter(prefix: string, requests: number, window: string): Limiter {
+  const m = /^(\d+)\s*([smhd])$/.exec(window.trim());
+  if (!m) throw new Error(`ratelimit window 형식 오류: ${window}`);
+  return { prefix: `rl:${prefix}`, requests, windowSec: Number(m[1]) * UNIT[m[2]] };
 }
 
 export const postLimiter = createLimiter("post", 5, "10 m");
@@ -27,18 +21,11 @@ export const likeLimiter = createLimiter("like", 30, "1 m");
 export const reportLimiter = createLimiter("report", 3, "10 m");
 
 export async function checkRateLimit(
-  limiter: Ratelimit | null,
+  limiter: Limiter | null,
   key: string
 ): Promise<{ allowed: boolean; remaining?: number }> {
   if (!limiter) return { allowed: true };
-
-  // 레디스 장애(주소 없음·타임아웃 등)로 글쓰기·좋아요·궁합 링크가 통째로
-  // 500이 나지 않게, 제한 확인이 실패하면 통과시키고 로그만 남긴다.
-  try {
-    const { success, remaining } = await limiter.limit(key);
-    return { allowed: success, remaining };
-  } catch (err) {
-    console.warn("[ratelimit] check failed, allowing request:", (err as Error)?.message ?? err);
-    return { allowed: true };
-  }
+  // 세지 못하면(DB 오류) 통과시킨다 — 글쓰기·좋아요·궁합 링크가 통째로 막히지 않게. 실패는 pg-kv 가 로그로 남긴다
+  const ok = await rateTake(`${limiter.prefix}:${key}`, limiter.requests, limiter.windowSec);
+  return { allowed: ok !== false };
 }

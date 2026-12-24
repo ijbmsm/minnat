@@ -64,7 +64,13 @@ export function trackingOptedOut(search: string, store: Pick<Storage, "getItem" 
   }
 }
 
+/** 내 컴퓨터에서 띄운 개발 서버인지 — 로컬도 운영 DB 를 보기 때문에 기록을 보내면 방문 수치가 오염된다 (2026-12-24: 화면 캡처로 124건이 쌓였다) */
+export function isLocalHost(hostname: string): boolean {
+  return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]" || hostname.endsWith(".local");
+}
+
 function optedOut(): boolean {
+  if (isLocalHost(window.location.hostname)) return true;
   let store: Storage | null = null;
   try { store = window.localStorage; } catch { /* 사생활 모드 등 */ }
   return trackingOptedOut(window.location.search, store);

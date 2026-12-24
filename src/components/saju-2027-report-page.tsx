@@ -6,57 +6,40 @@
  * 과업 4단계 (UX 체크리스트): ① 생일·시간 넣기 → ② 내 2027 핵심(점수·열두 달 막대·좋은 달) 무료로 보기
  *   → ③ 결제하면 뭘 더 받는지 (잠긴 편 제목 + 샘플 전체) → ④ 결제.
  * 무료 맛보기는 계산값만 써서 AI 비용이 0 이다. 글은 결제가 확인된 주문에만 만든다.
- * 페이앱 계정 값이 없으면(지금) 결제 버튼은 fake door — 돈은 받지 않고, 무료로 열지도 않고 샘플을 보여 준다.
+ * 결제는 페이앱 실결제다 (상품표 paywall/catalog.ts).
+ * 화면은 한지 디자인 (2026-12-24, docs/saju-hanji-spec.md): 먹색 머리 → 입력 → 내 2027(계산 편들) → 새해 운세 칸(겹테두리, 결제).
  */
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { INK } from "@/lib/saju-ink";
 import { track } from "@/lib/analytics";
 import { BirthDateInput } from "./saju-birth-input";
 import { GoldButton } from "./saju-compat-ui";
 import { CheckoutSheet, ev, usePaywall } from "./saju-paywall";
-import { MonthBars, Report2027Full, SANS, SERIF } from "./saju-2027-report";
-import { SAJU_CARD, SajuAccent, SajuCard, SajuKicker, SajuRule } from "./saju-ui";
+import { MonthBars, Report2027Frame, Report2027Full } from "./saju-2027-report";
+import { SajuAccent } from "./saju-ui";
+import { HanjiCtx, HanjiPanel } from "./saju-hanji-panel";
+import { SIJIN, SijinChart, sijinTime, sijinValueOf } from "./saju-sijin";
+import {
+  HANJI, HANJI_TYPE, SUMUK,
+  HanjiChapter, HanjiLead, HanjiMeter, HanjiNote, HanjiRows, hanjiCell, hanjiChoice, hanjiField, hanjiFieldLabel,
+} from "./saju-hanji";
 import type { Stem } from "@/lib/saju/constants";
 import { priceOf, won } from "@/lib/saju/paywall/catalog";
 import { PAYAPP_SCRIPT } from "@/lib/saju/paywall/payapp";
 import type { PayResult } from "@/lib/saju/paywall/adapter";
-import { REMEMBER_KEY, parseRemembered } from "@/lib/saju/remember";
+import { REMEMBER_KEY, parseRemembered, type RememberedBirth } from "@/lib/saju/remember";
 import type { Report2027Chart, Report2027Data, Report2027Teaser } from "@/lib/saju/report2027";
 import { SITUATIONS, SITUATION_LABEL, type Report2027Text, type Situation } from "@/lib/saju/report2027-prompt";
 
-interface Person { year: number; month: number; day: number; hour: number | null; minute: number; sex: "male" | "female"; longitudeE: number; dayBoundaryRule: "midnight" }
+// 좋은 달·센 분야 강조는 이 사람 일간 오행 색 하나 (SajuAccent 가 정한다). 붉은색은 표식·꼬리표·결제에만
+const ACCENT = "var(--sj-accent, var(--sj-gold))";
+
+interface Person { year: number; month: number; day: number; hour: number | null; minute: number; sex: "male" | "female"; longitudeE: number; dayBoundaryRule: "midnight" | "zi_hour" }
 const PENDING_KEY = "saju:report2027:pending";
 const PAID_WAIT_MS = 4000;
 const PAID_WAIT_TRIES = 150; // 4초 x 150 = 10분
 const PENDING_SIT_KEY = "saju:report2027:situation";
 const DOMAIN_ROWS = [["career", "일"], ["money", "돈"], ["love", "연애"]] as const;
-
-const field = {
-  width: "100%", boxSizing: "border-box" as const, border: `1px solid ${INK.cardLine}`, borderRadius: 10,
-  background: INK.bg, outline: "none", color: INK.ink, fontFamily: SANS, fontSize: 18, padding: "14px 12px",
-};
-const labelS = { display: "block", fontFamily: SANS, fontSize: 14, fontWeight: 700, color: INK.ink, margin: "0 0 8px" };
-
-/**
- * 태어난 시간 — 시(時) 단위로 고른다 (2026-12-23 사용자: 대기업 운세처럼 지지 단위·조자시·야자시).
- * 한국 표준시 기준 구간이고, 값은 구간 한가운데 시각이라 경도 보정(약 32분)을 해도 같은 시로 떨어진다.
- */
-const SI_OPTIONS: { v: string; label: string; from: number; to: number }[] = [
-  { v: "0:45", label: "자시 · 조자시 (00:00~01:30)", from: 0, to: 90 },
-  ...["축", "인", "묘", "진", "사", "오", "미", "신", "유", "술", "해"].map((b, i) => {
-    const from = 91 + i * 120, to = from + 119, mid = from + 59;
-    const hm = (t: number) => `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
-    return { v: `${Math.floor(mid / 60)}:${mid % 60}`, label: `${b}시 (${hm(from)}~${hm(to)})`, from, to };
-  }),
-  { v: "23:45", label: "자시 · 야자시 (23:31~24:00)", from: 1411, to: 1439 },
-];
-
-/** 이 기기에 기억한 시각 → 고를 칸 값 */
-function siOptionOf(hour: number, minute: number): string {
-  const t = hour * 60 + minute;
-  return (SI_OPTIONS.find(o => t >= o.from && t <= o.to) ?? SI_OPTIONS[0]).v;
-}
 
 type PayAppLite = { setDefault(k: string, v: string): void; setParam(k: string, v: string): void; setTarget(t: string): void; call(): void };
 
@@ -85,12 +68,18 @@ export function Saju2027ReportPage() {
   const [waiting, setWaiting] = useState<string | null>(null);
   const [situation, setSituation] = useState<Situation | null>(null);
   const resultRef = useRef<HTMLDivElement>(null);
+  // 기억해 둔 생일로 채운 그대로면 칸 가운데 시각 대신 실제 시·분·지역·자시 규칙으로 계산한다 — 종합 풀이와 같은 원국이 나오게 (2026-12-24 엔진 일치 검사).
+  // 생일이나 시간을 손대면 지운다
+  const exact = useRef<RememberedBirth | null>(null);
 
   // 이 기기에 기억한 생일로 채운다 (사주 다른 화면에서 넣었던 것)
   useEffect(() => {
     try {
       const r = parseRemembered(window.localStorage.getItem(REMEMBER_KEY));
-      if (r) setF({ year: String(r.year), month: String(r.month), day: String(r.day), hour: r.hour === null ? "x" : siOptionOf(r.hour, r.minute ?? 0), sex: r.sex });
+      if (r) {
+        setF({ year: String(r.year), month: String(r.month), day: String(r.day), hour: r.hour === null ? "x" : sijinValueOf(r.hour, r.minute ?? 0), sex: r.sex });
+        exact.current = r;
+      }
     } catch { /* ignore */ }
   }, []);
 
@@ -148,8 +137,11 @@ export function Saju2027ReportPage() {
     setTried(true);
     const y = parseInt(f.year, 10), m = parseInt(f.month, 10), d = parseInt(f.day, 10);
     if (!y || !m || !d || !f.sex || f.hour === "") return;
-    const [hh, mi] = f.hour === "x" ? [null, 0] : f.hour.split(":").map(n => parseInt(n, 10));
-    const p: Person = { year: y, month: m, day: d, hour: hh, minute: mi ?? 0, sex: f.sex, longitudeE: 127.0, dayBoundaryRule: "midnight" };
+    const e = exact.current;
+    const t = sijinTime(f.hour);
+    const p: Person = e
+      ? { year: y, month: m, day: d, hour: e.hour, minute: e.hour === null ? 0 : (e.minute ?? 0), sex: f.sex, longitudeE: e.longitudeE, dayBoundaryRule: e.dayBoundaryRule }
+      : { year: y, month: m, day: d, hour: t.hour, minute: t.minute, sex: f.sex, longitudeE: 127.0, dayBoundaryRule: "midnight" };
     setBusy(true); setErr(null);
     try {
       const res = await fetch("/api/saju/2027-report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ person: p }) });
@@ -194,131 +186,107 @@ export function Saju2027ReportPage() {
   }
 
   const price = priceOf("report2027");
-  const sexBtn = (v: "male" | "female", text: string) => (
-    <button type="button" onClick={() => setF({ ...f, sex: v })} aria-pressed={f.sex === v}
-      style={{ flex: 1, minHeight: 46, borderRadius: 10, cursor: "pointer", fontFamily: SANS, fontSize: 15, fontWeight: 700,
-        border: `1px solid ${f.sex === v ? INK.gold : INK.cardLine}`, background: f.sex === v ? "rgb(var(--sj-gold-rgb) / 0.12)" : INK.bg,
-        color: f.sex === v ? INK.gold : INK.ink70 }}>{text}</button>
-  );
+  const pickedSi = f.hour === "" || f.hour === "x" ? null : SIJIN.findIndex(z => `${z.h}:${z.m}` === f.hour);
+  const alert: React.CSSProperties = { ...HANJI_TYPE.desc, margin: "10px 0 0", textAlign: "center", color: HANJI.seal };
 
   return (
     <Shell wide>
       <SajuAccent stem={dayStem}>
-      <div className={teaser ? "mx-auto max-w-[560px] lg:grid lg:max-w-none lg:grid-cols-[380px_minmax(0,1fr)] lg:items-start lg:gap-10" : "mx-auto max-w-[560px]"}>
+      <div className={teaser ? "lg:grid lg:grid-cols-[400px_minmax(0,1fr)] lg:items-start lg:gap-14" : "mx-auto max-w-[560px]"}>
       <div className={teaser ? "lg:sticky lg:top-20" : undefined}>
-      <div style={{ textAlign: "center", padding: "24px 0 18px" }}>
-        <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.accent }}>2027 정미년</p>
-        <h1 style={{ margin: "6px 0 0", fontFamily: SERIF, fontSize: 27, fontWeight: 700, lineHeight: 1.35, wordBreak: "keep-all" }}>내 2027, 열두 달 계획표</h1>
-        <p style={{ margin: "8px 0 0", fontFamily: SANS, fontSize: 15, color: INK.ink70, lineHeight: 1.6, wordBreak: "keep-all" }}>
-          생일과 태어난 시간으로 달마다 일·돈·연애 점수를 계산해요. 열두 달 그래프는 무료예요.
-        </p>
-      </div>
 
       {waiting ? (
-        <div role="status" style={{ ...SAJU_CARD, textAlign: "center" }}>
-          <p style={{ margin: 0, fontFamily: SERIF, fontSize: 19, fontWeight: 700, lineHeight: 1.5, wordBreak: "keep-all" }}>{waiting}</p>
-          <p style={{ margin: "10px 0 0", fontFamily: SANS, fontSize: 13.5, color: INK.ink45, lineHeight: 1.6, wordBreak: "keep-all" }}>
-            이 화면을 닫지 말고 기다려 주세요. 닫았다면 같은 주소를 다시 열면 이어서 열려요.
-          </p>
+        <div role="status" style={{ background: HANJI.paperLight, padding: "26px 22px", textAlign: "center" }}>
+          <p style={{ ...HANJI_TYPE.head, margin: 0, lineHeight: 1.5, wordBreak: "keep-all" }}>{waiting}</p>
+          <HanjiNote style={{ marginTop: 10 }}>이 화면을 닫지 말고 기다려 주세요. 닫았다면 같은 주소를 다시 열면 이어서 열려요.</HanjiNote>
         </div>
       ) : (
-      <div style={SAJU_CARD}>
-        <label htmlFor="r-birth" style={labelS}>생일 8자리</label>
+      <div>
+        {!teaser && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={`${SUMUK}/art-sunrise.webp`} alt="" width={480} height={480} style={{ display: "block", width: 200, height: "auto", margin: "0 auto 8px" }} />
+        )}
+        <label htmlFor="r-birth" style={hanjiFieldLabel()}>생년월일</label>
         <BirthDateInput id="r-birth" year={f.year} month={f.month} day={f.day} minYear={1900} forceShowError={tried}
-          inputStyle={field} onChange={p => setF(prev => ({ ...prev, ...p }))} />
-        <label htmlFor="r-hour" style={{ ...labelS, marginTop: 14 }}>태어난 시간 <span style={{ fontWeight: 400, color: INK.ink45 }}>(넣으면 달이 더 정확해요)</span></label>
-        <select id="r-hour" value={f.hour} onChange={e => setF({ ...f, hour: e.target.value })} style={{ ...field, fontSize: 17 }}>
-          <option value="">골라 주세요</option>
-          <option value="x">몰라요</option>
-          {SI_OPTIONS.map(o => <option key={o.v} value={o.v}>{o.label}</option>)}
-        </select>
-        <div style={{ ...labelS, marginTop: 14 }}>성별</div>
-        <div style={{ display: "flex", gap: 8 }}>{sexBtn("female", "여")}{sexBtn("male", "남")}</div>
-        <div style={{ marginTop: 16 }}>
-          <GoldButton disabled={busy} onClick={preview}>{busy ? "계산하는 중…" : "내 열두 달 보기 (무료)"}</GoldButton>
+          inputStyle={hanjiField()} onChange={p => { exact.current = null; setF(prev => ({ ...prev, ...p })); }} />
+        <p id="r-time-label" style={{ ...hanjiFieldLabel(), margin: "22px 0 8px" }}>
+          태어난 시간 <span style={{ fontWeight: 400, color: HANJI.ink3 }}>· 해당하는 때를 눌러 고르세요</span>
+        </p>
+        <SijinChart picked={pickedSi !== null && pickedSi >= 0 ? pickedSi : null} unknown={f.hour === "x"} labelledBy="r-time-label" unknownNote="시간 없이 보기"
+          onPick={(h, m) => { exact.current = null; setF(prev => ({ ...prev, hour: `${h}:${m}` })); }} onUnknown={() => { exact.current = null; setF(prev => ({ ...prev, hour: "x" })); }} />
+        <HanjiNote style={{ marginTop: 8 }}>시간을 넣으면 달마다 점수가 더 정확해요.</HanjiNote>
+        <p style={{ ...hanjiFieldLabel(), margin: "22px 0 8px" }}>성별</p>
+        <div role="radiogroup" aria-label="성별" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+          {([["female", "여자"], ["male", "남자"]] as const).map(([v, text]) => (
+            <button key={v} type="button" role="radio" aria-checked={f.sex === v} onClick={() => setF({ ...f, sex: v })}
+              style={{ ...hanjiChoice(f.sex === v), minHeight: 52, fontFamily: HANJI.serif, fontSize: 16 }}>{text}</button>
+          ))}
+        </div>
+        <div style={{ marginTop: 22 }}>
+          <GoldButton disabled={busy} onClick={preview}>{busy ? "계산하는 중이에요" : "내 열두 달 보기 · 무료"}</GoldButton>
         </div>
         {tried && (f.sex === "" || f.hour === "") && (
-          <p role="alert" style={{ margin: "10px 0 0", textAlign: "center", fontFamily: SANS, fontSize: 14, color: "#c0453a" }}>
-            {f.hour === "" ? "태어난 시간을 골라 주세요. 모르면 '몰라요'를 골라 주세요." : "성별을 골라 주세요."}
+          <p role="alert" style={alert}>
+            {f.hour === "" ? "태어난 시간을 골라 주세요. 모르면 '모름' 칸을 눌러 주세요." : "성별을 골라 주세요."}
           </p>
         )}
-        {err && <p role="alert" style={{ margin: "10px 0 0", textAlign: "center", fontFamily: SANS, fontSize: 14, color: "#c0453a" }}>{err}</p>}
-        <p style={{ margin: "10px 0 0", textAlign: "center", fontFamily: SANS, fontSize: 13, color: INK.ink45 }}>로그인 없이 돼요. 생일은 계산에만 써요.</p>
+        {err && <p role="alert" style={alert}>{err}</p>}
+        <HanjiNote style={{ marginTop: 10, textAlign: "center" }}>로그인 없이 볼 수 있어요. 생일은 계산에만 써요.</HanjiNote>
       </div>
       )}
       </div>
 
       {teaser && (
-        <div ref={resultRef} className="lg:!mt-6" style={{ marginTop: 24, display: "flex", flexDirection: "column", gap: 18, scrollMarginTop: 72 }}>
-          <SajuCard>
-            <SajuKicker>내 2027</SajuKicker>
-            <p style={{ margin: "4px 0 0", fontFamily: SERIF, fontSize: 22, fontWeight: 700, lineHeight: 1.4, wordBreak: "keep-all" }}>
-              {teaser.score}점, {teaser.phrase}
-            </p>
-            <p style={{ margin: "6px 0 0", fontFamily: SANS, fontSize: 14, color: INK.ink70, lineHeight: 1.6, wordBreak: "keep-all" }}>
+        <div ref={resultRef} className="hj-tab lg:!mt-0" style={{ marginTop: HANJI.sectionPad, scrollMarginTop: 72 }}>
+          <HanjiPanel>
+            <HanjiChapter mark="總運" title="내 2027" />
+            <HanjiLead sub={<>
               {teaser.topPercent !== null
-                ? <>같은 계산 1만 건 중 <b style={{ color: INK.accent }}>상위 {teaser.topPercent}%</b>예요. 50점이 보통이에요.</>
-                : teaser.score >= 50 ? <>50점이 보통이에요.</> : <>50점이 보통이라 조금 아래예요. 벌이기보다 지키는 쪽으로 가면 되는 해예요.</>}
-            </p>
-            <p style={{ margin: "6px 0 0", fontFamily: SANS, fontSize: 15, color: INK.ink70, lineHeight: 1.6 }}>
-              좋은 달은 <b style={{ color: INK.accent }}>{teaser.best.join("월·")}월</b>, 가장 낮은 달은 <b style={{ color: INK.ink }}>{teaser.worst}월</b>이에요.
-            </p>
-            <SajuRule />
-            <MonthBars totals={teaser.totals} best={teaser.best} worst={teaser.worst} caption="달마다 전체 점수 · 50이 보통" />
-          </SajuCard>
-          {!teaser.hourKnown && (
-            <p style={{ margin: 0, fontFamily: SANS, fontSize: 13.5, color: INK.ink70, lineHeight: 1.6, wordBreak: "keep-all" }}>
-              태어난 시간 없이 계산했어요. 시간을 알면 다시 넣어 보세요. 열 명 중 네 명쯤은 좋은 달이 바뀌어요.
-            </p>
-          )}
+                ? <>같은 계산 1만 건 중 <b style={{ color: HANJI.ink }}>상위 {teaser.topPercent}%</b>예요. 50점이 보통이에요.</>
+                : teaser.score >= 50 ? <>50점이 보통이에요.</> : <>50점이 보통이라 조금 아래예요. 벌이기보다 지키는 쪽이 맞는 해예요.</>}
+              {" "}좋은 달은 <b style={{ color: ACCENT }}>{teaser.best.join("월·")}월</b>, 가장 낮은 달은 <b style={{ color: HANJI.ink }}>{teaser.worst}월</b>이에요.
+            </>}>
+              {teaser.score}점, {teaser.phrase}
+            </HanjiLead>
+            <div style={{ marginTop: 22 }}>
+              <MonthBars totals={teaser.totals} best={teaser.best} worst={teaser.worst} caption="달마다 전체 점수 · 50이 보통" />
+            </div>
+            {!teaser.hourKnown && (
+              <HanjiNote style={{ marginTop: 14 }}>태어난 시간 없이 계산했어요. 시간을 알면 다시 넣어 보세요. 열 명 중 네 명쯤은 좋은 달이 바뀌어요.</HanjiNote>
+            )}
+          </HanjiPanel>
 
-          <div className="grid gap-[18px] lg:grid-cols-2">
-            <Taste taste={teaser.taste} />
-            <LowMonth low={teaser.low} />
-          </div>
+          <Taste taste={teaser.taste} />
+          <LowMonth low={teaser.low} />
           <DomainYear rows={teaser.domainYear} />
 
-          <div style={SAJU_CARD}>
-            <p style={{ margin: 0, fontFamily: SERIF, fontSize: 19, fontWeight: 700, lineHeight: 1.45, wordBreak: "keep-all" }}>
-              새해 운세에서 더 보는 것
+          {/* 새해 운세 — 이 화면에서 하나뿐인 테두리 칸 */}
+          <div style={{ marginTop: HANJI.sectionPad, background: HANJI.paperLight, border: `1px solid ${HANJI.ruleStrong}`, padding: "28px 22px 24px",
+            boxShadow: `0 0 0 4px ${HANJI.paperLight}, 0 0 0 5px ${HANJI.rule}, 0 14px 34px rgba(31,27,23,0.12)` }}>
+            <p style={{ ...HANJI_TYPE.title, margin: 0 }}>새해 운세에서 더 보는 것</p>
+            <div style={{ marginTop: 12 }}>
+              <HanjiRows nameWidth={76} items={teaser.lockedTitles.map(t => ({ key: t.label, name: t.label, desc: t.title }))} />
+            </div>
+            <HanjiNote style={{ marginTop: 10 }}>글은 결제한 뒤 내 계산값으로 AI가 새로 써요. 계산값과 어긋나는 문장은 자동으로 지워요.</HanjiNote>
+            <p style={{ ...hanjiFieldLabel(), margin: "20px 0 8px" }}>
+              지금 상황 <span style={{ fontWeight: 400, color: HANJI.ink3 }}>· 고르면 달마다 할 것을 여기에 맞춰 써요</span>
             </p>
-            <ul style={{ margin: "12px 0 0", padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 8 }}>
-              {teaser.lockedTitles.map(t => (
-                <li key={t.label} style={{ display: "flex", gap: 10, fontFamily: SANS, fontSize: 14.5, lineHeight: 1.5 }}>
-                  <span style={{ flex: "0 0 72px", color: INK.ink45, fontWeight: 600 }}>{t.label}</span>
-                  <span style={{ flex: 1, color: INK.ink, wordBreak: "keep-all" }}>{t.title}</span>
-                </li>
-              ))}
-            </ul>
-            <p style={{ margin: "12px 0 0", fontFamily: SANS, fontSize: 13.5, color: INK.ink70, lineHeight: 1.6, wordBreak: "keep-all" }}>
-              글은 결제한 뒤 내 계산값으로 새로 써요. 근거 없는 문장은 자동으로 지워요.
-            </p>
-            {pw.on && (
-              <div style={{ marginTop: 16 }}>
-                <p style={{ margin: "0 0 8px", fontFamily: SANS, fontSize: 14, fontWeight: 700, color: INK.ink }}>
-                  지금 상황 <span style={{ fontWeight: 400, color: INK.ink45 }}>(고르면 달마다 할 것을 여기에 맞춰 써요)</span>
-                </p>
-                <div role="radiogroup" aria-label="지금 상황" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-                  {SITUATIONS.map(v => {
-                    const on = situation === v;
-                    return (
-                      <button key={v} type="button" role="radio" aria-checked={on} onClick={() => setSituation(on ? null : v)}
-                        style={{ minHeight: 44, borderRadius: 10, cursor: "pointer", fontFamily: SANS, fontSize: 14.5, fontWeight: 700,
-                          border: `1px solid ${on ? INK.gold : INK.cardLine}`, background: on ? "rgb(var(--sj-gold-rgb) / 0.12)" : INK.bg,
-                          color: on ? INK.gold : INK.ink70 }}>{SITUATION_LABEL[v]}</button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-            <div style={{ marginTop: 14 }}>
-              <GoldButton onClick={() => { setSheet(true); track("saju_unlock_click", ev(pw, "report2027", { reading: "page", place: "report", situation: situation ?? "none" })); }}>
-                  {`2027 새해 운세 ${won(price)}`}
+            <div role="radiogroup" aria-label="지금 상황" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+              {SITUATIONS.map(v => {
+                const on = situation === v;
+                return (
+                  <button key={v} type="button" role="radio" aria-checked={on} onClick={() => setSituation(on ? null : v)} style={hanjiChoice(on)}>{SITUATION_LABEL[v]}</button>
+                );
+              })}
+            </div>
+            <div style={{ marginTop: 18 }}>
+              <GoldButton pay onClick={() => { setSheet(true); track("saju_unlock_click", ev(pw, "report2027", { reading: "page", place: "report", situation: situation ?? "none" })); }}>
+                {`2027 새해 운세 보기 · ${won(price)}`}
               </GoldButton>
             </div>
-            <p style={{ margin: "10px 0 0", textAlign: "center" }}>
+            <p style={{ margin: "12px 0 0", textAlign: "center" }}>
               <Link href="/saju/2027/report/sample" onClick={() => track("saju_report_sample_click", ev(pw, "report2027", { place: "report" }))}
-                style={{ fontFamily: SANS, fontSize: 13, color: INK.ink45, textDecoration: "underline", textUnderlineOffset: 3 }}>
+                style={{ ...HANJI_TYPE.sub, textDecoration: "underline", textUnderlineOffset: 3 }}>
                 어떤 문장이 나오는지 다른 사람 샘플로 보기
               </Link>
             </p>
@@ -344,48 +312,34 @@ export function Saju2027ReportPage() {
 function Taste({ taste }: { taste: Report2027Teaser["taste"] }) {
   const top = Math.max(...DOMAIN_ROWS.map(([d]) => taste.scores[d]));
   return (
-    <div style={SAJU_CARD}>
-      <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.ink45 }}>내 최고의 달 맛보기</p>
-      <p style={{ margin: "4px 0 0", fontFamily: SERIF, fontSize: 19, fontWeight: 700, lineHeight: 1.45, wordBreak: "keep-all" }}>
-        {taste.month}월은 1년 중 전체 점수가 가장 높아요
-      </p>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, marginTop: 12 }}>
-        {DOMAIN_ROWS.map(([d, label]) => (
-          <div key={d} style={{ textAlign: "center" }}>
-            <div style={{ fontFamily: SANS, fontSize: 26, fontWeight: 800, lineHeight: 1.1, color: taste.scores[d] === top ? INK.accent : INK.ink }}>{taste.scores[d]}</div>
-            <div style={{ marginTop: 2, fontFamily: SANS, fontSize: 13, color: INK.ink70 }}>{label}</div>
+    <HanjiPanel>
+      <HanjiChapter mark="吉月" title="가장 좋은 달 맛보기" />
+      <HanjiLead>{taste.month}월, 한 해 중 점수가 가장 높은 달</HanjiLead>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", marginTop: 18, borderTop: `3px double ${HANJI.ruleStrong}`, borderBottom: `3px double ${HANJI.ruleStrong}` }}>
+        {DOMAIN_ROWS.map(([d, label], i) => (
+          <div key={d} style={{ ...hanjiCell({ first: i === 0, self: taste.scores[d] === top }), padding: "12px 0" }}>
+            <div style={{ fontFamily: HANJI.serif, fontSize: 30, fontWeight: 700, lineHeight: 1.1, color: taste.scores[d] === top ? ACCENT : HANJI.ink }}>{taste.scores[d]}</div>
+            <div style={{ ...HANJI_TYPE.tail, marginTop: 2, color: HANJI.ink2 }}>{label}</div>
           </div>
         ))}
       </div>
       {taste.reason && (
-        <p style={{ margin: "12px 0 0", fontFamily: SANS, fontSize: 14.5, color: INK.ink, lineHeight: 1.6, wordBreak: "keep-all" }}>
-          <span style={{ color: INK.ink45, fontWeight: 700 }}>계산 근거 · {taste.reason.domain} </span>{taste.reason.text}
-        </p>
+        <p style={{ ...HANJI_TYPE.body, margin: "16px 0 0" }}>{taste.reason.text}</p>
       )}
-      <p style={{ margin: "8px 0 0", fontFamily: SANS, fontSize: 13.5, color: INK.ink70, lineHeight: 1.6, wordBreak: "keep-all" }}>
-        이 달에 뭘 하면 좋은지, 나머지 열한 달은 어떤지는 새해 운세에 같은 식으로 나와요.
-      </p>
-    </div>
+      <HanjiNote style={{ marginTop: 8 }}>이 달에 뭘 하면 좋은지와 나머지 열한 달은 새해 운세에 같은 식으로 나와요.</HanjiNote>
+    </HanjiPanel>
   );
 }
 
 /** 가장 낮은 달 — 왜 낮은지는 무료로, 그 달 피할 것은 새해 운세에 */
 function LowMonth({ low }: { low: Report2027Teaser["low"] }) {
   return (
-    <div style={SAJU_CARD}>
-      <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.ink45 }}>조심할 달 미리보기</p>
-      <p style={{ margin: "4px 0 0", fontFamily: SERIF, fontSize: 19, fontWeight: 700, lineHeight: 1.45, wordBreak: "keep-all" }}>
-        {low.month}월은 1년 중 점수가 가장 낮아요
-      </p>
-      {low.reason && (
-        <p style={{ margin: "12px 0 0", fontFamily: SANS, fontSize: 14.5, color: INK.ink, lineHeight: 1.6, wordBreak: "keep-all" }}>
-          <span style={{ color: INK.ink45, fontWeight: 700 }}>계산 근거 · 왜 낮은지 </span>{low.reason}
-        </p>
-      )}
-      <p style={{ margin: "8px 0 0", fontFamily: SANS, fontSize: 13.5, color: INK.ink70, lineHeight: 1.6, wordBreak: "keep-all" }}>
-        이 달에 미룰 일과 조심할 말, 분야마다 조심할 달은 새해 운세에 나와요.
-      </p>
-    </div>
+    <HanjiPanel>
+      <HanjiChapter mark="愼月" title="조심할 달 미리 보기" />
+      <HanjiLead>{low.month}월, 한 해 중 점수가 가장 낮은 달</HanjiLead>
+      {low.reason && <p style={{ ...HANJI_TYPE.body, margin: "14px 0 0" }}>{low.reason}</p>}
+      <HanjiNote style={{ marginTop: 8 }}>이 달에 미룰 일과 조심할 말, 분야마다 조심할 달은 새해 운세에 나와요.</HanjiNote>
+    </HanjiPanel>
   );
 }
 
@@ -393,33 +347,27 @@ function LowMonth({ low }: { low: Report2027Teaser["low"] }) {
 function DomainYear({ rows }: { rows: Report2027Teaser["domainYear"] }) {
   const lead = rows[0];
   return (
-    <div style={SAJU_CARD}>
-      <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.ink45 }}>2027 분야별 평균</p>
-      <p style={{ margin: "4px 0 0", fontFamily: SERIF, fontSize: 19, fontWeight: 700, lineHeight: 1.45, wordBreak: "keep-all" }}>
-        올해 가장 센 건 {lead.label}이에요
-      </p>
-      <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 12 }}>
+    <HanjiPanel>
+      <HanjiChapter mark="分野" title="분야별 한 해 평균" />
+      <HanjiLead>올해 가장 센 분야는 {lead.label}</HanjiLead>
+      <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 18 }}>
         {rows.map(r => (
-          <div key={r.domain} style={{ display: "grid", gridTemplateColumns: "72px 1fr 36px", alignItems: "center", gap: 10, fontFamily: SANS }}>
-            <span style={{ fontSize: 14, color: INK.ink70, fontWeight: 600 }}>{r.label}</span>
-            <span aria-hidden style={{ height: 8, borderRadius: 4, background: "rgb(var(--sj-ink-rgb, 0 0 0) / 0.08)", position: "relative", overflow: "hidden" }}>
-              <span style={{ position: "absolute", inset: 0, width: `${Math.max(4, Math.min(100, r.avg))}%`, borderRadius: 4, background: r === lead ? INK.accent : INK.ink28 }} />
-            </span>
-            <span style={{ fontSize: 15, fontWeight: 800, textAlign: "right", color: r === lead ? INK.accent : INK.ink }}>{r.avg}</span>
+          <div key={r.domain} style={{ display: "grid", gridTemplateColumns: "56px minmax(0, 1fr)", alignItems: "center", gap: 10 }}>
+            <span style={{ ...HANJI_TYPE.strong, fontWeight: 700 }}>{r.label}</span>
+            <HanjiMeter value={r.avg} color={r === lead ? ACCENT : HANJI.ink3} label={r.avg} />
           </div>
         ))}
       </div>
-      <p style={{ margin: "10px 0 0", fontFamily: SANS, fontSize: 13.5, color: INK.ink70, lineHeight: 1.6, wordBreak: "keep-all" }}>
-        분야마다 가장 좋은 달과 그 달에 할 것은 새해 운세에 나와요. 50이 보통이에요.
-      </p>
-    </div>
+      <HanjiNote style={{ marginTop: 12 }}>분야마다 가장 좋은 달과 그 달에 할 것은 새해 운세에 나와요. 50이 보통이에요.</HanjiNote>
+    </HanjiPanel>
   );
 }
 
+/** 바깥 틀 — Report2027Frame(서버 화면도 쓰는 틀)에 한지 화면 표시(HanjiCtx)만 얹는다. 결제한 풀이 본문도 이 안에 들어간다 */
 function Shell({ children, wide = false }: { children: React.ReactNode; wide?: boolean }) {
   return (
-    <main style={{ minHeight: "100dvh", background: INK.bg, color: INK.ink, fontFamily: SERIF, paddingTop: 56, paddingBottom: 56 }}>
-      <div style={{ maxWidth: wide ? 1040 : 560, margin: "0 auto", padding: "0 16px" }}>{children}</div>
-    </main>
+    <HanjiCtx.Provider value={true}>
+      <Report2027Frame wide={wide} sub="생일과 태어난 시간으로 열두 달의 일·돈·연애 점수를 계산해요. 열두 달 그래프는 무료예요.">{children}</Report2027Frame>
+    </HanjiCtx.Provider>
   );
 }

@@ -1,16 +1,19 @@
 /**
- * 2027 새해 운세 화면 조각 — 열두 달 막대, 새해 운세 본문.
+ * 2027 새해 운세 화면 조각 — 열두 달 막대, 새해 운세 본문, 바깥 틀.
  *
- * 디자인 규칙: 색은 금색 하나(INK.accent)만 강조로 쓴다. 왼쪽 색 테두리 카드는 쓰지 않는다 —
- * 강조는 글자·숫자·라벨·막대 색으로 한다. 2026-12-23: 칸은 흰 바탕(bgRaise)+얇은 선, 좋은 달·해볼 것만 금색을 옅게 깐다.
+ * 한지 디자인 (2026-12-24, docs/saju-hanji-spec.md): 먹색 머리 + 한지 기둥(Report2027Frame), 편은 붓 자국과 붉은 표식으로 나누고
+ * 흰 카드를 두르지 않는다. 테두리 칸은 맨 위 요약 하나(겹테두리). 서버 화면(샘플)에서도 쓰므로 훅·컨텍스트를 넣지 않는다.
  * PC(≥900px)에서는 열두 달을 두 줄로 펼친다.
  */
-import { EL_COLOR, SAJU_CARD, SAJU_STAT, SajuAccent, SajuKeywords, SajuSectionHead } from "./saju-ui";
+import { SajuAccent, SajuKeywords } from "./saju-ui";
+import {
+  HANJI, HANJI_BLOCK, HANJI_EL, HANJI_FRAME, HANJI_NUMERAL, HANJI_TYPE, HanjiPage,
+  HanjiAction, HanjiChapter, HanjiDivider, HanjiMeter, HanjiTable, HanjiTag, hanjiCell, tintedAnimal,
+} from "./saju-hanji";
 import { INK, mix } from "@/lib/saju-ink";
 import { REPORT_DOMAINS, REPORT_DOMAIN_LABEL, factIndex, type Report2027Chart, type Report2027Data, type ReportDomain } from "@/lib/saju/report2027";
 import { STEM_DATA, BRANCH_DATA, type Element } from "@/lib/saju/constants";
 import { seyunPillar } from "@/lib/saju/chart";
-import { PillarTile, AnimalBadge } from "./saju-visual";
 import { OhaengStackBar } from "./saju-rich";
 import type { Line, Report2027Text } from "@/lib/saju/report2027-prompt";
 import { BodyPanel, Calendar2027, DaeunTable, MonthTable, PillarTable } from "./saju-2027-detail";
@@ -20,6 +23,14 @@ export const SERIF = 'var(--font-noto-serif-kr), "Apple SD Gothic Neo", serif';
 export const SANS = 'var(--font-sans), "Apple SD Gothic Neo", sans-serif';
 
 const TONE_WORD: Record<string, string> = TONE_GRADE;
+
+/**
+ * 바깥 틀 — 먹색 머리(화면 끝까지) + 한지 기둥. 입구·결제한 풀이·샘플이 같이 쓴다.
+ * 사이트 테마와 상관없이 한지색이다 (data-theme="light" + HANJI_VARS 로 안에 든 옛 부품도 밝게).
+ */
+export function Report2027Frame({ children, title = "2027 새해 운세", sub, wide = false }: { children: React.ReactNode; title?: string; sub?: React.ReactNode; wide?: boolean }) {
+  return <HanjiPage title={title} kicker="丁未年 · 붉은 양의 해" sub={sub} wide={wide}>{children}</HanjiPage>;
+}
 
 /** 열두 달 막대 — 좋은 달은 금색, 조심할 달은 숫자만 진하게 */
 export function MonthBars({ totals, best, worst, caption }: { totals: number[]; best: number[]; worst: number; caption?: string }) {
@@ -33,8 +44,8 @@ export function MonthBars({ totals, best, worst, caption }: { totals: number[]; 
           const m = i + 1, good = best.includes(m), bad = m === worst;
           return (
             <div key={m} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, height: "100%", justifyContent: "flex-end" }}>
-              <span style={{ fontFamily: SANS, fontSize: 11, fontWeight: good || bad ? 700 : 500, color: good ? INK.accent : bad ? INK.ink : INK.ink45 }}>{v}</span>
-              <div style={{ width: "100%", maxWidth: 26, height: `${h(v)}%`, borderRadius: 4,
+              <span style={{ fontFamily: SANS, fontSize: 12, fontWeight: good || bad ? 700 : 500, color: good ? INK.accent : bad ? INK.ink : INK.ink45 }}>{v}</span>
+              <div style={{ width: "100%", maxWidth: 26, height: `${h(v)}%`, borderRadius: 1,
                 background: good ? INK.accent : bad ? INK.ink45 : INK.cardLine }} />
             </div>
           );
@@ -42,10 +53,10 @@ export function MonthBars({ totals, best, worst, caption }: { totals: number[]; 
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(12, 1fr)", gap: 4, marginTop: 6 }}>
         {totals.map((_, i) => (
-          <span key={i} style={{ textAlign: "center", fontFamily: SANS, fontSize: 11.5, color: best.includes(i + 1) ? INK.accent : INK.ink45, fontWeight: best.includes(i + 1) ? 700 : 400 }}>{i + 1}월</span>
+          <span key={i} style={{ textAlign: "center", fontFamily: SANS, fontSize: 12, color: best.includes(i + 1) ? INK.accent : INK.ink45, fontWeight: best.includes(i + 1) ? 700 : 400 }}>{i + 1}월</span>
         ))}
       </div>
-      {caption && <figcaption style={{ marginTop: 8, fontFamily: SANS, fontSize: 13, color: INK.ink70, textAlign: "center", wordBreak: "keep-all" }}>{caption}</figcaption>}
+      {caption && <figcaption style={{ marginTop: 8, fontFamily: SANS, fontSize: 13.5, color: INK.ink70, textAlign: "center", wordBreak: "keep-all" }}>{caption}</figcaption>}
     </figure>
   );
 }
@@ -55,43 +66,46 @@ function Why({ line, facts }: { line: Line; facts: Map<string, { text: string }>
   if (!list.length) return null;
   return (
     <details style={{ marginTop: 4 }}>
-      <summary style={{ cursor: "pointer", fontFamily: SANS, fontSize: 12.5, color: INK.ink45, listStyle: "none" }}>왜 이렇게 나왔나요 ›</summary>
+      <summary style={{ cursor: "pointer", fontFamily: SANS, fontSize: 12, color: INK.ink45, listStyle: "none" }}>왜 이렇게 나왔나요 ›</summary>
       <ul style={{ margin: "6px 0 0", padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 3 }}>
-        {[...new Set(list)].map(t => <li key={t} style={{ fontFamily: SANS, fontSize: 12.5, color: INK.ink70, lineHeight: 1.5 }}>· {t}</li>)}
+        {[...new Set(list)].map(t => <li key={t} style={{ fontFamily: SANS, fontSize: 12, color: INK.ink70, lineHeight: 1.5 }}>· {t}</li>)}
       </ul>
     </details>
   );
 }
 
-const P = ({ children, size = 15.5, color = INK.ink }: { children: React.ReactNode; size?: number; color?: string }) => (
-  <p style={{ margin: 0, fontFamily: SANS, fontSize: size, lineHeight: 1.7, color, wordBreak: "keep-all" }}>{children}</p>
+const P = ({ children, color = HANJI.ink2 }: { children: React.ReactNode; color?: string }) => (
+  <p style={{ ...HANJI_TYPE.body, margin: 0, color }}>{children}</p>
 );
 
-// 칸·머리글·키워드 줄은 공용 디자인 세트(saju-ui.tsx)만 쓴다 — 기준은 종합 풀이 화면 (2026-12-23 사용자 "매번 바꾸면 어카냐")
-const card = SAJU_CARD;
+// 편 안의 덩어리는 칸을 두르지 않는다. 테두리 칸은 맨 위 요약 하나 (값은 saju-hanji.tsx)
+const card = HANJI_BLOCK;
+const FRAME = HANJI_FRAME;
 
 function Todo({ line }: { line: Line }) {
+  return <HanjiAction>{line.t}</HanjiAction>;
+}
+
+/** 편 머리 — 붓 자국 → 붉은 한자 표식 + 편 이름 → 한 줄 제목 */
+function SectionHead({ id, mark, kicker, title }: { id: string; mark: string; kicker: string; title: string }) {
   return (
-    <div style={{ ...SAJU_STAT, marginTop: 14 }}>
-      <p style={{ margin: 0, fontFamily: SANS, fontSize: 12.5, fontWeight: 800, color: INK.accent, letterSpacing: 0.3 }}>해볼 것</p>
-      <p style={{ margin: "4px 0 0", fontFamily: SANS, fontSize: 15, lineHeight: 1.6, color: INK.ink, wordBreak: "keep-all" }}>{line.t}</p>
+    <div id={id} style={{ scrollMarginTop: 72, marginBottom: 20 }}>
+      <HanjiDivider />
+      <HanjiChapter mark={mark} title={kicker} />
+      <h2 style={{ ...HANJI_TYPE.title, margin: "18px 0 0" }}>{title}</h2>
     </div>
   );
 }
 
-const SectionHead = SajuSectionHead;
-
 /** 분야 점수 세 줄 — 달 칸 안에 짧은 막대로 */
 function MiniBars({ scores, top }: { scores: Record<ReportDomain, number>; top: ReportDomain }) {
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 5, marginTop: 10 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 12 }}>
       {REPORT_DOMAINS.map(d => (
-        <div key={d} style={{ display: "grid", gridTemplateColumns: "58px 1fr 26px", alignItems: "center", gap: 8, fontFamily: SANS }}>
-          <span style={{ fontSize: 12.5, color: INK.ink45 }}>{REPORT_DOMAIN_LABEL[d]}</span>
-          <span aria-hidden style={{ height: 6, borderRadius: 3, background: INK.panel, position: "relative", overflow: "hidden" }}>
-            <span style={{ position: "absolute", inset: 0, width: `${Math.max(4, Math.min(100, scores[d]))}%`, borderRadius: 3, background: d === top ? INK.accent : INK.ink28 }} />
-          </span>
-          <span style={{ fontSize: 12.5, fontWeight: 700, textAlign: "right", color: d === top ? INK.accent : INK.ink70 }}>{scores[d]}</span>
+        <div key={d} style={{ display: "grid", gridTemplateColumns: "44px minmax(0, 1fr)", alignItems: "center", gap: 8 }}>
+          {/* 그달 가장 나은 분야는 굵게. 붉은색은 "좋음"(62점) 이상일 때만 — 39점짜리 막대가 붉게 나와 좋은 것처럼 보였다 (2026-12-24 사용자 비평) */}
+          <span style={{ ...HANJI_TYPE.tail, color: d === top ? (scores[d] >= 62 ? INK.accent : HANJI.ink) : HANJI.ink3, fontWeight: d === top ? 700 : 400 }}>{REPORT_DOMAIN_LABEL[d]}</span>
+          <HanjiMeter value={scores[d]} color={d === top ? (scores[d] >= 62 ? INK.accent : HANJI.ink) : HANJI.ink3} label={scores[d]} />
         </div>
       ))}
     </div>
@@ -144,52 +158,83 @@ export function FortuneWheel({ totals, best, worst, score, size = 260 }: { total
   );
 }
 
-/** 내 여덟 글자 — 기존 사주 결과와 같은 기둥 타일·동물·오행 막대. 아래에 2027 들어오는 기운 */
+/** 내 여덟 글자 — 결과 화면 명식 표와 같은 괘선 표·물들인 동물. 아래에 2027 들어오는 기운 */
 function ChartSection({ chart, incoming }: { chart: Report2027Chart; incoming: string }) {
   const { pillars: p } = chart;
   const dm = STEM_DATA[p.day.stem];
   const se = seyunPillar(2027);
   const top = chart.elements.reduce((a, b) => (b.count > a.count ? b : a));
   const zero = chart.elements.filter(e => e.count === 0).map(e => e.el);
+  const cols = [
+    { name: "시", hanja: "時", p: p.hour ?? null }, { name: "일", hanja: "日", p: p.day, self: true },
+    { name: "월", hanja: "月", p: p.month }, { name: "년", hanja: "年", p: p.year },
+  ];
+  const glyph = (ch: string, ko: string, el: Element) => (
+    <div>
+      <span style={{ display: "block", fontFamily: HANJI.serif, fontSize: 34, fontWeight: 700, lineHeight: 1.15, color: HANJI_EL[el].ink }}>{ch}</span>
+      <span style={{ ...HANJI_TYPE.tail, display: "block", color: HANJI.ink2 }}>{ko} <span style={{ color: HANJI.ink3 }}>{HANJI_EL[el].plain}</span></span>
+    </div>
+  );
   return (
     <section>
-      <SectionHead id="r27-chart" kicker="내 여덟 글자" title="이 풀이는 이 사주로 계산했어요" />
+      <SectionHead id="r27-chart" mark="命式" kicker="내 여덟 글자" title="이 풀이는 이 사주로 계산했어요" />
       <div className="r27-chart">
         <div style={card}>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0,1fr))", gap: 6 }}>
-            <PillarTile label="시주" stem={p.hour?.stem ?? null} branch={p.hour?.branch ?? null} />
-            <PillarTile label="일주 · 나" stem={p.day.stem} branch={p.day.branch} highlight />
-            <PillarTile label="월주" stem={p.month.stem} branch={p.month.branch} />
-            <PillarTile label="년주" stem={p.year.stem} branch={p.year.branch} />
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 14 }}>
-            <AnimalBadge branch={p.day.branch} size={52} />
-            <p style={{ margin: 0, fontFamily: SERIF, fontSize: 14.5, lineHeight: 1.6, color: INK.ink70, wordBreak: "keep-all" }}>
-              나를 나타내는 글자는 <b style={{ color: EL_COLOR[dm.element] }}>{p.day.stem}{p.day.branch}</b>{iyeyo(p.day.branch)}. {dm.image}{hasBatchim(dm.image) ? "을" : "를"} 닮은 기운이고, 동물로는 {BRANCH_DATA[p.day.branch].animal}{iyeyo(BRANCH_DATA[p.day.branch].animal)}.
-              {!p.hour && <span style={{ color: INK.ink45 }}> 태어난 시간 없이 계산해서 시주는 비어 있어요.</span>}
+          <HanjiTable style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))" }}>
+            {cols.map((c, i) => (
+              <div key={c.name} style={{ ...hanjiCell({ first: i === 0, self: c.self }), position: "relative", padding: "12px 2px 14px", minHeight: 156, boxSizing: "border-box" }}>
+                <div style={{ fontFamily: HANJI.serif, fontSize: 13.5, color: c.self ? HANJI.seal : HANJI.ink3 }}>
+                  {c.hanja}<span style={{ ...HANJI_TYPE.tail, marginLeft: 4, color: "inherit" }}>{c.name}주{c.self ? " · 나" : ""}</span>
+                </div>
+                {c.p ? (
+                  <div style={{ marginTop: 10, display: "grid", gap: 8 }}>
+                    {glyph(STEM_DATA[c.p.stem].hanja, c.p.stem, STEM_DATA[c.p.stem].element)}
+                    {glyph(BRANCH_DATA[c.p.branch].hanja, c.p.branch, BRANCH_DATA[c.p.branch].element)}
+                  </div>
+                ) : (
+                  <div style={{ ...HANJI_TYPE.tail, color: HANJI.ink4, padding: "38px 6px 0" }}>시간 모름</div>
+                )}
+                {c.self && <span aria-hidden style={{ position: "absolute", top: -3, left: "50%", width: 26, marginLeft: -13, height: 3, background: HANJI.seal }} />}
+              </div>
+            ))}
+          </HanjiTable>
+          <div style={{ display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", gap: 14, alignItems: "center", marginTop: 14 }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={tintedAnimal(p.day.stem, p.day.branch)} alt="" width={84} height={84} />
+            <p style={{ ...HANJI_TYPE.desc, margin: 0 }}>
+              <span style={{ ...HANJI_TYPE.strong, display: "block", fontWeight: 700 }}>나를 나타내는 글자는 <span style={{ color: HANJI_EL[dm.element].ink }}>{p.day.stem}{p.day.branch}</span></span>
+              {dm.image}{hasBatchim(dm.image) ? "을" : "를"} 닮은 {OH_WORD[dm.element]} 기운이고, 동물로는 {BRANCH_DATA[p.day.branch].animal}{iyeyo(BRANCH_DATA[p.day.branch].animal)}.
+              {!p.hour && <span style={{ color: HANJI.ink3 }}> 태어난 시간 없이 계산해서 시주는 비어 있어요.</span>}
             </p>
           </div>
         </div>
-        <div style={{ ...card, display: "flex", flexDirection: "column", gap: 16 }}>
+        <div style={{ ...card, display: "flex", flexDirection: "column", gap: 18 }}>
           <div>
-            <p style={{ margin: "0 0 10px", fontFamily: SANS, fontSize: 13, fontWeight: 800, color: INK.ink70 }}>여덟 글자 속 다섯 기운</p>
+            <p style={{ ...HANJI_TYPE.strong, margin: "0 0 10px", fontWeight: 700 }}>여덟 글자 속 다섯 기운</p>
             <OhaengStackBar elements={chart.elements} m={false} height={10} />
-            <p style={{ margin: "10px 0 0", fontFamily: SANS, fontSize: 13.5, lineHeight: 1.6, color: INK.ink70, wordBreak: "keep-all" }}>
-              <b style={{ color: INK.ink }}>{OH_WORD[top.el]}</b> 기운이 가장 많{zero.length > 0 ? <>고, {zero.map(el => OH_WORD[el]).join("과 ")} 기운은 하나도 없어요</> : "아요"}.
+            <p style={{ ...HANJI_TYPE.desc, margin: "10px 0 0" }}>
+              <b style={{ color: HANJI.ink }}>{OH_WORD[top.el]}</b> 기운이 가장 많{zero.length > 0 ? <>고, {zero.map(el => OH_WORD[el]).join("과 ")} 기운은 하나도 없어요</> : "아요"}.
             </p>
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 92px) 1fr", gap: 12, alignItems: "center", paddingTop: 14, borderTop: `1px solid ${INK.hair}` }}>
-            <PillarTile label="2027 정미년" stem={se.stem} branch={se.branch} size="sm" />
+          <div style={{ display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", gap: 16, alignItems: "center", padding: "16px 18px", background: HANJI.paperLight }}>
+            <div style={{ textAlign: "center" }}>
+              <div style={{ fontFamily: HANJI.serif, fontSize: 30, fontWeight: 700, lineHeight: 1.1, color: HANJI.ink }}>{STEM_DATA[se.stem].hanja}{BRANCH_DATA[se.branch].hanja}</div>
+              <div style={HANJI_TYPE.tail}>2027 {se.stem}{se.branch}년</div>
+            </div>
             <div>
-              <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 800, color: INK.accent }}>2027에 들어오는 기운</p>
-              <p style={{ margin: "4px 0 0", fontFamily: SANS, fontSize: 14.5, lineHeight: 1.6, color: INK.ink, wordBreak: "keep-all" }}>{incoming}</p>
+              <p style={{ ...HANJI_TYPE.tail, margin: 0, color: HANJI.seal, fontWeight: 700 }}>2027에 들어오는 기운</p>
+              <p style={{ ...HANJI_TYPE.desc, margin: "4px 0 0", color: HANJI.ink }}>{incoming}</p>
             </div>
           </div>
         </div>
       </div>
       {chart.detail && (
-        <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 12 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 16, marginTop: 22 }}>
           <PillarTable pillars={chart.detail.pillars} />
+          {/* 글은 "물이 없다" 는데 표의 속 글자 줄에는 물 글자가 보인다는 지적 — 무엇을 기준으로 세는지 적는다 (2026-12-24 사용자 비평) */}
+          <p style={{ margin: "10px 0 0", fontFamily: SANS, fontSize: 12, lineHeight: 1.6, color: INK.ink45, wordBreak: "keep-all" }}>
+            속 글자는 아랫글자 안에 숨어 약하게 깔린 기운이에요. 풀이에서 어떤 기운이 없다고 할 때는 겉으로 드러난 여덟 글자를 기준으로 말해요.
+          </p>
           <BodyPanel detail={chart.detail} elements={chart.elements} />
         </div>
       )}
@@ -213,12 +258,12 @@ export function Report2027Full({ data, text, note, chart }: { data: Report2027Da
   const titleOf = new Map(text.months.map(mt => [mt.month, mt.title]));
   return (
     <SajuAccent stem={chart?.pillars.day.stem}>
-    <article className="r27" style={{ display: "flex", flexDirection: "column", gap: 32 }}>
+    <article className="r27" style={{ display: "flex", flexDirection: "column", gap: HANJI.sectionPad }}>
       <style>{`
-        .r27-months { display: grid; grid-template-columns: 1fr; gap: 12px; }
-        .r27-domains { display: grid; grid-template-columns: 1fr; gap: 12px; }
+        .r27-months { display: grid; grid-template-columns: 1fr; gap: 40px; }
+        .r27-domains { display: grid; grid-template-columns: 1fr; gap: 36px; }
         .r27-hero { display: grid; grid-template-columns: 1fr; gap: 18px; }
-        .r27-chart { display: grid; grid-template-columns: 1fr; gap: 12px; }
+        .r27-chart { display: grid; grid-template-columns: 1fr; gap: 26px; }
         .r27-body { display: grid; grid-template-columns: 1fr; gap: 12px; }
         .r27-cal { display: grid; grid-template-columns: 1fr; gap: 12px; align-items: start; }
         @media (max-width: 420px) { .r27-cal-gz { font-size: 10.5px !important; } }
@@ -226,19 +271,19 @@ export function Report2027Full({ data, text, note, chart }: { data: Report2027Da
           .r27-body { grid-template-columns: repeat(3, 1fr); }
           .r27-cal { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
           .r27-cal-tabs { grid-template-columns: repeat(12, 1fr) !important; }
-          .r27-months { grid-template-columns: 1fr 1fr; }
-          .r27-domains { grid-template-columns: repeat(3, 1fr); }
+          .r27-months { grid-template-columns: 1fr 1fr; gap: 44px 48px; }
+          .r27-domains { grid-template-columns: repeat(3, 1fr); gap: 36px; }
           .r27-hero { grid-template-columns: minmax(0, 1fr) 280px; align-items: center; }
-          .r27-chart { grid-template-columns: 1fr 1fr; }
+          .r27-chart { grid-template-columns: 1fr 1fr; gap: 40px; }
         }
       `}</style>
 
-      <header style={card}>
+      <header style={FRAME}>
         <div className="r27-hero">
           <div>
-            <p style={{ margin: 0, fontFamily: SANS, fontSize: 13, fontWeight: 800, color: INK.accent, letterSpacing: 0.3 }}>나만의 2027 새해 운세</p>
-            <h1 style={{ margin: "8px 0 0", fontFamily: SERIF, fontSize: 30, fontWeight: 700, lineHeight: 1.35, wordBreak: "keep-all" }}>{text.headline.t}</h1>
-            <SajuKeywords style={{ marginTop: 14 }} items={[
+            <HanjiTag>나만의 2027 새해 운세</HanjiTag>
+            <h2 style={{ margin: "12px 0 0", fontFamily: HANJI.serif, fontSize: "clamp(26px, 6.6vw, 32px)", fontWeight: 700, lineHeight: 1.38, color: HANJI.ink, wordBreak: "keep-all" }}>{text.headline.t}</h2>
+            <SajuKeywords style={{ marginTop: 14, fontSize: 14.5 }} items={[
               { text: `${TONE_WORD[data.year1.tone] ?? ""} · 50이 보통` },
               { text: `키워드 ${data.keyword}` },
               { text: `좋은 달 ${data.total.best.join("·")}월`, strong: true },
@@ -247,34 +292,40 @@ export function Report2027Full({ data, text, note, chart }: { data: Report2027Da
           </div>
           <FortuneWheel totals={data.months.map(m => m.scores.total)} best={data.total.best} worst={data.total.worst} score={data.year1.score} />
         </div>
-        <ol style={{ margin: "22px 0 0", padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 10 }}>
+        <ol style={{ margin: "24px 0 0", padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 12 }}>
           {text.summary.map((l, i) => (
-            <li key={i} style={{ display: "grid", gridTemplateColumns: "26px 1fr", gap: 10, alignItems: "start" }}>
-              <span aria-hidden style={{ width: 26, height: 26, borderRadius: 999, background: INK.accent, color: INK.onGold, fontFamily: SANS, fontSize: 13, fontWeight: 800,
-                display: "flex", alignItems: "center", justifyContent: "center", marginTop: 1 }}>{i + 1}</span>
+            <li key={i} style={{ display: "grid", gridTemplateColumns: "26px 1fr", gap: 10, alignItems: "baseline" }}>
+              <span aria-hidden style={{ fontFamily: HANJI.serif, fontSize: 18, fontWeight: 700, color: HANJI.seal, textAlign: "center" }}>{HANJI_NUMERAL[i] ?? i + 1}</span>
               <P>{l.t}</P>
             </li>
           ))}
         </ol>
       </header>
 
-      <nav aria-label="새해 운세 목차" style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: -14 }}>
-        {nav.map(([id, label]) => (
-          <a key={id} href={`#${id}`} style={{ padding: "8px 14px", borderRadius: 999, border: `1px solid ${INK.cardLine}`, background: INK.bgRaise,
-            fontFamily: SANS, fontSize: 13.5, fontWeight: 700, color: INK.ink70, textDecoration: "none" }}>{label}</a>
+      {/* 목차 — 알약 버튼 대신 가운뎃점으로 잇는 글자 줄 */}
+      <nav aria-label="새해 운세 목차" style={{ marginTop: -18, textAlign: "center", lineHeight: 2.1 }}>
+        {nav.map(([id, label], i) => (
+          <span key={id}>
+            {i > 0 && <span aria-hidden style={{ ...HANJI_TYPE.tail, margin: "0 8px", color: HANJI.ink4 }}>·</span>}
+            <a href={`#${id}`} style={{ fontFamily: HANJI.serif, fontSize: 14.5, fontWeight: 600, color: HANJI.ink2, textDecoration: "underline", textDecorationColor: HANJI.rule, textUnderlineOffset: 4, whiteSpace: "nowrap" }}>{label}</a>
+          </span>
         ))}
       </nav>
 
       {chart && <ChartSection chart={chart} incoming={data.year1.incoming} />}
 
       <section>
-        <SectionHead id="r27-flow" kicker="열두 달 흐름" title="언제 오르고 언제 쉬어 가는지" />
+        <SectionHead id="r27-flow" mark="流年" kicker="열두 달 흐름" title="언제 오르고 언제 쉬어 가는지" />
         <div style={card}>
           <MonthBars totals={data.months.map(m => m.scores.total)} best={data.total.best} worst={data.total.worst}
             caption={`전체 점수 · 50이 보통 · ${data.total.worst}월이 가장 낮아요`} />
+          {/* 한 해 점수(47)와 열두 달 평균(약 54)이 다르다는 지적 — 셈이 다르다는 걸 적어 둔다 (2026-12-24 사용자 비평) */}
+          <p style={{ margin: "10px 0 0", fontFamily: SANS, fontSize: 12, lineHeight: 1.6, color: INK.ink45, wordBreak: "keep-all" }}>
+            한 해 점수 {data.year1.score}점은 그해 기운만 본 값이에요. 달 점수는 그달 기운을 더 크게 봐서, 열두 달을 평균 내도 한 해 점수와 같지 않아요.
+          </p>
           {text.turns.length > 0 && (
             <div style={{ marginTop: 16, paddingTop: 14, borderTop: `1px solid ${INK.hair}`, display: "flex", flexDirection: "column", gap: 4 }}>
-              {text.turns.map((l, i) => <P key={i} size={15}>{l.t}</P>)}
+              {text.turns.map((l, i) => <P key={i}>{l.t}</P>)}
             </div>
           )}
         </div>
@@ -287,7 +338,7 @@ export function Report2027Full({ data, text, note, chart }: { data: Report2027Da
       </section>
 
       <section>
-        <SectionHead id="r27-domains" kicker="분야별" title="일 · 돈 · 연애" />
+        <SectionHead id="r27-domains" mark="分野" kicker="분야별" title="일 · 돈 · 연애" />
         <div className="r27-domains">
           {REPORT_DOMAINS.map(d => {
             const p = data.domains[d], t = text.domains[d];
@@ -296,14 +347,14 @@ export function Report2027Full({ data, text, note, chart }: { data: Report2027Da
               <div key={d} style={{ ...card, display: "flex", flexDirection: "column" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
                   <div>
-                    <p style={{ margin: 0, fontFamily: SANS, fontSize: 14, fontWeight: 800, color: lead ? INK.accent : INK.ink70 }}>{REPORT_DOMAIN_LABEL[d]}</p>
-                    <p style={{ margin: "2px 0 0", fontFamily: SANS, fontSize: 12.5, color: INK.ink45 }}>{TONE_WORD[p.tone]}{lead ? " · 올해 가장 센 분야" : ""}</p>
+                    <p style={{ margin: 0, fontFamily: SANS, fontSize: 14.5, fontWeight: 800, color: lead ? INK.accent : INK.ink70 }}>{REPORT_DOMAIN_LABEL[d]}</p>
+                    <p style={{ margin: "2px 0 0", fontFamily: SANS, fontSize: 12, color: INK.ink45 }}>{TONE_WORD[p.tone]}{lead ? " · 올해 가장 센 분야" : ""}</p>
                   </div>
                   <span style={{ fontFamily: SERIF, fontSize: 38, fontWeight: 700, lineHeight: 1, color: lead ? INK.accent : INK.ink }}>{p.score}</span>
                 </div>
-                <h3 style={{ margin: "14px 0 8px", fontFamily: SERIF, fontSize: 19, fontWeight: 700, lineHeight: 1.4, wordBreak: "keep-all" }}>{t.title}</h3>
+                <h3 style={{ margin: "14px 0 8px", fontFamily: SERIF, fontSize: 18, fontWeight: 700, lineHeight: 1.4, wordBreak: "keep-all" }}>{t.title}</h3>
                 <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                  {t.lines.map((l, i) => <P key={i} size={15}>{l.t}</P>)}
+                  {t.lines.map((l, i) => <P key={i}>{l.t}</P>)}
                 </div>
                 <SajuKeywords style={{ marginTop: 12 }} items={[{ text: `좋은 달 ${p.best.join("·")}월`, strong: true }, { text: `조심할 달 ${p.worst}월` }]} />
                 <div style={{ marginTop: "auto" }}><Todo line={t.todo} /></div>
@@ -314,7 +365,7 @@ export function Report2027Full({ data, text, note, chart }: { data: Report2027Da
       </section>
 
       <section>
-        <SectionHead id="r27-months" kicker="달마다 할 것" title="열두 달 계획표" />
+        <SectionHead id="r27-months" mark="月運" kicker="달마다 할 것" title="열두 달 계획표" />
         <div className="r27-months">
           {text.months.map(mt => {
             const m = data.months[mt.month - 1];
@@ -323,8 +374,9 @@ export function Report2027Full({ data, text, note, chart }: { data: Report2027Da
             return (
               <div key={mt.month} style={card}>
                 <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                  <span style={{ flex: "0 0 auto", width: 52, height: 52, borderRadius: 999, display: "flex", alignItems: "center", justifyContent: "center",
-                    fontFamily: SERIF, fontSize: 20, fontWeight: 700, background: good ? INK.accent : INK.panel, color: good ? INK.onGold : INK.ink }}>{mt.month}월</span>
+                  <span style={{ flex: "0 0 auto", minWidth: 52, fontFamily: HANJI.serif, fontSize: 38, fontWeight: 700, lineHeight: 1, color: good ? INK.accent : HANJI.ink }}>
+                    {mt.month}<span style={{ fontSize: 16, marginLeft: 2 }}>월</span>
+                  </span>
                   <div style={{ minWidth: 0 }}>
                     {(good || bad) && <p style={{ margin: "0 0 2px", fontFamily: SANS, fontSize: 12, fontWeight: 800, color: good ? INK.accent : INK.ink45 }}>{good ? "좋은 달" : "조심할 달"} · 전체 {m.scores.total}점</p>}
                     {!good && !bad && <p style={{ margin: "0 0 2px", fontFamily: SANS, fontSize: 12, fontWeight: 700, color: INK.ink45 }}>전체 {m.scores.total}점</p>}
@@ -333,11 +385,13 @@ export function Report2027Full({ data, text, note, chart }: { data: Report2027Da
                 </div>
                 <MiniBars scores={m.scores} top={top} />
                 <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 4 }}>
-                  <P size={15}>{mt.line.t}</P>
-                  {mt.more && <P size={15} color={INK.ink70}>{mt.more.t}</P>}
+                  <P>{mt.line.t}</P>
+                  {mt.more && <P color={HANJI.ink3}>{mt.more.t}</P>}
+                  {/* 큰 달(가장 높은 두 달·가장 낮은 두 달)에만 붙는 두 문장 */}
+                  {mt.deep?.map((x, i) => <P key={i} color={HANJI.ink3}>{x.t}</P>)}
                 </div>
                 <Todo line={mt.todo} />
-                <Why line={{ t: "", b: [...mt.line.b, ...(mt.more?.b ?? []), ...mt.todo.b].filter(id => !id.endsWith(".score")) }} facts={facts} />
+                <Why line={{ t: "", b: [...mt.line.b, ...(mt.more?.b ?? []), ...(mt.deep ?? []).flatMap(x => x.b), ...mt.todo.b].filter(id => !id.endsWith(".score")) }} facts={facts} />
               </div>
             );
           })}
@@ -346,14 +400,14 @@ export function Report2027Full({ data, text, note, chart }: { data: Report2027Da
 
       {detail && (
         <section>
-          <SectionHead id="r27-days" kicker="날마다 보기" title="2027 365일 달력" />
+          <SectionHead id="r27-days" mark="日辰" kicker="날마다 보기" title="2027 365일 달력" />
           <Calendar2027 calendar={detail.calendar} />
         </section>
       )}
 
       {showDecade && (
         <section>
-          <SectionHead id="r27-decade" kicker="10년 흐름 · 대운"
+          <SectionHead id="r27-decade" mark="大運" kicker="10년 흐름 · 대운"
             title={data.decade ? `${data.decade.from}~${data.decade.to}년, ${data.decade.nth}번째 해` : "10년마다 바뀌는 큰 흐름"} />
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             {text.decade && data.decade && (
@@ -361,12 +415,12 @@ export function Report2027Full({ data, text, note, chart }: { data: Report2027Da
                 <P>{text.decade.t}</P>
                 <div style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 14, fontFamily: SANS }}>
                   <div style={{ textAlign: "center" }}>
-                    <p style={{ margin: 0, fontSize: 12.5, color: INK.ink45 }}>지금 10년</p>
+                    <p style={{ margin: 0, fontSize: 12, color: INK.ink45 }}>지금 10년</p>
                     <p style={{ margin: 0, fontFamily: SERIF, fontSize: 30, fontWeight: 700, color: INK.ink }}>{data.decade.score}</p>
                   </div>
-                  <span aria-hidden style={{ fontSize: 20, color: INK.ink28 }}>→</span>
+                  <span aria-hidden style={{ fontSize: 22, color: INK.ink28 }}>→</span>
                   <div style={{ textAlign: "center" }}>
-                    <p style={{ margin: 0, fontSize: 12.5, color: INK.ink45 }}>{data.decade.nextFrom}년부터</p>
+                    <p style={{ margin: 0, fontSize: 12, color: INK.ink45 }}>{data.decade.nextFrom}년부터</p>
                     <p style={{ margin: 0, fontFamily: SERIF, fontSize: 30, fontWeight: 700, color: data.decade.nextScore > data.decade.score ? INK.accent : INK.ink }}>{data.decade.nextScore}</p>
                   </div>
                 </div>
@@ -377,10 +431,10 @@ export function Report2027Full({ data, text, note, chart }: { data: Report2027Da
         </section>
       )}
 
-      <footer style={{ display: "flex", flexDirection: "column", gap: 6, fontFamily: SANS, fontSize: 12.5, color: INK.ink45, lineHeight: 1.6, wordBreak: "keep-all" }}>
+      <footer style={{ display: "flex", flexDirection: "column", gap: 6, fontFamily: SANS, fontSize: 12, color: INK.ink45, lineHeight: 1.6, wordBreak: "keep-all" }}>
         {note && <p style={{ margin: 0 }}>{note}</p>}
         <p style={{ margin: 0 }}>{data.hourKnown ? "태어난 시간까지 넣어 계산했어요." : "태어난 시간 없이 계산했어요. 시간을 넣으면 좋은 달이 바뀔 수 있어요."} 점수는 전통 명리의 일반 원칙을 단순화한 참고값이에요.</p>
-        <p style={{ margin: 0 }}>모든 문장은 계산된 근거에 묶여 있고, 근거가 없는 문장은 자동으로 지웠어요.</p>
+        <p style={{ margin: 0 }}>글은 AI가 썼어요. 문장마다 계산값을 근거로 달게 했고, 계산값과 어긋나는 문장은 자동으로 지웠어요.</p>
       </footer>
     </article>
     </SajuAccent>

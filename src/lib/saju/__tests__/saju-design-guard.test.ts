@@ -39,10 +39,7 @@ describe('사주 화면 디자인 검사 (공용 디자인 세트)', () => {
     const ui = readFileSync(join(process.cwd(), 'src/components/saju-ui.tsx'), 'utf8');
     expect(ui).toMatch(/borderRadius: 14/);
     expect(ui).toMatch(/background: INK\.bgRaise/);
-    // 종합 풀이 일주 칸도 같은 세트를 쓴다 (값을 따로 적지 않는다)
-    const page = readFileSync(join(process.cwd(), 'src/components/saju-page.tsx'), 'utf8');
-    expect(page).toMatch(/from "@\/components\/saju-ui"/);
-    expect(page).toMatch(/padding: m \? '22px 20px 20px' : '30px 34px 28px', \.\.\.SAJU_CARD_FRAME/);
+    // 종합 풀이·오늘·연애·직업 결과는 2026-12-24 한지 세트로 옮겼다 (아래 '한지 화면 검사'가 본다)
   });
 });
 
@@ -134,17 +131,50 @@ function sliceFn(src: string, name: string): { text: string; line: number } {
 }
 
 describe('한지 화면 검사 (docs/saju-hanji-spec.md)', () => {
-  for (const f of ['src/components/saju-hanji.tsx', 'src/components/saju-hanji-panel.tsx']) {
+  // 한지로 옮긴 파일 — 파일 전체를 본다 (2026-12-24: 사주 화면 전부)
+  for (const f of [
+    'src/components/saju-hanji.tsx',
+    'src/components/saju-hanji-panel.tsx',
+    'src/components/saju-cards.tsx',
+    'src/components/saju-welcome-back.tsx',
+    'src/components/saju-free-tools.tsx',
+    'src/app/saju/page.tsx',
+    'src/components/saju-2027-report-page.tsx',
+    'src/components/saju-sijin.tsx',
+    'src/components/saju-2027-report.tsx',
+    'src/components/saju-2027-detail.tsx',
+    'src/app/saju/2027/report/sample/page.tsx',
+    'src/components/saju-page.tsx',
+    'src/components/saju-flow.tsx',
+    'src/components/saju-guide.tsx',
+    'src/components/saju-manse.tsx',
+    'src/app/saju/manse/page.tsx',
+    'src/components/saju-group-page.tsx',
+    'src/components/saju-wrapped-page.tsx',
+    'src/app/saju/2027/page.tsx',
+    'src/app/saju/2027/tti-links.tsx',
+    'src/app/saju/2027/tti/[animal]/page.tsx',
+    'src/app/saju/2027/samjae/page.tsx',
+    'src/components/saju-dogam.tsx',
+    'src/app/saju/dogam/page.tsx',
+    'src/components/saju-world.tsx',
+    'src/app/saju/world/page.tsx',
+    'src/components/saju-compat-page.tsx',
+    'src/components/saju-compat-invite-page.tsx',
+    'src/components/saju-compat-ui.tsx',
+    'src/app/saju/ilju/[pillar]/page.tsx',
+    'src/components/ilju-cta.tsx',
+    'src/app/saju/terms/page.tsx',
+    'src/app/saju/view/[id]/page.tsx',
+    'src/app/saju/view/[id]/skeleton.tsx',
+    'src/components/saju-history.tsx',
+    'src/components/saju-paywall.tsx',
+    'src/components/saju-birth-input.tsx',
+    'src/components/saju-invite-share.tsx',
+    'src/components/saju-capture-mark.tsx',
+  ]) {
     it(f, () => {
       expect(hanjiHits(readFileSync(join(process.cwd(), f), 'utf8'))).toEqual([]);
-    });
-  }
-  const page = readFileSync(join(process.cwd(), 'src/components/saju-page.tsx'), 'utf8');
-  for (const fn of ['HanjiSectionCard', 'FullResultView', 'ManseTab', 'OhaengTab', 'DaeunTab', 'OlhaeTab', 'FormPillarPreview', 'SijinPicker', 'SajuPage', 'NameSection']) {
-    it(`saju-page.tsx ${fn}`, () => {
-      const { text, line } = sliceFn(page, fn);
-      expect(text.length).toBeGreaterThan(200);
-      expect(hanjiHits(text, line)).toEqual([]);
     });
   }
   it('검사기가 어긴 것을 잡는다', () => {

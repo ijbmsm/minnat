@@ -23,8 +23,6 @@
     "@next/third-parties": "^16.2.7",
     "@supabase/ssr": "^0.10.3",
     "@supabase/supabase-js": "^2.106.1",
-    "@upstash/ratelimit": "^2.0.8",
-    "@upstash/redis": "^1.38.0",
     "@vercel/og": "^0.11.1",
     "framer-motion": "^12.39.0",
     "korean-lunar-calendar": "^0.3.6",

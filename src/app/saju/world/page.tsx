@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { Nav } from "@/components/nav";
 import { SajuWorld } from "@/components/saju-world";
+import { HANJI, HANJI_TYPE, HanjiChapter, HanjiDivider, HanjiPage, HanjiPrice } from "@/components/saju-hanji";
 import { BreadcrumbJsonLd, FaqPageJsonLd, WebApplicationJsonLd } from "@/components/json-ld";
 import { pageMeta, SITE_URL } from "@/lib/seo";
-import { INK } from "@/lib/saju-ink";
+import { priceOf, readingPrice } from "@/lib/saju/paywall/catalog";
 
 /**
  * 세계 운세 — 같은 생일을 다른 나라 방식으로 + 다른 나라에서 태어났다면 (2026-12-21).
  * 입력·계산은 클라이언트 컴포넌트(SajuWorld)가 브라우저에서 한다. AI 비용 없음.
+ * 한지 디자인 (2026-12-24): 바깥 틀은 HanjiPage, 아래 안내 글은 saju-guide 와 같은 모양(붓 자국 + 붉은 표식, 펼쳐 둔 문답).
  */
 
 const TITLE = "나라마다 다른 나 · 별자리·베딕·마야력으로 본 내 생일";
@@ -21,9 +23,6 @@ export const metadata = pageMeta({
   kicker: "세계 운세",
   keywords: ["다른 나라에서 태어났다면", "베딕 점성술", "낙샤트라", "마야 달력", "마야 탄생일", "수비학 생명수", "베트남 띠", "상승궁 계산", "별자리 계산"],
 });
-
-const SANS = 'var(--font-sans), "Apple SD Gothic Neo", sans-serif';
-const SERIF = 'var(--font-noto-serif-kr), "Apple SD Gothic Neo", serif';
 
 const FAQ = [
   {
@@ -44,6 +43,15 @@ const FAQ = [
   },
 ];
 
+/** 값 표시는 상품 목록(catalog)에서 읽는다 — 파는 풀이가 바뀌면 여기도 같이 바뀐다 */
+const MORE: { href: string; name: string; price: number | null }[] = [
+  { href: "/saju/manse", name: "만세력", price: null },
+  { href: "/saju/full", name: "AI 종합 풀이", price: readingPrice("full") },
+  { href: "/saju/today", name: "오늘의 운세", price: readingPrice("today") },
+  { href: "/saju/group", name: "단톡방 궁합", price: null },
+  { href: "/saju/2027", name: "2027 새해 운세", price: priceOf("report2027") },
+];
+
 export default function WorldPage() {
   return (
     <>
@@ -54,40 +62,41 @@ export default function WorldPage() {
         { name: "나라마다 다른 나", url: `${SITE_URL}/saju/world` },
       ]} />
       <Nav />
-      <main style={{ minHeight: "100dvh", background: INK.bg, color: INK.ink, fontFamily: SERIF, paddingTop: 64, paddingBottom: 56 }}>
-        <div style={{ maxWidth: 1040, margin: "0 auto", padding: "0 16px" }}>
-          <h1 style={{ fontFamily: SERIF, fontSize: 30, fontWeight: 600, margin: "8px 0 8px", lineHeight: 1.25 }}>나라마다 다른 나</h1>
-          <p style={{ fontFamily: SANS, fontSize: 15, lineHeight: 1.7, color: INK.ink70, margin: "0 0 20px", wordBreak: "keep-all", maxWidth: 640 }}>
-            내가 태어난 그 순간 다른 나라에서 태어났다면, 사주가 어떻게 바뀔까요? 15개 도시로 바로 계산하고, 서양·인도 별자리와 나라마다 띠도 같이 봐요.
-          </p>
+      <HanjiPage
+        kicker="世界運勢 · 같은 생일, 다른 나라"
+        title="나라마다 다른 나"
+        sub="내가 태어난 그 순간 다른 나라에서 태어났다면 사주가 어떻게 바뀔까요? 15개 도시로 바로 계산하고, 서양·인도 별자리와 나라마다 띠도 같이 봐요."
+      >
+        <SajuWorld />
 
-          <SajuWorld />
+        <section aria-labelledby="world-faq" style={{ marginTop: HANJI.sectionPad }}>
+          <HanjiDivider />
+          <HanjiChapter mark="問答" title="자주 묻는 질문" id="world-faq" />
+          <dl style={{ margin: "14px 0 0", borderTop: `1px solid ${HANJI.rule}` }}>
+            {FAQ.map((q) => (
+              <div key={q.question} style={{ padding: "14px 0", borderBottom: `1px solid ${HANJI.rule}` }}>
+                <dt style={HANJI_TYPE.strong}>{q.question}</dt>
+                <dd style={{ ...HANJI_TYPE.desc, margin: "4px 0 0" }}>{q.answer}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
 
-          <section aria-labelledby="world-faq" style={{ marginTop: 40, fontFamily: SANS, maxWidth: 760 }}>
-            <h2 id="world-faq" style={{ fontSize: 16, fontWeight: 700, margin: "0 0 4px" }}>자주 묻는 질문</h2>
-            <div style={{ borderTop: `1px solid ${INK.hair}` }}>
-              {FAQ.map((q) => (
-                <details key={q.question} className="group" style={{ borderBottom: `1px solid ${INK.hair}` }}>
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden"
-                    style={{ color: INK.ink, fontSize: 15, fontWeight: 500, padding: "14px 2px", minHeight: 48, boxSizing: "border-box" }}>
-                    {q.question}
-                    <span aria-hidden className="shrink-0 transition-transform group-open:rotate-45" style={{ color: INK.ink70, fontSize: 18, lineHeight: 1 }}>+</span>
-                  </summary>
-                  <p style={{ color: INK.ink70, fontSize: 14, lineHeight: 1.75, margin: 0, padding: "0 2px 16px" }}>{q.answer}</p>
-                </details>
-              ))}
-            </div>
-          </section>
-
-          <nav aria-label="다른 사주 보기" style={{ marginTop: 32, fontFamily: SANS, fontSize: 14, lineHeight: 2, color: INK.ink70 }}>
-            <Link href="/saju/manse" style={{ color: INK.gold }}>무료 만세력</Link> ·{" "}
-            <Link href="/saju/full" style={{ color: INK.gold }}>AI 종합 풀이</Link> ·{" "}
-            <Link href="/saju/today" style={{ color: INK.gold }}>오늘의 운세</Link> ·{" "}
-            <Link href="/saju/group" style={{ color: INK.gold }}>단톡방 궁합</Link> ·{" "}
-            <Link href="/saju/2027" style={{ color: INK.gold }}>2027 신년운세</Link>
-          </nav>
-        </div>
-      </main>
+        <nav aria-labelledby="world-more" style={{ marginTop: HANJI.sectionPad }}>
+          <HanjiDivider />
+          <HanjiChapter mark="他運" title="다른 사주 보기" id="world-more" />
+          <ul style={{ listStyle: "none", padding: 0, margin: "14px 0 0", borderTop: `1px solid ${HANJI.rule}` }}>
+            {MORE.map((l) => (
+              <li key={l.href} style={{ borderBottom: `1px solid ${HANJI.rule}` }}>
+                <Link href={l.href} style={{ ...HANJI_TYPE.strong, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, minHeight: 48, textDecoration: "none" }}>
+                  <span style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>{l.name}<HanjiPrice price={l.price} /></span>
+                  <span aria-hidden style={HANJI_TYPE.tail}>›</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </HanjiPage>
     </>
   );
 }

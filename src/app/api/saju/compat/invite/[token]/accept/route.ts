@@ -5,6 +5,9 @@
  * 로그인 없이 만든 열린 초대(inviter_id null)는 여러 명이 각자 수락할 수 있고, A 저장·크레딧 보상은 없다.
  */
 import { NextRequest, NextResponse } from 'next/server';
+import { veilSections } from '@/lib/saju/paywall/catalog';
+import { inviteCompatWillOpen, readingOpenFor } from '@/lib/saju/paywall/entitle';
+import { freeCount, isTwoStage, previewMaxTokens, previewSuffix } from '@/lib/saju/paywall/two-stage';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
@@ -52,6 +55,18 @@ export async function POST(
   try { computed = computeCompat(invite.person_a, personB, invite.relation); }
   catch (err) { return NextResponse.json({ error: SAJU_ERROR.calc, detail: String(err instanceof Error ? err.message : err).slice(0, 120) }, { status: 500 }); }
   const { fpA, fpB, analysis, cacheKey, system, user: userMsg } = computed;
+  // 글의 A 가 누구인지 — 받는 사람(나)은 personB, 보낸 사람은 person_a
+  const textAForInvitee: 'self' | 'partner' = computed.textA === 'b' ? 'self' : 'partner';
+  const textAForInviter: 'self' | 'partner' = computed.textA === 'a' ? 'self' : 'partner';
+
+  // 두 단계 쓰기 — 두 사람 중 한 명에게라도 전부 열릴 궁합이면(첫 초대 궁합·산 사람) 전체를 쓰고, 아니면 첫 편만.
+  // 한쪽만 열리는 경우에도 전체를 쓴다: 저장분은 같은 글이고, 볼 때 사람마다 잠근다.
+  const selfB = { ...personB, minute: personB.minute ?? 0 };
+  const selfA = { ...invite.person_a, minute: invite.person_a.minute ?? 0 };
+  const writeFull = !isTwoStage('compat')
+    || await inviteCompatWillOpen(user.id, selfB, invite.person_a)
+    || (!!invite.inviter_id && await inviteCompatWillOpen(invite.inviter_id, selfA, personB));
+  const labels = COMPAT_FEATURE.sections.map(x => x.label);
 
   // 풀이 원문: 캐시 → LLM (pipeline 의 ③④ 와 같은 단계. 초대 경유는 크레딧을 쓰지 않아 되돌릴 것도 없다)
   const gen = await generateSections<CompatSectionLike>({
@@ -62,7 +77,11 @@ export async function POST(
       catch (err) { if (err instanceof MonthlyCapError) return 'cap'; throw err; }
     },
     releaseLLM: () => releaseLLMCall(user.id),
-    callLLM: async () => (await callSajuLLM({ label: `compat:invite:${invite.relation}`, system, user: userMsg, maxTokens: COMPAT_MAX_TOKENS })).text,
+    callLLM: async () => (await callSajuLLM({
+      label: `compat:invite:${invite.relation}${writeFull ? '' : ':preview'}`, system,
+      user: userMsg + (writeFull ? '' : previewSuffix('compat', labels)),
+      maxTokens: writeFull ? COMPAT_MAX_TOKENS : previewMaxTokens(COMPAT_MAX_TOKENS, labels.length, freeCount('compat', labels)),
+    })).text,
     parse: parseFittedSections(COMPAT_FEATURE.sections.map(s => s.label), `compat:invite:${invite.relation}`),
   });
   if (!gen.ok) return NextResponse.json(gen.body, { status: gen.status });
@@ -72,11 +91,11 @@ export async function POST(
   const svc = createServiceClient();
   const inviteeReadingId = await saveCompatReading({
     client: supabase, userId: user.id, self: personB, fpSelf: fpB, partner: invite.person_a, fpPartner: fpA,
-    relation: invite.relation, cacheKey, sections,
+    relation: invite.relation, cacheKey, sections, invite: token, textA: textAForInvitee,
   });
   if (invite.inviter_id) await saveCompatReading({
     client: svc, userId: invite.inviter_id, self: invite.person_a, fpSelf: fpA, partner: personB, fpPartner: fpB,
-    relation: invite.relation, cacheKey, sections,
+    relation: invite.relation, cacheKey, sections, invite: token, textA: textAForInviter,
   });
 
   // 최초 수락일 때만 보상·상태 갱신 (같은 B 가 다시 열면 그냥 결과)
@@ -91,7 +110,9 @@ export async function POST(
   }
 
   const response: CompatResponse = {
-    cacheKey, cached, sections, analysis, tier: 'free',
+    cacheKey, cached, analysis, tier: 'free', textA: textAForInvitee,
+    // 계정마다 첫 초대 궁합 하나는 풀이 전체가 무료 (2026-12-24 사용자 결정). 그다음부터는 첫 편까지 — 위에서 저장한 뒤라 지금 이 궁합이 첫 번째인지 판정된다
+    sections: veilSections('compat', sections, await readingOpenFor(user.id, 'compat', { ...personB, minute: personB.minute ?? 0 }, invite.person_a)),
     ...(inviteeReadingId ? { readingId: inviteeReadingId } : {}),
     credit: { via: 'invite', balance: -1 },
   };

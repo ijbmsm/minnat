@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { SiteFooter } from "@/components/site-footer";
+import { SajuFooter, SiteFooter } from "@/components/site-footer";
 import { FooterSwitch } from "@/components/footer-switch";
 import { Geist, Geist_Mono, Noto_Serif_KR, IBM_Plex_Mono } from "next/font/google";
 import { GoogleAnalytics } from "@next/third-parties/google";
@@ -122,7 +122,7 @@ export default function RootLayout({
         <WebsiteJsonLd />
         <PoliticsSubNav />
         {children}
-        <FooterSwitch><SiteFooter /></FooterSwitch>
+        <FooterSwitch saju={<SajuFooter />}><SiteFooter /></FooterSwitch>
         <PageViewTracker />
         <ClarityScript />
       </body>

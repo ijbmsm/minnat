@@ -10,6 +10,9 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { veilSections } from '@/lib/saju/paywall/catalog';
+import { readingOpenFor } from '@/lib/saju/paywall/entitle';
+import { freeCount, isIncomplete, isTwoStage, mergeRest, previewMaxTokens, previewSuffix, restSuffix } from '@/lib/saju/paywall/two-stage';
 import { z } from 'zod';
 import { calcSajuServer, getSeolgiIndex } from '@/lib/saju/server';
 import { buildFactSheet, FACTSHEET_VERSION, type SajuFactSheet } from '@/lib/saju/factsheet';
@@ -18,8 +21,10 @@ import { getSipshin, getBranchSipshin } from '@/lib/saju/sipshin';
 import { createClient } from '@/lib/supabase/server';
 import { callSajuLLM } from '@/lib/saju/llm';
 import { cacheGet, cacheSet, cacheDel, rateLimitOk } from '@/lib/saju/cache';
+import { createHash } from 'crypto';
+import { createServiceClient } from '@/lib/supabase/service';
 import { buildPrompt } from '@/lib/saju/prompt';
-import { NATAL_FEATURES, READING_TYPES, readingCacheKey, type ReadingType } from '@/lib/saju/features';
+import { LOVE_STATUSES, NATAL_FEATURES, READING_TYPES, readingCacheKey, type ReadingType } from '@/lib/saju/features';
 import { dayPillarOn } from '@/lib/saju/chart';
 import { kstDate } from '@/lib/saju/time';
 import { parseFittedSections, runPaidReading } from '@/lib/saju/pipeline';
@@ -48,6 +53,8 @@ const RequestSchema = z.object({
   longitudeE:  z.number().min(-180).max(180).default(127.0),
   name:        z.string().max(20).optional(),
   concern:     z.string().max(200).optional(),
+  // 연애운의 지금 상황 — 다른 풀이에서는 버린다
+  loveStatus:  z.enum(LOVE_STATUSES).optional(),
   // "다시 풀이받기" — 캐시를 우회하고 새로 생성한다. 결과는 캐시에 덮어써서
   // 이후 일반 조회는 다시 동일하게(안정) 나온다. 일일 캡은 그대로 적용된다.
   refresh:     z.boolean().default(false),
@@ -66,6 +73,8 @@ export interface ReadingSection {
   /** 이 사람 원국에서 나온 후킹 한 줄 */
   title: string;
   body:  string;
+  /** 사지 않아 잠긴 편 — 본문 없이 라벨과 제목만 내려간다 (paywall/entitle.ts) */
+  locked?: boolean;
 }
 
 export interface TodayPillar {
@@ -103,13 +112,15 @@ export interface ReadingResponse {
 async function callLLM(
   fs: SajuFactSheet,
   opts: { tier: 'free' | 'paid'; type: ReadingType; sex: 'male' | 'female'; todayPillar?: { stem: string; branch: string; sipshinStem: string; sipshinBranch: string } },
+  /** 두 단계 쓰기 — user 메시지 끝에 붙일 지시와 그때의 출력 한도 (paywall/two-stage.ts) */
+  stage?: { suffix: string; maxTokens?: number; label: string },
 ): Promise<string> {
   const { system, user } = buildPrompt(fs, opts);
   // 프롬프트는 "총 N토큰 이내"로 content 분량을 지시한다. max_tokens는 그보다
   // 작으면 JSON이 닫히기 전에 강제 절단되어 파싱이 깨진다(특히 5섹션 love/career).
   // 한국어는 글자당 토큰이 많으므로 지시 분량 위에 헤드룸을 둔다.
-  const maxToks = Math.round(NATAL_FEATURES[opts.type].tokenBudget[opts.tier] * 1.45);
-  const { text } = await callSajuLLM({ label: `reading:${opts.type}`, system, user, maxTokens: maxToks });
+  const maxToks = stage?.maxTokens ?? Math.round(NATAL_FEATURES[opts.type].tokenBudget[opts.tier] * 1.45);
+  const { text } = await callSajuLLM({ label: `reading:${opts.type}${stage ? `:${stage.label}` : ''}`, system, user: user + (stage?.suffix ?? ''), maxTokens: maxToks });
   return text;
 }
 
@@ -142,11 +153,13 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   }
 
   const { year, month, day, hour, minute, dayBoundaryRule, sex, tier, type, longitudeE, name, concern, applyHapHwa, refresh, peek, since } = body;
+  const loveStatus = body.type === 'love' ? body.loveStatus : undefined;
 
-  // AI 풀이는 로그인 필수 (원국 미리보기는 클라이언트 엔진이 담당)
+  // AI 풀이는 로그인 필수 (원국 미리보기는 클라이언트 엔진이 담당).
+  // 오늘의 사주만 로그인 없이 기기(IP)마다 하루 한 번 — 아래 anonToday 로 따로 간다 (2026-12-24 사용자 결정)
   const supabase = await createClient();
-  const { data: { user: authUser } } = await supabase.auth.getUser();
-  if (!authUser) {
+  const { data: { user: maybeUser } } = await supabase.auth.getUser();
+  if (!maybeUser && (type !== 'today' || peek)) {
     return NextResponse.json({ error: SAJU_ERROR.login }, { status: 401 });
   }
 
@@ -159,7 +172,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   }
 
   // 팩트시트 — daysFromJie는 buildFactSheet가 fp.trace.birthUTC(canonical UTC)로 직접 계산
-  const fs = buildFactSheet(fp, tier, type, { name, concern, applyHapHwa: applyHapHwa ?? false });
+  const fs = buildFactSheet(fp, tier, type, { name, concern, loveStatus, applyHapHwa: applyHapHwa ?? false });
 
   const spec = NATAL_FEATURES[type];
 
@@ -178,8 +191,24 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   }
 
   // 원국 키 + 범위(연도: 세운이 바뀌면 새 풀이 / 날짜: 오늘의 사주) + 고민(다르면 다른 해석)
-  const cacheKey = readingCacheKey(fs.meta.cacheKey, spec, { concern });
+  const cacheKey = readingCacheKey(fs.meta.cacheKey, spec, { concern, loveStatus });
   const cacheTtl = spec.cache.ttlSeconds;
+
+  if (!maybeUser) {
+    return anonToday({ req, cacheKey, cacheTtl, fs, tier, sex, todayPillar });
+  }
+  const authUser = maybeUser;
+
+  // 잠긴 편은 본문을 빼고 내려 준다 — 샀거나(그 생일로) 유료 전환 전에 받아 둔 풀이면 전부
+  const twoStage = isTwoStage(type);
+  const open = await readingOpenFor(authUser.id, type, { year, month, day, hour, minute, sex, longitudeE });
+  const veil = (secs: ReadingSection[]) => veilSections(type, secs, open);
+  // 파는 풀이는 두 단계로 쓴다: 사지 않은 사람에게는 무료 편 본문 + 나머지 제목만, 나머지 본문은 산 뒤에
+  const labels = spec.sections.map(x => x.label);
+  const fullMax = Math.round(spec.tokenBudget[tier] * 1.45);
+  const previewStage = twoStage && !open
+    ? { label: 'preview', suffix: previewSuffix(type, labels), maxTokens: previewMaxTokens(fullMax, labels.length, freeCount(type, labels)) }
+    : undefined;
 
   if (peek) {
     // 기기 시계가 조금 틀려도 놓치지 않게 since 를 2분 당긴다 (같은 키의 다른 풀이는 since 보다 훨씬 오래됐다)
@@ -198,7 +227,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       return NextResponse.json({ pending: true, generating }, { status: 202 });
     }
     const response: ReadingResponse = {
-      cacheKey, cached: true, sections: data!.ai_sections!, tier, cautions: fs.cautions,
+      cacheKey, cached: true, sections: veil(data!.ai_sections!), tier, cautions: fs.cautions,
       ...(todayPillar ? { todayPillar } : {}),
       readingId: data!.id,
       credit: { via: 'seen', balance: -1, free: isSajuFree() },
@@ -222,6 +251,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     seenCredit: () => ({ via: 'seen', balance: -1, free: isSajuFree() }),
     // 결정 ①②⑨: 계정당 1회 무료 → 日 매일 무료 → 획득 크레딧 → 402
     charge: async () => {
+      // 산 풀이는 하루 새 풀이 상한에 세지 않는다 — 돈 내고 막히면 안 된다
+      if (twoStage && open) return { ok: true, credit: { via: 'free', balance: -1, free: isSajuFree() }, refundable: false };
       const c = await chargeForReading({ supabase, userId: authUser.id, type, cacheKey, refresh });
       if (!c.ok) return c;
       const credit: ReadingCredit = { via: c.via, balance: c.balance, free: isSajuFree(), ...(c.streak !== undefined ? { streak: c.streak } : {}), ...(c.streakReward ? { streakReward: true } : {}) };
@@ -230,24 +261,98 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     creditMessage: SAJU_ERROR.creditReading,
     refund: () => refundCredit(authUser.id, cacheKey),
     reserveLLM: async () => {
-      try { await reserveLLMCall(authUser.id); return 'ok'; }
+      try { await reserveLLMCall(authUser.id, { paid: twoStage && open }); return 'ok'; }
       catch (err) { if (err instanceof MonthlyCapError) return 'cap'; throw err; }
     },
     releaseLLM: () => releaseLLMCall(authUser.id),
-    callLLM: () => callLLM(fs, { tier, type, sex, todayPillar }),
+    callLLM: () => callLLM(fs, { tier, type, sex, todayPillar }, previewStage),
     parse: parseFittedSections(NATAL_FEATURES[type].sections.map(s => s.label), `reading:${type}`),
     save,
     rewardReferrer: () => { void maybeRewardReferrer(authUser.id); },
   });
 
   if (!result.ok) return NextResponse.json(result.body, { status: result.status });
+
+  // 산 사람인데 맛보기만 쓰여 있으면(결제 직후, 또는 같은 원국의 맛보기가 캐시에 있던 경우) 나머지를 이어 쓴다
+  let sections = result.sections;
+  let readingId = result.readingId;
+  if (twoStage && open && isIncomplete(type, sections)) {
+    try {
+      await reserveLLMCall(authUser.id, { paid: true });
+      const todo = sections.filter(x => !x.body.trim()).map(x => x.label ?? '');
+      const raw = await callLLM(fs, { tier, type, sex, todayPillar }, { label: 'rest', suffix: restSuffix(sections) });
+      const merged = mergeRest(sections, parseFittedSections(todo, `reading:${type}:rest`)(raw));
+      if (!merged) throw new Error('이어 쓴 편이 모자람');
+      sections = merged;
+      await cacheSet(cacheKey, JSON.stringify(sections), cacheTtl);
+      readingId = (await save(sections)) ?? readingId;
+    } catch (err) {
+      if (err instanceof MonthlyCapError) return NextResponse.json({ error: 'monthly_cap', message: '지금 풀이를 쓸 수 없어요. 결제는 그대로 남아 있으니 잠시 뒤 다시 열어 주세요.' }, { status: 503 });
+      console.error(`[saju] 이어 쓰기 실패 ${cacheKey}: ${err instanceof Error ? err.message : err}`);
+      return NextResponse.json({ error: SAJU_ERROR.aiFailed, message: '나머지 풀이를 쓰다 멈췄어요. 결제는 그대로 남아 있으니 다시 열어 주세요.' }, { status: 502 });
+    }
+  }
+
   const response: ReadingResponse = {
-    cacheKey, cached: result.cached, sections: result.sections, tier, cautions: fs.cautions,
+    cacheKey, cached: result.cached, sections: veil(sections), tier, cautions: fs.cautions,
     ...(todayPillar ? { todayPillar } : {}),
-    ...(result.readingId ? { readingId: result.readingId } : {}),
+    ...(readingId ? { readingId } : {}),
     credit: result.credit,
   };
   return NextResponse.json(response);
+}
+
+// ── 로그인 없는 오늘의 사주 ──
+/**
+ * 로그인 없이 기기(IP)마다 하루 한 번 (2026-12-24 사용자 결정).
+ * 왜: 방문자가 하루 한 자릿수인데 첫 무료 글 앞에 로그인을 세워 두면 결제 창까지 오는 사람이 없다 (사용자 비평 "로그인까지 시키고 몇 줄뿐", agy 회의).
+ * 막는 것: ① 하루 한 번을 셀 수 없으면(supabase/061 미적용·오류) 열지 않는다 — 로그인으로 돌린다. ② 월 호출 상한(spend.ts)은 그대로 건다.
+ * 저장하지 않는다 (계정이 없다). 같은 원국·같은 날은 공용 캐시에서 나가고 횟수에 세지 않는다. 두 번째부터는 401 → 화면이 로그인 안내를 띄운다.
+ */
+async function anonToday(a: {
+  req: NextRequest; cacheKey: string; cacheTtl?: number; fs: SajuFactSheet; tier: 'free' | 'paid'; sex: 'male' | 'female';
+  todayPillar?: TodayPillar;
+}): Promise<NextResponse> {
+  const respond = (sections: ReadingSection[], cached: boolean) => NextResponse.json({
+    cacheKey: a.cacheKey, cached, sections, tier: a.tier, cautions: a.fs.cautions,
+    ...(a.todayPillar ? { todayPillar: a.todayPillar } : {}),
+    credit: { via: 'free', balance: -1, free: true },
+  } satisfies ReadingResponse);
+
+  const hit = await cacheGet(a.cacheKey);
+  if (hit) {
+    try { const secs = JSON.parse(hit) as ReadingSection[]; if (secs.length) return respond(secs, true); } catch { /* 깨진 캐시는 새로 쓴다 */ }
+  }
+  const ip = a.req.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? '127.0.0.1';
+  const who = createHash('sha256').update(`saju-anon:${ip}`).digest('hex').slice(0, 32);
+  const { year: ky, month: km, day: kd } = kstDate();
+  const day = `${ky}-${String(km).padStart(2, '0')}-${String(kd).padStart(2, '0')}`;
+  // 횟수는 Postgres 에서 센다 (supabase/061). 세지 못하면(칸이 없음·오류) 닫는다 — 열어 두면 누구든 계속 새로 쓰게 된다
+  let ok: boolean | null = null;
+  try {
+    const { data, error } = await createServiceClient().rpc('saju_anon_take', { p_day: day, p_who: who, p_limit: 1 });
+    if (error) console.warn('[saju] 로그인 없는 오늘의 사주 — 횟수를 셀 수 없어 닫는다:', error.message);
+    else ok = data === true;
+  } catch (err) { console.warn('[saju] 로그인 없는 오늘의 사주 — 횟수를 셀 수 없어 닫는다:', String(err).slice(0, 120)); }
+  if (ok !== true) return NextResponse.json({ error: SAJU_ERROR.login, reason: ok === false ? 'anon_used' : 'anon_closed' }, { status: 401 });
+  const giveBack = async () => { try { await createServiceClient().rpc('saju_anon_giveback', { p_day: day, p_who: who }); } catch { /* 못 돌려줘도 내일 다시 열린다 */ } };
+  try { await reserveLLMCall(null); }
+  catch (err) {
+    await giveBack();
+    if (err instanceof MonthlyCapError) return NextResponse.json({ error: 'monthly_cap', message: '이번 달 준비된 풀이가 다 나갔어요. 다음 달 1일에 다시 열려요.' }, { status: 503 });
+    throw err;
+  }
+  try {
+    const raw = await callLLM(a.fs, { tier: a.tier, type: 'today', sex: a.sex, todayPillar: a.todayPillar });
+    const sections = parseFittedSections(NATAL_FEATURES.today.sections.map(x => x.label), 'reading:today:anon')(raw);
+    await cacheSet(a.cacheKey, JSON.stringify(sections), a.cacheTtl);
+    return respond(sections, false);
+  } catch (err) {
+    await releaseLLMCall(null);
+    await giveBack();
+    console.error(`[saju] 로그인 없는 오늘의 사주 실패: ${err instanceof Error ? err.message : err}`);
+    return NextResponse.json({ error: SAJU_ERROR.aiFailed }, { status: 502 });
+  }
 }
 
 // ── DB 폴백: 로그인 유저의 동일 cacheKey 풀이 ──

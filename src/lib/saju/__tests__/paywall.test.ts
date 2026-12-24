@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { lockPlan, priceOf, PRODUCTS, PRODUCT_FOR, SOLD_READINGS, FREE_LABELS, won, objParticle } from '../paywall/catalog';
+import { lockPlan, lockedPlan, veilSections, soldProducts, priceOf, PRODUCTS, PRODUCT_FOR, SOLD_READINGS, FREE_LABELS, won, objParticle } from '../paywall/catalog';
+import { checkFeedback } from '../paywall/payapp';
 import { SECTION_TITLES, COMPAT_SECTION_TITLES } from '../sections';
 
 const secs = (labels: string[]) => labels.map(label => ({ label, title: `${label} 제목` }));
@@ -51,6 +52,38 @@ describe('잠금 판정', () => {
   });
   it('라벨 없는 옛 저장분은 앞에서부터 센다', () => {
     expect(lockPlan('career', [{}, {}, {}], new Set(), ALL)).toEqual([null, 'trio', 'trio']);
+  });
+});
+
+describe('서버가 잠긴 편의 본문을 뺀다 (2026-12-24 유료 전환)', () => {
+  const full = (labels: string[]): { label: string; title: string; body: string; locked?: boolean }[] => labels.map(label => ({ label, title: `${label} 제목`, body: `${label} 본문` }));
+  it('종합·연애·직업·궁합을 판다. 오늘의 사주는 팔지 않는다', () => {
+    expect([...SOLD_READINGS].sort()).toEqual(['career', 'compat', 'full', 'love']);
+    expect(soldProducts().map(p => p.id).sort()).toEqual(['full', 'report2027', 'trio']);
+  });
+  it('사지 않은 사람: 무료 편만 본문이 있고, 잠긴 편은 라벨·제목만 남는다', () => {
+    const out = veilSections('love', full(SECTION_TITLES.love), false);
+    expect(out.filter(x => !x.locked).map(x => x.label)).toEqual(FREE_LABELS.love);
+    for (const x of out.filter(y => y.locked)) { expect(x.body).toBe(''); expect(x.title).not.toBe(''); }
+    expect(JSON.stringify(out)).not.toContain('인연 본문');
+    expect(lockedPlan('love', out).filter(p => p === 'trio')).toHaveLength(4);
+  });
+  it('산 사람·유료 전환 전에 받아 둔 사람(open)은 전부 그대로', () => {
+    const src = full(SECTION_TITLES.full);
+    expect(veilSections('full', src, true)).toBe(src);
+  });
+  it('오늘의 사주와 모르는 풀이 이름은 건드리지 않는다', () => {
+    const src = full(['에너지', '집중', '주의']);
+    expect(veilSections('today', src, false)).toBe(src);
+    expect(veilSections('whatever', src, false)).toBe(src);
+  });
+  it('결제 통보: 종합·묶음 주문 번호도 받는다. 모르는 상품은 거절', () => {
+    const cfg = { userid: 'u', linkkey: 'k', linkval: 'v' };
+    const form = (id: string) => ({ userid: 'u', linkkey: 'k', linkval: 'v', var1: id, price: '1000', pay_state: '4', mul_no: '7' });
+    for (const p of ['full', 'trio', 'report2027']) {
+      expect(checkFeedback(form(`sj_${p}_abc123_0123456789ab`), cfg, { amount: 1000 }).ok).toBe(true);
+    }
+    expect(checkFeedback(form('sj_other_abc123_0123456789ab'), cfg, { amount: 1000 }).reason).toBe('order_id');
   });
 });
 

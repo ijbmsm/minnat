@@ -9,6 +9,7 @@ import { loadPublicReading as loadPublicReadingRaw } from "@/lib/saju/reading-pu
 import { readingLead } from "@/lib/saju/reading-body";
 import { chartTraitsOf } from "@/lib/saju/chart-traits";
 import type { Metadata } from "next";
+import { HANJI, HANJI_TYPE, HanjiChapter, HanjiDivider, HanjiPaper } from "@/components/saju-hanji";
 import { readingCardPath, readingCardText, sectionsVersion } from "@/lib/saju/reading-share";
 
 export const dynamic = "force-dynamic";
@@ -96,26 +97,20 @@ export default async function PublicSajuPage({
         서버 렌더 요약. 풀이 본문은 클라이언트가 불러오므로 이게 없으면 봇에게는 빈 페이지다(소프트 404).
         출생정보는 넣지 않는다 — 일주·키워드·첫 섹션 발췌만.
       */}
-      <section
-        aria-label="풀이 요약"
-        style={{
-          maxWidth: 640, margin: "0 auto", padding: "32px 20px 64px",
-          borderTop: "1px solid rgb(var(--sj-ink-rgb) / 0.085)",
-          fontFamily: "var(--font-noto-serif-kr), serif", color: "rgb(var(--sj-ink-rgb) / 0.70)",
-        }}
-      >
-        <h2 style={{ fontSize: 16, fontWeight: 500, color: "rgb(var(--sj-ink-rgb) / 0.94)", margin: "0 0 8px" }}>
-          {dayPillar} 일주 · {typeLabel} 요약
-        </h2>
-        <p style={{ fontSize: 13, margin: "0 0 12px", color: "rgb(var(--sj-ink-rgb) / 0.56)" }}>{traits.keywords.join(" · ")}</p>
-        <p style={{ fontSize: 14, lineHeight: 1.75, margin: "0 0 12px" }}>{traits.line} {traits.detail}</p>
-        {first && (
-          <>
-            <h3 style={{ fontSize: 14, fontWeight: 500, color: "rgb(var(--sj-ink-rgb) / 0.94)", margin: "16px 0 6px" }}>{first.title}</h3>
-            <p style={{ fontSize: 14, lineHeight: 1.75, margin: 0 }}>{excerpt(readingLead(first.body))}</p>
-          </>
-        )}
-      </section>
+      <HanjiPaper>
+        <section aria-label="풀이 요약" style={{ paddingTop: 36 }}>
+          <HanjiDivider />
+          <div role="heading" aria-level={2}><HanjiChapter mark="要約" title={`${dayPillar} 일주 · ${typeLabel} 요약`} /></div>
+          <p style={{ ...HANJI_TYPE.desc, margin: "14px 0 0", color: HANJI.ink3 }}>{traits.keywords.join(" · ")}</p>
+          <p style={{ ...HANJI_TYPE.body, margin: "10px 0 0" }}>{traits.line} {traits.detail}</p>
+          {first && (
+            <>
+              <h3 style={{ ...HANJI_TYPE.strong, fontWeight: 700, margin: "22px 0 0" }}>{first.title}</h3>
+              <p style={{ ...HANJI_TYPE.body, margin: "6px 0 0" }}>{excerpt(readingLead(first.body))}</p>
+            </>
+          )}
+        </section>
+      </HanjiPaper>
     </>
   );
 }

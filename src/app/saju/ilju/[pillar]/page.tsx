@@ -2,12 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Nav } from "@/components/nav";
 import { IljuCta } from "@/components/ilju-cta";
-import { InkReveal, RevealRing, RiseIn } from "@/components/saju-reveal";
 import { ALL_ILJU, iljuCard, iljuOgPath, parseIlju } from "@/lib/saju/ilju";
 import { pageMeta, jsonLd, SITE_URL } from "@/lib/seo";
 import { BreadcrumbJsonLd } from "@/components/json-ld";
-import { INK, mix } from "@/lib/saju-ink";
-import { SAJU_CARD_FRAME, sajuAccentVars } from "@/components/saju-ui";
+import { HANJI, HANJI_EL, HANJI_TYPE, HanjiChapter, HanjiDivider, HanjiLead, HanjiNote, HanjiPage, hanjiChoice, hanjiFold, tintedAnimal } from "@/components/saju-hanji";
+import { sajuAccentVars } from "@/components/saju-ui";
 import type { Stem } from "@/lib/saju/constants";
 import { CELEB_SOURCE, celebCount, celebsOfIlju } from "@/lib/saju/ilju-celebs";
 
@@ -20,8 +19,6 @@ export function generateStaticParams() {
   return ALL_ILJU.map((pillar) => ({ pillar }));
 }
 
-const OH: Record<string, string> = { 목: "var(--sj-el-wood)", 화: "var(--sj-el-fire)", 토: "var(--sj-el-earth)", 금: "var(--sj-el-metal)", 수: "var(--sj-el-water)" };
-const SERIF = 'var(--font-noto-serif-kr), "Apple SD Gothic Neo", serif';
 /** 받침 없음·ㄹ받침 → '로', 그 밖 → '으로' */
 function euro(w: string): string {
   const code = w.charCodeAt(w.length - 1) - 0xac00;
@@ -35,7 +32,6 @@ function ieyo(w: string): string {
   if (code < 0 || code > 11171) return '예요';
   return code % 28 === 0 ? '예요' : '이에요';
 }
-const SANS = 'var(--font-sans), "Apple SD Gothic Neo", sans-serif';
 
 export async function generateMetadata({ params }: { params: Promise<{ pillar: string }> }) {
   const { pillar } = await params;
@@ -58,7 +54,7 @@ export default async function IljuPage({ params }: { params: Promise<{ pillar: s
   const p = parseIlju(pillar);
   if (!p) notFound();
   const c = iljuCard(p.stem, p.branch);
-  const col = OH[c.element] ?? INK.gold;
+  const col = HANJI_EL[c.element].ink;
   const sameStem = ALL_ILJU.filter((x) => x[0] === c.stem && x !== c.pillar);
   const allCelebs = celebsOfIlju(c.pillar, 80);
   const celebs = allCelebs.slice(0, 12);
@@ -94,35 +90,31 @@ export default async function IljuPage({ params }: { params: Promise<{ pillar: s
         ]}
       />
       <Nav />
-      <main style={{ ...sajuAccentVars(c.stem as Stem), minHeight: "100dvh", background: INK.bg, color: INK.ink, fontFamily: SERIF, padding: "76px 16px 56px" }}>
-        <div style={{ maxWidth: 520, margin: "0 auto" }}>
-          <p style={{ margin: 0, textAlign: "center", fontFamily: SANS, fontSize: 13, fontWeight: 600, color: INK.ink45 }}>일주 카드 · 日柱</p>
-
-          <div style={{ position: "relative", display: "flex", justifyContent: "center", alignItems: "flex-end", gap: 10, margin: "22px 0 6px" }}>
-            <RevealRing color={col} size={170} />
-            <InkReveal style={{ fontSize: 96, lineHeight: 0.9, fontWeight: 600, color: col, textShadow: `0 0 50px ${mix(col, 0x55)}` }}>{c.stem}</InkReveal>
-            <InkReveal delay={0.18} style={{ fontSize: 62, lineHeight: 0.9, fontWeight: 300, color: INK.ink70 }}>{c.branch}</InkReveal>
-          </div>
-          <p style={{ margin: 0, textAlign: "center", fontFamily: SANS, fontSize: 14, color: INK.ink70 }}>{c.hanja} · {c.image} · {c.animal}</p>
-
-          <RiseIn delay={0.5} style={{ textAlign: "center", marginTop: 22 }}>
-            <h1 style={{ margin: 0, fontSize: 20, fontWeight: 600, color: INK.accent }}>{c.pillar} 일주</h1>
-            <p style={{ margin: "10px 0 0", fontSize: 25, fontWeight: 700, lineHeight: 1.45, wordBreak: "keep-all" }}>{c.vibe}</p>
-            <p style={{ margin: "10px 0 0", fontSize: 17, lineHeight: 1.65, color: INK.ink, wordBreak: "keep-all" }}>{c.seat}</p>
-            <div style={{ display: "flex", gap: 6, justifyContent: "center", flexWrap: "wrap", marginTop: 14 }}>
-              {c.keywords.map((k) => (
-                <span key={k} style={{ fontFamily: SANS, fontSize: 14, color: INK.ink, border: `1px solid ${INK.cardLine}`, borderRadius: 20, padding: "5px 13px" }}>#{k}</span>
-              ))}
+      <HanjiPage kicker={`日柱 · ${c.nickname}`} title={`${c.pillar}일주`} sub={`${c.image} · ${c.animal}띠 자리에 앉은 날에 태어난 사람이에요.`}>
+        <div style={sajuAccentVars(c.stem as Stem)}>
+          {/* 표지 — 일간 오행 색으로 물들인 띠 그림과 큰 한자 (한자는 그림 구실, 곁에 한글 읽기) */}
+          <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 300px) auto", justifyContent: "center", alignItems: "end", gap: 24 }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={tintedAnimal(c.stem, c.branch)} alt={`${c.nickname} 수묵 그림`} width={600} height={600} style={{ display: "block", width: "100%", maxWidth: 300, height: "auto" }} />
+            <div style={{ textAlign: "center", paddingBottom: 14 }}>
+              <div aria-hidden style={{ fontFamily: HANJI.serif, fontSize: 76, fontWeight: 700, lineHeight: 1.08, color: col, writingMode: "vertical-rl" }}>{c.hanja}</div>
+              <div style={{ ...HANJI_TYPE.tail, marginTop: 8, color: HANJI.ink2 }}>{c.stem} · {c.branch}</div>
             </div>
-          </RiseIn>
+          </div>
+
+          <p style={{ ...HANJI_TYPE.title, margin: "22px 0 0" }}>{c.vibe}</p>
+          <p style={{ ...HANJI_TYPE.body, margin: "12px 0 0" }}>{c.seat}</p>
+          <p style={{ ...HANJI_TYPE.desc, margin: "12px 0 0", color: HANJI.ink3 }}>{c.keywords.join(" · ")}</p>
 
           <div style={{ marginTop: 26 }}>
             <IljuCta pillar={c.pillar} />
           </div>
 
-          <section style={{ marginTop: 28, ...SAJU_CARD_FRAME, padding: "20px 18px" }}>
-            <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>{c.pillar} 일주는 이런 사람</h2>
-            <dl style={{ margin: "14px 0 0", display: "grid", gap: 12 }}>
+          <section style={{ marginTop: HANJI.sectionPad }}>
+            <HanjiDivider />
+            <div role="heading" aria-level={2}><HanjiChapter mark="性情" title={`${c.pillar} 일주는 이런 사람`} /></div>
+            <HanjiLead sub={`약한 곳은 ${c.weaknessShort}${ieyo(c.weaknessShort)}.`}>{c.strengthShort}</HanjiLead>
+            <dl style={{ margin: "24px 0 0", display: "grid", gap: 20 }}>
               {[
                 ["바탕", c.core],
                 ["강점", c.strength],
@@ -130,58 +122,58 @@ export default async function IljuPage({ params }: { params: Promise<{ pillar: s
                 [`내가 앉은 자리의 기운(${c.sipshin})`, c.seatDetail],
               ].map(([k, v]) => (
                 <div key={k}>
-                  <dt style={{ fontFamily: SANS, fontSize: 13, fontWeight: 700, color: INK.accent }}>{k}</dt>
-                  <dd style={{ margin: "4px 0 0", fontSize: 16, lineHeight: 1.75, color: INK.ink, wordBreak: "keep-all" }}>{v}</dd>
+                  <dt style={{ ...HANJI_TYPE.strong, fontWeight: 700 }}>{k}</dt>
+                  <dd style={{ ...HANJI_TYPE.body, margin: "4px 0 0" }}>{v}</dd>
                 </div>
               ))}
             </dl>
-            <p style={{ margin: "14px 0 0", fontFamily: SANS, fontSize: 13, lineHeight: 1.65, color: INK.ink45, wordBreak: "keep-all" }}>
+            <HanjiNote style={{ marginTop: 18 }}>
               일주는 여덟 글자 중 두 글자예요. 같은 {c.pillar} 일주라도 태어난 달과 시간에 따라 사주 전체는 달라져요.
-            </p>
+            </HanjiNote>
           </section>
 
           {celebs.length > 0 && (
-            <section aria-labelledby="ilju-celebs" style={{ marginTop: 22, ...SAJU_CARD_FRAME, padding: "20px 18px" }}>
-              <h2 id="ilju-celebs" style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>{c.pillar} 일주로 태어난 사람들</h2>
-              <p style={{ margin: "6px 0 0", fontFamily: SANS, fontSize: 13, color: INK.ink45 }}>
-                널리 알려진 순 · 모두 {celebCount(c.pillar)}명
-              </p>
-              <ul style={{ listStyle: "none", margin: "14px 0 0", padding: 0, display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 8 }}>
+            <section aria-labelledby="ilju-celebs" style={{ marginTop: HANJI.sectionPad }}>
+              <HanjiDivider />
+              <div role="heading" aria-level={2}><HanjiChapter mark="同柱" title={`${c.pillar} 일주로 태어난 사람들`} id="ilju-celebs" /></div>
+              <HanjiLead sub="널리 알려진 사람부터 실었어요.">같은 날의 글자를 타고난 {celebCount(c.pillar)}명</HanjiLead>
+              <ul style={{ listStyle: "none", margin: "20px 0 0", padding: 0, display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: "16px 14px" }}>
                 {celebs.map((x) => (
-                  <li key={x.id} style={{ border: `1px solid ${INK.cardLine}`, borderRadius: 10, padding: "10px 12px" }}>
-                    <span style={{ display: "block", fontSize: 16, fontWeight: 600, color: INK.ink, wordBreak: "keep-all" }}>{x.name}</span>
-                    <span style={{ display: "block", marginTop: 3, fontFamily: SANS, fontSize: 13, color: INK.ink70 }}>
-                      {x.job} · <span style={{ color: col }}>{x.born.slice(0, 4)}</span>
+                  <li key={x.id} style={{ minWidth: 0 }}>
+                    <span style={{ ...HANJI_TYPE.strong, display: "block", fontWeight: 700 }}>{x.name}</span>
+                    <span style={{ ...HANJI_TYPE.sub, display: "block", marginTop: 1 }}>
+                      {x.job} · {x.born.slice(0, 4)}
                     </span>
                   </li>
                 ))}
               </ul>
               {moreCelebs.length > 0 && (
-                <details style={{ marginTop: 12, fontFamily: SANS, fontSize: 14, color: INK.ink70 }}>
-                  <summary style={{ cursor: "pointer", minHeight: 40, display: "flex", alignItems: "center", fontWeight: 600 }}>{moreCelebs.length}명 더 보기</summary>
-                  <p style={{ margin: "6px 0 0", lineHeight: 1.8, wordBreak: "keep-all" }}>
+                <details style={{ marginTop: 14 }}>
+                  <summary style={{ ...hanjiFold(), listStyle: "none" }}>{moreCelebs.length}명 더 보기 ▾</summary>
+                  <p style={{ ...HANJI_TYPE.desc, margin: "4px 0 0", lineHeight: 1.8 }}>
                     {moreCelebs.map((x) => `${x.name}(${x.job})`).join(", ")}
                   </p>
                 </details>
               )}
-              <p style={{ margin: "12px 0 0", fontFamily: SANS, fontSize: 12, lineHeight: 1.6, color: INK.ink45, wordBreak: "keep-all" }}>
+              <HanjiNote style={{ marginTop: 14 }}>
                 공개된 양력 생일로 일주만 계산했어요. 밤 11시 넘어 태어났다면 일주가 하루 다를 수 있어요. 정치인은 넣지 않았어요. 출처 Wikidata({CELEB_SOURCE.fetchedAt} 기준).
-              </p>
+              </HanjiNote>
             </section>
           )}
 
-          <nav aria-label={`${c.stem} 일간의 다른 일주`} style={{ marginTop: 22, textAlign: "center" }}>
-            <p style={{ margin: "0 0 10px", fontFamily: SANS, fontSize: 13, fontWeight: 600, color: INK.ink45 }}>{c.stem}{euro(c.stem)} 시작하는 다른 일주</p>
-            <div style={{ display: "flex", gap: 6, justifyContent: "center", flexWrap: "wrap" }}>
+          <nav aria-label={`${c.stem} 일간의 다른 일주`} style={{ marginTop: HANJI.sectionPad }}>
+            <HanjiDivider />
+            <div role="heading" aria-level={2}><HanjiChapter mark="同干" title={`${c.stem}${euro(c.stem)} 시작하는 다른 일주`} /></div>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 18 }}>
               {sameStem.map((x) => (
-                <Link key={x} href={`/saju/ilju/${x}`} style={{ display: "inline-flex", alignItems: "center", minHeight: 40, fontFamily: SANS, fontSize: 15, color: INK.ink70, textDecoration: "none", border: `1px solid ${INK.cardLine}`, borderRadius: 8, padding: "0 14px" }}>
+                <Link key={x} href={`/saju/ilju/${x}`} style={{ ...hanjiChoice(false), display: "inline-flex", alignItems: "center", textDecoration: "none", fontFamily: HANJI.serif, fontSize: 16, color: HANJI.ink }}>
                   {x}
                 </Link>
               ))}
             </div>
           </nav>
         </div>
-      </main>
+      </HanjiPage>
     </>
   );
 }

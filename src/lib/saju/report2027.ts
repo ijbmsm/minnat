@@ -207,10 +207,33 @@ export function factIndex(r: Report2027Data): Map<string, ReportFact> {
     if (t.decade) add({ id: 'T.decade', text: `지금 10년 흐름(대운)은 ${t.decade.stem}${t.decade.branch}, 나에게 ${SIPSHIN_PLAIN[t.decade.sipshin]}(${t.decade.sipshin})`, delta: 0 });
   }
   if (r.decade) add({ id: 'D.now', text: `${r.decade.from}~${r.decade.to}년 10년 중 ${r.decade.nth}번째 해, ${r.decade.phrase}`, delta: 0 });
+  // 1.6.0 달의 성격과 반기 — 글이 점수와 다른 방향을 말하던 것("상반기엔 늦추라" 인데 1~3월이 좋음, 47점 달에 "시도하기 좋은 달")을
+  // 지우는 검사 대신 재료에서 먼저 정해 준다 (2026-12-24 사용자 비평, agy 회의). 기준은 fallbackMonth 와 같다
+  {
+    const tot = (mo: (typeof r.months)[number]) => mo.scores.total;
+    const top = r.months.reduce((x, y) => (tot(y) > tot(x) ? y : x)), bottom = r.months.reduce((x, y) => (tot(y) < tot(x) ? y : x));
+    const avg = (ms: typeof r.months) => Math.round(ms.reduce((n, mo) => n + tot(mo), 0) / ms.length);
+    const h1 = avg(r.months.filter(mo => mo.month <= 6)), h2 = avg(r.months.filter(mo => mo.month > 6));
+    add({ id: 'Y.big', text: `크게 다룰 달: ${bigMonthsOf(r).join('·')}월 (가장 높은 두 달과 가장 낮은 두 달)`, delta: 0 });
+    add({ id: 'Y.top', text: `전체 점수가 가장 높은 달은 ${top.month}월`, delta: 1 });
+    add({ id: 'Y.bottom', text: `전체 점수가 가장 낮은 달은 ${bottom.month}월`, delta: -1 });
+    add({ id: 'Y.half', text: Math.abs(h1 - h2) < 4 ? '상반기와 하반기가 비슷해요' : h1 > h2 ? '상반기가 하반기보다 나아요' : '하반기가 상반기보다 나아요', delta: 0 });
+    for (const mo of r.months) {
+      const bestDom = Math.max(mo.scores.career, mo.scores.money, mo.scores.love);
+      const label = bestDom >= 55 && tot(mo) >= 50 ? '밀어 볼 달' : bestDom < 50 ? '쉬어 가는 달' : '무난한 달';
+      add({ id: `M${mm(mo.month)}.label`, text: `${mo.month}월의 성격: ${label}`, delta: 0 });
+    }
+  }
   for (const mo of r.months) for (const d of FLOW_DOMAINS) {
     add({ id: `M${mm(mo.month)}.${d}.score`, text: `${mo.month}월 ${d === 'total' ? '전체' : REPORT_DOMAIN_LABEL[d as ReportDomain]} ${mo.scores[d]}점`, delta: mo.scores[d] - 50 });
   }
   return m;
+}
+
+/** 크게 다룰 달 — 전체 점수가 가장 높은 두 달과 가장 낮은 두 달 (같은 점수면 이른 달). 달 순서로 돌려준다 */
+export function bigMonthsOf(r: Pick<Report2027Data, 'months'>): number[] {
+  const by = [...r.months].sort((a, b) => b.scores.total - a.scores.total || a.month - b.month);
+  return [...by.slice(0, 2), ...by.slice(-2)].map(m => m.month).sort((a, b) => a - b);
 }
 
 /** 무료로 보여 주는 맛보기 — 계산값만, AI 없음. 결과 화면과 결제 화면이 쓴다.
@@ -278,8 +301,8 @@ export function teaserOf(r: Report2027Data): Report2027Teaser {
     low: lowOf(r),
     lockedTitles: [
       { label: '열두 달', title: '달마다 일·돈·연애 점수와 그 달에 할 것' },
-      { label: '일·돈·연애', title: '분야마다 가장 좋은 달 ?월·?월, 조심할 달 ?월' },
-      { label: '바뀌는 때', title: '흐름이 ?월에 오르고 ?월에 꺾여요, 왜 그런지까지' },
+      { label: '일·돈·연애', title: '분야마다 가장 좋은 달과 조심할 달' },
+      { label: '바뀌는 때', title: '흐름이 오르는 달과 꺾이는 달, 왜 그런지까지' },
       ...(r.decade ? [{ label: '10년 흐름', title: '지금 10년 중 2027이 어디쯤인지' }] : []),
     ],
   };

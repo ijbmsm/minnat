@@ -4,7 +4,7 @@ import { analyzeChart } from '../chart';
 import { flowInputFromChart } from '../flow';
 import { findJargon } from '../barnum';
 import { factIndex, report2027Of, teaserOf } from '../report2027';
-import { fallbackMonth, isCommand, lineProblem, reportQuality, reportUserMessage, validateReport } from '../report2027-prompt';
+import { deferWithoutMonth, fallbackMonth, isCommand, lineProblem, reportQuality, reportUserMessage, validateReport } from '../report2027-prompt';
 import { shareAtLeast, topPercentOf } from '../report2027-percentile';
 import { SAMPLE_BIRTH, SAMPLE_TEXT } from '../report2027-sample';
 import { reportDataFor } from '../report2027-server';
@@ -48,7 +48,7 @@ describe('2027 새해 운세 계산', () => {
 
   it('상위 % 는 엔진 분포표에서 — 높을수록 작고, 가운데 아래면 숫자를 안 붙인다', () => {
     expect(shareAtLeast(59)).toBeGreaterThan(shareAtLeast(65));
-    expect(topPercentOf(59)).toBe(24);
+    expect(topPercentOf(59)).toBe(32); // 2026-12-24 총운 식을 바꾸고 표를 다시 만들었다 (24 → 32)
     expect(topPercentOf(40)).toBeNull();
     expect(topPercentOf(99)).toBe(1);
   });
@@ -108,6 +108,26 @@ describe('근거 검사기', () => {
       expect(lineProblem(fb.line, d, [m])).toBeNull();
       expect(lineProblem(fb.todo, d, [m])).toBeNull();
     }
+  });
+  it('미루라는 문장은 다른 달 숫자만 떼고 살린다 (2026-12-24 — 통째로 지워져 판박이 문장이 들어갔다)', () => {
+    expect(deferWithoutMonth('이직 제안이 와도 5월에는 답을 미루고 6월 이후에 정하는 게 좋아요.')).toBe('이직 제안이 와도 5월에는 답을 미루고 그 뒤에 정하는 게 좋아요.');
+    expect(deferWithoutMonth('연봉이나 부서 이동 같은 큰 얘기는 6월을 피해 7월 이후로 미루는 게 좋아요.')).toBe('연봉이나 부서 이동 같은 큰 얘기는 6월을 피해 그 뒤로 미루는 게 좋아요.');
+    expect(deferWithoutMonth('부서 이동 얘기가 나오면 9월에는 조건만 적어 두고 결정은 10월로 미루는 게 좋아요.')).toBe('부서 이동 얘기가 나오면 9월에는 조건만 적어 두고 결정은 그 뒤로 미루는 게 좋아요.');
+    // 미루는 말이 없는 문장은 손대지 않는다 — 근거 없는 달 얘기는 검사가 지운다
+    expect(deferWithoutMonth('6월 이후에 큰돈이 들어와요.')).toBe('6월 이후에 큰돈이 들어와요.');
+  });
+  it('기본 할 것은 그달 점수에 맞춘다 — 셋 다 낮은 달에 일을 잡으라고 하지 않는다', () => {
+    const texts = new Set<string>();
+    for (let m = 1; m <= 12; m++) {
+      const fb = fallbackMonth(d, m);
+      const sc = d.months.find(x => x.month === m)!.scores;
+      const top = Math.max(sc.career, sc.money, sc.love);
+      if (top < 50) { expect(fb.todo.t).toContain('보통 아래'); expect(fb.todo.t).not.toContain('먼저 잡아'); }
+      if (top >= 55) expect(fb.todo.t).toContain('이달 안에');
+      expect(fb.todo.t).not.toContain('그쪽 일을 먼저 잡아 보세요');
+      texts.add(fb.todo.t.replace(/\d+월/, ''));
+    }
+    expect(texts.size).toBeGreaterThan(1);
   });
   it('엉뚱한 응답이 와도 빈칸 없이 그린다', () => {
     const { text } = validateReport('nope', d);

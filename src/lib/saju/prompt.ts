@@ -6,17 +6,20 @@
  * system 은 타입별 4종으로 고정(사용자 데이터 없음) → prompt cache 대상.
  * 이름·현재 대운·모순 규칙·주의·고민·오늘 일진은 전부 user 메시지.
  */
+import type { LoveStatus } from './features/love-status';
 import type { SajuFactSheet } from './factsheet';
 import { NATAL_FEATURES, sectionsPromptBlock, type ReadingType } from './features';
 import { currentDaeun } from './chart';
-import { flowInputFromFacts, flowPromptBlock, thisYearPromptBlock } from './flow';
+import { dayFlow, flowInputFromFacts, flowPromptBlock, hourFlow, thisYearPromptBlock } from './flow';
+import { lifeStock } from './stock';
 import { SINSAL_PLAIN, uniqueSinsal } from './plain-flow';
 import { TERM_GLOSS } from './writing-standard';
 import type { Sipshin } from './constants';
 import { nearDaeun } from './features/focus';
-import { kstYear, kstDate } from './time';
+import { kstYear, kstDate, sijinClock } from './time';
 import { VOICE_RULES, NATAL_BODY_RULE, TITLE_RULE } from './voice';
 import { chartTraits } from './chart-traits';
+import { canonBlock } from './canon';
 
 // 렌즈(기능)별 정의는 features/ 로 옮겼다. 기존 import 경로를 위해 같은 이름으로 다시 내보낸다.
 export { loveFocusSignals, careerFocusSignals, HONGYEOM_MAP } from './features';
@@ -73,7 +76,7 @@ export function buildPrompt(
 
   // 앞으로 10년 운 흐름 — 엔진 계산값. 시기는 여기서만 고른다 (다시 풀어도 같은 연도)
   const flowIn = flowInputFromFacts(fs, sex);
-  const flowBlock = flowPromptBlock(flowIn, kstYear(), kstDate().month);
+  const flowBlock = flowPromptBlock(flowIn, kstYear(), kstDate().month, type);
   // "올해" 섹션이 있는 풀이만 — 올해 들어온 기운과 남은 달 (연말엔 [정해진 달] 이 내년 것이라 따로 준다)
   const thisYearBlock = spec.sections.some(s => s.label === '올해')
     ? `\n\n${thisYearPromptBlock(flowIn, kstYear(), kstDate().month)}`
@@ -103,7 +106,12 @@ export function buildPrompt(
   const currentDaeunInfo = (() => {
     const cur = currentDaeun(fs.daeun, kstYear());
     if (!cur) return '';
-    return `\n[현재 대운]\n${cur.stem}${cur.branch} (천간 ${cur.sipshinStem}·지지 ${cur.sipshinBranch}) — ${cur.startYear}~${cur.startYear + 9}년 / ${cur.startAge}~${cur.startAge + 9}세`;
+    // 같은 10년을 풀이마다 다른 이름으로 불렀다 ("배우고 쌓는 시기"·"눌러 주는 힘"·"승진·이직") — 이름을 하나로 정해 준다. 새해 운세(report2027)와 같은 말
+    const plain = TERM_GLOSS[cur.sipshinStem as Sipshin];
+    const nameLine = plain
+      ? `\n  이 10년을 부르는 말: "${plain}이 깊어지는 시기" — 다른 이름을 붙이지 마. 10년 전체를 "${cur.startYear + 9}년까지는 준비만" 처럼 한 덩어리로 묶지도 마. 해마다 다른 것은 [운 흐름]이 말한다.`
+      : '';
+    return `\n[현재 대운]\n${cur.stem}${cur.branch} (천간 ${cur.sipshinStem}·지지 ${cur.sipshinBranch}) — ${cur.startYear}~${cur.startYear + 9}년 / ${cur.startAge}~${cur.startAge + 9}세${nameLine}`;
   })();
 
   // 대운 흐름 — "인생 흐름" 섹션이 있는 풀이(종합)만. 지금 10년과 앞으로 20년 안에 시작하는 대운.
@@ -139,14 +147,48 @@ export function buildPrompt(
   // 연말(11·12월)에 "올해는 만남이 열리는 해" 라고 하면 몇 주 남은 해를 약속하게 된다 — 무게를 내년으로
   const lateYearNote = (() => {
     const { year: y, month: mo, day: d } = kstDate();
-    return mo >= 11
-      ? `\n[오늘] ${y}년 ${mo}월 ${d}일. 올해는 몇 주 안 남았어. ${y}년 얘기는 "남은 몇 주" 정도로 짧게, 시기 무게는 ${y + 1}년에 둬.`
-      : '';
+    if (mo < 11) return '';
+    // 12월 24일에 "남은 몇 주" 라고 썼다 — 남은 날 수를 세어 부를 말까지 정해 준다 (2026-12-24 사용자 비평)
+    const left = Math.round((Date.UTC(y + 1, 0, 1) - Date.UTC(y, mo - 1, d)) / 86_400_000);
+    const word = left <= 3 ? '남은 며칠' : left <= 10 ? '남은 일주일' : left <= 17 ? '남은 두 주' : left <= 45 ? '남은 몇 주' : '남은 두 달';
+    return `\n[오늘] ${y}년 ${mo}월 ${d}일. 올해는 ${left}일 남았어. ${y}년 얘기는 "${word}" 정도로 부르고 짧게, 시기 무게는 ${y + 1}년에 둬. "올해 안에 시작" 하라는 해볼 것은 쓰지 마.`;
+  })();
+
+  // 나이 — 22세에게 "20대 중반" 이라고 썼다. 화면과 같은 셈(올해 − 태어난 해)으로 나이와 부를 말을 준다
+  const birthYear = fs.daeun.length ? fs.daeun[0].startYear - fs.daeun[0].startAge : null;
+  const ageNote = (() => {
+    if (birthYear === null) return '';
+    const age = kstYear() - birthYear;
+    if (age < 10 || age > 99) return `\n[나이] ${age}세.`;
+    const band = `${Math.floor(age / 10) * 10}대 ${age % 10 <= 3 ? '초반' : age % 10 <= 6 ? '중반' : '후반'}`;
+    // 오늘의 사주는 나이를 말할 일이 없다 — 장면 고를 때만 쓴다 ("20대 초반 올해를 닫는 일" 처럼 끼워 넣었다)
+    if (type === 'today') return `\n[나이] ${age}세. 장면을 이 나이에 맞게 고르는 데만 쓰고, 글에 나이·나이대를 쓰지 마.`;
+    return `\n[나이] ${age}세 (${band}). 지금 나이대를 말해야 할 때만 "${band}" 그대로 (억지로 넣지 마). 장면도 이 나이에 맞게 써.`;
+  })();
+
+  // 평생 가장 좋은 때 — 화면(인생 흐름 그림)이 크게 걸어 두는 나이. 인생 흐름 섹션이 있는 풀이만
+  const peakNote = (() => {
+    if (birthYear === null || !spec.sections.some(s => s.label === '인생 흐름')) return '';
+    const high = lifeStock(flowIn, birthYear, kstYear()).high;
+    return `\n[평생 가장 좋은 때] ${high.age}세 무렵 (${high.year}년)${high.year < kstYear() ? ' — 이미 지난 때다. "지나갔다" 로 끝내지 말고, 앞으로 10년 안에서 가장 좋은 해를 같이 말해.' : ''}`;
   })();
 
   const tp = opts.todayPillar;
+  // 오늘 점수 — 화면의 오늘 카드와 같은 계산(dayFlow·hourFlow). 예전엔 AI 가 카드 점수를 모른 채 "에너지 N/5" 를 따로 정해서
+  // 한 화면에 오늘에 대한 판정이 엇갈렸다 (2026-12-24 사용자 비평). 에너지 칸 숫자는 이 점수에서 나온다.
+  const todayScoreLine = (() => {
+    if (type !== 'today') return '';
+    const { year: y, month: mo, day: d } = kstDate();
+    try {
+      const sc = dayFlow(flowIn, y, mo)[d - 1].scores;
+      const energy = sc.total >= 78 ? 5 : sc.total >= 62 ? 4 : sc.total >= 42 ? 3 : sc.total >= 30 ? 2 : 1;
+      const grade = sc.total >= 78 ? '아주 좋음' : sc.total >= 62 ? '좋음' : sc.total >= 42 ? '보통' : '조심';
+      const best = hourFlow(flowIn, y, mo, d).reduce((p, c) => (c.scores.total > p.scores.total ? c : p));
+      return `\n[오늘 점수 — 화면의 오늘 카드에 이 값이 나온다. 글이 이 값과 다른 말을 하면 안 된다]\n  오늘 전체 ${sc.total}점 (${grade}) · 연애 ${sc.love} · 돈 ${sc.money} · 일 ${sc.career}\n  에너지 머리표는 "에너지 ${energy}/5." 로 써 (계산값, 바꾸지 마). 글의 온도도 "${grade}" 에 맞춰.\n  오늘 가장 좋은 시간대: ${sijinClock(best.hourRange)}. 시간을 권할 땐 이 시간대만 — 다른 시간(오전 등)을 지어내지 마.\n  주의 섹션은 셋 중 점수가 가장 낮은 분야에서 골라. 에너지 섹션에서 한 말(차분해진다 등)과 반대되는 이유를 대지 마. 점수 숫자는 본문에 쓰지 마.`;
+    } catch { return ''; }
+  })();
   const todayLine = type === 'today'
-    ? `\n[오늘 일진]\n${tp ? `${tp.stem}${tp.branch} (천간 ${tp.sipshinStem} · 지지 ${tp.sipshinBranch})` : '(정보 없음 — 오늘 날짜 기준 추론)'}`
+    ? `\n[오늘 일진]\n${tp ? `${tp.stem}${tp.branch} (천간 ${tp.sipshinStem} · 지지 ${tp.sipshinBranch})` : '(정보 없음 — 오늘 날짜 기준 추론)'}${todayScoreLine}`
     : '';
 
   // ── 불변부(system) — 기능 스펙의 페르소나 + 공통 규칙 + 섹션 정의. 사용자 데이터 삽입 금지 (prompt cache).
@@ -165,7 +207,7 @@ ${VOICE_RULES}
 6. 구체적으로 — "좋다/나쁘다" 뭉뚱그리기 금지. 어떤 상황에서 어떻게 나타나는지 장면으로.
 7. 타이밍이 있는 섹션은 "2028년", "30대 초반" 처럼 연도·나이대를 1개 이상 써 (간지 이름 말고 숫자로).
    "좋은 해"·"조심할 해"는 사용자 메시지의 [정해진 시기]에 적힌 연도만, 달은 [정해진 달]에 적힌 달만 써. 다른 해·달을 지어내지 마. 점수 숫자는 본문에 쓰지 마.
-   내년·연애·돈·일 섹션은 [정해진 달]에서 달 하나 이상을 골라 "그 달에 무슨 일이 생기기 쉬운지" 장면으로 써.
+   시기를 다루는 섹션은 [정해진 달]에 달이 적혀 있으면 하나 이상을 골라 "그 달에 무슨 일이 생기기 쉬운지" 장면으로 써. [정해진 시기]·[정해진 달]에 없는 분야의 해·달은 말하지 마.
    올해 섹션은 [올해] 블록의 "올해 들어온 기운"(쉬운 말 그대로)과 "올해 남은 달" 중 하나 이상을 문장에 꼭 넣어. 근거 없는 "마무리 잘 해" 류로만 채우지 마.
 8. 신살·격국은 팩트시트에 없으면 근거로 삼지 마.
 9. 사용자 메시지의 [모순 금지 규칙]을 반드시 지켜. 신강약에 반하는 오행 보완 권장은 오답이다.
@@ -197,6 +239,8 @@ ${sections}`;
 한 줄: ${traits.line}
 키워드: ${traits.keywords.join(', ')}
 
+${canonBlock({ stem: dm.stem, image: dm.image, ratios: adv.strengths.ratios, bodyStrength, elements, tenGodCounts, sex, flow: flowIn, year: kstYear(), month: kstDate().month })}
+
 [격국 · 용신]
 격국: ${adv.geokGuk.name}${adv.geokGuk.projected ? ' (투간 확인)' : ' (추정)'}
 신강약: ${bodyStrength === 'strong' ? '신강' : bodyStrength === 'weak' ? '신약' : '중화'}
@@ -213,7 +257,7 @@ ${elementLines}
 ${tenGodLines}
 
 [세운]
-${seyunLines}${currentDaeunInfo}${daeunFlowInfo}${lateYearNote}${todayLine}
+${seyunLines}${currentDaeunInfo}${daeunFlowInfo}${peakNote}${lateYearNote}${ageNote}${todayLine}
 
 ${flowBlock}${thisYearBlock}${plainBlock}
 
@@ -221,10 +265,22 @@ ${flowBlock}${thisYearBlock}${plainBlock}
 ${focusSignals.map(s => `- ${s}`).join('\n')}
 
 [모순 금지 규칙]
-${contradictionRule}${cautionNote}${nameNote}${concernRef}
+${contradictionRule}${cautionNote}${nameNote}${concernRef}${type === 'love' ? loveStatusNote(fs.loveStatus) : ''}
 
 위 system 의 섹션 구성대로, 라벨과 순서를 그대로 지켜서 작성해줘. (총 ${tokenBudget}토큰 이내) JSON 배열만 출력.`;
 
   return { system, user };
 }
 
+// 연애운의 지금 상황 — 지시문이라 여기 둔다 (화면 말투 검사 밖). 값과 화면 이름은 features/love-status.ts
+const LOVE_NOTE: Record<LoveStatus, string> = {
+  single: '지금 만나는 사람이 없어(솔로). 가장 궁금한 건 "새 인연을 어디서·언제·어떻게 만날지" 야. 민낯·피할 유형 편에서 사귈 때 어떤 사람이 되는지, 지난 연애가 왜 그렇게 끝나기 쉬웠는지를 말하는 건 좋다.',
+  some: '지금 마음 가는 사람이 있고 사귀기 전이야(썸). 가장 궁금한 건 "이 마음을 어떻게 확인하고 언제 표현할지" 야. 인연 편은 그 사람이 나와 맞는지 알아볼 기준을, 타이밍 편은 표현하기 좋은 때와 서두르면 어긋나는 때를 같이 말해.',
+  dating: '지금 사귀는 사람이 있어(연애 중). 가장 궁금한 건 "이 관계가 나와 맞는지, 어떻게 가져갈지" 야. 인연 편은 나와 잘 맞는 상대의 모습을 말하고 지금 상대에게서 확인할 점을 붙여. 타이밍 편은 관계가 깊어지는 때와 다투기 쉬운 때. 피할 유형에 가까운 상대라면 정리하는 쪽이 낫다고 말해도 된다 — 다만 지금 상대가 어떤 사람인지는 모르니 "이런 모습이 반복되면" 처럼 조건으로 말해.',
+};
+
+/** AI 에 넘기는 한 덩어리 — 연애운에서만 */
+export function loveStatusNote(status?: LoveStatus | null): string {
+  if (!status) return '';
+  return `\n\n[지금 연애 상황]\n${LOVE_NOTE[status]}\n→ 이 질문에 답이 되는 편을 하나 이상 만들어. 몇 년 뒤 얘기만 하고 끝내지 말고, 해볼 것은 이 상황의 사람이 석 달 안에 할 수 있는 행동으로 써.`;
+}

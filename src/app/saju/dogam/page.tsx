@@ -10,13 +10,12 @@ export const metadata = pageMeta({
   kicker: "사주",
 });
 
+/** 바깥 틀(먹색 머리 + 한지 기둥, <main>)은 SajuDogamPage 가 HanjiPage 로 그린다 */
 export default function DogamPage() {
   return (
     <>
       <Nav />
-      <main style={{ minHeight: '100dvh', paddingTop: 56 }}>
-        <SajuDogamPage />
-      </main>
+      <SajuDogamPage />
     </>
   );
 }

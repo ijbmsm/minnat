@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { veilSections } from '@/lib/saju/paywall/catalog';
+import { readingOpenFor } from '@/lib/saju/paywall/entitle';
 import type { ReadingSection } from '@/app/api/saju/reading/route';
 import type { FourPillars } from '@/lib/saju/engine';
 import type { CompatPartner } from '@/lib/saju/compat-server';
@@ -16,6 +18,7 @@ export interface SavedReading {
   birth_longitude: number;
   birth_name:     string | null;
   concern:        string | null;
+  cache_key?:     string | null;
   ai_sections:    ReadingSection[] | null;
   chart:          FourPillars | null;
   engine_version: string | null;
@@ -36,13 +39,22 @@ export async function GET(
 
   const { data, error } = await supabase
     .from('saju_readings')
-    .select('id,type,birth_year,birth_month,birth_day,birth_hour,birth_minute,birth_sex,birth_longitude,birth_name,concern,ai_sections,chart,engine_version,partner,day_stem,day_element,created_at')
+    .select('id,type,birth_year,birth_month,birth_day,birth_hour,birth_minute,birth_sex,birth_longitude,birth_name,concern,cache_key,ai_sections,chart,engine_version,partner,day_stem,day_element,created_at')
     .eq('id', id)
     .eq('user_id', user.id)
     .single();
 
   if (error || !data) return NextResponse.json({ error: 'not found' }, { status: 404 });
-  return NextResponse.json(data as SavedReading);
+  const row = data as SavedReading;
+  // 저장된 풀이를 다시 열 때도 같은 기준으로 잠근다 (그 생일로 샀거나, 유료 전환 전에 받아 둔 것이면 전부)
+  if (row.ai_sections?.length) {
+    const open = await readingOpenFor(user.id, row.type, {
+      year: row.birth_year, month: row.birth_month, day: row.birth_day, hour: row.birth_hour, minute: row.birth_minute ?? 0,
+      sex: row.birth_sex, longitudeE: row.birth_longitude ?? 127.0,
+    }, row.partner?.birth ?? null);
+    row.ai_sections = veilSections(row.type, row.ai_sections, open);
+  }
+  return NextResponse.json(row);
 }
 
 /** DELETE — 내 리딩 삭제. 궁합이면 상대 출생정보(partner)도 함께 사라진다 (결정 ③ 삭제 버튼). */

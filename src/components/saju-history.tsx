@@ -1,23 +1,33 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useContext, useEffect, useState } from "react";
 import Link from "next/link";
 import { currentPath, loginHref } from "@/lib/login";
 import type { SajuHistoryItem } from "@/app/api/saju/history/route";
 import { INK } from "@/lib/saju-ink";
 import { dedupeHistory } from "@/lib/saju-history-dedupe";
+import { HANJI, HANJI_EL, HANJI_TYPE, HanjiNote, hanjiButton } from "@/components/saju-hanji";
+import { HanjiCtx } from "@/components/saju-hanji-panel";
+import type { Element } from "@/lib/saju/constants";
 
 // ── Design tokens ──
 const SANS = 'var(--font-sans), "Apple SD Gothic Neo", sans-serif';
 
-// ── Element color map ──
-const OH: Record<string, { color: string; soft: string }> = {
-  목: { color: 'var(--sj-el-wood)', soft: 'color-mix(in srgb, var(--sj-el-wood) 16%, transparent)' },
-  화: { color: 'var(--sj-el-fire)', soft: 'color-mix(in srgb, var(--sj-el-fire) 16%, transparent)'  },
-  토: { color: 'var(--sj-el-earth)', soft: 'color-mix(in srgb, var(--sj-el-earth) 16%, transparent)'  },
-  금: { color: 'var(--sj-el-metal)', soft: 'color-mix(in srgb, var(--sj-el-metal) 14%, transparent)' },
-  수: { color: 'var(--sj-el-water)', soft: 'color-mix(in srgb, var(--sj-el-water) 16%, transparent)' },
-};
+/**
+ * 색·글꼴 한 벌 — 한지 화면(/saju) 안이면 한지 값, 마이페이지처럼 사이트 테마를 따르는 화면이면 테마 변수.
+ * 모양(네모, 선 없는 줄, 알약 없음)은 두 곳이 같다.
+ */
+function usePalette() {
+  const hanji = useContext(HanjiCtx);
+  return hanji
+    ? { hanji, ink: HANJI.ink as string, ink2: HANJI.ink2 as string, ink3: HANJI.ink3 as string, name: HANJI.serif as string, line: HANJI.rule as string,
+        el: (e: string | null | undefined) => (e && e in HANJI_EL ? HANJI_EL[e as Element].ink : HANJI.ink4) }
+    : { hanji, ink: INK.ink as string, ink2: INK.ink70 as string, ink3: INK.ink45 as string, name: SANS, line: INK.hair as string,
+        el: (e: string | null | undefined) => (e && e in EL_VAR ? EL_VAR[e] : INK.ink45) };
+}
+type Palette = ReturnType<typeof usePalette>;
+
+const EL_VAR: Record<string, string> = { 목: 'var(--sj-el-wood)', 화: 'var(--sj-el-fire)', 토: 'var(--sj-el-earth)', 금: 'var(--sj-el-metal)', 수: 'var(--sj-el-water)' };
 
 const TYPE_LABEL: Record<string, string> = {
   full:   '종합',
@@ -57,19 +67,15 @@ interface SajuHistoryProps {
 }
 
 /** 최근 본 풀이 머리줄 — "모두 보기" 는 마이페이지의 전체 목록으로 간다 */
-function HistoryHeading({ showAll }: { showAll: boolean }) {
+function HistoryHeading({ showAll, c }: { showAll: boolean; c: Palette }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
-      minHeight: 44, boxSizing: 'border-box', padding: '0 4px 4px', borderBottom: `1px solid ${INK.hair}` }}>
-      <h2 style={{ fontFamily: SANS, fontSize: 16, fontWeight: 700, color: INK.ink, margin: 0 }}>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 44, boxSizing: 'border-box' }}>
+      <h2 style={{ ...HANJI_TYPE.head, fontFamily: c.name, color: c.ink, margin: 0 }}>
         최근 본 풀이
       </h2>
       {showAll && (
-        <Link href="/mypage" style={{
-          display: 'inline-flex', alignItems: 'center', minHeight: 44,
-          padding: '0 2px 0 12px', fontFamily: SANS, fontSize: 14, color: INK.ink45, textDecoration: 'none',
-        }}>
-          모두 보기 ›
+        <Link href="/mypage" style={{ ...HANJI_TYPE.sub, color: c.ink3, display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '0 0 0 12px', textDecoration: 'underline', textUnderlineOffset: 3 }}>
+          모두 보기
         </Link>
       )}
     </div>
@@ -93,6 +99,8 @@ function useNarrow() {
 
 export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = false, heading = false, onlyWithItems = false, strip = false, onHasItems }: SajuHistoryProps) {
   const isNarrow = useNarrow();
+  const c = usePalette();
+  const note: React.CSSProperties = { color: c.ink3, padding: '18px 0', textAlign: c.hanji ? 'left' : 'center' };
   const [status, setStatus] = useState<Status>('loading');
   const [items, setItems] = useState<SajuHistoryItem[]>([]);
   const [hasMore, setHasMore] = useState(false);
@@ -151,29 +159,16 @@ export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = fal
 
   // 머리줄을 직접 그릴 때는 바깥 여백을 부모가 정한다
   const outer: React.CSSProperties = heading || isSidebar ? {} : { marginTop: manage ? 0 : 40 };
-  const head = (showAll: boolean) => heading ? <HistoryHeading showAll={showAll} /> : null;
+  const head = (showAll: boolean) => heading ? <HistoryHeading showAll={showAll} c={c} /> : null;
 
   if (onlyWithItems && (status === 'loading' || status === 'unauthed' || status === 'empty')) return null;
 
-  // ── 로딩 스켈레톤 ──
+  // ── 불러오는 동안 — 깜빡이는 뼈대 대신 안내 한 줄 ──
   if (status === 'loading') {
-    const skRows = isSidebar ? 4 : 3;
     return (
-      <div style={outer}>
+      <div style={outer} role="status">
         {head(false)}
-        {Array.from({ length: skRows }).map((_, i) => (
-          <div key={i} style={{
-            display: 'flex', alignItems: 'center', gap: 12,
-            padding: '14px 4px', minHeight: 68, boxSizing: 'border-box',
-            borderTop: i === 0 ? 'none' : `1px solid ${INK.hair}`,
-          }}>
-            <div className="saju-skeleton" style={{ width: 8, height: 8, borderRadius: 999, flexShrink: 0 }} />
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <div className="saju-skeleton" style={{ width: `${45 + i * 10}%`, height: 14, borderRadius: 4 }} />
-              <div className="saju-skeleton" style={{ width: `${60 + i * 8}%`, height: 12, borderRadius: 4 }} />
-            </div>
-          </div>
-        ))}
+        <HanjiNote style={{ ...note, minHeight: 68, boxSizing: 'border-box' }}>본 풀이를 불러오고 있어요.</HanjiNote>
       </div>
     );
   }
@@ -183,21 +178,9 @@ export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = fal
     return (
       <div style={outer}>
         {head(false)}
-        <div style={{ padding: '22px 4px 14px', textAlign: 'center' }}>
-          <p style={{ fontFamily: SANS, fontSize: 14, lineHeight: 1.7, color: INK.ink45, margin: '0 0 12px' }}>
-            로그인하면 본 풀이가 여기 모여요
-          </p>
-          <Link href={loginHref(currentPath())} style={{
-            display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minHeight: 44,
-            fontFamily: SANS, fontSize: 14, fontWeight: 600,
-            color: INK.gold,
-            border: `1px solid rgb(var(--sj-gold-rgb) / 0.35)`,
-            borderRadius: 10,
-            padding: '0 22px',
-            textDecoration: 'none',
-          }}>
-            로그인
-          </Link>
+        <HanjiNote style={{ ...note, paddingBottom: 12 }}>로그인하면 본 풀이가 여기 모여요.</HanjiNote>
+        <div style={{ textAlign: note.textAlign }}>
+          <Link href={loginHref(currentPath())} style={{ ...linkButton(false, c), minHeight: 44 }}>로그인</Link>
         </div>
       </div>
     );
@@ -209,15 +192,10 @@ export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = fal
     return (
       <div style={outer}>
         {head(false)}
-        <p style={{ fontFamily: SANS, fontSize: 14, lineHeight: 1.7, color: INK.ink45, padding: '22px 4px', margin: 0, textAlign: 'center' }}>
-          아직 본 풀이가 없어요. 풀이를 보면 여기 모여요.
-        </p>
+        <HanjiNote style={{ ...note, paddingBottom: 12 }}>아직 본 풀이가 없어요. 풀이를 보면 여기 모여요.</HanjiNote>
         {manage && (
-          <div style={{ textAlign: 'center', paddingBottom: 8 }}>
-            <Link href="/saju/full" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '0 22px', borderRadius: 10,
-              background: INK.gold, color: 'var(--sj-on-gold)', fontFamily: SANS, fontSize: 15, fontWeight: 700, textDecoration: 'none' }}>
-              내 사주 보기
-            </Link>
+          <div style={{ textAlign: note.textAlign, paddingBottom: 8 }}>
+            <Link href="/saju/full" style={{ ...linkButton(true, c), minHeight: 44 }}>내 사주 보기</Link>
           </div>
         )}
       </div>
@@ -231,71 +209,41 @@ export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = fal
   const rows = (
     <div style={grid ? { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', columnGap: 24 } : undefined}>
       {(manage ? items : dedupeHistory(items).slice(0, maxItems)).map((item, idx) => {
-        const el = item.day_element ? OH[item.day_element] : null;
-        const elColor = el?.color ?? INK.ink45;
         const birthLabel = `${item.birth_year}.${String(item.birth_month).padStart(2, '0')}.${String(item.birth_day).padStart(2, '0')}`;
         const who = item.birth_name || birthLabel;
 
         return (
-          <div key={item.id} style={{
-            display: 'flex', alignItems: 'center',
-            borderTop: idx === 0 || grid ? 'none' : `1px solid ${INK.hair}`,
-            opacity: deleting === item.id ? 0.4 : 1,
-          }}>
+          <div key={item.id} style={{ display: 'flex', alignItems: 'center', opacity: deleting === item.id ? 0.4 : 1,
+            borderTop: idx === 0 || grid ? 'none' : `1px solid ${c.line}` }}>
           <Link
             href={`/saju/${item.type}/${item.id}`}
-            style={{
-              display: 'flex',
-              flex: 1,
-              minWidth: 0,
-              minHeight: 68,
-              boxSizing: 'border-box',
-              alignItems: 'center',
-              gap: 12,
-              padding: '14px 4px',
-              cursor: 'pointer',
-              textDecoration: 'none',
-            }}
+            style={{ display: 'flex', flex: 1, minWidth: 0, minHeight: 64, boxSizing: 'border-box', alignItems: 'center', gap: 12, padding: '10px 0', cursor: 'pointer', textDecoration: 'none' }}
           >
-            {/* 일간 오행 — 이름 앞 작은 점 하나 */}
+            {/* 일간 오행 — 이름 앞 작은 먹 점 하나 */}
             <span
               aria-hidden
               title={item.day_stem ? `${item.day_stem} 일간` : undefined}
-              style={{ width: 8, height: 8, borderRadius: 999, flexShrink: 0, background: elColor }}
+              style={{ width: 7, height: 7, flexShrink: 0, background: c.el(item.day_element), transform: 'rotate(45deg)' }}
             />
 
             <div style={{ flex: 1, minWidth: 0 }}>
               {/* 1줄: 누구 ……… 언제 */}
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
                 <span style={{
-                  flex: 1, minWidth: 0,
-                  fontFamily: SANS, fontSize: 16, fontWeight: 600, lineHeight: 1.4,
-                  color: item.birth_name ? INK.ink : INK.ink70,
-                  overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                  ...HANJI_TYPE.strong, flex: 1, minWidth: 0, fontFamily: c.name, fontWeight: 700, lineHeight: 1.4,
+                  color: item.birth_name ? c.ink : c.ink2,
+                  overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', wordBreak: 'normal',
                 }}>
                   {who}
                 </span>
-                <span style={{ fontFamily: SANS, fontSize: 13, color: INK.ink45, flexShrink: 0 }}>
+                <span style={{ ...HANJI_TYPE.tail, color: c.ink3, flexShrink: 0 }}>
                   {relativeTime(item.last_viewed_at)}
                 </span>
               </div>
-              {/* 2줄: [풀이 종류] 질문 */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 5, minWidth: 0 }}>
-                <span style={{
-                  flexShrink: 0, fontFamily: SANS, fontSize: 12, fontWeight: 600, lineHeight: 1,
-                  color: INK.ink70, background: 'rgb(var(--sj-ink-rgb) / 0.07)',
-                  borderRadius: 999, padding: '4px 8px',
-                }}>
-                  {TYPE_LABEL[item.type] ?? item.type}
-                </span>
-                {item.concern && (
-                  <span style={{
-                    minWidth: 0, fontFamily: SANS, fontSize: 14, lineHeight: 1.4, color: INK.ink70,
-                    overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                  }}>
-                    {item.concern}
-                  </span>
-                )}
+              {/* 2줄: 풀이 종류 · 질문 */}
+              <div style={{ ...HANJI_TYPE.sub, lineHeight: 1.4, color: c.ink3, marginTop: 3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', wordBreak: 'normal' }}>
+                <span style={{ color: c.ink2, fontWeight: 600 }}>{TYPE_LABEL[item.type] ?? item.type}</span>
+                {item.concern && <> · {item.concern}</>}
               </div>
             </div>
           </Link>
@@ -305,11 +253,7 @@ export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = fal
               onClick={() => remove(item)}
               disabled={deleting === item.id}
               aria-label="이 풀이 삭제"
-              style={{
-                flexShrink: 0, marginLeft: 4, minWidth: 44, minHeight: 44, padding: '0 10px',
-                fontFamily: SANS, fontSize: 13, color: INK.ink45,
-                background: 'transparent', border: 'none', cursor: 'pointer',
-              }}
+              style={{ ...HANJI_TYPE.sub, color: c.ink3, flexShrink: 0, marginLeft: 4, minWidth: 44, minHeight: 44, padding: '0 10px', background: 'transparent', border: 'none', cursor: 'pointer' }}
             >
               삭제
             </button>
@@ -327,19 +271,18 @@ export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = fal
       {head(true)}
       {rows}
       {manage && hasMore && (
-        <button
-          type="button"
-          onClick={loadMore}
-          disabled={loadingMore}
-          style={{
-            display: 'block', width: '100%', marginTop: 12, minHeight: 44,
-            fontFamily: SANS, fontSize: 14, color: INK.ink70,
-            background: 'transparent', border: `1px solid ${INK.hair}`, borderRadius: 8, cursor: 'pointer',
-          }}
-        >
-          {loadingMore ? '불러오는 중…' : '더 보기'}
+        <button type="button" onClick={loadMore} disabled={loadingMore}
+          style={{ ...linkButton(false, c), display: 'flex', width: '100%', marginTop: 12, minHeight: 44, cursor: loadingMore ? 'default' : 'pointer' }}>
+          {loadingMore ? '불러오고 있어요' : '더 보기'}
         </button>
       )}
     </div>
   );
+}
+
+/** 버튼 모양 — 한지 화면은 hanjiButton, 그 밖은 같은 네모에 테마 색만 */
+function linkButton(primary: boolean, c: Palette): React.CSSProperties {
+  const base: React.CSSProperties = { ...hanjiButton(primary), display: 'inline-flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' };
+  if (c.hanji) return base;
+  return { ...base, fontFamily: SANS, background: primary ? INK.gold : 'transparent', color: primary ? INK.onGold : c.ink, border: `1px solid ${primary ? INK.gold : INK.cardLine}` };
 }

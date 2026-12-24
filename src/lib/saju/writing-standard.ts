@@ -82,7 +82,7 @@ export const TITLE_SHAPE =
   '제목은 마침표 없이 명사로 끝나는 짧은 말이에요 ("한 만큼 돌려받는 해", "말 한마디가 커지는 달"). "~요"로 끝나는 문장이나 "돈은 좋고 말은 조심" 처럼 중간에 끊긴 말은 쓰지 않아요. 명리 용어와 기운 이름만 있는 제목도 쓰지 않아요.';
 
 export const TODO_SHAPE =
-  '해볼 것은 이유와 행동을 한 문장에 붙여요 ("마음이 앞서는 날이라 결제는 10분 묵혔다가 누르는 게 좋아요"). 끝은 "~해 보세요" 나 "~하는 게 좋아요" 둘 중 하나예요. "~하세요", "~하지 마세요", "~해요"(시키는 뜻) 로 끝내지 않아요. 날짜·횟수·장소처럼 손에 잡히게 써요.';
+  '해볼 것은 이유와 행동을 한 문장에 붙여요 ("말이 빨라지는 날이라 회의에서는 결론부터 한 줄로 말해 보세요" — 이 예시의 행동을 그대로 가져다 쓰지 않아요). 끝은 "~해 보세요" 나 "~하는 게 좋아요" 둘 중 하나예요. "~하세요", "~하지 마세요", "~해요"(시키는 뜻) 로 끝내지 않아요. 날짜·횟수·장소처럼 손에 잡히게 써요.';
 
 /** 확신 정도 — 2026-12-23 "~하는 편이에요" 를 권하던 지시와 그 문장을 성격 단정으로 잡던 검사기(barnum)가 부딪혀 정리했다 */
 export const CERTAINTY_RULE =
@@ -257,6 +257,8 @@ export const FALLBACK_TODO: Record<string, string> = {
 };
 
 const TODO_LINE_RE = /(보세요|좋아요)\s*[.!]?$/;
+/** 시키는 말끝 — "해 보세요" 는 권하는 말이라 걸리지 않는다 */
+const TODO_COMMAND_RE = /(?<!보)(세요|십시오)\s*[.!]?$|마세요\s*[.!]?$/;
 
 /**
  * 섹션 하나를 칸 기준에 맞춘다 — 점수 숫자·꾸밈은 지우고, 해볼 것이 빠졌거나 시키는 말이면 기본 문장으로.
@@ -282,7 +284,9 @@ export function fitSection(sec: FitSection, notes: FitNote[], opts: { remedy?: b
   if (!remedy && paras.length >= 3) {
     const last = paras[paras.length - 1];
     const lastSentences = sentencesOf(last);
-    const okTodo = lastSentences.length >= 1 && lastSentences.every(s => TODO_LINE_RE.test(s));
+    // 할 일 문장이 하나라도 있고 시키는 말("~하세요")이 없으면 그대로 둔다. 이유를 따로 한 문장 붙인 것까지 버리면
+    // 칸 전체가 기본 문장으로 바뀐다 — 궁합 여섯 편의 해볼 것이 전부 같은 문장으로 나가던 원인 (2026-12-24)
+    const okTodo = lastSentences.some(s => TODO_LINE_RE.test(s)) && !lastSentences.some(s => TODO_COMMAND_RE.test(s));
     if (!okTodo && FALLBACK_TODO[label]) {
       notes.push({ label, what: `해볼 것 기본 문장 ("${last.slice(0, 20)}…")` });
       paras[paras.length - 1] = FALLBACK_TODO[label];
