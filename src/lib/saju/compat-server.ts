@@ -59,6 +59,8 @@ export interface CompatComputed {
   seenPattern: string;
   system: string;
   user: string;
+  /** 풀이 글의 'A' 가 누구인지 — 넘겨받은 personA('a') 인지 personB('b') 인지. 글은 늘 원국 순서상 앞사람을 A 로 쓴다 */
+  textA: 'a' | 'b';
 }
 
 export const COMPAT_PROMPT_VERSION = COMPAT_FEATURE.promptVersion;
@@ -101,8 +103,6 @@ export function computeCompat(personA: CompatPerson, personB: CompatPerson, rela
   // 궁합에 필요한 건 일간·신강약·용신·세력 비율뿐 — 원국 분석(analyzeChart)만 돌리고 풀이용 팩트시트는 만들지 않는다.
   // 점수는 관계 유형별 기준으로, 연인이면 각자의 성별로 배우자성까지 본다.
   const { analysis, chartA, chartB } = analyzeCompat(fpA, fpB, { relation, sexA: personA.sex, sexB: personB.sex });
-  const advA = chartA.advanced;
-  const advB = chartB.advanced;
 
   const hA = fpA.hour ? String(fpA.hour.gz) : 'x';
   const hB = fpB.hour ? String(fpB.hour.gz) : 'x';
@@ -115,14 +115,24 @@ export function computeCompat(personA: CompatPerson, personB: CompatPerson, rela
   const cacheKey = compatCacheKey(relation, s1, s2);
   const seenPattern = compatSeenPattern(relation, s1, s2);
 
+  // 글의 A·B 는 넣은 순서가 아니라 원국 순서로 정한다 — 같은 두 사람의 풀이를 양쪽이 같이 쓰는데(캐시·초대),
+  // 넣은 순서대로 쓰면 뒤에 본 사람에게는 A 와 B 가 뒤바뀐 글이 된다. 화면이 textA 를 보고 이름으로 바꾼다 (compat-names.ts)
+  const swapped = sigA > sigB;
+  const forText = swapped
+    ? analyzeCompat(fpB, fpA, { relation, sexA: personB.sex, sexB: personA.sex })
+    : { analysis, chartA, chartB };
+  const side = (fp: FourPillars, c: ChartFacts) => ({
+    stem: fp.day.stem, branch: fp.day.branch, element: STEM_DATA[fp.day.stem].element,
+    bodyStrength: c.advanced.bodyStrength, yongsin: c.advanced.yongSin.yongsin,
+  });
   const { system, user } = buildCompatPrompt({
-    personA: { stem: fpA.day.stem, branch: fpA.day.branch, element: STEM_DATA[fpA.day.stem].element, bodyStrength: advA.bodyStrength, yongsin: advA.yongSin.yongsin },
-    personB: { stem: fpB.day.stem, branch: fpB.day.branch, element: STEM_DATA[fpB.day.stem].element, bodyStrength: advB.bodyStrength, yongsin: advB.yongSin.yongsin },
-    analysis,
+    personA: swapped ? side(fpB, chartB) : side(fpA, chartA),
+    personB: swapped ? side(fpA, chartA) : side(fpB, chartB),
+    analysis: forText.analysis,
     relation,
   });
 
-  return { fpA, fpB, analysis, chartA, chartB, cacheKey, seenPattern, system, user };
+  return { fpA, fpB, analysis, chartA, chartB, cacheKey, seenPattern, system, user, textA: swapped ? 'b' : 'a' };
 }
 
 /** saju_readings.partner — 상대 정보 (결정 ③: 저장하되 이름은 선택, 삭제 가능) */
@@ -133,6 +143,8 @@ export interface CompatPartner {
   chart: FourPillars;
   day_stem: string;
   relation: CompatRelation;
+  /** 풀이 글의 'A' 가 나(self)인지 상대(partner)인지 — 화면이 이름으로 바꿀 때 쓴다. 없으면(예전 저장분) 모른다 */
+  textA?: 'self' | 'partner';
   /** 초대 링크로 본 궁합이면 그 초대의 토큰 — 계정마다 첫 초대 궁합 하나는 풀이 전체가 무료다 (paywall/entitle.ts) */
   invite?: string;
 }
@@ -153,6 +165,8 @@ export async function saveCompatReading(args: {
   sections: CompatSectionLike[];
   /** 초대 링크로 본 궁합이면 그 토큰 */
   invite?: string;
+  /** 풀이 글의 'A' 가 self 인지 partner 인지 */
+  textA?: 'self' | 'partner';
 }): Promise<string | null> {
   const { client, userId, self, fpSelf, partner, fpPartner, relation, cacheKey, sections } = args;
   // 같은 두 사람을 초대로 먼저 보고 나중에 직접 넣어 다시 보면 같은 행을 덮어쓴다 — 초대 표시는 지우지 않는다
@@ -172,6 +186,7 @@ export async function saveCompatReading(args: {
     day_stem: fpPartner.day.stem,
     relation,
     ...(invite ? { invite } : {}),
+    ...(args.textA ? { textA: args.textA } : {}),
   };
   try {
     const { data, error } = await client.from('saju_readings').upsert({

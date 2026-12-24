@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import type { InvitePublicView } from "@/lib/saju/invite-server";
 import { GatedSections } from "./saju-paywall";
+import { nameCompatSections } from "@/lib/saju/compat-names";
 import type { InvitePreviewResponse } from "@/app/api/saju/compat/invite/[token]/preview/route";
 import { bestSituation } from "@/lib/saju/situations";
 import { CaptureMark } from "./saju-capture-mark";
@@ -323,7 +324,8 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
             {result ? (
               <>
                 {/* 계정마다 첫 초대 궁합 하나는 풀이 전체가 무료. 그다음부터는 첫 편까지 열리고 나머지는 내 생일로 산 묶음이 연다 */}
-                <GatedSections reading="compat" sections={result.sections} numbered={false}
+                <GatedSections reading="compat" numbered={false}
+                  sections={nameCompatSections(result.sections, result.textA, '나', invite.inviter.name?.trim() || '상대')}
                   subject={result.readingId ?? result.cacheKey ?? token}
                   person={(() => { const pp = toPerson(withDefaultSex(form, needSex)); return pp ? { year: pp.year, month: pp.month, day: pp.day, hour: pp.hour, minute: pp.minute, sex: pp.sex, longitudeE: pp.longitudeE } : null; })()}
                   onLeave={() => { try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ token, form, resume: true })); } catch { /* ignore */ } }}

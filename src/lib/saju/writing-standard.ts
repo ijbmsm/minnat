@@ -257,6 +257,8 @@ export const FALLBACK_TODO: Record<string, string> = {
 };
 
 const TODO_LINE_RE = /(보세요|좋아요)\s*[.!]?$/;
+/** 시키는 말끝 — "해 보세요" 는 권하는 말이라 걸리지 않는다 */
+const TODO_COMMAND_RE = /(?<!보)(세요|십시오)\s*[.!]?$|마세요\s*[.!]?$/;
 
 /**
  * 섹션 하나를 칸 기준에 맞춘다 — 점수 숫자·꾸밈은 지우고, 해볼 것이 빠졌거나 시키는 말이면 기본 문장으로.
@@ -282,7 +284,9 @@ export function fitSection(sec: FitSection, notes: FitNote[], opts: { remedy?: b
   if (!remedy && paras.length >= 3) {
     const last = paras[paras.length - 1];
     const lastSentences = sentencesOf(last);
-    const okTodo = lastSentences.length >= 1 && lastSentences.every(s => TODO_LINE_RE.test(s));
+    // 할 일 문장이 하나라도 있고 시키는 말("~하세요")이 없으면 그대로 둔다. 이유를 따로 한 문장 붙인 것까지 버리면
+    // 칸 전체가 기본 문장으로 바뀐다 — 궁합 여섯 편의 해볼 것이 전부 같은 문장으로 나가던 원인 (2026-12-24)
+    const okTodo = lastSentences.some(s => TODO_LINE_RE.test(s)) && !lastSentences.some(s => TODO_COMMAND_RE.test(s));
     if (!okTodo && FALLBACK_TODO[label]) {
       notes.push({ label, what: `해볼 것 기본 문장 ("${last.slice(0, 20)}…")` });
       paras[paras.length - 1] = FALLBACK_TODO[label];

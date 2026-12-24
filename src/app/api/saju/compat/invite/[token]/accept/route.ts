@@ -55,6 +55,9 @@ export async function POST(
   try { computed = computeCompat(invite.person_a, personB, invite.relation); }
   catch (err) { return NextResponse.json({ error: SAJU_ERROR.calc, detail: String(err instanceof Error ? err.message : err).slice(0, 120) }, { status: 500 }); }
   const { fpA, fpB, analysis, cacheKey, system, user: userMsg } = computed;
+  // 글의 A 가 누구인지 — 받는 사람(나)은 personB, 보낸 사람은 person_a
+  const textAForInvitee: 'self' | 'partner' = computed.textA === 'b' ? 'self' : 'partner';
+  const textAForInviter: 'self' | 'partner' = computed.textA === 'a' ? 'self' : 'partner';
 
   // 두 단계 쓰기 — 두 사람 중 한 명에게라도 전부 열릴 궁합이면(첫 초대 궁합·산 사람) 전체를 쓰고, 아니면 첫 편만.
   // 한쪽만 열리는 경우에도 전체를 쓴다: 저장분은 같은 글이고, 볼 때 사람마다 잠근다.
@@ -88,11 +91,11 @@ export async function POST(
   const svc = createServiceClient();
   const inviteeReadingId = await saveCompatReading({
     client: supabase, userId: user.id, self: personB, fpSelf: fpB, partner: invite.person_a, fpPartner: fpA,
-    relation: invite.relation, cacheKey, sections, invite: token,
+    relation: invite.relation, cacheKey, sections, invite: token, textA: textAForInvitee,
   });
   if (invite.inviter_id) await saveCompatReading({
     client: svc, userId: invite.inviter_id, self: invite.person_a, fpSelf: fpA, partner: personB, fpPartner: fpB,
-    relation: invite.relation, cacheKey, sections, invite: token,
+    relation: invite.relation, cacheKey, sections, invite: token, textA: textAForInviter,
   });
 
   // 최초 수락일 때만 보상·상태 갱신 (같은 B 가 다시 열면 그냥 결과)
@@ -107,7 +110,7 @@ export async function POST(
   }
 
   const response: CompatResponse = {
-    cacheKey, cached, analysis, tier: 'free',
+    cacheKey, cached, analysis, tier: 'free', textA: textAForInvitee,
     // 계정마다 첫 초대 궁합 하나는 풀이 전체가 무료 (2026-12-24 사용자 결정). 그다음부터는 첫 편까지 — 위에서 저장한 뒤라 지금 이 궁합이 첫 번째인지 판정된다
     sections: veilSections('compat', sections, await readingOpenFor(user.id, 'compat', { ...personB, minute: personB.minute ?? 0 }, invite.person_a)),
     ...(inviteeReadingId ? { readingId: inviteeReadingId } : {}),

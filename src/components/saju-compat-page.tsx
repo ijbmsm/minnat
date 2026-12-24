@@ -12,6 +12,7 @@ import { computeFourPillars, fromKST, type FourPillars } from "@/lib/saju/engine
 import { COMPAT_SECTION_TITLES, COMPAT_SECTION_SUBTITLES } from "@/lib/saju/sections";
 import { track } from "@/lib/analytics";
 import { GatedSections } from "./saju-paywall";
+import { nameCompatSections } from "@/lib/saju/compat-names";
 import { SajuAccent } from "@/components/saju-ui";
 import { HANJI, HANJI_FRAME, HANJI_TYPE, HanjiChapter, HanjiLead, HanjiMeter, HanjiNote, HanjiWaiting, SUMUK, hanjiButton, hanjiChoice, hanjiFieldLabel, hanjiFold } from "@/components/saju-hanji";
 import { InviteShareActions } from "./saju-invite-share";
@@ -320,6 +321,10 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
   const analysis = result?.analysis ?? local?.analysis ?? null;
   const nameA = saved ? '나' : (formA.name.trim() || 'A');
   const nameB = saved ? (saved.partner?.name?.trim() || '상대') : (formB.name.trim() || 'B');
+  // 풀이 글의 A·B 를 이름으로 — 글의 A 가 누구인지 아는 풀이만 (예전 저장분은 그대로 둔다)
+  const shownSections = result
+    ? nameCompatSections(result.sections, result.textA ?? saved?.partner?.textA, nameA, nameB)
+    : null;
 
   const formView = !invite && !creditZero && !analysis;
 
@@ -385,7 +390,7 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
                   <button type="button" onClick={deleteSaved} style={{ ...hanjiFold(), flexShrink: 0, textDecoration: 'underline', textUnderlineOffset: 3 }}>기록 삭제</button>
                 </div>
               )}
-              <CompatScore analysis={analysis} relation={relation} headline={result?.sections?.[0]?.title} nameA={nameA} nameB={nameB} />
+              <CompatScore analysis={analysis} relation={relation} headline={shownSections?.[0]?.title} nameA={nameA} nameB={nameB} />
               <button type="button" className="max-lg:hidden"
                 onClick={() => { if (saved) { router.push('/saju/compat'); return; } setResult(null); setLocal(null); }}
                 style={{ ...hanjiButton(false), width: '100%', marginTop: 28 }}>
@@ -399,7 +404,7 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
 
               {/* AI 풀이 — 로그인 전엔 안내 칸, 로그인 뒤 쓰는 동안엔 먹 가는 그림 */}
               {result
-                ? <GatedSections reading="compat" sections={result.sections} numbered={false}
+                ? <GatedSections reading="compat" sections={shownSections ?? result.sections} numbered={false}
                     subject={result.readingId ?? result.cacheKey ?? 'compat'}
                     // 묶음은 '나'(A) 쪽 생일로 산다. 저장된 궁합이면 저장된 내 생일로
                     person={saved

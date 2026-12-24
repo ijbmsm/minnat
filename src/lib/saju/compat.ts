@@ -11,6 +11,7 @@
  * 모든 함수 순수. 외부 IO 없음.
  */
 
+import { TERM_GLOSS } from './writing-standard';
 import type { FourPillars } from './engine';
 import {
   STEM_DATA, BRANCH_DATA, GENERATES, CONTROLS,
@@ -452,6 +453,9 @@ export interface CompatFactSheet {
   analysis: CompatAnalysis;
 }
 
+/** 십신을 쉬운 말과 함께 — "꾸준히 만들어 내는 재주(식신)" */
+const gloss = (tg: string): string => (TERM_GLOSS[tg] ? `${TERM_GLOSS[tg]}(${tg})` : tg);
+
 export function buildCompatPrompt(cfs: CompatFactSheet): { system: string; user: string } {
   const { personA, personB, analysis } = cfs;
   const relation = cfs.relation ?? 'lover';
@@ -480,6 +484,10 @@ B: ${personB.stem}일간(${personB.element}) 일지 ${personB.branch} — 신강
 
 [핵심 궁합 분석]
 ${analysis.summary.map(s => `- ${s}`).join('\n')}
+
+[서로에게 어떤 사람인지 — 방향을 바꿔 쓰지 마. 근거에 쓸 땐 아래 그대로]
+- A에게 B는 ${gloss(analysis.sipshinDynamic.theyToMe)}
+- B에게 A는 ${gloss(analysis.sipshinDynamic.meToThem)}
 
 종합 궁합 점수: ${analysis.score}/100 (${analysis.level})
 

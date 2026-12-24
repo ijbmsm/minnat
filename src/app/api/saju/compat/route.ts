@@ -54,6 +54,8 @@ export interface CompatResponse {
   sections:   CompatSection[];
   analysis:   CompatAnalysis;
   tier:       'free' | 'paid';
+  /** 풀이 글의 'A' 가 나(personA·self)인지 상대인지 — 화면이 이름으로 바꾼다 (compat-names.ts). 예전 저장분에는 없다 */
+  textA?:     'self' | 'partner';
   readingId?: string;
   credit?:    ReadingCredit;
 }
@@ -87,6 +89,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: SAJU_ERROR.calc, detail: String(err instanceof Error ? err.message : err).slice(0, 120) }, { status: 500 });
   }
   const { fpA, fpB, analysis, cacheKey, seenPattern, system, user: userMsg } = computed;
+  const textA: 'self' | 'partner' = computed.textA === 'a' ? 'self' : 'partner';
   // 같은 두 사람·같은 관계는 해가 바뀌어도, 점수 기준이 바뀌어도 다시 무료 (예전 키로 본 것도 포함)
   const seen = refresh ? null : await findSeenCompat(supabase, user.id, cacheKey, seenPattern);
 
@@ -97,7 +100,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   const preview = twoStage && !open;
 
   const save = (sections: CompatSection[]) => saveCompatReading({
-    client: supabase, userId: user.id, self: a, fpSelf: fpA, partner: b, fpPartner: fpB, relation, cacheKey, sections,
+    client: supabase, userId: user.id, self: a, fpSelf: fpA, partner: b, fpPartner: fpB, relation, cacheKey, sections, textA,
   });
 
   const result = await runPaidReading<CompatSection, ReadingCredit>({
@@ -156,7 +159,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   }
 
   const response: CompatResponse = {
-    cacheKey, cached: result.cached, analysis, tier,
+    cacheKey, cached: result.cached, analysis, tier, textA,
     // 궁합은 '나'(A) 쪽 생일로 산 묶음이 연다. 유료 전환 전에 같은 상대와 본 궁합, 첫 초대 궁합은 열려 있다
     sections: veilSections('compat', sections, open),
     ...(readingId ? { readingId } : {}),
