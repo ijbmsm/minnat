@@ -561,7 +561,8 @@ export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m, initialDomain 
                 style={hj ? { ...hanjiChoice(monthYear === y), minHeight: 36, padding: '0 12px', fontSize: 13.5 } : { minHeight: 34, padding: '0 12px', borderRadius: 2, cursor: 'pointer', fontFamily: SANS, fontSize: 13.5,
                   border: `1px solid ${monthYear === y ? INK.ink45 : INK.cardLine}`, background: monthYear === y ? INK.panel : 'transparent',
                   color: monthYear === y ? INK.ink : INK.ink70 }}>
-                {y === now.year ? '올해' : '내년'}
+                {/* "올해·내년" 은 연말·연초에 헷갈린다 — 연도 숫자로 (2026-12-24 사용자 비평) */}
+                {y}년
               </button>
             ))}
           </div>

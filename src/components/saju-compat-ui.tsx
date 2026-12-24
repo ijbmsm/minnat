@@ -349,7 +349,8 @@ export function CompatPlainSection({ analysis, nameA, nameB, first = false }: { 
 
 /** AI 풀이 한 편 — 번호 도장 + 칸 이름 → 제목 → 결론 → 해볼 것 → 왜 이렇게 봤는지(접힘) */
 export function CompatReadingSection({ section, index, name }: { section: { label?: string; title: string; body: string }; index: number; name?: string }) {
-  const [open, setOpen] = useState(false);
+  // 첫 편의 근거는 펼쳐 둔다 — 글자를 보고 썼다는 걸 처음에 한 번 보여 준다
+  const [open, setOpen] = useState(index === 0);
   const { lead, why, action } = splitReadingBody(section.body);
   return (
     <CompatPart>
@@ -359,10 +360,10 @@ export function CompatReadingSection({ section, index, name }: { section: { labe
       {action && <HanjiAction>{action}</HanjiAction>}
       {why.length > 0 && (
         <div style={{ marginTop: 12 }}>
-          <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open} style={hanjiFold()}>
+          <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open} style={{ ...hanjiFold(), fontSize: 14.5, fontWeight: 600, color: HANJI.ink2, textDecoration: 'underline', textUnderlineOffset: 4, textDecorationColor: HANJI.rule }}>
             왜 이렇게 봤는지 <span aria-hidden>{open ? '▴' : '▾'}</span>
           </button>
-          {open && why.map((w, k) => <p key={k} style={{ ...HANJI_TYPE.sub, margin: k ? '8px 0 0' : 0 }}>{w}</p>)}
+          {open && why.map((w, k) => <p key={k} style={{ ...HANJI_TYPE.sub, fontSize: 14.5, color: HANJI.ink2, margin: k ? '8px 0 0' : 0 }}>{w}</p>)}
         </div>
       )}
     </CompatPart>

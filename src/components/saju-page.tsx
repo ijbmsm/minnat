@@ -738,10 +738,11 @@ function HanjiSectionCard({ section, index, data, lucky = null }: { section: Rea
     <p key={k} style={{ ...P, margin: k === 0 ? 0 : '14px 0 0' }}><PlainTermText text={para} used={used} /></p>
   ));
   const whyFold = why.length > 0 && (
-    <details style={{ marginTop: 12 }}>
-      <summary style={{ fontFamily: SANS, fontSize: 13.5, color: HANJI.ink3, cursor: 'pointer', listStyle: 'none', minHeight: 32, display: 'flex', alignItems: 'center' }}>왜 이렇게 봤는지 ▾</summary>
+    // 근거는 반신반의하는 사람에게 가장 중요한 줄이다 — 첫 편은 펼쳐 두고, 접힌 줄도 본문색으로 보이게 (2026-12-24 사용자 비평: "작은 회색 글씨로 접혀 있다")
+    <details style={{ marginTop: 14 }} open={index === 0}>
+      <summary style={{ fontFamily: SANS, fontSize: 14.5, fontWeight: 600, color: HANJI.ink2, cursor: 'pointer', listStyle: 'none', minHeight: 40, display: 'flex', alignItems: 'center', textDecoration: 'underline', textUnderlineOffset: 4, textDecorationColor: HANJI.rule }}>왜 이렇게 봤는지 ▾</summary>
       {why.map((w, k) => (
-        <p key={k} style={{ margin: k === 0 ? '4px 0 0' : '8px 0 0', fontFamily: SANS, fontSize: 13.5, lineHeight: 1.7, color: HANJI.ink3, wordBreak: 'keep-all' }}>
+        <p key={k} style={{ margin: k === 0 ? '4px 0 0' : '8px 0 0', fontFamily: SANS, fontSize: 14.5, lineHeight: 1.75, color: HANJI.ink2, wordBreak: 'keep-all' }}>
           <PlainTermText text={w} used={used} />
         </p>
       ))}
@@ -1086,7 +1087,8 @@ function TimingTimeline({ result, type }: { result: SajuUIResult; type: 'love' |
 const NEXT_LINKS: Record<ReadingType, { href: string; kind: 'love' | 'career' | 'full' | 'today' | 'compat'; ko: string; why: string }[]> = {
   full:   [{ href: '/saju/love', kind: 'love', ko: '연애운', why: '어떤 사람을 언제 만나는지 볼 수 있어요.' }, { href: '/saju/career', kind: 'career', ko: '직업·재물운', why: '맞는 일 세 가지와 움직일 때를 볼 수 있어요.' }],
   // 같이 산 풀이를 먼저 — 묶음을 사고도 나머지 둘을 못 찾았다 (연애운 밑에는 궁합·오늘만, 직업운 밑에는 안 산 종합부터 나왔다. 2026-12-24 사용자 비평)
-  love:   [{ href: '/saju/career', kind: 'career', ko: '직업·재물운', why: '맞는 일 세 가지와 움직일 때를 볼 수 있어요.' }, { href: '/saju/compat', kind: 'compat', ko: '궁합', why: '마음 가는 사람의 생일을 넣으면 둘 사이를 풀어 드려요.' }],
+  // 연애운은 바로 위에 궁합 입력 칸이 있어서 궁합을 또 권하지 않는다
+  love:   [{ href: '/saju/career', kind: 'career', ko: '직업·재물운', why: '맞는 일 세 가지와 움직일 때를 볼 수 있어요.' }, { href: '/saju/full', kind: 'full', ko: '종합 사주', why: '성격부터 10년 흐름까지 전체 그림을 볼 수 있어요.' }],
   career: [{ href: '/saju/love', kind: 'love', ko: '연애운', why: '어떤 사람을 언제 만나는지 볼 수 있어요.' }, { href: '/saju/compat', kind: 'compat', ko: '궁합', why: '같이 일하는 사람이나 만나는 사람과의 사이를 볼 수 있어요.' }],
   today:  [{ href: '/saju/love', kind: 'love', ko: '연애운', why: '어떤 사람을 언제 만나는지 볼 수 있어요.' }, { href: '/saju/full', kind: 'full', ko: '종합 사주', why: '올해 흐름까지 한 번에 볼 수 있어요.' }],
 };
@@ -1099,7 +1101,7 @@ export function NextReadings({ type, opened = false }: { type: ReadingType;
     const price = readingPrice(kind);
     if (price === null || !isGated(kind) || PRODUCT_FOR[kind] !== 'trio') return { price };
     const sameBundle = isGated(type) && PRODUCT_FOR[type] === 'trio';
-    return sameBundle && opened ? { price: null, label: '묶음에 포함 · 열려 있어요' } : { price, label: `묶음 ${price.toLocaleString('ko-KR')}원` };
+    return sameBundle && opened ? { price: null, label: '묶음에 포함 · 열려 있어요' } : { price, label: `연애·직업·궁합 3종 ${price.toLocaleString('ko-KR')}원` };
   };
   return (
     <HanjiSection style={{ paddingLeft: 0, paddingRight: 0, paddingBottom: 0, marginTop: HANJI.sectionPad }}>
@@ -1946,7 +1948,7 @@ function FullResultView({ result, cachedSections, cachedOldVoice = false, onRead
       ? [{ label: '풀이 공유 · PDF', action: shareReading, primary: true }, { label: '일주 카드', action: onShare }]
       : [{ label: '카드로 공유', action: onShare, primary: true }]),
     ...(onInvite ? [{ label: '친구와 궁합', action: onInvite }] : []),
-    { label: '2027 카드', action: () => {
+    { label: '2027 운세 카드', action: () => {
       const code = wrappedCode(wrappedOf(
         flowInputFromChart(analyzeChart(fp, { applyHapHwa: birth.applyHapHwa ?? false }), birth.sex), fp.day.branch));
       try { localStorage.setItem(WRAPPED_MINE_KEY, code); } catch { /* ignore */ }
@@ -2111,7 +2113,7 @@ function TodayDaySection({ data, me, todayOpen, onOpen, onFlip }: {
         <>
           <p style={{ ...HANJI_TYPE.strong, margin: '32px 0 0' }}>오늘의 운 카드 한 장</p>
           <p style={{ ...HANJI_TYPE.desc, margin: '4px 0 0' }}>
-            카드를 뒤집으면 오늘 점수와 행운 색이 나와요. 더 궁금하면 에너지·집중·주의 세 편으로 자세히 풀어 드려요.
+            오늘 점수와 행운 색이 담긴 카드예요. 하루에 한 장씩 새로 나와요. 더 궁금하면 에너지·집중·주의 세 편으로 자세히 풀어 드려요.
           </p>
           <div style={{ marginTop: 20 }}>
             <TodayLuckCard me={{ fp: data.fp, sex: me.sex, applyHapHwa: me.applyHapHwa, label: '' }} onFlip={onFlip} />
@@ -2253,7 +2255,7 @@ function ClassicResultView({ result, defaultType = 'full', cachedSections, cache
       ? [{ label: '풀이 공유 · PDF', action: shareReading, primary: true }, { label: '일주 카드', action: onShare }]
       : [{ label: '카드로 공유', action: onShare, primary: true }]),
     ...(onInvite ? [{ label: '친구와 궁합', action: onInvite }] : []),
-    { label: '2027 카드', action: () => {
+    { label: '2027 운세 카드', action: () => {
       // 규칙 엔진만 — 이 결과 화면의 원국(태어난 시간 포함)으로 바로 만든다
       const code = wrappedCode(wrappedOf(
         flowInputFromChart(analyzeChart(fp, { applyHapHwa: birth.applyHapHwa ?? false }), birth.sex), fp.day.branch));
@@ -2300,10 +2302,25 @@ function ClassicResultView({ result, defaultType = 'full', cachedSections, cache
             </div>
           )}
 
-          <HanjiSection first>
-            <HanjiChapter mark="命式" title="타고난 여덟 글자" />
-            <div style={{ marginTop: 22 }}><HanjiPillars data={data} onTap={tapPillar} /></div>
-            <p style={{ ...HANJI_TYPE.tail, margin: '8px 0 0', textAlign: 'right', color: HANJI.ink4 }}>글자를 누르면 뜻을 볼 수 있어요</p>
+          {/* 건너뛰기 줄 — 산 사람도 표지와 여덟 글자를 지나야 풀이가 나왔다. 그래프는 풀이 앞으로 올리고, 어디로든 한 번에 가게 한다 (2026-12-24 사용자 비평) */}
+          {defaultType !== 'today' && (
+            <nav aria-label="이 화면에서 바로 가기" style={{ padding: `14px ${G}px 0`, display: 'flex', gap: 8 }}>
+              {[['#saju-today-reading', '풀이'], ['#topic-decade', '앞으로 10년'], ['#topic-months', '열두 달']].map(([href, label]) => (
+                <a key={href} href={href} style={{ ...hanjiChoice(false), flex: '1 1 0', minHeight: 40, fontSize: 14.5, textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{label}</a>
+              ))}
+            </nav>
+          )}
+
+          {/* 여덟 글자는 접어 둔다 — 오늘·연애·직업 화면마다 같은 표를 또 봤다. 종합 풀이에는 펼쳐진 채로 있다 */}
+          <HanjiSection first style={{ paddingBottom: 0 }}>
+            <details className="group">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden" style={{ minHeight: 48 }}>
+                <span style={{ ...HANJI_TYPE.strong }}>타고난 여덟 글자 · {result.dayMaster.stem}{result.pillars.day.branch}일주</span>
+                <span aria-hidden className="shrink-0 transition-transform group-open:rotate-45" style={{ ...HANJI_TYPE.head, color: HANJI.ink3, lineHeight: 1 }}>+</span>
+              </summary>
+              <div style={{ marginTop: 14 }}><HanjiPillars data={data} onTap={tapPillar} /></div>
+              <p style={{ ...HANJI_TYPE.tail, margin: '8px 0 0', textAlign: 'right', color: HANJI.ink4 }}>글자를 누르면 뜻을 볼 수 있어요</p>
+            </details>
           </HanjiSection>
 
           {defaultType === 'today' && (
@@ -2314,6 +2331,13 @@ function ClassicResultView({ result, defaultType = 'full', cachedSections, cache
           {defaultType === 'love' && <LoveSeatSection data={data} sex={birth?.sex ?? null} />}
           {defaultType === 'career' && <CareerGroupSection data={data} />}
           {(defaultType === 'love' || defaultType === 'career') && <TimingTimeline result={result} type={defaultType} />}
+          {/* 앞으로 10년 그래프를 글 앞으로 — 가장 볼 만한 그림이 글 다섯 편 뒤에 있었다 */}
+          {defaultType !== 'today' && parts.includes('flow') && (
+            <div id="topic-decade" style={{ padding: `${HANJI.sectionPad}px ${G}px 0`, scrollMarginTop: 96 }}>
+              <FlowTab fp={fp} sex={birth?.sex ?? null} applyHapHwa={birth?.applyHapHwa ?? false} m={m}
+                initialDomain={defaultType === 'love' ? 'love' : 'career'} parts={['decade']} />
+            </div>
+          )}
 
           {/* 풀이 → 흐름 → 궁합 → 다 읽었어요 → 다음 풀이 → 나누고 더 보기. 탭 없이 아래로 이어진다 */}
           <div style={{ padding: `0 ${G}px` }}>
@@ -2338,12 +2362,12 @@ function ClassicResultView({ result, defaultType = 'full', cachedSections, cache
           </div>
 
           {parts.includes('flow') && (
-            <div style={{ padding: `${HANJI.sectionPad}px ${G}px 0`, display: 'flex', flexDirection: 'column', gap: 0 }}>
+            <div id="topic-months" style={{ padding: `${HANJI.sectionPad}px ${G}px 0`, display: 'flex', flexDirection: 'column', gap: 0, scrollMarginTop: 96 }}>
               {/* 그 풀이에 맞는 칸만 — 오늘은 이달 달력, 연애·직업은 앞으로 10년과 열두 달 (그 분야로 고정).
                   중요한 날·인생 그래프·올해 총점은 종합 풀이의 흐름 탭에 있다 (2026-12-24 사용자 결정) */}
               <FlowTab fp={fp} sex={birth?.sex ?? null} applyHapHwa={birth?.applyHapHwa ?? false} m={m}
                 initialDomain={defaultType === 'love' ? 'love' : defaultType === 'career' ? 'career' : 'total'}
-                parts={defaultType === 'today' ? ['days'] : ['decade', 'months']} />
+                parts={defaultType === 'today' ? ['days'] : ['months']} />
             </div>
           )}
           {parts.includes('gunghap') && (

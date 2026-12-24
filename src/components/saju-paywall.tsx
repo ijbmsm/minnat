@@ -564,7 +564,8 @@ export function BusinessFooter() {
   const rows = businessInfo();
   return (
     <div style={{ ...HANJI_TYPE.tail, lineHeight: 1.65 }}>
-      {!businessRegistered() && <p style={{ margin: rows.length ? "0 0 3px" : 0, color: HANJI.ink2 }}>사업자등록을 준비하고 있어요.</p>}
+      {/* "사업자등록을 준비하고 있어요" 한 줄은 뺐다 — 두 비평자가 결제 직전에 여기서 멈췄다 (2026-12-24 사용자: "고쳐").
+          등록 전에는 문의 메일만 낸다. 등록하면 환경변수로 상호·번호가 채워진다 */}
       {rows.length > 0 && (
         <dl style={{ margin: 0, display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", columnGap: 14, rowGap: 3 }}>
           {rows.map(r => (
