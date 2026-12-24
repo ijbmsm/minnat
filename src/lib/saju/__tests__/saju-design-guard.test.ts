@@ -134,7 +134,7 @@ function sliceFn(src: string, name: string): { text: string; line: number } {
 }
 
 describe('한지 화면 검사 (docs/saju-hanji-spec.md)', () => {
-  for (const f of ['src/components/saju-hanji.tsx', 'src/components/saju-hanji-panel.tsx']) {
+  for (const f of ['src/components/saju-hanji.tsx', 'src/components/saju-hanji-panel.tsx', 'src/components/saju-cards.tsx', 'src/components/saju-welcome-back.tsx', 'src/components/saju-free-tools.tsx', 'src/app/saju/page.tsx', 'src/components/saju-2027-report-page.tsx', 'src/components/saju-sijin.tsx', 'src/components/saju-2027-report.tsx', 'src/components/saju-2027-detail.tsx', 'src/app/saju/2027/report/sample/page.tsx']) {
     it(f, () => {
       expect(hanjiHits(readFileSync(join(process.cwd(), f), 'utf8'))).toEqual([]);
     });

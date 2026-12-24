@@ -9,11 +9,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { loadRemembered, rememberedLabel, type RememberedBirth } from "@/lib/saju/remember";
 import { track } from "@/lib/analytics";
+import { HANJI, HANJI_TYPE } from "@/components/saju-hanji";
 import { kstDate } from "@/lib/saju/time";
-
-const INK = "rgb(var(--sj-ink-rgb) / 0.94)";
-const INK70 = "rgb(var(--sj-ink-rgb) / 0.70)";
-const HAIR = "rgb(var(--sj-ink-rgb) / 0.085)";
 
 export function SajuWelcomeBack() {
   const [me, setMe] = useState<RememberedBirth | null>(null);
@@ -21,22 +18,19 @@ export function SajuWelcomeBack() {
   if (!me) return null;
   const { month, day } = kstDate();
   return (
-    <section aria-label="오늘의 사주 바로 보기" style={{ fontFamily: "var(--font-sans), sans-serif", marginBottom: 24 }}>
+    <section aria-label="오늘의 사주 바로 보기" style={{ marginBottom: 28 }}>
       <Link
         href="/saju/today"
         onClick={() => track("saju_welcome_back_click", {})}
-        style={{
-          display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12,
-          border: `1px solid ${HAIR}`, borderRadius: 14, padding: "14px 18px", minHeight: 56, textDecoration: "none",
-        }}
+        style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, background: HANJI.paperLight, padding: "14px 18px", minHeight: 56, textDecoration: "none" }}
       >
         <span style={{ minWidth: 0 }}>
-          <span style={{ display: "block", color: INK, fontSize: 16, fontWeight: 700 }}>{month}월 {day}일 오늘의 사주 바로 보기</span>
-          <span style={{ display: "block", color: INK70, fontSize: 13, marginTop: 2, wordBreak: "keep-all" }}>
+          <span style={{ ...HANJI_TYPE.strong, display: "block", fontWeight: 700 }}>{month}월 {day}일 오늘의 사주 바로 보기</span>
+          <span style={{ ...HANJI_TYPE.sub, display: "block", marginTop: 2 }}>
             {rememberedLabel(me)} · 이 기기에 기억해 둔 생일로
           </span>
         </span>
-        <span aria-hidden style={{ color: INK70, fontSize: 18 }}>→</span>
+        <span aria-hidden style={{ ...HANJI_TYPE.head, color: HANJI.ink3 }}>→</span>
       </Link>
     </section>
   );

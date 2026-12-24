@@ -163,7 +163,7 @@ export function HanjiDivider() {
 }
 
 /** 편 머리 — 번호는 붉은 도장 네모(눈이 멈추는 자리), 옆에 편 이름. mark 가 번호가 아니면(命式 같은 말) 붉은 글씨 */
-export function HanjiChapter({ mark, title }: { mark: string; title: string }) {
+export function HanjiChapter({ mark, title, id }: { mark: string; title: string; id?: string }) {
   const numeral = HANJI_NUMERAL.includes(mark);
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
@@ -172,7 +172,7 @@ export function HanjiChapter({ mark, title }: { mark: string; title: string }) {
       ) : (
         <span style={{ fontFamily: T.serif, fontSize: 16, color: T.seal, letterSpacing: "0.15em" }}>{mark}</span>
       )}
-      <span style={{ fontFamily: T.serif, fontSize: 18, fontWeight: 700, color: T.ink }}>{title}</span>
+      <span id={id} style={{ fontFamily: T.serif, fontSize: 18, fontWeight: 700, color: T.ink }}>{title}</span>
     </div>
   );
 }
@@ -262,6 +262,30 @@ export function HanjiMeter({ value, color = T.ink, label }: { value: number; col
 export function HanjiTag({ children, style }: { children: ReactNode; style?: CSSProperties }) {
   return <span style={{ display: "inline-block", fontFamily: T.serif, fontSize: 12, color: T.seal, border: `1px solid ${T.seal}`, padding: "2px 6px", lineHeight: 1.4, whiteSpace: "nowrap", ...style }}>{children}</span>;
 }
+
+/**
+ * 값 표시 — 무료는 먹색 선 "무료", 값이 있으면 붉은 선 "1,000원" (2026-12-24 "무료인 건 무료, 가격 있는 건 제대로 표시").
+ * 풀이·도구 이름 바로 곁에 둔다. 붉은색은 돈 내는 것에만.
+ */
+export function HanjiPrice({ price, style }: { price: number | null; style?: CSSProperties }) {
+  const paid = price !== null;
+  return (
+    <span style={{ display: "inline-block", fontFamily: T.sans, fontSize: 12, fontWeight: 700, lineHeight: 1.4, padding: "2px 7px", whiteSpace: "nowrap", verticalAlign: "middle",
+      color: paid ? T.seal : T.ink2, border: `1px solid ${paid ? T.seal : T.ink3}`, fontVariantNumeric: "tabular-nums", ...style }}>
+      {paid ? `${price.toLocaleString("ko-KR")}원` : "무료"}
+    </span>
+  );
+}
+
+/** 편 안의 덩어리 — 테두리·바탕 없이 내용만 (격자 안에서 줄어들 수 있게 minWidth 만) */
+export const HANJI_BLOCK: CSSProperties = { minWidth: 0 };
+/** 칸 안 작은 상자 — 테두리 없이 바탕만 밝게 */
+export const HANJI_BOX: CSSProperties = { background: T.paperLight, padding: "18px 16px", minWidth: 0 };
+/** 한 화면에 하나뿐인 테두리 칸 — 처방 칸과 같은 겹테두리 */
+export const HANJI_FRAME: CSSProperties = {
+  background: T.paperLight, border: `1px solid ${T.ruleStrong}`, padding: "28px 22px 26px", margin: 5,
+  boxShadow: `0 0 0 4px ${T.paperLight}, 0 0 0 5px ${T.rule}, 0 14px 34px rgba(31,27,23,0.12)`,
+};
 
 /** 접기 한 줄 — 테두리 있는 버튼 대신 보조 글자 */
 export function hanjiFold(): CSSProperties {

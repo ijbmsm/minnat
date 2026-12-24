@@ -95,6 +95,14 @@ export function lockPlan(reading: GatedReading, sections: SectionLike[], owned: 
   });
 }
 
+/**
+ * 화면에 붙이는 값 표시 — 파는 풀이면 값, 아니면 null(무료).
+ * 첫 화면·진열대는 이것만 본다. SOLD_READINGS 를 바꾸면 표시도 같이 바뀐다.
+ */
+export function readingPrice(reading: string): number | null {
+  return isGated(reading) && SOLD_READINGS.includes(reading) ? PRODUCTS[PRODUCT_FOR[reading]].price : null;
+}
+
 export function priceOf(id: ProductId): number {
   return PRODUCTS[id].price;
 }

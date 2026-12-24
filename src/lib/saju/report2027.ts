@@ -278,8 +278,8 @@ export function teaserOf(r: Report2027Data): Report2027Teaser {
     low: lowOf(r),
     lockedTitles: [
       { label: '열두 달', title: '달마다 일·돈·연애 점수와 그 달에 할 것' },
-      { label: '일·돈·연애', title: '분야마다 가장 좋은 달 ?월·?월, 조심할 달 ?월' },
-      { label: '바뀌는 때', title: '흐름이 ?월에 오르고 ?월에 꺾여요, 왜 그런지까지' },
+      { label: '일·돈·연애', title: '분야마다 가장 좋은 달과 조심할 달' },
+      { label: '바뀌는 때', title: '흐름이 오르는 달과 꺾이는 달, 왜 그런지까지' },
       ...(r.decade ? [{ label: '10년 흐름', title: '지금 10년 중 2027이 어디쯤인지' }] : []),
     ],
   };
