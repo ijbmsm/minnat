@@ -1,12 +1,12 @@
 "use client";
 
 /**
- * 사주 단품 잠금 + 결제 화면 (2026-12-22).
+ * 사주 단품 잠금 + 결제 화면 (2026-12-22, 2026-12-24 실결제 연결).
  *
- * 결제 모드가 off(운영 기본)면 아무것도 바꾸지 않는다 — GatedSections 는 섹션을 그대로 그린다.
- * fake 모드면 앞부분만 보여 주고 나머지를 잠근 뒤, 결제 버튼을 누르면 아직 결제를 받지 않는다고
- * 솔직히 말하고 무료로 연다. 단계마다 site_events 에 기록해 어디서 멈추는지 본다.
- * 모드·가격·잠금 구간은 lib/saju/paywall 에 있다.
+ * 무엇이 잠겼는지는 서버가 정한다 — 사지 않은 풀이는 잠긴 편의 본문이 아예 내려오지 않고 locked 표시만 온다
+ * (lib/saju/paywall/entitle.ts). 이 화면은 그 표시대로 잠긴 줄을 그리고, 결제 창을 열고, 결제가 확인되면 풀이를 다시 받는다.
+ * 결제는 페이앱: 주문(api/pay/payapp/order) → 이 탭에서 결제창 → 돌아오면(?order=) 결제 확인(api/pay/payapp/status)을 기다린다.
+ * 단계마다 site_events 에 기록해 어디서 멈추는지 본다. 가격·잠금 구간은 lib/saju/paywall/catalog.ts.
  */
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -17,10 +17,11 @@ import {
 } from "@/components/saju-hanji";
 import { HanjiCtx } from "@/components/saju-hanji-panel";
 import {
-  PRODUCTS, lockPlan, objParticle, priceOf, won,
+  PRODUCTS, lockedPlan, objParticle, priceOf, won,
   type GatedReading, type ProductId, type SectionLike,
 } from "@/lib/saju/paywall/catalog";
 import { newOrderId, type PayRequest, type PayResult } from "@/lib/saju/paywall/adapter";
+import { PAYAPP_SCRIPT } from "@/lib/saju/paywall/payapp";
 
 /** 결제 창·잠긴 편은 어느 화면에서 뜨든 한지 종이다 (docs/saju-hanji-spec.md §3 hanjiSheet). 값은 HANJI 하나 */
 const WIDE_BUTTON: React.CSSProperties = { width: "100%", whiteSpace: "normal", wordBreak: "keep-all" };
@@ -54,36 +55,66 @@ const PAYWALL: PaywallState = { on: true };
 
 export function usePaywall(): PaywallState { return PAYWALL; }
 
-// ── 이 기기에서 연 상품 ──
+// ── 페이앱 결제창 ──
 
-const OWNED_KEY = "saju:owned:v1";
-
-function readOwned(): string[] {
-  try {
-    const raw = window.localStorage.getItem(OWNED_KEY);
-    const arr = raw ? JSON.parse(raw) as unknown : [];
-    return Array.isArray(arr) ? arr.filter((x): x is string => typeof x === "string").slice(-200) : [];
-  } catch { return []; }
+/** 주문에 넣는 '나'의 생일 — 한 번 사면 이 생일로 계속 열린다 */
+export interface PayPerson {
+  year: number; month: number; day: number; hour: number | null; minute: number;
+  sex: "male" | "female"; longitudeE: number; dayBoundaryRule?: "midnight" | "zi_hour";
 }
 
-/** subject = 누구의 풀이인지(생일 등). 같은 상품이라도 다른 사람 생일이면 다시 잠긴다. */
-export function useOwned(subject: string): { owned: Set<ProductId>; add: (p: ProductId) => void } {
-  const [list, setList] = useState<string[]>([]);
-  useEffect(() => { setList(readOwned()); }, []);
-  const owned = useMemo(() => {
-    const s = new Set<ProductId>();
-    for (const k of list) {
-      const [p, subj] = k.split("|");
-      if (subj === subject && p in PRODUCTS) s.add(p as ProductId);
-    }
-    return s;
-  }, [list, subject]);
-  const add = useCallback((p: ProductId) => {
-    const next = [...readOwned().filter(k => k !== `${p}|${subject}`), `${p}|${subject}`];
-    try { window.localStorage.setItem(OWNED_KEY, JSON.stringify(next.slice(-200))); } catch { /* ignore */ }
-    setList(next);
-  }, [subject]);
-  return { owned, add };
+type PayAppLite = { setDefault(k: string, v: string): void; setParam(k: string, v: string): void; setTarget(t: string): void; call(): void };
+
+async function loadPayApp(): Promise<PayAppLite | null> {
+  const w = window as unknown as { PayApp?: PayAppLite };
+  if (w.PayApp) return w.PayApp;
+  await new Promise<void>((ok, no) => {
+    const el = document.createElement("script");
+    el.src = PAYAPP_SCRIPT; el.async = true; el.onload = () => ok(); el.onerror = () => no(new Error("sdk"));
+    document.head.appendChild(el);
+  });
+  return w.PayApp ?? null;
+}
+
+const ORDER_RE = /^sj_(full|trio)_[a-z0-9]+_[0-9a-f]{12}$/;
+const PAID_WAIT_MS = 4000;
+const PAID_WAIT_TRIES = 150; // 4초 x 150 = 10분 — 문자 링크로 폰에서 결제하는 동안 기다린다
+
+/** 주소에서 ?order= 만 뗀다 (새로고침해도 다시 기다리지 않게) */
+function dropOrderParam() {
+  try {
+    const u = new URL(window.location.href);
+    u.searchParams.delete("order");
+    window.history.replaceState(window.history.state, "", u.pathname + (u.search || "") + u.hash);
+  } catch { /* ignore */ }
+}
+
+/**
+ * 종합·묶음 결제 — 주문을 만들고 이 탭에서 페이앱 결제창을 연다. 결제창으로 넘어가면 이 화면은 떠난다.
+ * 돌아오면(redirecturl = 보던 화면 + ?order=) GatedSections 가 결제 확인을 기다렸다가 풀이를 다시 받는다.
+ */
+async function payForReading(req: PayRequest, person: PayPerson, onLeave?: () => void): Promise<PayResult> {
+  let vid: string | null = null;
+  try { vid = window.localStorage.getItem("mn_vid"); } catch { /* ignore */ }
+  const u = new URL(window.location.href);
+  u.searchParams.delete("order");
+  const res = await fetch("/api/pay/payapp/order", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ product: req.product, person, visitorId: vid ?? undefined, back: u.pathname + u.search }),
+  });
+  if (res.status === 503) return { kind: "failed", reason: "not_configured" };
+  if (res.status === 401) return { kind: "failed", reason: "login" };
+  if (!res.ok) return { kind: "failed", reason: "order" };
+  const { params } = await res.json() as { orderId: string; params: Record<string, string> };
+  const sdk = await loadPayApp().catch(() => null);
+  if (!sdk) return { kind: "failed", reason: "sdk_load" };
+  onLeave?.();
+  sdk.setDefault("userid", params.userid);
+  sdk.setDefault("shopname", params.shopname);
+  for (const k of ["goodname", "price", "var1", "feedbackurl", "returnurl", "redirect", "redirecturl", "smsuse", "checkretry"]) if (params[k]) sdk.setParam(k, params[k]);
+  sdk.setTarget("_self");
+  sdk.call();
+  return { kind: "cancelled" }; // 결제창이 떠 있는 동안 시트는 다시 누를 수 있게 둔다
 }
 
 // ── 기록 ──
@@ -99,22 +130,33 @@ export function ev(_pw: PaywallState, product: ProductId, extra: Record<string, 
 interface GatedProps<S extends SectionLike & { title: string }> {
   reading: GatedReading;
   sections: S[];
-  /** 누구의 풀이인지 — 생일 문자열 등. 기록에는 남기지 않는다 */
+  /** 누구의 풀이인지 — 생일 문자열 등. 잠금을 본 기록을 사람마다 한 번만 남기는 데 쓴다 */
   subject: string;
   renderOpen: (s: S, i: number) => ReactNode;
   /** 잠긴 섹션 번호를 보여 줄지 (궁합 카드는 번호가 없다) */
   numbered?: boolean;
-  /** false 면 결제 모드여도 잠그지 않는다 — 친구가 공유한 남의 풀이 등 */
+  /** false 면 잠금 줄을 그리지 않는다 — 친구가 공유한 남의 풀이 등 (서버가 열린 편만 내려 준다) */
   enabled?: boolean;
+  /** 결제할 때 주문에 넣을 '나'의 생일. 없으면 결제를 열 수 없다고 알린다 */
+  person?: PayPerson | null;
+  /** 결제가 확인되면 — 풀이를 다시 받아 잠긴 편을 연다 */
+  onPaid?: () => void;
+  /** 결제창으로 떠나기 직전 — 돌아왔을 때 화면을 되살릴 값을 남긴다 */
+  onLeave?: () => void;
 }
 
-export function GatedSections<S extends SectionLike & { title: string }>({ reading, sections, subject, renderOpen, numbered = true, enabled = true }: GatedProps<S>) {
+export function GatedSections<S extends SectionLike & { title: string }>({ reading, sections, subject, renderOpen, numbered = true, enabled = true, person, onPaid, onLeave }: GatedProps<S>) {
   const pw0 = usePaywall();
   const pw = enabled ? pw0 : { ...pw0, on: false };
-  const { owned, add } = useOwned(subject);
-  const plan = useMemo(() => pw.on ? lockPlan(reading, sections, owned) : sections.map(() => null), [pw.on, reading, sections, owned]);
+  // 서버가 잠가서 내려 준 편만 잠긴 줄로 그린다 — 화면이 따로 판정하지 않는다
+  const plan = useMemo(() => pw.on ? lockedPlan(reading, sections) : sections.map(() => null), [pw.on, reading, sections]);
   const lockedIdx = plan.map((p, i) => p ? i : -1).filter(i => i >= 0);
+  const hasLocked = lockedIdx.length > 0;
   const [checkout, setCheckout] = useState<ProductId | null>(null);
+  // 결제하고 돌아와 확인을 기다리는 중
+  const [waiting, setWaiting] = useState(false);
+  const onPaidRef = useRef(onPaid);
+  onPaidRef.current = onPaid;
 
   // 이 풀이를 여는 상품
   const offers = useMemo(() => {
@@ -123,13 +165,43 @@ export function GatedSections<S extends SectionLike & { title: string }>({ readi
     return [...seen];
   }, [plan]);
 
-  // 잠금을 본 기록은 내세운 상품마다 한 번 (신년운세처럼 일부만 여는 상품도 깔때기 맨 위가 있어야 한다)
+  // 잠금을 본 기록은 내세운 상품마다 한 번
   const seenRef = useRef<string | null>(null);
   useEffect(() => {
     if (!pw.on || lockedIdx.length === 0 || offers.length === 0 || seenRef.current === subject) return;
     seenRef.current = subject;
     for (const id of offers) track("saju_lock_view", ev(pw, id, { reading, locked: lockedIdx.length }));
   }, [pw, lockedIdx.length, offers, reading, subject]);
+
+  // 결제하고 돌아온 경우(?order=) — 통보가 서버에 닿을 때까지 몇 초마다 묻고, 확인되면 풀이를 다시 받는다
+  useEffect(() => {
+    const order = new URLSearchParams(window.location.search).get("order");
+    if (!order || !ORDER_RE.test(order)) return;
+    if (!hasLocked) { dropOrderParam(); return; } // 이미 열려 있다 (결제가 먼저 확인됨)
+    let stop = false, tries = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    setWaiting(true);
+    const end = () => { dropOrderParam(); setWaiting(false); };
+    const tick = async () => {
+      if (stop) return;
+      tries++;
+      try {
+        const res = await fetch(`/api/pay/payapp/status?order=${encodeURIComponent(order)}`, { cache: "no-store" });
+        if (stop) return;
+        if (res.ok) {
+          const d = await res.json() as { status?: string; product?: ProductId };
+          if (d.status === "paid") {
+            if (d.product && d.product in PRODUCTS) track("saju_pay_success", ev(pw, d.product, { reading, via: "payapp" }));
+            end(); onPaidRef.current?.(); return;
+          }
+          if (d.status && d.status !== "pending") { end(); return; } // 취소·실패·환불
+        } else if (res.status !== 429 && res.status < 500) { end(); return; } // 내 주문이 아니거나 로그인이 풀림
+      } catch { /* 다음 확인으로 */ }
+      if (tries < PAID_WAIT_TRIES) timer = setTimeout(tick, PAID_WAIT_MS); else setWaiting(false);
+    };
+    void tick();
+    return () => { stop = true; if (timer) clearTimeout(timer); };
+  }, [hasLocked]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!pw.on || lockedIdx.length === 0) return <>{sections.map((s, i) => <Fragment2 key={i}>{renderOpen(s, i)}</Fragment2>)}</>;
 
@@ -146,7 +218,7 @@ export function GatedSections<S extends SectionLike & { title: string }>({ readi
         return (
           <Fragment2 key={i}>
             {i === firstLocked && (
-              <UnlockBox reading={reading} offers={offers} pw={pw}
+              <UnlockBox reading={reading} offers={offers} pw={pw} waiting={waiting}
                 lockedLabels={lockedIdx.map(k => sections[k].label ?? "").filter(Boolean)}
                 lockedCount={lockedIdx.length} onPick={id => open(id, "box")} />
             )}
@@ -158,8 +230,9 @@ export function GatedSections<S extends SectionLike & { title: string }>({ readi
       {checkout && (
         <CheckoutSheet product={checkout} pw={pw} reading={reading}
           lockedTitles={lockedIdx.filter(i => plan[i] === checkout).map(i => ({ label: sections[i].label ?? "", title: sections[i].title }))}
+          payWith={person ? req => payForReading(req, person, onLeave) : undefined}
           onClose={() => setCheckout(null)}
-          onUnlocked={() => { add(checkout); setCheckout(null); }} />
+          onUnlocked={() => { setCheckout(null); onPaidRef.current?.(); }} />
       )}
     </>
   );
@@ -168,8 +241,10 @@ export function GatedSections<S extends SectionLike & { title: string }>({ readi
 function Fragment2({ children }: { children: ReactNode }) { return <>{children}</>; }
 
 /** 무료 구간이 끝나는 자리 — 테두리 없이 밝은 종이 한 장. 붉은색은 돈 내는 버튼에만 */
-function UnlockBox({ reading, offers, lockedCount, lockedLabels, onPick }: {
+function UnlockBox({ reading, offers, lockedCount, lockedLabels, onPick, waiting = false }: {
   reading: GatedReading; offers: ProductId[]; pw: PaywallState; lockedCount: number; lockedLabels: string[]; onPick: (id: ProductId) => void;
+  /** 결제하고 돌아와 확인을 기다리는 중 */
+  waiting?: boolean;
 }) {
   const main = offers[0];
   const rest = offers.slice(1);
@@ -183,6 +258,11 @@ function UnlockBox({ reading, offers, lockedCount, lockedLabels, onPick }: {
         {/* 일부를 이미 열었으면 남은 것만 — 상품 설명(gets)을 그대로 쓰면 편 수가 어긋난다 */}
         {lockedLabels.length > 0 ? lockedLabels.join(" · ") : PRODUCTS[main].gets}
       </p>
+      {waiting && (
+        <p role="status" style={{ ...HANJI_TYPE.strong, margin: "8px 0 0", padding: "14px 12px", background: HANJI.paper }}>
+          결제를 확인하는 중이에요. 폰으로 온 페이앱 문자에서 결제하면 이 화면에서 바로 열려요.
+        </p>
+      )}
       <button type="button" onClick={() => onPick(main)} style={{ ...hanjiButton("pay"), ...WIDE_BUTTON, marginTop: 8 }}>
         {PRODUCTS[main].name} 열기 · {won(priceOf(main))}
       </button>
@@ -192,7 +272,7 @@ function UnlockBox({ reading, offers, lockedCount, lockedLabels, onPick }: {
         </button>
       ))}
       <HanjiNote>
-        {reading === "compat" ? "이 두 사람 궁합으로" : "이 생일로"} 한 번 열면 계속 다시 볼 수 있어요.
+        {reading === "compat" ? "내 생일로 한 번 열면 누구와의 궁합이든 계속 볼 수 있어요." : "이 생일로 한 번 열면 계속 다시 볼 수 있어요."}
       </HanjiNote>
     </div>
   );
@@ -214,7 +294,7 @@ function LockedRow({ section, index, numbered, onClick }: {
         <span style={HANJI_TYPE.tail}>잠김</span>
       </span>
       <span style={{ ...HANJI_TYPE.strong, color: HANJI.ink2 }}>{section.title}</span>
-      {/* 본문은 그리지 않고 자리만 보여 준다. 글은 아직 브라우저에 와 있다 — 실결제 전에 서버에서 빼야 한다 */}
+      {/* 본문 자리만 보여 준다. 글은 서버가 내려 주지 않았다 */}
       <span aria-hidden style={{ display: "flex", flexDirection: "column", gap: 9, marginTop: 6 }}>
         {[100, 100, 64].map((w, k) => (
           <span key={k} style={{ display: "block", height: 4, width: `${w}%`, background: "rgba(31,27,23,0.10)" }} />
@@ -385,7 +465,7 @@ export function CheckoutSheet({ product, pw, reading, lockedTitles, onClose, onU
                 </div>
               )}
               <HanjiNote style={{ marginTop: 8 }}>
-                {subjectNote ?? `${reading === "compat" ? "이 두 사람 궁합으로" : "이 생일로"} 계속 다시 볼 수 있어요.`}
+                {subjectNote ?? (reading === "compat" ? "내 생일로 한 번 사면 누구와의 궁합이든 계속 볼 수 있어요." : "이 생일로 계속 다시 볼 수 있어요.")}
               </HanjiNote>
             </div>
 

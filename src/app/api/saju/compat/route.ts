@@ -8,6 +8,8 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { veilSections } from '@/lib/saju/paywall/catalog';
+import { readingOpenFor } from '@/lib/saju/paywall/entitle';
 import { z } from 'zod';
 import type { CompatAnalysis } from '@/lib/saju/compat';
 import { createClient } from '@/lib/supabase/server';
@@ -41,6 +43,8 @@ export interface CompatSection {
   label?: string;
   title: string;
   body:  string;
+  /** 사지 않아 잠긴 편 — 본문 없이 라벨과 제목만 */
+  locked?: boolean;
 }
 
 export interface CompatResponse {
@@ -119,7 +123,9 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
   if (!result.ok) return NextResponse.json(result.body, { status: result.status });
   const response: CompatResponse = {
-    cacheKey, cached: result.cached, sections: result.sections, analysis, tier,
+    cacheKey, cached: result.cached, analysis, tier,
+    // 궁합은 '나'(A) 쪽 생일로 산 묶음이 연다. 유료 전환 전에 같은 상대와 본 궁합은 계속 열려 있다
+    sections: veilSections('compat', result.sections, await readingOpenFor(user.id, 'compat', { ...a, minute: a.minute ?? 0 }, b)),
     ...(result.readingId ? { readingId: result.readingId } : {}),
     credit: result.credit,
   };

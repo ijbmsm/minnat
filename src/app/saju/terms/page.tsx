@@ -5,7 +5,7 @@ import { BusinessFooter } from "@/components/saju-paywall";
 import { soldProducts } from "@/lib/saju/paywall/catalog";
 
 /**
- * 사주 유료 풀이 이용약관·환불 규정·개인정보 처리방침 (2026-12-22 초안, 2026-12-24 부터 2027 새해 운세 판매 중).
+ * 사주 유료 풀이 이용약관·환불 규정·개인정보 처리방침 (2026-12-22 초안, 2026-12-24 부터 판매 중 — 상품은 catalog.ts soldProducts).
  * 사업자 정보는 등록 뒤 환경변수로 채운다 (components/saju-paywall businessInfo) — 그 전에는 등록 준비 중 한 줄과 문의처만 나간다.
  * 아직은 검색에 내지 않는다.
  */
@@ -42,17 +42,17 @@ function Li({ children }: { children: React.ReactNode }) {
 }
 
 export default function SajuTermsPage() {
-  // 지금 파는 상품만 — 아직 무료로 열어 둔 풀이를 값과 함께 보여 주지 않는다 (2026-12-24)
+  // 지금 파는 상품 (catalog.ts SOLD_READINGS 를 따른다)
   const items = soldProducts();
   return (
     <>
       <Nav />
       <HanjiPage kicker="約款" title="이용약관·환불 규정" sub="유료 풀이를 살 때 적용되는 약속과 환불 기준, 개인정보를 다루는 방법이에요.">
         <article>
-          <HanjiNote>2027 새해 운세는 1,000원에 팔고 있어요. 나머지 풀이는 무료예요.</HanjiNote>
+          <HanjiNote>아래 풀이를 하나에 1,000원에 팔고 있어요. 계산 화면과 오늘의 사주는 무료예요.</HanjiNote>
 
           <H first mark="商品">무엇을 파나요</H>
-          <P>생년월일로 계산한 사주 원국을 바탕으로 쓴 해석 글을 풀이 하나씩 팔아요. 묶음이나 정기 결제는 없어요.</P>
+          <P>생년월일로 계산한 사주 원국을 바탕으로 쓴 해석 글을 팔아요. 아래 상품마다 한 번만 결제하고, 정기 결제는 없어요.</P>
           <ul style={{ margin: "4px 0 16px", padding: 0, listStyle: "none", borderTop: `3px double ${HANJI.ruleStrong}`, borderBottom: `3px double ${HANJI.ruleStrong}` }}>
             {items.map((p, i) => (
               <li key={p.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "12px 4px", borderTop: i === 0 ? "none" : `1px solid ${HANJI.rule}` }}>

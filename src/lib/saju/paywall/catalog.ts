@@ -8,8 +8,9 @@
  *   · 그 밖의 AI 풀이: 앞부분 맛보기 + 나머지 유료. 상품은 셋, 전부 1,000원, 기한 없음
  *       2027 새해 운세 / 종합 풀이 / 연애·직업·궁합 묶음
  *
- * 지금 실제로 파는 것은 SOLD 에 적힌 것뿐이다. 종합 풀이와 묶음은 잠긴 글을 서버에서 걸러 주는 일
- * (구매 기록으로 권한 판정)이 붙은 뒤 SOLD_READINGS 에 넣는다 — 그 전까지 그 풀이들은 전부 무료로 열린다.
+ * 셋 다 판다 (2026-12-24). 잠긴 편의 본문은 서버가 구매 기록을 보고 빼서 내려 준다 (paywall/entitle.ts) —
+ * 화면은 서버가 붙여 준 locked 표시만 믿는다. 한 번 사면 그 생일(리포트 하나)로 계속 열린다.
+ * 유료 전환 전에 받아 둔 풀이는 계속 열려 있다 (entitle.ts PAID_SINCE).
  * 무료 맛보기는 "진짜 품질이 보이는 앞부분" 이다. 블러 처리한 가짜 글이 아니라 실제 풀이 몇 편을 그대로 보여 준다.
  */
 import type { ReadingType } from '../features';
@@ -49,8 +50,8 @@ export const PRODUCTS: Record<ProductId, Product> = {
   },
 };
 
-/** 지금 실제로 잠그고 파는 풀이. 비어 있는 동안 종합·연애·직업·궁합은 전부 무료로 열린다 (위 머리말) */
-export const SOLD_READINGS: readonly GatedReading[] = [];
+/** 지금 실제로 잠그고 파는 풀이. 여기서 빼면 그 풀이는 전부 무료로 열린다 */
+export const SOLD_READINGS: readonly GatedReading[] = ['full', 'love', 'career', 'compat'];
 
 /** 풀이마다 무료로 보여 주는 앞부분 (섹션 라벨). 이 밖의 섹션이 잠긴다. */
 export const FREE_LABELS: Record<GatedReading, string[]> = {
@@ -78,7 +79,7 @@ export function isProductId(v: unknown): v is ProductId {
   return typeof v === 'string' && Object.prototype.hasOwnProperty.call(PRODUCTS, v);
 }
 
-export interface SectionLike { label?: string }
+export interface SectionLike { label?: string; /** 서버가 본문을 빼고 내려 준 잠긴 편 */ locked?: boolean }
 
 /**
  * 섹션별 잠금 판정. owned 는 이 기기(또는 계정)가 가진 상품.
@@ -93,6 +94,21 @@ export function lockPlan(reading: GatedReading, sections: SectionLike[], owned: 
     const isFree = hasLabels ? (!!s.label && free.has(s.label)) : i < FREE_COUNT_FALLBACK[reading];
     return isFree ? null : product;
   });
+}
+
+/**
+ * 잠긴 편의 본문을 뺀다 — 서버가 응답을 내보내기 직전에 쓴다. open 이면(샀거나 팔지 않는 풀이) 그대로.
+ * 라벨과 제목은 남긴다: 화면이 "무엇이 잠겨 있는지" 를 보여 줘야 한다.
+ */
+export function veilSections<S extends SectionLike & { title: string; body: string }>(reading: string, sections: S[], open: boolean): S[] {
+  if (open || !isGated(reading) || !SOLD_READINGS.includes(reading)) return sections;
+  const plan = lockPlan(reading, sections, new Set());
+  return sections.map((s, i) => (plan[i] ? { ...s, body: '', locked: true } : s));
+}
+
+/** 서버가 잠가서 내려 준 편마다 그 편을 여는 상품 (열린 편은 null) — 화면은 이것만 본다 */
+export function lockedPlan(reading: GatedReading, sections: SectionLike[]): (ProductId | null)[] {
+  return sections.map(s => (s.locked ? PRODUCT_FOR[reading] : null));
 }
 
 /**

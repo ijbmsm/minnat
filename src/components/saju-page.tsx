@@ -660,10 +660,12 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
             : <>
                 {birth?.concern && <ConcernNote concern={birth.concern} />}
                 <PlainTermHint texts={termTexts(reading.sections)} />
-                {/* 결제 모드가 켜져 있으면 앞부분만 열고 나머지를 잠근다 (꺼져 있으면 그대로).
-                    공유 링크로 연 풀이(birth 없음)는 늘 전부 무료 — 사용자 결정 2026-12-22 */}
+                {/* 서버가 잠가서 내려 준 편은 잠긴 줄로 그리고 결제 창을 붙인다. 결제가 확인되면 풀이를 다시 받는다.
+                    공유 링크로 연 풀이(birth 없음)는 주인이 볼 수 있는 편만 내려온다 */}
                 <GatedSections reading={initialType} sections={reading.sections} enabled={!!birth}
                   subject={birth ? [birth.year, birth.month, birth.day, birth.hour ?? 'x', birth.minute ?? 'x', birth.sex].join('-') : 'shared'}
+                  person={birth ? { year: birth.year, month: birth.month, day: birth.day, hour: birth.hour, minute: birth.minute ?? 0, sex: birth.sex, longitudeE: birth.longitudeE, dayBoundaryRule: birth.dayBoundaryRule } : null}
+                  onPaid={() => { void load(); }}
                   renderOpen={(s: ReadingSection, i: number) => <HanjiSectionCard section={s} index={i} data={hanji} />} />
               </>}
           {birth && (() => {

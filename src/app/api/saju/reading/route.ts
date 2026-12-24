@@ -10,6 +10,8 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { veilSections } from '@/lib/saju/paywall/catalog';
+import { readingOpenFor } from '@/lib/saju/paywall/entitle';
 import { z } from 'zod';
 import { calcSajuServer, getSeolgiIndex } from '@/lib/saju/server';
 import { buildFactSheet, FACTSHEET_VERSION, type SajuFactSheet } from '@/lib/saju/factsheet';
@@ -66,6 +68,8 @@ export interface ReadingSection {
   /** 이 사람 원국에서 나온 후킹 한 줄 */
   title: string;
   body:  string;
+  /** 사지 않아 잠긴 편 — 본문 없이 라벨과 제목만 내려간다 (paywall/entitle.ts) */
+  locked?: boolean;
 }
 
 export interface TodayPillar {
@@ -181,6 +185,10 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   const cacheKey = readingCacheKey(fs.meta.cacheKey, spec, { concern });
   const cacheTtl = spec.cache.ttlSeconds;
 
+  // 잠긴 편은 본문을 빼고 내려 준다 — 샀거나(그 생일로) 유료 전환 전에 받아 둔 풀이면 전부
+  const veil = async (secs: ReadingSection[]) =>
+    veilSections(type, secs, await readingOpenFor(authUser.id, type, { year, month, day, hour, minute, sex, longitudeE }));
+
   if (peek) {
     // 기기 시계가 조금 틀려도 놓치지 않게 since 를 2분 당긴다 (같은 키의 다른 풀이는 since 보다 훨씬 오래됐다)
     const after = since ? new Date(new Date(since).getTime() - 120_000).toISOString() : null;
@@ -198,7 +206,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       return NextResponse.json({ pending: true, generating }, { status: 202 });
     }
     const response: ReadingResponse = {
-      cacheKey, cached: true, sections: data!.ai_sections!, tier, cautions: fs.cautions,
+      cacheKey, cached: true, sections: await veil(data!.ai_sections!), tier, cautions: fs.cautions,
       ...(todayPillar ? { todayPillar } : {}),
       readingId: data!.id,
       credit: { via: 'seen', balance: -1, free: isSajuFree() },
@@ -242,7 +250,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
   if (!result.ok) return NextResponse.json(result.body, { status: result.status });
   const response: ReadingResponse = {
-    cacheKey, cached: result.cached, sections: result.sections, tier, cautions: fs.cautions,
+    cacheKey, cached: result.cached, sections: await veil(result.sections), tier, cautions: fs.cautions,
     ...(todayPillar ? { todayPillar } : {}),
     ...(result.readingId ? { readingId: result.readingId } : {}),
     credit: result.credit,

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import type { InvitePublicView } from "@/lib/saju/invite-server";
+import { GatedSections } from "./saju-paywall";
 import type { InvitePreviewResponse } from "@/app/api/saju/compat/invite/[token]/preview/route";
 import { bestSituation } from "@/lib/saju/situations";
 import { CaptureMark } from "./saju-capture-mark";
@@ -321,7 +322,13 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
             <PassItOn form={withDefaultSex(form, needSex)} relation={invite.relation} />
             {result ? (
               <>
-                {result.sections.map((s, i) => <CompatReadingSection key={i} section={s} index={i} name={COMPAT_SECTION_TITLES[i]} />)}
+                {/* 초대로 본 궁합도 같은 기준 — 첫 편까지 무료, 나머지는 받는 사람(나) 생일로 산 묶음이 연다 */}
+                <GatedSections reading="compat" sections={result.sections} numbered={false}
+                  subject={result.readingId ?? result.cacheKey ?? token}
+                  person={(() => { const pp = toPerson(withDefaultSex(form, needSex)); return pp ? { year: pp.year, month: pp.month, day: pp.day, hour: pp.hour, minute: pp.minute, sex: pp.sex, longitudeE: pp.longitudeE } : null; })()}
+                  onLeave={() => { try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ token, form, resume: true })); } catch { /* ignore */ } }}
+                  onPaid={() => { void accept(); }}
+                  renderOpen={(s, i) => <CompatReadingSection section={s} index={i} name={COMPAT_SECTION_TITLES[i]} />} />
                 <HanjiNote style={{ marginTop: 32, textAlign: 'center' }}>이 결과는 마이페이지에서 다시 볼 수 있어요.</HanjiNote>
                 <button type="button" onClick={() => router.push('/saju/full')} style={{ ...hanjiButton(false), width: '100%', marginTop: 12 }}>
                   내 사주도 보기

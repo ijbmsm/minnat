@@ -140,6 +140,9 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
   // 같은 궁합을 이미 쓰고 있어 그 결과를 기다리는 중
   const [busyNote, setBusyNote] = useState(false);
 
+  // 결제가 확인되면 저장된 궁합을 다시 받는다 (잠긴 편이 열려서 온다)
+  const [reloadKey, setReloadKey] = useState(0);
+
   // 저장된 궁합 리딩 복원 (이력 진입) — 분석은 두 chart 로 로컬 재계산
   useEffect(() => {
     if (!readingId) return;
@@ -156,7 +159,7 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
       })
       .catch(() => {})
       .finally(() => setLoading(false));
-  }, [readingId]);
+  }, [readingId, reloadKey]);
 
   async function deleteSaved() {
     if (!saved) return;
@@ -344,7 +347,7 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
               {error && <p role="alert" style={{ ...COMPAT_ALERT, marginTop: 10 }}>{error}</p>}
               <HanjiNote style={{ marginTop: 10, textAlign: 'center' }}>
                 {mode === 'invite'
-                  ? (loggedIn ? '상대가 생년월일을 넣으면 두 사람 다 무료로 결과를 볼 수 있어요.' : '로그인 없이 바로 만들 수 있어요.') + ' 상대에게 내 생년월일은 보이지 않아요.'
+                  ? (loggedIn ? '상대가 생년월일을 넣으면 두 사람 다 궁합 점수와 쉬운 분석을 무료로 볼 수 있어요.' : '로그인 없이 바로 만들 수 있어요.') + ' 상대에게 내 생년월일은 보이지 않아요.'
                   : '점수와 분석은 바로 나와요. 글로 쓴 풀이는 로그인하면 무료로 볼 수 있어요.'}
               </HanjiNote>
             </div>
@@ -376,6 +379,17 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
               {result
                 ? <GatedSections reading="compat" sections={result.sections} numbered={false}
                     subject={result.readingId ?? result.cacheKey ?? 'compat'}
+                    // 묶음은 '나'(A) 쪽 생일로 산다. 저장된 궁합이면 저장된 내 생일로
+                    person={saved
+                      ? (saved.birth_sex === 'male' || saved.birth_sex === 'female'
+                        ? { year: saved.birth_year, month: saved.birth_month, day: saved.birth_day, hour: saved.birth_hour, minute: saved.birth_minute ?? 0, sex: saved.birth_sex, longitudeE: saved.birth_longitude ?? 127.0 }
+                        : null)
+                      : (parseInt(formA.year, 10) && parseInt(formA.month, 10) && parseInt(formA.day, 10) && (formA.sex === 'male' || formA.sex === 'female')
+                        ? { year: parseInt(formA.year, 10), month: parseInt(formA.month, 10), day: parseInt(formA.day, 10), ...compatHourMinute(formA), sex: formA.sex, longitudeE: 127.0 }
+                        : null)}
+                    // 결제창으로 떠나기 전에 두 사람 입력을 남겨, 돌아오면 같은 궁합을 바로 다시 연다
+                    onLeave={() => { if (!saved) { try { sessionStorage.setItem('saju:compat-form', JSON.stringify({ a: formA, b: formB, relation, mode: 'both', resume: true })); } catch { /* ignore */ } } }}
+                    onPaid={() => { if (saved) setReloadKey(k => k + 1); else void handleSubmit(); }}
                     renderOpen={(s, i) => <CompatReadingSection section={s} index={i} name={COMPAT_SECTION_TITLES[i]} />} />
                 : loggedIn
                   ? loading

@@ -5,6 +5,8 @@
  * 로그인 없이 만든 열린 초대(inviter_id null)는 여러 명이 각자 수락할 수 있고, A 저장·크레딧 보상은 없다.
  */
 import { NextRequest, NextResponse } from 'next/server';
+import { veilSections } from '@/lib/saju/paywall/catalog';
+import { readingOpenFor } from '@/lib/saju/paywall/entitle';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
@@ -91,7 +93,9 @@ export async function POST(
   }
 
   const response: CompatResponse = {
-    cacheKey, cached, sections, analysis, tier: 'free',
+    cacheKey, cached, analysis, tier: 'free',
+    // 초대로 본 궁합도 같은 기준 — 점수와 쉬운 분석은 무료, 글은 첫 편까지 (받는 사람 생일 기준)
+    sections: veilSections('compat', sections, await readingOpenFor(user.id, 'compat', { ...personB, minute: personB.minute ?? 0 }, invite.person_a)),
     ...(inviteeReadingId ? { readingId: inviteeReadingId } : {}),
     credit: { via: 'invite', balance: -1 },
   };
