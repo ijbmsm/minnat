@@ -18,7 +18,7 @@ import { callSajuLLM } from './llm';
 import { reserveLLMCall, releaseLLMCall } from './spend';
 import { escapeRawControlChars } from './json-repair';
 import { report2027Of, type Report2027Chart, type Report2027Data } from './report2027';
-import { REPORT_SYSTEM, reportUserMessage, validateReport, reportQuality, type Report2027Text, type Dropped, type Situation } from './report2027-prompt';
+import { REPORT_MAX_TOKENS, REPORT_SYSTEM, reportUserMessage, validateReport, reportQuality, type Report2027Text, type Dropped, type Situation } from './report2027-prompt';
 
 export interface ReportPerson {
   year: number; month: number; day: number; hour: number | null; minute: number;
@@ -58,7 +58,7 @@ export async function generateReport2027(p: ReportPerson, userId: string | null,
   const data = reportDataFor(p);
   await reserveLLMCall(userId, { paid: true }); // 결제 확인 뒤에만 불린다 (api/saju/2027-report)
   try {
-    const res = await callSajuLLM({ label: 'report:2027', system: REPORT_SYSTEM, user: reportUserMessage(data, situation, reportCanonFor(p)), maxTokens: 10000 });
+    const res = await callSajuLLM({ label: 'report:2027', system: REPORT_SYSTEM, user: reportUserMessage(data, situation, reportCanonFor(p)), maxTokens: REPORT_MAX_TOKENS });
     const raw = parseReportJson(res.text);
     const { text, dropped } = validateReport(raw, data);
     return { data, text, dropped, quality: reportQuality(text, dropped) };

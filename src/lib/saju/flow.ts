@@ -504,7 +504,7 @@ export function flowPromptBlock(inp: FlowInput, thisYear: number, monthNow: numb
     const sc = years.find(p => p.year === y)?.scores[d] ?? 50;
     return toneOf(sc) === '주의'
       ? `조심할 해: ${y}년`
-      : `가장 낮은 해: ${y}년 (등급은 보통 — "조심할 해" 라고 쓰지 말고 "속도를 늦추는 해" 정도로)`;
+      : `가장 낮은 해: ${y}년 (등급은 보통 — "속도를 늦추는 해" 라고만 불러. "조심할 해는 아니다" 처럼 이 구분을 글에 설명하지도 마)`;
   };
   const elsewhere = lens === 'full'
     ? ['  (연애·일·돈의 해와 달은 여기 없다 — 연애운·직업운 풀이가 다룬다. 이 풀이는 전체 흐름으로 말하고, 분야별 연도·달을 지어내지 마.)']
