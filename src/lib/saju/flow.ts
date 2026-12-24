@@ -326,13 +326,13 @@ function scoreRaw(inp: FlowInput, stem: Stem, branch: Branch): Raw {
   const yearB = at('년');
   if (dayB) {
     if (pairIn(YUKHAP, branch, dayB)) {
-      push(r, 'love', 12, '연인·배우자와 마음이 잘 맞아 가까워지기 쉬워요');
+      push(r, 'love', 12, '가까운 사람과 마음이 잘 맞아 사이가 깊어지기 쉬워요');
       push(r, 'total', 3, '');
     } else if (samhapWith(branch, dayB)) {
-      push(r, 'love', 5, '연인·배우자와 손발이 잘 맞아요');
+      push(r, 'love', 5, '가까운 사람과 손발이 잘 맞아요');
     }
     if (pairIn(CHUNG, branch, dayB)) {
-      push(r, 'love', -10, '연인·배우자와 부딪혀서 관계가 크게 바뀔 수 있어요');
+      push(r, 'love', -10, '가까운 사람과 부딪혀서 사이가 크게 바뀔 수 있어요');
       push(r, 'total', -4, '내 자리(일지)가 흔들려서 이사나 관계 변화가 생기기 쉬워요');
     }
   }
@@ -504,7 +504,7 @@ export function flowPromptBlock(inp: FlowInput, thisYear: number, monthNow: numb
     const sc = years.find(p => p.year === y)?.scores[d] ?? 50;
     return toneOf(sc) === '주의'
       ? `조심할 해: ${y}년`
-      : `가장 낮은 해: ${y}년 (등급은 보통 — "속도를 늦추는 해" 라고만 불러. "조심할 해는 아니다" 처럼 이 구분을 글에 설명하지도 마)`;
+      : `${from}년부터 10년 중 가장 낮은 해: ${y}년 (등급은 보통 — "속도를 늦추는 해" 라고만 불러. "가장 낮은 해" 라고 쓰지 마 — 위 표의 지난 해가 더 낮을 수 있다. "조심할 해는 아니다" 처럼 이 구분을 글에 설명하지도 마)`;
   };
   const elsewhere = lens === 'full'
     ? ['  (연애·일·돈의 해와 달은 여기 없다 — 연애운·직업운 풀이가 다룬다. 이 풀이는 전체 흐름으로 말하고, 분야별 연도·달을 지어내지 마.)']

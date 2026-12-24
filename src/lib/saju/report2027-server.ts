@@ -7,7 +7,7 @@
  */
 import { canonLines } from './canon';
 import { STEM_DATA } from './constants';
-import { kstYear } from './time';
+import { kstDate, kstYear } from './time';
 import { calcSajuServer } from './server';
 import type { Branch, Element, Stem } from './constants';
 
@@ -43,7 +43,7 @@ export function reportCanonFor(p: ReportPerson): string[] {
   const chart = analyzeChart(fp);
   return canonLines({
     stem: fp.day.stem, image: STEM_DATA[fp.day.stem].image, ratios: chart.advanced.strengths.ratios, bodyStrength: chart.advanced.bodyStrength,
-    elements: chart.elements, tenGodCounts: chart.tenGodCounts, sex: p.sex, flow: flowInputFromChart(chart, p.sex), year: kstYear(),
+    elements: chart.elements, tenGodCounts: chart.tenGodCounts, sex: p.sex, flow: flowInputFromChart(chart, p.sex), year: kstYear(), month: kstDate().month,
   });
 }
 

@@ -46,6 +46,18 @@ const SIPSHIN_PLAIN: Record<Sipshin, string> = {
 };
 
 export function compatPlainRows(an: CompatAnalysis, nameA = 'A', nameB = 'B'): PlainRow[] {
+  const rows = rawPlainRows(an, nameA, nameB);
+  // 등급은 받은 점수에 맞춘다 — "20점 중 10점" 옆에 "잘 맞아요" 가 붙어 반타작이 왜 잘 맞느냐는 말을 들었다 (2026-12-24 사용자 비평 3차).
+  // 만점의 70% 이상이면 잘 맞아요, 40% 아래면 신경 쓸 점, 그 사이는 무난해요. 부딪히는 짝(충)처럼 원래 신경 쓸 점인 줄은 그대로 둔다
+  for (const r of rows) {
+    if (!r.points || r.tone === 'care') continue;
+    const ratio = r.points.got / r.points.max;
+    r.tone = ratio >= 0.7 ? 'good' : ratio < 0.4 ? 'care' : 'mid';
+  }
+  return rows;
+}
+
+function rawPlainRows(an: CompatAnalysis, nameA: string, nameB: string): PlainRow[] {
   const rows: PlainRow[] = [];
   const elA = STEM_DATA[an.stems.a].element, elB = STEM_DATA[an.stems.b].element;
 

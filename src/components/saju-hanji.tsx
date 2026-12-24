@@ -769,7 +769,7 @@ function GroupColumns({ counts, total }: { counts: Partial<Record<Sipshin, numbe
             <div style={{ marginTop: 6, display: "flex", justifyContent: "center", gap: 4 }}>
               {Array.from({ length: Math.max(max, 3) }, (_, k) => <span key={k} style={{ width: 8, height: 8, borderRadius: 999, background: k < r.n ? T.ink : "transparent", border: `1px solid ${k < r.n ? T.ink : T.ink4}` }} />)}
             </div>
-            <div style={{ marginTop: 6, fontFamily: T.sans, fontSize: 12, color: T.ink3 }}>{r.n ? `${total}글자 중 ${r.n}` : "없음"}</div>
+            <div style={{ marginTop: 6, fontFamily: T.sans, fontSize: 12, color: T.ink3 }}>{r.n ? `나를 뺀 ${total}글자 중 ${r.n}` : "없음"}</div>
           </div>
         );
       })}

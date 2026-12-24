@@ -512,7 +512,8 @@ export function CheckoutSheet({ product, pw, reading, lockedTitles, onClose, onU
               <div style={{ ...HANJI_TYPE.sub, lineHeight: 1.7 }}>
                 <p style={{ margin: 0 }}>신용·체크카드와 간편결제로 낼 수 있어요.</p>
                 <p style={{ margin: "2px 0 0" }}>결제대행사 <b style={{ color: HANJI.ink }}>페이앱(PayApp)</b> 결제창이 열리고, 쓸 수 있는 수단은 그 창에서 고를 수 있어요.</p>
-                <p style={{ margin: "2px 0 0" }}>PC에서는 휴대폰 번호를 넣으면 페이앱이 보낸 문자로 결제 링크가 와요.</p>
+                {/* 폰에서는 필요 없는 안내 — 넓은 화면에서만 */}
+                <p className="max-lg:hidden" style={{ margin: "2px 0 0" }}>PC에서는 휴대폰 번호를 넣으면 페이앱이 보낸 문자로 결제 링크가 와요.</p>
               </div>
             </div>
 

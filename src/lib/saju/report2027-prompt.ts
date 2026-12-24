@@ -23,7 +23,7 @@ import {
   type Report2027Data, type ReportDomain, type ReportFact,
 } from './report2027';
 
-export const REPORT_PROMPT_VERSION = '1.9.0'; // 1.9.0 (2026-12-24) 달의 성격(M..label)·가장 높은/낮은 달·반기를 재료로, 같은 종류의 일은 한 해 두 달까지, "올해" 대신 2027년, 직급 이름 금지, 줄기(canon). 1.8.0 (2026-12-24) 달 칸에서는 그 달만 — "5월엔 미루고 6월 이후에" 처럼 다른 달을 대면 근거 검사에 걸려 문장이 통째로 지워지고 판박이 문장이 들어갔다. 미룰 땐 "그 뒤에". 1.7.0 "~면 돼요" 말끝 금지(본보기 문장에도 있었다). 1.6.0 사주 글 기준 한 벌(writing-standard.ts): 점수 숫자 금지·제목 명사 끝·해볼 것 두 말끝·용어 근거 자리마다 2개·한 문장 45자. 2026-12-23 해요체·문장 더 넉넉히·달마다 more (1.2.0) + im-not-ai AI 말투 규칙 (1.3.0) + 점수·같은 말 반복·뜻 없는 제목 (1.4.0) + 사이트 공통 기준 docs/saju-style.md 맞춤 (1.5.0)
+export const REPORT_PROMPT_VERSION = '1.10.0'; // 1.10.0 (2026-12-24) 3차 비평 — 덧붙임이 앞 문장을 되풀이하면 버림, 낮은 분야의 좋은 fact 는 낮춰 쓰기, 큰 결정의 때는 줄기대로, 재료 문장 "연인·배우자" → "가까운 사람". 1.9.0 (2026-12-24) 달의 성격(M..label)·가장 높은/낮은 달·반기를 재료로, 같은 종류의 일은 한 해 두 달까지, "올해" 대신 2027년, 직급 이름 금지, 줄기(canon). 1.8.0 (2026-12-24) 달 칸에서는 그 달만 — "5월엔 미루고 6월 이후에" 처럼 다른 달을 대면 근거 검사에 걸려 문장이 통째로 지워지고 판박이 문장이 들어갔다. 미룰 땐 "그 뒤에". 1.7.0 "~면 돼요" 말끝 금지(본보기 문장에도 있었다). 1.6.0 사주 글 기준 한 벌(writing-standard.ts): 점수 숫자 금지·제목 명사 끝·해볼 것 두 말끝·용어 근거 자리마다 2개·한 문장 45자. 2026-12-23 해요체·문장 더 넉넉히·달마다 more (1.2.0) + im-not-ai AI 말투 규칙 (1.3.0) + 점수·같은 말 반복·뜻 없는 제목 (1.4.0) + 사이트 공통 기준 docs/saju-style.md 맞춤 (1.5.0)
 
 /** 결제 직전에 고르는 "지금 상황" — 할 것(todo)을 이 사람 생활에 맞춘다 (2026-12-22 토론: 직장인 말만 나온다는 지적) */
 export const SITUATIONS = ['office', 'self', 'student', 'rest'] as const;
@@ -88,7 +88,8 @@ export const REPORT_SYSTEM = `너는 사주 계산 결과를 2027년 계획표�
 - 달마다 <facts> 에 M..label(그 달의 성격)이 있어요. 쉬어 가는 달에는 "시도하기 좋은", "밀어붙이기 좋은", "좋은 달" 을 쓰지 않고, 밀어 볼 달에만 새로 시작하라고 권해요. 가장 좋은 달·가장 낮은 달은 Y.top·Y.bottom 에 적힌 달이에요 — 다른 달에 "가장" 을 붙이지 않아요.
 - 상반기·하반기를 말할 땐 Y.half 에 적힌 대로만 써요. 한 해를 "새 일을 벌이기보다" 라고 했으면 다른 칸에서 "독립을 시도하기 좋은 해" 라고 하지 않아요 — 방향은 하나예요.
 - "올해" 라고 쓰지 않고 "2027년" 이라고 써요. 미리 읽는 사람도 있어서예요. 다른 연도는 꺼내지 않아요.
-- <canon> 이 있으면 성격·돈·인연을 말할 때 거기서 벗어나지 않아요.
+- <canon> 이 있으면 성격·돈·인연·큰 결정의 때·다툼 조언을 말할 때 거기서 벗어나지 않아요. 이직·이동 얘기가 있는 달이라도 <canon> 의 "때" 에 없는 달이면 "얘기가 나와도 바로 정하지 않는 게 좋아요" 쪽으로 써요.
+- 분야 점수가 50 아래인 달에는 그 분야의 좋은 fact 를 좋은 일처럼 쓰지 않아요. "다른 건 더뎌도 가까운 사람과는 덜 부딪혀요" 처럼 낮춰서 써요.
 - 제목(headline·분야 title·달 title)은 무슨 일이 생기는지 바로 알 수 있게, 명사로 끝나는 짧은 말로 써요. "불이 들어와 가벼워지는 해"처럼 기운 이름만 있는 제목은 쓰지 않아요. 좋은 예) "상반기에 몰아서 보여 주는 해"
 - 누구한테나 맞는 말("생각이 많아요", "혼자 있는 시간이 필요해요", "좋은 기회가 와요")로 칸을 채우지 말아요. 그 칸의 fact 가 말하는 장면을 하나 골라서 써요.
 - 칸마다 이야기를 조금 넉넉하게 해요: 무슨 일이 생기기 쉬운지(장면), 그래서 어떻게 하면 좋은지, 조심할 점이 있으면 한 가지.
@@ -169,6 +170,16 @@ export function reportUserMessage(r: Report2027Data, situation: Situation | null
 }
 
 // ── 검사기 ──
+
+/** 두 문장이 띄어쓰기 빼고 열 글자 넘게 똑같은 토막을 나눠 가졌는가 — 앞 문장을 되풀이한 덧붙임을 가린다 */
+export function sharesPhrase(t: string, others: string[], min = 10): boolean {
+  const a = t.replace(/\s+/g, '');
+  for (const o of others) {
+    const b = o.replace(/\s+/g, '');
+    for (let i = 0; i + min <= a.length; i++) if (b.includes(a.slice(i, i + min))) return true;
+  }
+  return false;
+}
 
 export interface Dropped { where: string; text: string; why: string }
 
@@ -290,6 +301,13 @@ function josaIGa(t: string): string {
  * 할 것은 그달 점수에 맞춘다 (2026-12-24): 예전엔 늘 "○ 쪽이 그달 가장 나으니 그쪽 일을 먼저 잡아 보세요" 여서,
  * 셋 다 낮은 달(가장 높은 게 39점)에도 일을 잡으라고 했고 여러 달이 같은 문장이 됐다.
  */
+/** 밀어 볼 달의 기본 해볼 것 — "돈 쪽 약속 하나를 잡아 보세요" 는 사람이 안 쓰는 말이었다 (2026-12-24 사용자 비평 3차) */
+const PUSH_TODO: Record<ReportDomain, (m: number) => string> = {
+  career: m => `${m}월은 셋 중 일이 가장 나아서, 미뤄 둔 일 얘기 하나를 이달 안에 먼저 꺼내 보세요.`,
+  money: m => `${m}월은 셋 중 돈이 가장 나아서, 미뤄 둔 돈 정리 하나를 이달 안에 끝내 보세요.`,
+  love: m => `${m}월은 셋 중 연애가 가장 나아서, 미뤄 둔 연락 하나를 이달 안에 먼저 해 보세요.`,
+};
+
 export function fallbackMonth(r: Report2027Data, month: number): MonthText {
   const m = r.months.find(x => x.month === month)!;
   const mm = String(month).padStart(2, '0');
@@ -307,7 +325,7 @@ export function fallbackMonth(r: Report2027Data, month: number): MonthText {
   const b = reason ? [reason.id] : [`M${mm}.${best}.score`];
   const title = kind === 'push' ? `${bestLabel} 쪽이 나은 달` : kind === 'rest' ? '쉬어 가는 달' : '무난하게 지나가는 달';
   const todo: Line = kind === 'push'
-    ? { t: `${month}월은 ${bestLabel} 쪽이 셋 중 가장 나으니, ${bestLabel} 쪽 약속 하나를 이달 안에 먼저 잡아 보세요.`, b: [`M${mm}.${best}.score`] }
+    ? { t: PUSH_TODO[best](month), b: [`M${mm}.${best}.score`] }
     : kind === 'rest'
       ? { t: `${month}월은 세 쪽 모두 보통 아래라, 새 일을 벌이기보다 하던 일 하나를 끝내는 데 쓰는 게 좋아요.`, b: DOMS.map(d => `M${mm}.${d}.score`) }
       : { t: `${month}월은 크게 오르내리지 않는 달이라, ${lowLabel} 쪽 큰 결정만 한 번 더 살펴보는 게 좋아요.`, b: [`M${mm}.${low}.score`] };
@@ -465,7 +483,13 @@ export function validateReport(raw: unknown, r: Report2027Data): { text: Report2
     if (superlative) dropped.push({ where: `month.${month}.title`, text: String(s.title), why: '가장 높은 달이 아님' });
     // 큰 달에만 붙는 두 문장 — 근거 검사는 다른 줄과 같다. 큰 달이 아닌데 붙여 오면 버린다
     const deepSrc: unknown[] = bigMonths.has(month) && Array.isArray((s as { deep?: unknown }).deep) ? ((s as { deep: unknown[] }).deep).slice(0, 2) : [];
-    const deep = deepSrc.map((x, i) => keep(`month.${month}.deep.${i}`, x as Line, [month])).filter((x): x is Line => !!x);
+    // 앞 문장을 되풀이한 덧붙임은 버린다 — "강하게 끌리는 사람이 나타나기 쉬워요" 가 두 번 이어 나왔다 (2026-12-24 사용자 비평 3차)
+    const said = [line.t, more?.t ?? ''];
+    const deep = deepSrc.map((x, i) => keep(`month.${month}.deep.${i}`, x as Line, [month])).filter((x): x is Line => !!x)
+      .filter((x, i) => {
+        if (!sharesPhrase(x.t, said)) { said.push(x.t); return true; }
+        dropped.push({ where: `month.${month}.deep.${i}`, text: x.t, why: '앞 문장 되풀이' }); return false;
+      });
     const title = typeof s.title === 'string' && s.title.trim() && !superlative && !findJargon(s.title).length && !/\d+\s*월/.test(s.title) && !ELEMENT_TITLE_RE.test(s.title) && !titleProblem(s.title) ? s.title.trim() : fb.title;
     return { month, title, line, ...(more ? { more } : {}), ...(deep.length ? { deep } : {}), todo };
   });

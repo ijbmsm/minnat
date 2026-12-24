@@ -13,7 +13,7 @@
 import type { BodyStrength } from './advanced';
 import type { Element, Sipshin, Stem } from './constants';
 import { chartTraits } from './chart-traits';
-import { toneOf, yearFlow, type FlowInput } from './flow';
+import { flowPeaks, monthPicks, toneOf, yearFlow, type FlowInput } from './flow';
 
 const EL_KO: Record<Element, string> = { 목: '나무', 화: '불', 토: '흙', 금: '쇠', 수: '물' };
 const TONE_KO = { 대길: '아주 좋음', 길: '좋음', 평: '보통', 주의: '조심' } as const;
@@ -30,6 +30,8 @@ export interface CanonInput {
   flow: FlowInput;
   /** 지금(KST) 연도 */
   year: number;
+  /** 지금(KST) 달 — 11·12월이면 시기를 내년부터 센다 (flowPeaks 와 같은 규칙). 안 주면 1월로 본다 */
+  month?: number;
 }
 
 export function canonLines(c: CanonInput): string[] {
@@ -56,12 +58,26 @@ export function canonLines(c: CanonInput): string[] {
   const [y0, y1] = yearFlow(c.flow, c.year, 2);
   const grade = (p: typeof y0) => `${p.year}년 ${TONE_KO[toneOf(p.scores.total)]}`;
 
+  // 시기 — 풀이마다 다른 해·달을 "움직일 때" 로 말했다 (직업 2편 "2028년 이후", 4편 "8월 이후", 종합 "11·12월", 새해 운세 "2월·9월").
+  // 큰 결정의 때는 계산으로 하나만 정해 모든 풀이에 같은 줄로 준다 (2026-12-24 사용자 비평 3차)
+  const peaks = flowPeaks(c.flow, c.year, c.month ?? 1);
+  const picks = monthPicks(c.flow, peaks.from);
+  const ys = (a: number[]) => a.map(y => `${y}년`).join('·');
+  const ms = (d: 'career' | 'love') => picks[d].best.map(p => `${p.month}월`).join('·');
+  const timing = `일에서 크게 움직일 때(이직·퇴사·창업)는 ${ys(peaks.best.career)}, ${peaks.from}년 안에서는 ${ms('career')}. 연애에서 마음을 정할 때는 ${ys(peaks.best.love)}, ${peaks.from}년 안에서는 ${ms('love')}. 큰 결정의 때를 말한다면 이 해·달만 말해 — 다른 해·달을 "움직이기 좋은 때" 로 권하지 마. 이 풀이의 주제가 아니면 꺼내지 않아도 된다.`;
+  // 서운함·다툼을 다루는 방향도 풀이마다 달랐다 ("그날 안에 말하라" ↔ "다음 날 얘기하라") — 내 힘이 센 사람은 말이 세게 나가기 쉬워 하루 두고, 아니면 묵히지 않게
+  const conflict = c.bodyStrength === 'strong'
+    ? '서운한 일·다툼은 "그 자리에서 쏟지 말고 하루 안쪽으로 가라앉힌 뒤 한 문장으로 말한다" 가 이 사람의 방향이다. "그날 바로 말하라" 와 "며칠 묵혀라" 둘 다 쓰지 마.'
+    : '서운한 일·다툼은 "오래 품지 말고 그날 안에 한 문장으로 말한다" 가 이 사람의 방향이다. "하루 묵혀라"·"다음 날 말하라" 는 쓰지 마.';
+
   return [
     `성격: ${traits.line} (${traits.keywords.join(', ')}) — 어느 풀이에서든 이 사람은 이 성격이다. 신살의 뜻이 이와 부딪혀 보이면 성격을 뒤집지 말고 "평소엔 ~인데, 마음이 정해지면 ~" 처럼 조건으로 이어 써.`,
     `오행: ${EL_KO[most]} 쪽이 가장 많다. ${gaps}`,
     `돈: ${money}`,
     `인연: ${love}`,
     `해의 등급: ${grade(y0)}, ${grade(y1)} — 화면이 이 등급을 보여 준다. "보통" 인 해를 "조심할 해"·"위기" 로 쓰지 말고, "좋음" 이 아닌 해를 "가장 좋은 해" 로 쓰지 마.`,
+    `때: ${timing}`,
+    `다툼: ${conflict} 이 조언은 풀이 하나에 한 번만.`,
     '"겹친다"·"같이 있다" 는 두 가지가 같은 기둥(같은 자리)에 있을 때만 써. 다른 자리에 있으면 "둘 다 있어서" 정도로.',
   ];
 }

@@ -239,7 +239,7 @@ ${sections}`;
 한 줄: ${traits.line}
 키워드: ${traits.keywords.join(', ')}
 
-${canonBlock({ stem: dm.stem, image: dm.image, ratios: adv.strengths.ratios, bodyStrength, elements, tenGodCounts, sex, flow: flowIn, year: kstYear() })}
+${canonBlock({ stem: dm.stem, image: dm.image, ratios: adv.strengths.ratios, bodyStrength, elements, tenGodCounts, sex, flow: flowIn, year: kstYear(), month: kstDate().month })}
 
 [격국 · 용신]
 격국: ${adv.geokGuk.name}${adv.geokGuk.projected ? ' (투간 확인)' : ' (추정)'}

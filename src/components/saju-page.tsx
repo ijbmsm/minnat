@@ -2389,10 +2389,13 @@ function ClassicResultView({ result, defaultType = 'full', cachedSections, cache
                 parts={defaultType === 'today' ? ['days'] : ['months']} />
             </div>
           )}
+          {/* 연애운 끝에 궁합 입력 칸이 통째로(두 화면) 붙어 있었다 — 볼 생각이 없는 사람에게는 걸림돌이라 한 줄로 줄였다 (2026-12-24 사용자 비평 3차) */}
           {parts.includes('gunghap') && (
-            <div style={{ padding: `${HANJI.sectionPad}px ${G}px 0`, display: 'flex', flexDirection: 'column', gap: 0 }}>
-              <GunghapTab result={result} />
-            </div>
+            <HanjiSection style={{ paddingBottom: 0, marginTop: HANJI.sectionPad }}>
+              <HanjiChapter mark="宮合" title="마음 가는 사람이 있다면" />
+              <p style={{ ...HANJI_TYPE.desc, margin: '10px 0 0' }}>그 사람의 생일을 넣으면 두 사람 사이를 점수와 글로 풀어 드려요. 점수는 로그인 없이 바로 나와요.</p>
+              <Link href="/saju/compat" style={{ ...hanjiButton(false), width: '100%', marginTop: 16, textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box' }}>궁합 보러 가기</Link>
+            </HanjiSection>
           )}
 
           <div style={{ padding: `0 ${G}px` }}>

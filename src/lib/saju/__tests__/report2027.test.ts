@@ -123,7 +123,7 @@ describe('근거 검사기', () => {
       const sc = d.months.find(x => x.month === m)!.scores;
       const top = Math.max(sc.career, sc.money, sc.love);
       if (top < 50) { expect(fb.todo.t).toContain('보통 아래'); expect(fb.todo.t).not.toContain('먼저 잡아'); }
-      if (top >= 55) expect(fb.todo.t).toContain('먼저 잡아');
+      if (top >= 55) expect(fb.todo.t).toContain('이달 안에');
       expect(fb.todo.t).not.toContain('그쪽 일을 먼저 잡아 보세요');
       texts.add(fb.todo.t.replace(/\d+월/, ''));
     }
