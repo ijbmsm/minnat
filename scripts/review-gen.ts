@@ -2,6 +2,7 @@
  * 검토용 결과물 뽑기 — 한 사람(가짜 생일)으로 풀이 여섯 가지를 지금 지시문 그대로 새로 쓴다.
  *   npx tsx scripts/review-gen.ts <outDir> [--only=full,today,love,career,compat,report]
  * 운영 경로(api/saju/reading·compat·2027-report)와 같은 함수를 같은 순서로 부른다. DB·캐시에는 쓰지 않는다.
+ *   --love=dating 처럼 붙이면 연애운을 그 상황으로 쓴다.
  *   --two-stage 를 붙이면 파는 풀이(종합·연애·직업·궁합)를 맛보기 → 이어 쓰기 두 단계로 쓴다 (paywall/two-stage.ts). 한 번에 쓴 것과 견줄 때.
  */
 import { mkdirSync, writeFileSync } from 'fs';
@@ -29,6 +30,9 @@ async function main() {
   const { kstDate } = await import('../src/lib/saju/time');
   const { getSipshin, getBranchSipshin } = await import('../src/lib/saju/sipshin');
 
+  // --love=single|some|dating — 연애운의 지금 상황 (features/love-status.ts)
+  const loveArg = process.argv.find(a => a.startsWith('--love='))?.slice(7);
+  const loveStatus = loveArg === 'single' || loveArg === 'some' || loveArg === 'dating' ? loveArg : undefined;
   const twoStage = process.argv.includes('--two-stage');
   const ts = await import('../src/lib/saju/paywall/two-stage');
   const { veilSections } = await import('../src/lib/saju/paywall/catalog');
@@ -52,7 +56,7 @@ async function main() {
     if (!only.includes(type)) continue;
     jobs.push((async () => {
       const fp = calcSajuServer(ME.year, ME.month, ME.day, ME.hour, ME.sex, ME.longitudeE, ME.minute, ME.dayBoundaryRule);
-      const fs = buildFactSheet(fp, 'free', type, { name: ME.name, concern: undefined, applyHapHwa: false });
+      const fs = buildFactSheet(fp, 'free', type, { name: ME.name, concern: undefined, loveStatus, applyHapHwa: false });
       const spec = NATAL_FEATURES[type];
       let todayPillar: { stem: string; branch: string; sipshinStem: string; sipshinBranch: string } | undefined;
       if (spec.needsTodayPillar) {
