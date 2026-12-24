@@ -26,6 +26,13 @@ import { PAYAPP_SCRIPT } from "@/lib/saju/paywall/payapp";
 /** 결제 창·잠긴 편은 어느 화면에서 뜨든 한지 종이다 (docs/saju-hanji-spec.md §3 hanjiSheet). 값은 HANJI 하나 */
 const WIDE_BUTTON: React.CSSProperties = { width: "100%", whiteSpace: "normal", wordBreak: "keep-all" };
 
+/**
+ * 문의 메일 — 사업자등록 전에도 돈을 받는 화면에는 연락할 곳이 있어야 한다 (2026-12-24 사용자 결정: help@drinkplace.kr).
+ * 운영자 이름은 아직 내지 않는다. 개인 메일은 쓰지 않는다 (검색하면 개인 계정이 줄줄이 나온다).
+ * ⚠ 이 주소로 오는 메일을 받는 설정(전달 또는 Resend 등)을 붙인 뒤에 머지한다 — 안 붙이면 문의가 사라진다.
+ */
+export const BIZ_CONTACT_DEFAULT = "help@drinkplace.kr";
+
 /** 결제 화면·약관에 쓰는 사업자 정보 — 사업자등록 뒤 환경변수로 채운다. 비어 있으면 "준비 중" */
 export function businessInfo(): { label: string; value: string }[] {
   // NEXT_PUBLIC_ 값은 이렇게 하나씩 적어야 빌드 때 브라우저 번들에 들어간다
@@ -37,7 +44,7 @@ export function businessInfo(): { label: string; value: string }[] {
     { label: "사업자등록번호", value: v(process.env.NEXT_PUBLIC_BIZ_REG_NO) },
     { label: "통신판매업 신고", value: v(process.env.NEXT_PUBLIC_BIZ_MAILORDER_NO) },
     { label: "주소", value: v(process.env.NEXT_PUBLIC_BIZ_ADDRESS) },
-    { label: "문의", value: v(process.env.NEXT_PUBLIC_BIZ_CONTACT) },
+    { label: "문의", value: v(process.env.NEXT_PUBLIC_BIZ_CONTACT) || BIZ_CONTACT_DEFAULT },
   ].filter(r => r.value);
 }
 
@@ -491,7 +498,7 @@ export function CheckoutSheet({ product, pw, reading, lockedTitles, onClose, onU
             <div style={{ ...HANJI_TYPE.sub, lineHeight: 1.7 }}>
               <p style={{ margin: 0 }}>결제는 결제대행사 <b style={{ color: HANJI.ink }}>페이앱(PayApp)</b> 결제창에서 해요.</p>
               <p style={{ margin: "2px 0 0" }}>버튼을 누르면 페이앱 창이 열려요. PC에서는 휴대폰 번호를 넣으면 페이앱이 보낸 문자로 결제 링크가 와요.</p>
-              <p style={{ margin: "2px 0 0" }}>풀이가 안 나오거나 잘못 나오면 전액 돌려드려요.</p>
+              <p style={{ margin: "2px 0 0" }}>풀이가 안 나오거나 잘못 나오면 전액 돌려드려요. 문의는 <b style={{ color: HANJI.ink }}>{businessInfo().find(r => r.label === "문의")?.value}</b> 로 보내 주세요.</p>
             </div>
 
             <button type="button" onClick={pay} disabled={stage === "paying"}
