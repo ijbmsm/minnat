@@ -2,6 +2,7 @@
  * POST /api/saju/2027-report
  *   { person }            → 무료 맛보기 (열두 달 전체 점수·좋은 달·잠긴 편 제목). AI 없음, 저장 없음.
  *   { person, orderId, situation? } → 결제 확인된 주문이면 정밀 풀이 (situation 은 할 것을 생활에 맞추는 데만 쓴다). 처음이면 AI 로 만들고 주문에 저장, 다음부터는 저장분.
+ *   love(지금 상황)는 연애 재료의 말을 바꾼다. 글과 같이 주문에 남긴다(report.ctx) — 다시 열 때 근거 표가 글과 같은 말을 하도록.
  * 생일은 계산에만 쓰고 저장하지 않는다 — 주문에는 생일의 해시만 있다 (같은 사람인지 맞춰 보는 용도).
  */
 import { NextRequest, NextResponse } from 'next/server';
@@ -16,8 +17,9 @@ import { generateReport2027, report2027Chart, reportDataFor } from '@/lib/saju/r
 import { subjectHash } from '@/lib/saju/paywall/payapp';
 import { createServiceClient } from '@/lib/supabase/service';
 import { SAJU_ERROR } from '@/lib/saju/error-copy';
+import { LOVE_STATUSES, isLoveStatus, type LoveStatus } from '@/lib/saju/features/love-status';
 
-const Body = z.object({ person: PersonSchema, orderId: z.string().max(80).optional(), situation: z.enum(SITUATIONS).nullable().optional() });
+const Body = z.object({ person: PersonSchema, orderId: z.string().max(80).optional(), situation: z.enum(SITUATIONS).nullable().optional(), love: z.enum(LOVE_STATUSES).nullable().optional() });
 const limiter = createLimiter('saju-2027-report', 60, '1 d');
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
@@ -33,7 +35,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   const p = { ...body.person, minute: body.person.minute ?? 0 };
 
   let data;
-  try { data = reportDataFor(p); }
+  try { data = reportDataFor(p, body.love ?? null); }
   catch { return NextResponse.json({ error: '생일을 다시 확인해 주세요.' }, { status: 400 }); }
 
   // dayStem: 종합 풀이처럼 화면 강조색을 일간 오행 색으로 맞춘다 (2026-12-23 "쇠맛" 의견)
@@ -47,13 +49,19 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   if (!order || order.product !== 'report2027') return NextResponse.json({ error: '주문을 찾지 못했어요.' }, { status: 404 });
   if (order.status !== 'paid') return NextResponse.json({ status: order.status }, { status: 402 });
   if (order.subject_hash !== await subjectHash(p)) return NextResponse.json({ error: '결제한 생일과 달라요.' }, { status: 409 });
-  if (order.report && order.report_version === REPORT_PROMPT_VERSION) return NextResponse.json({ data, text: order.report, chart: report2027Chart(p) });
+  if (order.report && order.report_version === REPORT_PROMPT_VERSION) {
+    // 글을 쓸 때의 상황으로 근거를 다시 계산한다 — 다시 열 때는 화면이 상황을 보내지 않는다
+    const saved = (order.report as { ctx?: { love?: unknown } }).ctx?.love;
+    const love: LoveStatus | null = isLoveStatus(saved) ? saved : null;
+    return NextResponse.json({ data: reportDataFor(p, love), text: order.report, chart: report2027Chart(p, love) });
+  }
 
   try {
-    const out = await generateReport2027(p, null, body.situation ?? null);
-    await db.from('saju_purchases').update({ report: out.text, report_version: REPORT_PROMPT_VERSION }).eq('order_id', order.order_id);
+    const love = body.love ?? null;
+    const out = await generateReport2027(p, null, body.situation ?? null, love);
+    await db.from('saju_purchases').update({ report: love ? { ...out.text, ctx: { love } } : out.text, report_version: REPORT_PROMPT_VERSION }).eq('order_id', order.order_id);
     console.info(`[report2027] ${order.order_id} quality=${JSON.stringify(out.quality)} dropped=${out.dropped.length}`);
-    return NextResponse.json({ data, text: out.text, chart: report2027Chart(p) });
+    return NextResponse.json({ data: out.data, text: out.text, chart: report2027Chart(p, love) });
   } catch (e) {
     if (e instanceof MonthlyCapError) return NextResponse.json({ error: '지금 풀이를 만들 수 없어요. 결제는 그대로 남아 있으니 잠시 뒤 다시 열어 주세요.' }, { status: 503 });
     console.error('[report2027] 생성 실패', e);

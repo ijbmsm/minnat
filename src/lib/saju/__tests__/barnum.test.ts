@@ -124,7 +124,9 @@ describe('풀이 프롬프트 — 이 차트만의 근거를 실제로 넘긴다
     for (const type of ['full', 'love', 'career'] as const) {
       const { user } = buildPrompt(buildFactSheet(fp, 'free', type, {}), { tier: 'free', type, sex: 'female' });
       expect(user, type).toContain('[정해진 시기');
-      expect(user, type).toContain('[정해진 달');
+      // 종합은 달을 받지 않는다 — 해와 10년 단위만 (2026-12-24 상품의 계약). 달은 연애운·직업운·새해 운세의 몫
+      if (type === 'full') expect(user, type).not.toContain('[정해진 달');
+      else expect(user, type).toContain('[정해진 달');
       expect(user, type).toContain('[줄기');
     }
     // 오늘의 사주는 올해·내년 점수 두 줄만 받는다 — 10년 표와 좋은 달은 다른 풀이의 몫
@@ -150,14 +152,18 @@ describe('풀이 프롬프트 — 이 차트만의 근거를 실제로 넘긴다
     }
   });
 
-  it('종합 풀이엔 [올해] 블록(올해 기운·남은 달)과 이 차트의 [쉬운 말] 사전이 들어간다', () => {
+  it('종합 풀이엔 [한 해] 블록(그해 등급·들어오는 기운·상하반기)과 이 차트의 [쉬운 말] 사전이 들어간다 — 달 이름은 없다', () => {
     const { user } = buildPrompt(buildFactSheet(fp, 'free', 'full', {}), { tier: 'free', type: 'full', sex: 'female' });
-    expect(user).toMatch(/\[올해 20\d\d년/);
-    expect(user).toContain('올해 들어온 기운:');
-    expect(user).toMatch(/올해 남은 달: \d{1,2}월/);
+    const from = user.indexOf('[한 해');
+    expect(from).toBeGreaterThan(-1);
+    const block = user.slice(from, user.indexOf('\n\n', from));
+    expect(block).toMatch(/20\d\d년 등급: (아주 좋음|좋음|보통|조심)/);
+    expect(block).toMatch(/20\d\d년에 들어오는 기운:/);
+    expect(block).toContain('상반기·하반기:');
+    expect(block).not.toMatch(/\d{1,2}월/);
     expect(user).toContain('[쉬운 말');
     const love = buildPrompt(buildFactSheet(fp, 'free', 'love', {}), { tier: 'free', type: 'love', sex: 'female' }).user;
-    expect(love).not.toContain('[올해 20');
+    expect(love).not.toContain('[한 해');
   });
 
   // 2026-12-23 사용자: "용어를 안쓰라는게 아냐. 용어를 쓰되 써야할곳에만 딱 믿음직스럽게 쓰고, 잘 풀어서 설명해주고."
@@ -175,10 +181,10 @@ describe('풀이 프롬프트 — 이 차트만의 근거를 실제로 넘긴다
   });
 
   it('정해진 달 이유에 명리 용어 괄호가 새지 않는다', () => {
-    const { user } = buildPrompt(buildFactSheet(fp, 'free', 'full', {}), { tier: 'free', type: 'full', sex: 'female' });
+    const { user } = buildPrompt(buildFactSheet(fp, 'free', 'love', {}), { tier: 'free', type: 'love', sex: 'female' });
     const from = user.indexOf('[정해진 달');
     const block = user.slice(from, user.indexOf('\n\n', from));
-    // 종합은 전체 흐름 한 줄 + "분야별 해·달은 다른 풀이가 다룬다" 한 줄 (2026-12-24 재료를 풀이마다 갈랐다)
+    // 연애운은 연애 한 줄 + "일·돈은 여기 없다" 한 줄 (2026-12-24 재료를 풀이마다 갈랐다)
     expect(block.split('\n')).toHaveLength(3);
     expect(block).not.toMatch(/\((정관|편관|정재|편재|식신|상관|정인|편인|비견|겁재|수|목|화|토|금)\)/);
   });
@@ -187,7 +193,7 @@ describe('풀이 프롬프트 — 이 차트만의 근거를 실제로 넘긴다
 describe('풀이마다 재료를 가른다 — 같은 달·해를 네 풀이가 되풀이하지 않게', () => {
   const fp = calcSajuServer(1990, 6, 15, 14, 'female', 127, 0, 'midnight');
   const userOf = (type: 'full' | 'love' | 'career') => buildPrompt(buildFactSheet(fp, 'free', type, {}), { tier: 'free', type, sex: 'female' }).user;
-  const picks = (u: string) => u.slice(u.indexOf('[정해진 시기'), u.indexOf('\n\n', u.indexOf('[정해진 달')));
+  const picks = (u: string) => u.slice(u.indexOf('[정해진 시기'), u.indexOf('\n\n', u.indexOf('[정해진 시기')));
 
   it('연애운은 연애만, 직업운은 일·돈만, 종합은 전체만 받는다', () => {
     expect(picks(userOf('love'))).toMatch(/연애가 가장 좋은 해/);

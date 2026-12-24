@@ -44,6 +44,8 @@ export interface CompatSection {
   label?: string;
   title: string;
   body:  string;
+  /** 문단을 읽는 법 — 'lmr'(결론·더 들여다보기·근거) · 'todos'(풀이 끝 해볼 것 세 줄). 없으면 예전 모양 (writing-standard.ts) */
+  shape?: 'lmr' | 'todos';
   /** 사지 않아 잠긴 편 — 본문 없이 라벨과 제목만 */
   locked?: boolean;
 }

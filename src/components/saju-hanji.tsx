@@ -10,7 +10,7 @@
  */
 import type { CSSProperties, ReactNode } from "react";
 import { analyzeChart, currentDaeun, type ChartFacts, type DaeunFact } from "@/lib/saju/chart";
-import { flowInputFromChart, monthFlow, yearPillarOf, sexFromDaeun, type FlowPoint } from "@/lib/saju/flow";
+import { flowInputFromChart, monthFlow, yearPillarOf, yearAheadOf, halfYearOf, sexFromDaeun, type FlowPoint } from "@/lib/saju/flow";
 import { lifeStock, STOCK_VERDICT, type LifeStock } from "@/lib/saju/stock";
 import { chartTraitsOf, type ChartTraits } from "@/lib/saju/chart-traits";
 import { roastLines } from "@/lib/saju/roast";
@@ -18,6 +18,7 @@ import { luckyFor, type LuckyCard } from "@/lib/saju/lucky";
 import { cycleNo, iljuCard } from "@/lib/saju/ilju";
 import { kstDate } from "@/lib/saju/time";
 import { relationSinsal } from "@/lib/saju/plain-flow";
+import { lowLabel } from "@/lib/saju/verdict";
 import type { FourPillars } from "@/lib/saju/engine";
 import { STEM_DATA, BRANCH_DATA, ELEMENTS, GENERATES, type Element, type Sipshin, type Stem, type Branch } from "@/lib/saju/constants";
 
@@ -533,11 +534,11 @@ export function HanjiStock({ data }: { data: HanjiData }) {
       <HanjiRidge points={stock.points.filter((p) => p.year >= now.year - 3 && p.year <= now.year + 7)} nowYear={now.year} peakYear={stock.nextPeak.year} />
       <div style={{ padding: `0 ${T.gutter}px` }}>
         <p style={{ margin: "8px 0 0", fontFamily: T.sans, fontSize: 13.5, lineHeight: 1.7, color: T.ink3, wordBreak: "keep-all" }}>
-          산이 높을수록 운이 좋은 해예요. 붉은 해가 지금이고, 붉은 깃발이 앞으로 10년 가운데 가장 좋은 해예요.
+          산이 높을수록 운이 좋은 해예요. 붉은 해가 지금이고, 붉은 깃발이 앞으로 10년 가운데 점수가 가장 높은 해예요.
         </p>
         <div style={{ marginTop: 18, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
           {[
-            { k: "앞으로 10년 중 가장 좋은 해", v: `${stock.nextPeak.year}년쯤`, n: toPeak > 0 ? `${toPeak}년 뒤, ${stock.nextPeak.score}점까지 올라요.` : `${stock.nextPeak.score}점이에요.` },
+            { k: "앞으로 10년 중 가장 높은 해", v: `${stock.nextPeak.year}년쯤`, n: toPeak > 0 ? `${toPeak}년 뒤, ${stock.nextPeak.score}점까지 올라요.` : `${stock.nextPeak.score}점이에요.` },
             { k: "평생 가장 좋은 때", v: `${stock.high.age}세 무렵`, n: `${stock.high.score}점까지 올라요.` },
           ].map((x) => (
             <div key={x.k}>
@@ -619,7 +620,7 @@ export function HanjiRidge({ points, nowYear, peakYear }: { points: { year: numb
           <line x1={pts[pi][0]} y1={pts[pi][1] - 6} x2={pts[pi][0]} y2={pts[pi][1] - 46} stroke={T.ink} strokeWidth="1.2" />
           <rect x={pts[pi][0]} y={pts[pi][1] - 46} width="24" height="24" fill={T.seal} />
           <text x={pts[pi][0] + 12} y={pts[pi][1] - 28} textAnchor="middle" fontSize="16" fill="#F6E9DA" style={{ fontFamily: T.serif, fontWeight: 700 }}>頂</text>
-          <text x={pts[pi][0] + (pts[pi][0] > W - 150 ? -8 : 31)} y={pts[pi][1] - 28} textAnchor={pts[pi][0] > W - 150 ? "end" : "start"} fontSize="18" fill={T.ink} style={{ fontFamily: T.serif, fontWeight: 700 }}>가장 좋은 해</text>
+          <text x={pts[pi][0] + (pts[pi][0] > W - 150 ? -8 : 31)} y={pts[pi][1] - 28} textAnchor={pts[pi][0] > W - 150 ? "end" : "start"} fontSize="18" fill={T.ink} style={{ fontFamily: T.serif, fontWeight: 700 }}>가장 높은 해</text>
         </g>
       )}
       {points.map((p, i) => (p.year === nowYear || (i % 2 === 0 && Math.abs(i - ni) > 1)) && (
@@ -659,6 +660,8 @@ export function hanjiVisual(label: string | undefined, data: HanjiData): ReactNo
     case "일과 돈": return <GroupColumns counts={chart.tenGodCounts} total={chart.elementTotal - 1} />;
     case "올해": return <Almanac months={data.months} year={data.now.year} nowMonth={data.now.month} />;
     case "내년": return <YearTurn from={data.now.year} months={data.nextMonths} />;
+    // 2026-12-24: 올해·내년을 합친 편 — 해 하나와 상·하반기만 그린다 (달 표는 흐름 탭과 새해 운세에 있다). 11·12월이면 다음 해
+    case "한 해": { const y = yearAheadOf(data.now.year, data.now.month); return <YearAhead year={y} months={y === data.now.year ? data.months : data.nextMonths} />; }
     case "인생 흐름": return <DaeunScroll daeun={chart.daeun} birthYear={data.birthYear} nowYear={data.now.year} currentStart={data.currentDaeunStart} />;
     default: return null;
   }
@@ -806,11 +809,37 @@ function Almanac({ months, year, nowMonth }: { months: FlowPoint[]; year: number
       <div style={{ marginTop: 10, display: "flex", flexWrap: "wrap", gap: "4px 14px", fontFamily: T.sans, fontSize: 12, color: T.ink3 }}>
         {Object.keys(TONE_NAME).map((k) => <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><ToneMark tone={k} inline /> {TONE_NAME[k]}</span>)}
         {/* 먹색 칸은 그해 가장 좋은 달 — 칸 안의 표시가 흰색으로 뒤집혀 "범례에 없는 흰 동그라미" 로 보였다 (2026-12-24 사용자 비평) */}
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><span aria-hidden style={{ display: "inline-block", width: 10, height: 10, background: T.ink }} /> 먹색 칸은 가장 좋은 달</span>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><span aria-hidden style={{ display: "inline-block", width: 10, height: 10, background: T.ink }} /> 먹색 칸은 가장 높은 달</span>
       </div>
       <p style={{ margin: "14px 0 0", fontFamily: T.serif, fontSize: 16, lineHeight: 1.6 }}>
-        {year}년 가장 좋은 달은 <b>{best.month}월</b>, 조심할 달은 <b style={{ color: T.seal }}>{worst.month}월</b>이에요.
+        {year}년 가장 높은 달은 <b>{best.month}월</b>, {lowLabel("month", worst.tone.total)}은 <b style={{ color: T.seal }}>{worst.month}월</b>이에요.
       </p>
+    </div>
+  );
+}
+
+/** 한 해 — 그해 간지와 상반기·하반기 등급. 달 이름은 내지 않는다 (종합은 해 단위까지만 말한다) */
+function YearAhead({ year, months }: { year: number; months: FlowPoint[] }) {
+  const g = yearPillarOf(year);
+  const h = halfYearOf(months.map((m) => m.scores.total));
+  const cell = (name: string, tone: string, strong: boolean) => (
+    <div style={{ textAlign: "center", padding: "12px 0" }}>
+      <div style={{ fontFamily: T.sans, fontSize: 12, color: T.ink3 }}>{name}</div>
+      <div style={{ marginTop: 4, fontFamily: T.serif, fontSize: 18, fontWeight: strong ? 700 : 500, color: T.ink }}>{TONE_NAME[tone]}</div>
+      {/* 등급이 같아도 글은 "하반기가 낫다" 고 말한다 (같은 계산, flow.halfYearOf) — 표가 둘 다 "보통" 으로만 적으면 글이 틀려 보인다 */}
+      <div style={{ marginTop: 4, minHeight: 18, fontFamily: T.sans, fontSize: 12, color: T.seal }}>{strong ? "더 나은 쪽" : ""}</div>
+    </div>
+  );
+  return (
+    <div>
+      <div style={{ textAlign: "center" }}>
+        <div style={{ fontFamily: T.serif, fontSize: 60, fontWeight: 700, lineHeight: 1.05 }}>{hanjiHanja(g.stem, g.branch)}</div>
+        <div style={{ marginTop: 4, fontFamily: T.sans, fontSize: 12, color: T.ink2 }}>{year} {g.stem}{g.branch}년</div>
+      </div>
+      <div style={{ marginTop: 16, display: "grid", gridTemplateColumns: "1fr 1fr", borderTop: HAIR_RULE, borderBottom: HAIR_RULE }}>
+        {cell("상반기", h.first.tone, h.better === "first")}
+        <div style={{ borderLeft: HAIR_RULE }}>{cell("하반기", h.second.tone, h.better === "second")}</div>
+      </div>
     </div>
   );
 }
@@ -833,7 +862,7 @@ function YearTurn({ from, months }: { from: number; months: FlowPoint[] }) {
         </div>
       </div>
       <p style={{ margin: "18px 0 0", textAlign: "center", fontFamily: T.serif, fontSize: 16 }}>
-        가장 좋은 달 <b>{best.month}월</b><span style={{ margin: "0 12px", color: T.ink4 }}>|</span>조심할 달 <b style={{ color: T.seal }}>{worst.month}월</b>
+        가장 높은 달 <b>{best.month}월</b><span style={{ margin: "0 12px", color: T.ink4 }}>|</span>{lowLabel("month", worst.tone.total)} <b style={{ color: T.seal }}>{worst.month}월</b>
       </p>
     </div>
   );
@@ -853,7 +882,8 @@ function DaeunScroll({ daeun, birthYear, nowYear, currentStart }: { daeun: Daeun
               <div style={{ fontFamily: T.serif, fontSize: 30, fontWeight: 700, lineHeight: 1.15, writingMode: "vertical-rl", margin: "6px auto 0" }}>{hanjiHanja(d.stem, d.branch)}</div>
               <div style={{ marginTop: 6, fontFamily: T.sans, fontSize: 12 }}>{d.stem}{d.branch}</div>
               <div style={{ marginTop: 2, fontFamily: T.sans, fontSize: 12, color: cur ? T.gold : T.ink4 }}>{d.startYear}</div>
-              {cur && <span style={{ position: "absolute", top: 6, right: 6 }}><HanjiSeal text="今" size={20} /></span>}
+              {/* 도장은 칸 아래에 따로 — 오른쪽 위에 얹었더니 "21~30세" 의 "세" 를 덮었다 (2026-12-24 사용자 비평 3차) */}
+              {cur && <div style={{ marginTop: 8, display: "flex", justifyContent: "center" }}><HanjiSeal text="今" size={20} /></div>}
             </div>
           );
         })}
@@ -930,6 +960,20 @@ export function HanjiAction({ children }: { children: ReactNode }) {
       <span style={{ fontFamily: T.serif, fontSize: 12, color: T.seal, border: `1px solid ${T.seal}`, padding: "2px 6px", lineHeight: 1.4, marginTop: 3 }}>해볼 것</span>
       <p style={{ margin: 0, fontFamily: T.serif, fontSize: 16, fontWeight: 600, lineHeight: 1.65, wordBreak: "keep-all" }}>{children}</p>
     </div>
+  );
+}
+
+/** 풀이 끝의 해볼 것 세 가지 — 번호와 한 줄씩. 편마다 붙던 "해볼 것" 상자를 대신한다 */
+export function HanjiTodos({ items }: { items: string[] }) {
+  return (
+    <ol style={{ listStyle: "none", margin: "20px 0 0", padding: 0, borderTop: `3px double ${T.ruleStrong}`, borderBottom: `3px double ${T.ruleStrong}` }}>
+      {items.map((t, i) => (
+        <li key={i} style={{ display: "grid", gridTemplateColumns: "34px 1fr", alignItems: "baseline", padding: "14px 0", borderTop: i ? HAIR_RULE : "none" }}>
+          <span style={{ fontFamily: T.serif, fontSize: 18, color: T.seal }}>{HANJI_NUMERAL[i] ?? i + 1}</span>
+          <span style={{ fontFamily: T.serif, fontSize: 16, fontWeight: 600, lineHeight: 1.65, wordBreak: "keep-all" }}>{t}</span>
+        </li>
+      ))}
+    </ol>
   );
 }
 

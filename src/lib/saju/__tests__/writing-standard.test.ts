@@ -3,7 +3,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import {
-  WRITING_STANDARD_RULES, SIPSHIN_GLOSS, TERM_GLOSS, FALLBACK_TODO, GRADES, TONE_GRADE,
+  WRITING_STANDARD_RULES, SIPSHIN_GLOSS, TERM_GLOSS, FALLBACK_TODO, GRADES, TONE_GRADE, CLOSING_LABEL,
   fitSections, fitSection, scoreInProse, titleProblem, todoProblem, slotRulesText, type FitNote,
 } from '../writing-standard';
 import { VOICE_RULES, NATAL_BODY_RULE, RICH_BODY_RULE, COMPAT_BODY_RULE } from '../voice';
@@ -45,16 +45,30 @@ describe('칸 고치기 (fitSections)', () => {
     expect(s.body).toMatch(/마음이 먼저 움직여요/);
     expect(notes.some(n => n.what.startsWith('점수 숫자'))).toBe(true);
   });
-  it('해볼 것이 시키는 말이면 그 칸의 기본 문장으로 바꾼다', () => {
-    const notes: FitNote[] = [];
-    const s = fitSection({ label: '민낯', title: '좋아하면 직진', body: body('결론이에요.', '근거예요.', '바로 연락하세요.') }, notes);
-    expect(s.body.split('\n\n').pop()).toBe(FALLBACK_TODO['민낯']);
-  });
-  it('해볼 것이 빠진 섹션은 기본 문장으로 채운다', () => {
+  // 3.0.0 (2026-12-25 플랜 P2): 편은 결론·더 들여다보기·근거 세 칸. 해볼 것은 풀이 끝 한 편에 세 가지
+  it('편에는 해볼 것을 채우지 않는다 — 문단이 모자라면 적어만 둔다', () => {
     const notes: FitNote[] = [];
     const s = fitSection({ label: '무기', title: '웃음이 무기', body: '결론만 왔어요.' }, notes);
-    expect(s.body.split('\n\n')).toHaveLength(2);
-    expect(notes[0].what).toBe('해볼 것 빠짐');
+    expect(s.body).toBe('결론만 왔어요.');
+    expect(s.shape).toBeUndefined();
+    expect(notes[0].what).toBe('문단 1개');
+  });
+  it('세 문단 편은 새 모양(lmr)으로 표시된다', () => {
+    const s = fitSection({ label: '민낯', title: '좋아하면 직진', body: body('결론이에요.', '더 들여다봐요.', '근거예요.') }, []);
+    expect(s.shape).toBe('lmr');
+  });
+  it('해볼 것 편은 세 줄로 맞춘다 — 번호·글머리를 떼고, 넷째 줄부터는 버린다', () => {
+    const notes: FitNote[] = [];
+    const s = fitSection({ label: CLOSING_LABEL, title: '이것만 해 보세요', body: '1. 먼저 말해 보세요.\n- 하나를 줄여 보세요.\n\n3) 봄에 움직여 보세요.\n넷째 줄이에요.' }, notes);
+    expect(s.shape).toBe('todos');
+    expect(s.body.split('\n')).toEqual(['먼저 말해 보세요.', '하나를 줄여 보세요.', '봄에 움직여 보세요.']);
+    expect(notes).toEqual([]);
+  });
+  it('연애운·직업운·궁합은 해볼 것 편으로 끝나고, 종합은 처방으로 끝난다', () => {
+    for (const t of ['love', 'career'] as const) expect(NATAL_FEATURES[t].sections.at(-1)?.label).toBe(CLOSING_LABEL);
+    expect(COMPAT_FEATURE.sections.at(-1)?.label).toBe(CLOSING_LABEL);
+    expect(NATAL_FEATURES.full.sections.at(-1)?.label).toBe('처방');
+    expect(NATAL_FEATURES.full.sections.some(s => s.label === CLOSING_LABEL)).toBe(false);
   });
   it('처방 한 줄이 붙은 섹션은 건드리지 않는다', () => {
     const notes: FitNote[] = [];
@@ -81,8 +95,8 @@ describe('칸 고치기 (fitSections)', () => {
 
 describe('기본 문장도 기준을 지킨다', () => {
   it('모든 칸 라벨에 기본 해볼 것이 있고, 말끝이 "~해 보세요 / ~하는 게 좋아요" 다', () => {
-    const natal = (['full', 'love', 'career'] as const).flatMap(t => NATAL_FEATURES[t].sections.map(s => s.label)).filter(l => l !== '처방');
-    const compat = COMPAT_FEATURE.sections.map(s => s.label);
+    const natal = (['full', 'love', 'career'] as const).flatMap(t => NATAL_FEATURES[t].sections.map(s => s.label)).filter(l => l !== '처방' && l !== CLOSING_LABEL);
+    const compat = COMPAT_FEATURE.sections.map(s => s.label).filter(l => l !== CLOSING_LABEL);
     for (const l of [...natal, ...compat]) {
       expect(FALLBACK_TODO[l], l).toBeTruthy();
       for (const s of FALLBACK_TODO[l].split(/(?<=[.])\s+/)) expect(todoProblem(s), `${l}: ${s}`).toBeNull();

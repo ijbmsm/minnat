@@ -32,6 +32,8 @@ export interface CanonInput {
   year: number;
   /** 지금(KST) 달 — 11·12월이면 시기를 내년부터 센다 (flowPeaks 와 같은 규칙). 안 주면 1월로 본다 */
   month?: number;
+  /** 지금 상황 (features/love-status.ts) — 골랐을 때만. 기혼·연애 중이면 새 사람 얘기를 막는다 */
+  love?: 'single' | 'some' | 'dating' | 'married' | null;
 }
 
 export function canonLines(c: CanonInput): string[] {
@@ -45,7 +47,11 @@ export function canonLines(c: CanonInput): string[] {
     : '돈 글자가 겉에 없다 — 돈을 쫓기보다 일과 재주가 먼저 서고 돈이 따라오는 판. "돈복이 없다" 로 쓰지 마.';
 
   const spouse = c.sex === 'female' ? n('정관') + n('편관') : n('정재') + n('편재');
-  const love = spouse
+  const love = c.love === 'married'
+    ? '결혼한 사람이다. 연애 얘기는 전부 부부 사이의 일로 읽어 — 새 인연·끌리는 사람·고백·소개 얘기를 쓰지 마. "연인" 대신 "배우자" 라고 써.'
+    : c.love === 'dating'
+    ? '지금 만나는 사람이 있다. 연애 얘기는 그 사람과의 일로 읽어 — 새로운 사람이 나타난다는 얘기를 먼저 꺼내지 마.'
+    : spouse
     ? '짝을 뜻하는 글자가 겉에 있다 — 인연이 들어올 자리가 원래 있는 판.'
     : '짝을 뜻하는 글자가 겉에 없다 — "인연이 없다" 가 아니라 "천천히, 운에서 그 글자가 들어올 때 열리는 판" 으로 써.';
 
@@ -62,9 +68,10 @@ export function canonLines(c: CanonInput): string[] {
   // 큰 결정의 때는 계산으로 하나만 정해 모든 풀이에 같은 줄로 준다 (2026-12-24 사용자 비평 3차)
   const peaks = flowPeaks(c.flow, c.year, c.month ?? 1);
   const picks = monthPicks(c.flow, peaks.from);
+  const loveWhen = c.love === 'married' ? '부부 사이에서 큰 얘기(이사·돈·아이)를 꺼낼 때는' : '연애에서 마음을 정할 때는';
   const ys = (a: number[]) => a.map(y => `${y}년`).join('·');
   const ms = (d: 'career' | 'love') => picks[d].best.map(p => `${p.month}월`).join('·');
-  const timing = `일에서 크게 움직일 때(이직·퇴사·창업)는 ${ys(peaks.best.career)}, ${peaks.from}년 안에서는 ${ms('career')}. 연애에서 마음을 정할 때는 ${ys(peaks.best.love)}, ${peaks.from}년 안에서는 ${ms('love')}. 큰 결정의 때를 말한다면 이 해·달만 말해 — 다른 해·달을 "움직이기 좋은 때" 로 권하지 마. 이 풀이의 주제가 아니면 꺼내지 않아도 된다.`;
+  const timing = `일에서 크게 움직일 때(이직·퇴사·창업)는 ${ys(peaks.best.career)}, ${peaks.from}년 안에서는 ${ms('career')}. ${loveWhen} ${ys(peaks.best.love)}, ${peaks.from}년 안에서는 ${ms('love')}. 큰 결정의 때를 말한다면 이 해·달만 말해 — 다른 해·달을 "움직이기 좋은 때" 로 권하지 마. 이 풀이의 주제가 아니면 꺼내지 않아도 된다.`;
   // 서운함·다툼을 다루는 방향도 풀이마다 달랐다 ("그날 안에 말하라" ↔ "다음 날 얘기하라") — 내 힘이 센 사람은 말이 세게 나가기 쉬워 하루 두고, 아니면 묵히지 않게
   const conflict = c.bodyStrength === 'strong'
     ? '서운한 일·다툼은 "그 자리에서 쏟지 말고 하루 안쪽으로 가라앉힌 뒤 한 문장으로 말한다" 가 이 사람의 방향이다. "그날 바로 말하라" 와 "며칠 묵혀라" 둘 다 쓰지 마.'

@@ -92,6 +92,13 @@ const RELATION_PROFILES: Record<CompatRelation, RelationProfile> = {
     sipshinOffset: 2, sipshinSpan: 10,
     chungScore: -3,
   },
+  // 부부 — 점수식은 연인과 같다 (배우자 자리·배우자성을 그대로 본다)
+  spouse: {
+    weights: { branch: 30, stem: 20, sipshin: 25, element: 25 },
+    sipshin: SIPSHIN_COMPAT_SCORE,
+    sipshinOffset: 2, sipshinSpan: 10,
+    chungScore: -3,
+  },
   friend: {
     weights: { branch: 20, stem: 30, sipshin: 20, element: 30 },
     sipshin: { 비견: 2, 겁재: 0, 식신: 2, 상관: 1, 정재: 1, 편재: 1, 정관: 0, 편관: -1, 정인: 1, 편인: 0 },
@@ -354,7 +361,7 @@ export function compareCharts(
   const branchRel = dayBranchRelation(branchA, branchB);
   const elComp    = elementComplement(fp1StrengthRatios, fp2StrengthRatios);
   const sipshinD  = sipshinDynamic(stemA, stemB, profile.sipshin);
-  const spouse    = relation === 'lover' ? spouseStarFact(fp1, fp2, opts.sexA, opts.sexB) : undefined;
+  const spouse    = relation === 'lover' || relation === 'spouse' ? spouseStarFact(fp1, fp2, opts.sexA, opts.sexB) : undefined;
 
   // 종합 점수 산출 (가중 합산 → 0~100)
   // 관계 미지정·연인: 일지(30) + 일간(20) + 십신역학(25) + 오행보완(25)
@@ -385,7 +392,7 @@ export function compareCharts(
   if (spouse) summary.push(spouse.label);
 
   // 일지 코멘트 — 배우자궁 해석은 연인(또는 관계 미지정)일 때만
-  const spouseFrame = !relation || relation === 'lover';
+  const spouseFrame = !relation || relation === 'lover' || relation === 'spouse';
   if (branchRel.type === 'chung') {
     summary.push(spouseFrame
       ? '일지충으로 배우자궁 불안정 — 연애 중 갈등·변동 경향. 서로의 성장 방향이 다를 수 있음.'
@@ -448,6 +455,7 @@ export type { CompatRelation } from './features/compat';
 
 export const RELATION_LABEL: Record<CompatRelation, string> = {
   lover:    COMPAT_FEATURE.relations.lover.label,
+  spouse:   COMPAT_FEATURE.relations.spouse.label,
   friend:   COMPAT_FEATURE.relations.friend.label,
   coworker: COMPAT_FEATURE.relations.coworker.label,
   family:   COMPAT_FEATURE.relations.family.label,
@@ -513,7 +521,7 @@ ${VOICE_RULES}
    이 사이의 가장 큰 고비는 풀이 전체에서 하나로 정해 — 갈등 섹션과 오래가려면 섹션이 서로 다른 것을 "가장 큰 고비" 라고 하지 마.
    "부딪히는 글자가 없어서 오히려 ~" 처럼 무엇이 나와도 맞는 근거는 쓰지 마.
 11. 근거는 섹션마다 달라야 한다. [서로에게 어떤 사람인지](십신 관계)를 근거로 드는 섹션은 영향 섹션 하나뿐이다 — 다른 섹션은 일간·일지 관계, 오행 보완, 두 사람의 성향, 신강약에서 골라.
-12. 연인 궁합의 해볼 것은 두 사람이 같이 지내는 장면(연락·데이트·다툼 뒤·기념일)에서 골라. 할 일 목록·역할 분담 같은 일하는 장면은 동료 궁합에서만.
+12. 연인·부부 궁합의 [해볼 것] 섹션은 두 사람이 같이 지내는 장면(연락·데이트·다툼 뒤·기념일·집안일)에서 골라. 할 일 목록·역할 분담 같은 일하는 장면은 동료 궁합에서만.
 9. 점수는 화면 맨 위에 따로 나온다. 본문·제목에 점수 숫자나 등급 이름을 쓰지 마.
 10. 시기를 말할 땐 지금부터 20년 안쪽만.
 8. 같은 비유를 다른 섹션에서 다시 쓰지 마.`;
@@ -540,7 +548,7 @@ ${analysis.summary.map(s => `- ${s}`).join('\n')}
 - ${TITLE_RULE}
   첫 번째 섹션의 title 은 이 관계 전체를 한 줄로 정의하는 문장으로 써 — 화면 맨 위에 점수와 같이 걸린다.
   예) "말 안 해도 편한데, 결정은 늘 엇갈리는 사이"
-- body: 규칙 5의 3문단 구조. 문단 사이 줄바꿈은 JSON 문자열 안에서 반드시 \\n 으로 이스케이프해.
+- body: 규칙 5의 3문단 구조 ([해볼 것] 섹션만 세 줄). 문단 사이 줄바꿈은 JSON 문자열 안에서 반드시 \\n 으로 이스케이프해.
 
 ${sectionsPromptBlock(COMPAT_FEATURE.sections)}`;
 

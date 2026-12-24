@@ -6,9 +6,9 @@
  * (view 페이지 메타데이터), 공유 시트가 "고민에 대한 답이 들어 있다"고 알린다.
  * 그림은 /api/saju/card/[id], PDF 는 /api/saju/pdf/[id] 가 그린다.
  */
-import { splitReadingBody } from '@/lib/saju/reading-body';
+import { closingTodos, splitReadingBody } from '@/lib/saju/reading-body';
 
-export interface ShareSection { label?: string; title: string; body: string }
+export interface ShareSection { label?: string; title: string; body: string; shape?: 'lmr' | 'todos' }
 
 export const READING_TYPE_LABEL: Record<string, string> = {
   full: '종합 사주',
@@ -66,7 +66,7 @@ export function readingCardText(sections: ShareSection[], fmt: ReadingCardFmt): 
   const top = secs.find((s) => s.label === '총평') ?? secs[0];
   if (!top) return { headline: '', lead: '', more: [] };
   const { text } = stripRemedy(top.body ?? '');
-  const leadParas = splitReadingBody(text).lead;
+  const leadParas = splitReadingBody(text, { shape: top.shape }).lead;
   const leadMax = fmt === 'og' ? 100 : fmt === 'story' ? 110 : 130;
   const moreMax = fmt === 'og' ? 0 : fmt === 'story' ? 3 : 4;
   return {
@@ -91,7 +91,9 @@ export function pdfBlocks(sections: ShareSection[]): PdfBlock[] {
   sections.filter((s) => s.body?.trim()).forEach((s, i) => {
     out.push({ kind: 'head', no: i + 1, label: plain(s.label ?? ''), title: plain(s.title ?? '') });
     const { text, remedy } = stripRemedy(s.body);
-    const parts = splitReadingBody(text, { hasRemedy: !!remedy });
+    // 풀이 끝의 해볼 것 편 — 줄마다 한 가지
+    if (s.shape === 'todos') { for (const t of closingTodos(s.body)) out.push({ kind: 'para', text: plain(t), tone: 'action' }); return; }
+    const parts = splitReadingBody(text, { hasRemedy: !!remedy, shape: s.shape });
     for (const p of parts.lead) out.push({ kind: 'para', text: plain(p) });
     for (const p of parts.why) out.push({ kind: 'para', text: plain(p), tone: 'why' });
     if (parts.action) out.push({ kind: 'para', text: `해볼 것: ${plain(parts.action)}`, tone: 'action' });

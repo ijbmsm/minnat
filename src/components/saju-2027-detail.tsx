@@ -7,6 +7,7 @@
  * 점수 배지는 금색 진하기(아주 좋음·좋음)와 회색 진하기(보통·조심)로만 나눈다.
  */
 import { toneOf, type FlowTone } from "@/lib/saju/flow";
+import { roundShares } from "@/lib/saju/verdict";
 import { useState } from "react";
 import { INK, mix } from "@/lib/saju-ink";
 import type { Element, Sipshin, Stem } from "@/lib/saju/constants";
@@ -183,11 +184,11 @@ export function BodyPanel({ detail, elements }: { detail: Report2027Detail; elem
       <div style={card}>
         <Kicker>다섯 기운과 내가 잘 쓰는 힘</Kicker>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 6, textAlign: "center" }}>
-          {elements.map(e => (
+          {elements.map((e, ei) => (
             <div key={e.el} style={{ background: e.count === 0 ? "transparent" : INK.panel, border: e.count === 0 ? `1px dashed ${INK.cardLine}` : "none", borderRadius: 2, padding: "10px 4px" }}>
               <p style={{ margin: 0, fontFamily: SANS, fontSize: 12, color: INK.ink45 }}>{OH[e.el]}</p>
               <p style={{ margin: "2px 0 0", fontFamily: SERIF, fontSize: 22, fontWeight: 700, color: e.count === 0 ? INK.ink28 : INK.ink }}>{e.count}</p>
-              <p style={{ margin: 0, fontFamily: SANS, fontSize: 12, color: INK.ink45 }}>{Math.round((e.count / total) * 100)}%</p>
+              <p style={{ margin: 0, fontFamily: SANS, fontSize: 12, color: INK.ink45 }}>{roundShares(elements.map(x => x.count))[ei]}%</p>
             </div>
           ))}
         </div>
@@ -269,10 +270,11 @@ export function MonthTable({ rows, calendar, dayStem, best, worst }: { rows: Mon
         <tbody>
           {rows.map(r => {
             const cm = calendar[r.month - 1];
-            const good = best.includes(r.month), bad = worst === r.month;
+            const caution = toneOf(r.total) === "주의";
+            const good = best.includes(r.month), bad = caution || worst === r.month;
             return (
               <tr key={r.month} style={{ borderTop: `1px solid ${INK.hair}`, background: good ? mix(INK.accent, 0.05) : undefined }}>
-                <td style={{ ...td, fontWeight: 800, color: good ? INK.accent : INK.ink, whiteSpace: "nowrap" }}>{r.month}월{bad && <span style={{ display: "block", fontSize: 12, fontWeight: 700, color: INK.ink45 }}>조심할 달</span>}</td>
+                <td style={{ ...td, fontWeight: 800, color: good ? INK.accent : INK.ink, whiteSpace: "nowrap" }}>{r.month}월{bad && <span style={{ display: "block", fontSize: 12, fontWeight: 700, color: INK.ink45 }}>{caution ? "조심할 달" : "가장 낮은 달"}</span>}</td>
                 <td style={{ ...td, whiteSpace: "nowrap" }}>
                   <span style={{ fontFamily: SERIF, fontSize: 16, fontWeight: 700 }}>{cm.stem}{cm.branch}</span>
                   <span style={{ display: "block", fontSize: 12, color: INK.ink45, whiteSpace: "normal", wordBreak: "keep-all" }}>{SIPSHIN_PLAIN[getSipshin(dayStem, cm.stem)]}</span>

@@ -26,6 +26,7 @@ import { josa } from "@/lib/saju/compat-plain";
 import { kstDate } from "@/lib/saju/time";
 import { INK } from "@/lib/saju-ink";
 import { TONE_GRADE } from "@/lib/saju/writing-standard";
+import { DAY_LINE } from "@/lib/saju/verdict";
 import {
   HANJI, HANJI_EL, HANJI_TYPE, HANJI_FRAME, SUMUK,
   HanjiPage, HanjiChapter, HanjiDivider, HanjiLead, HanjiRows, HanjiTable, hanjiCell, HanjiMeter, HanjiTag, HanjiNote, HanjiSeal,
@@ -41,12 +42,6 @@ function todayIso(): string {
 const T = HANJI;
 const Y = HANJI_TYPE;
 const TONE_WORD: Record<FlowTone, string> = TONE_GRADE;
-const TONE_LINE: Record<FlowTone, string> = {
-  대길: '오늘은 미뤄 둔 일을 밀어붙이기 좋은 날이에요.',
-  길:   '작게 시도해 보기 좋은 날이에요.',
-  평:   '평소 리듬대로 보내기 좋은 날이에요.',
-  주의: '큰 결정은 하루 미뤄도 괜찮은 날이에요.',
-};
 const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
 /** 금테 — 황금 카드의 안쪽 선 (표지 금박선과 같은 색) */
 const GOLD_LINE = "rgba(184,151,90,0.85)";
@@ -175,13 +170,14 @@ function DailyCard({ today, point, flipped, onFlip, lucky, bestHour, streak }: {
             <span style={{ ...Y.strong, fontWeight: 700 }}>{TONE_WORD[tone]}</span>
             {golden && <HanjiTag>황금 카드</HanjiTag>}
           </div>
-          <p style={{ ...Y.desc, color: T.ink, margin: '10px 0 0', textAlign: 'center' }}>{TONE_LINE[tone]}</p>
+          <p style={{ ...Y.desc, color: T.ink, margin: '10px 0 0', textAlign: 'center' }}>{DAY_LINE[tone]}</p>
           {reason && <p style={{ ...Y.sub, margin: '4px 0 0', textAlign: 'center' }}>{reason}</p>}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', marginTop: 14, borderTop: `1px solid ${T.rule}`, borderBottom: `1px solid ${T.rule}` }}>
             {(['love', 'money', 'career'] as const).map((d, i) => (
               <div key={d} style={{ ...hanjiCell({ first: i === 0 }), padding: '7px 4px 6px' }}>
                 <div style={Y.tail}>{FLOW_DOMAIN_LABEL[d]}</div>
-                <div style={{ fontFamily: T.serif, fontSize: 18, fontWeight: 700, color: T.ink, fontVariantNumeric: 'tabular-nums' }}>{point.scores[d]}</div>
+                {/* 분야는 등급만 — 작은 숫자 셋이 총점과 따로 놀며 1점 차를 따지게 했다 (2026-12-24 플랜 P1) */}
+                <div style={{ fontFamily: T.serif, fontSize: 16, fontWeight: 700, color: T.ink }}>{TONE_WORD[point.tone[d]]}</div>
               </div>
             ))}
           </div>
@@ -189,7 +185,8 @@ function DailyCard({ today, point, flipped, onFlip, lucky, bestHour, streak }: {
             {lucky && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <span aria-hidden style={{ width: 10, height: 10, flex: 'none', background: lucky.colorHex, border: `1px solid ${T.rule}` }} />
-                행운 {lucky.color} · 숫자 {lucky.numbers.join(', ')} · {lucky.direction}
+                {/* 색 하나만 — 숫자·방향과 쓰는 법은 종합 풀이 처방 편에 있다 (2026-12-24 사용자 결정) */}
+                행운의 색 {lucky.color}
               </div>
             )}
             {bestHour && <div>오늘 가장 좋은 시간은 {bestHour}</div>}

@@ -30,6 +30,7 @@ import type { PayResult } from "@/lib/saju/paywall/adapter";
 import { REMEMBER_KEY, parseRemembered, type RememberedBirth } from "@/lib/saju/remember";
 import type { Report2027Chart, Report2027Data, Report2027Teaser } from "@/lib/saju/report2027";
 import { SITUATIONS, SITUATION_LABEL, type Report2027Text, type Situation } from "@/lib/saju/report2027-prompt";
+import { LOVE_STATUSES, LOVE_STATUS_LABEL, isLoveStatus, type LoveStatus } from "@/lib/saju/features/love-status";
 
 // 좋은 달·센 분야 강조는 이 사람 일간 오행 색 하나 (SajuAccent 가 정한다). 붉은색은 표식·꼬리표·결제에만
 const ACCENT = "var(--sj-accent, var(--sj-gold))";
@@ -39,6 +40,7 @@ const PENDING_KEY = "saju:report2027:pending";
 const PAID_WAIT_MS = 4000;
 const PAID_WAIT_TRIES = 150; // 4초 x 150 = 10분
 const PENDING_SIT_KEY = "saju:report2027:situation";
+const PENDING_LOVE_KEY = "saju:report2027:love";
 const DOMAIN_ROWS = [["career", "일"], ["money", "돈"], ["love", "연애"]] as const;
 
 type PayAppLite = { setDefault(k: string, v: string): void; setParam(k: string, v: string): void; setTarget(t: string): void; call(): void };
@@ -67,6 +69,8 @@ export function Saju2027ReportPage() {
   const [paid, setPaid] = useState<{ data: Report2027Data; text: Report2027Text; chart?: Report2027Chart } | null>(null);
   const [waiting, setWaiting] = useState<string | null>(null);
   const [situation, setSituation] = useState<Situation | null>(null);
+  // 지금 연애 상황 — 기혼인 사람의 달 글에 "끌리는 사람이 나타나요" 가 나가던 것 (2026-12-24 사용자 비평 3차). 연애운에서 골라 둔 값이 있으면 그대로 채운다
+  const [love, setLove] = useState<LoveStatus | null>(null);
   const resultRef = useRef<HTMLDivElement>(null);
   // 기억해 둔 생일로 채운 그대로면 칸 가운데 시각 대신 실제 시·분·지역·자시 규칙으로 계산한다 — 종합 풀이와 같은 원국이 나오게 (2026-12-24 엔진 일치 검사).
   // 생일이나 시간을 손대면 지운다
@@ -79,12 +83,13 @@ export function Saju2027ReportPage() {
       if (r) {
         setF({ year: String(r.year), month: String(r.month), day: String(r.day), hour: r.hour === null ? "x" : sijinValueOf(r.hour, r.minute ?? 0), sex: r.sex });
         exact.current = r;
+        if (r.love) setLove(r.love);
       }
     } catch { /* ignore */ }
   }, []);
 
   /** 결제한 주문이 확인될 때까지 기다렸다 연다. 문자 링크로 폰에서 결제하는 동안 기다리니 넉넉히 10분 본다 */
-  function waitForPaid(p: Person, order: string, sit: Situation | null) {
+  function waitForPaid(p: Person, order: string, sit: Situation | null, lv: LoveStatus | null) {
     setPerson(p);
     setErr(null);
     setWaiting("결제를 확인하는 중이에요.");
@@ -96,7 +101,7 @@ export function Saju2027ReportPage() {
       // 요청이 몇 초 넘게 걸리면 쓰는 중이라고 바꿔 보여 준다 (12-23 첫 결제: 쓰는 동안 '문자에서 결제해 주세요'가 떠서 헷갈림)
       const slow = setTimeout(() => setWaiting("결제가 확인됐어요. 내 계산값으로 새해 운세를 쓰는 중이에요. 1분쯤 걸려요."), 2500);
       try {
-        const res = await fetch("/api/saju/2027-report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ person: p, orderId: order, situation: sit }) });
+        const res = await fetch("/api/saju/2027-report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ person: p, orderId: order, situation: sit, love: lv }) });
         clearTimeout(slow);
         if (res.status === 402 && tries < PAID_WAIT_TRIES) {
           setWaiting("폰으로 온 페이앱 문자에서 결제해 주세요. 결제가 끝나면 이 화면에서 바로 열려요.");
@@ -130,7 +135,9 @@ export function Saju2027ReportPage() {
     if (!p) { setErr("결제한 생일을 다시 넣어 주시면 새해 운세를 열어 드려요."); return; }
     let sit: Situation | null = null;
     try { const v = window.sessionStorage.getItem(PENDING_SIT_KEY); sit = (SITUATIONS as readonly string[]).includes(v ?? "") ? v as Situation : null; } catch { /* ignore */ }
-    return waitForPaid(p, order, sit);
+    let lv: LoveStatus | null = null;
+    try { const v = window.sessionStorage.getItem(PENDING_LOVE_KEY); lv = isLoveStatus(v) ? v : null; } catch { /* ignore */ }
+    return waitForPaid(p, order, sit, lv);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function preview() {
@@ -149,7 +156,7 @@ export function Saju2027ReportPage() {
       if (!res.ok || !data.teaser) { setErr(data.error ?? "다시 해 주세요."); return; }
       setPerson(p); setTeaser(data.teaser); setDayStem(data.dayStem ?? null);
       const order = new URLSearchParams(window.location.search).get("order");
-      if (order) { waitForPaid(p, order, situation); return; }
+      if (order) { waitForPaid(p, order, situation, love); return; }
       track("saju_lock_view", ev(pw, "report2027", { reading: "page", place: "report", hour: p.hour !== null }));
       setTimeout(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
     } catch { setErr("인터넷 연결이 잠깐 끊겼어요. 다시 눌러 주세요."); }
@@ -168,6 +175,7 @@ export function Saju2027ReportPage() {
     try {
       window.sessionStorage.setItem(PENDING_KEY, JSON.stringify(person));
       if (situation) window.sessionStorage.setItem(PENDING_SIT_KEY, situation); else window.sessionStorage.removeItem(PENDING_SIT_KEY);
+      if (love) window.sessionStorage.setItem(PENDING_LOVE_KEY, love); else window.sessionStorage.removeItem(PENDING_LOVE_KEY);
     } catch { /* ignore */ }
     const sdk = await loadPayApp().catch(() => null);
     if (!sdk) return { kind: "failed", reason: "sdk_load" };
@@ -244,7 +252,7 @@ export function Saju2027ReportPage() {
               {teaser.topPercent !== null
                 ? <>같은 계산 1만 건 중 <b style={{ color: HANJI.ink }}>상위 {teaser.topPercent}%</b>예요. 50점이 보통이에요.</>
                 : teaser.score >= 50 ? <>50점이 보통이에요.</> : <>50점이 보통이라 조금 아래예요. 벌이기보다 지키는 쪽이 맞는 해예요.</>}
-              {" "}좋은 달은 <b style={{ color: ACCENT }}>{teaser.best.join("월·")}월</b>, 가장 낮은 달은 <b style={{ color: HANJI.ink }}>{teaser.worst}월</b>이에요.
+              {" "}가장 높은 달은 <b style={{ color: ACCENT }}>{teaser.best.join("월·")}월</b>, 가장 낮은 달은 <b style={{ color: HANJI.ink }}>{teaser.worst}월</b>이에요.
             </>}>
               {teaser.score}점, {teaser.phrase}
             </HanjiLead>
@@ -252,7 +260,7 @@ export function Saju2027ReportPage() {
               <MonthBars totals={teaser.totals} best={teaser.best} worst={teaser.worst} caption="달마다 전체 점수 · 50이 보통" />
             </div>
             {!teaser.hourKnown && (
-              <HanjiNote style={{ marginTop: 14 }}>태어난 시간 없이 계산했어요. 시간을 알면 다시 넣어 보세요. 열 명 중 네 명쯤은 좋은 달이 바뀌어요.</HanjiNote>
+              <HanjiNote style={{ marginTop: 14 }}>태어난 시간 없이 계산했어요. 시간을 알면 다시 넣어 보세요. 열 명 중 네 명쯤은 가장 높은 달이 바뀌어요.</HanjiNote>
             )}
           </HanjiPanel>
 
@@ -276,6 +284,17 @@ export function Saju2027ReportPage() {
                 const on = situation === v;
                 return (
                   <button key={v} type="button" role="radio" aria-checked={on} onClick={() => setSituation(on ? null : v)} style={hanjiChoice(on)}>{SITUATION_LABEL[v]}</button>
+                );
+              })}
+            </div>
+            <p style={{ ...hanjiFieldLabel(), margin: "18px 0 8px" }}>
+              지금 연애 상황 <span style={{ fontWeight: 400, color: HANJI.ink3 }}>· 고르면 연애 글이 이 상황에 맞춰 나와요</span>
+            </p>
+            <div role="radiogroup" aria-label="지금 연애 상황" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+              {LOVE_STATUSES.map(v => {
+                const on = love === v;
+                return (
+                  <button key={v} type="button" role="radio" aria-checked={on} onClick={() => setLove(on ? null : v)} style={hanjiChoice(on)}>{LOVE_STATUS_LABEL[v]}</button>
                 );
               })}
             </div>
@@ -313,7 +332,7 @@ function Taste({ taste }: { taste: Report2027Teaser["taste"] }) {
   const top = Math.max(...DOMAIN_ROWS.map(([d]) => taste.scores[d]));
   return (
     <HanjiPanel>
-      <HanjiChapter mark="吉月" title="가장 좋은 달 맛보기" />
+      <HanjiChapter mark="吉月" title="가장 높은 달 맛보기" />
       <HanjiLead>{taste.month}월, 한 해 중 점수가 가장 높은 달</HanjiLead>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", marginTop: 18, borderTop: `3px double ${HANJI.ruleStrong}`, borderBottom: `3px double ${HANJI.ruleStrong}` }}>
         {DOMAIN_ROWS.map(([d, label], i) => (
@@ -335,7 +354,7 @@ function Taste({ taste }: { taste: Report2027Teaser["taste"] }) {
 function LowMonth({ low }: { low: Report2027Teaser["low"] }) {
   return (
     <HanjiPanel>
-      <HanjiChapter mark="愼月" title="조심할 달 미리 보기" />
+      <HanjiChapter mark="愼月" title="가장 낮은 달 미리 보기" />
       <HanjiLead>{low.month}월, 한 해 중 점수가 가장 낮은 달</HanjiLead>
       {low.reason && <p style={{ ...HANJI_TYPE.body, margin: "14px 0 0" }}>{low.reason}</p>}
       <HanjiNote style={{ marginTop: 8 }}>이 달에 미룰 일과 조심할 말, 분야마다 조심할 달은 새해 운세에 나와요.</HanjiNote>
@@ -349,7 +368,7 @@ function DomainYear({ rows }: { rows: Report2027Teaser["domainYear"] }) {
   return (
     <HanjiPanel>
       <HanjiChapter mark="分野" title="분야별 한 해 평균" />
-      <HanjiLead>올해 가장 센 분야는 {lead.label}</HanjiLead>
+      <HanjiLead>2027년 가장 센 분야는 {lead.label}</HanjiLead>
       <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 18 }}>
         {rows.map(r => (
           <div key={r.domain} style={{ display: "grid", gridTemplateColumns: "56px minmax(0, 1fr)", alignItems: "center", gap: 10 }}>
@@ -358,7 +377,7 @@ function DomainYear({ rows }: { rows: Report2027Teaser["domainYear"] }) {
           </div>
         ))}
       </div>
-      <HanjiNote style={{ marginTop: 12 }}>분야마다 가장 좋은 달과 그 달에 할 것은 새해 운세에 나와요. 50이 보통이에요.</HanjiNote>
+      <HanjiNote style={{ marginTop: 12 }}>분야마다 가장 높은 달과 그 달에 할 것은 새해 운세에 나와요. 50이 보통이에요.</HanjiNote>
     </HanjiPanel>
   );
 }

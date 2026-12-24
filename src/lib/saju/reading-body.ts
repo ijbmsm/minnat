@@ -13,6 +13,12 @@
  */
 import { splitParagraphs } from '@/lib/paragraphs';
 import { polishCopy } from './copy-rules';
+import type { SectionShape } from './writing-standard';
+
+/** 풀이 끝의 해볼 것 편(shape 'todos') — 줄마다 한 가지 */
+export function closingTodos(body: string): string[] {
+  return polishCopy(body).split(/\n+/).map(l => l.trim()).filter(Boolean);
+}
 
 export interface ReadingBodyParts {
   lead: string[];
@@ -20,11 +26,13 @@ export interface ReadingBodyParts {
   action: string | null;
 }
 
-export function splitReadingBody(raw: string, opts: { hasRemedy?: boolean } = {}): ReadingBodyParts {
+export function splitReadingBody(raw: string, opts: { hasRemedy?: boolean; shape?: SectionShape } = {}): ReadingBodyParts {
   // 이미 저장된 풀이도 화면에 그릴 때 고칠 수 있는 말은 고친다 — 다시 생성하지 않는다 (copy-rules.ts, 2026-12-22)
   const text = polishCopy(raw);
   const explicit = /\n\s*\n/.test(text.trim());
   const paras = splitParagraphs(text);
+  // 3.0.0~ (shape 'lmr'): 결론 · 더 들여다보기 · 근거. 해볼 것은 편에 없다 — 마지막 문단을 해볼 것으로 읽으면 근거가 숙제 칸에 들어간다
+  if (opts.shape === 'lmr' && explicit && paras.length >= 3) return { lead: paras.slice(0, 2), why: paras.slice(2), action: null };
   if (explicit && opts.hasRemedy && paras.length >= 3) {
     return { lead: paras.slice(0, 2), why: paras.slice(2), action: null };
   }

@@ -27,3 +27,64 @@ describe('연애운의 지금 상황', () => {
     expect(loveStatusNote('single')).toContain('솔로');
   });
 });
+
+// 2026-12-24 플랜 P3 — "결혼했어요". 44세 역할: "아내가 보낸 링크인데 부부 생각을 안 했다", 새해 운세 12월 "끌리는 사람이 나타나기 쉬워요"
+import { calcSajuServer } from '../server';
+import { analyzeChart } from '../chart';
+import { flowInputFromChart, monthFlow, yearFlow, dayFlow } from '../flow';
+import { canonLines } from '../canon';
+import { STEM_DATA } from '../constants';
+import { loveLabel, isPartnered } from '../features';
+import { parseRemembered, toRemembered } from '../remember';
+
+describe('결혼한 사람 — 재료의 말이 바뀐다', () => {
+  const fp = calcSajuServer(1990, 6, 15, 14, 'female', 127, 0, 'midnight');
+  const chart = analyzeChart(fp);
+  const NEW_PERSON = /인연이 들어오기|끌리는 사람이 나타나기|설레는 만남이 생기기/;
+  const texts = (partner?: 'dating' | 'married') => {
+    const inp = flowInputFromChart(chart, 'female', partner);
+    const pts = [...yearFlow(inp, 2027, 10), ...monthFlow(inp, 2027), ...monthFlow(inp, 2028), ...dayFlow(inp, 2027, 3)];
+    return pts.flatMap(p => p.reasons.love.map(r => r.text));
+  };
+
+  it('고르지 않으면 예전 문장 그대로다 (이 표본에 새 사람 문장이 실제로 있다)', () => {
+    expect(texts().some(t => NEW_PERSON.test(t))).toBe(true);
+  });
+
+  it('기혼·연애 중이면 "새 사람이 나타난다" 는 문장이 재료에 하나도 없다', () => {
+    for (const p of ['married', 'dating'] as const) {
+      const ts = texts(p);
+      expect(ts.filter(t => NEW_PERSON.test(t))).toEqual([]);
+      expect(ts.some(t => (p === 'married' ? /부부 사이/ : /만나는 사람/).test(t))).toBe(true);
+    }
+  });
+
+  it('점수는 상황과 상관없이 같다 — 말만 바뀐다', () => {
+    const a = monthFlow(flowInputFromChart(chart, 'female'), 2027).map(p => p.scores.love);
+    const b = monthFlow(flowInputFromChart(chart, 'female', 'married'), 2027).map(p => p.scores.love);
+    expect(b).toEqual(a);
+  });
+
+  it('줄기에 기혼이라고 적히고, 고르지 않으면 예전 인연 줄이다', () => {
+    const base = { stem: fp.day.stem, image: STEM_DATA[fp.day.stem].image, ratios: chart.advanced.strengths.ratios, bodyStrength: chart.advanced.bodyStrength,
+      elements: chart.elements, tenGodCounts: chart.tenGodCounts, sex: 'female' as const, flow: flowInputFromChart(chart, 'female'), year: 2026, month: 12 };
+    const married = canonLines({ ...base, love: 'married' }).join('\n');
+    expect(married).toContain('결혼한 사람이다');
+    expect(married).toContain('새 인연·끌리는 사람');
+    expect(canonLines(base).join('\n')).toMatch(/인연: 짝을 뜻하는 글자가/);
+  });
+
+  it('편 이름은 기혼일 때 둘만 바뀐다', () => {
+    expect(loveLabel('인연', 'married')).toBe('배우자');
+    expect(loveLabel('피할 유형', 'married')).toBe('부딪히는 지점');
+    expect(loveLabel('민낯', 'married')).toBe('민낯');
+    expect(loveLabel('인연', 'dating')).toBe('인연');
+    expect(isPartnered('single')).toBe(false);
+  });
+
+  it('상황은 생일과 같이 기억된다', () => {
+    const r = toRemembered({ year: 2000, month: 1, day: 1, hour: null, minute: 0, sex: 'male', longitudeE: 127, dayBoundaryRule: 'midnight', applyHapHwa: false, love: 'married' });
+    expect(parseRemembered(JSON.stringify(r))?.love).toBe('married');
+    expect(parseRemembered(JSON.stringify({ ...r, love: 'whatever' }))?.love).toBeUndefined();
+  });
+});

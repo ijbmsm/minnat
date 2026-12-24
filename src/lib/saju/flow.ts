@@ -64,10 +64,16 @@ export interface FlowInput {
   hasJeonggwan: boolean;
   daeun:        Array<{ startYear: number; stem: Stem; branch: Branch }>;
   sex:          'male' | 'female';
+  /**
+   * 지금 짝이 있는지 — 점수는 그대로, 연애 이유 문장만 바뀐다 ("인연이 들어오기 쉬워요" → "부부 사이에 믿음이 쌓이기 쉬워요").
+   * 없으면 예전 문장 그대로다. 2026-12-24 플랜 P3
+   */
+  partner?:     'dating' | 'married';
 }
 
-export function flowInputFromChart(chart: ChartFacts, sex: 'male' | 'female'): FlowInput {
+export function flowInputFromChart(chart: ChartFacts, sex: 'male' | 'female', partner?: 'dating' | 'married'): FlowInput {
   return {
+    ...(partner ? { partner } : {}),
     dayStem:      chart.fp.day.stem,
     branches:     chart.pillars.map(p => ({ palace: p.palace, branch: p.branch })),
     bodyStrength: chart.advanced.bodyStrength,
@@ -87,8 +93,9 @@ export function flowInputFromFacts(fs: {
   advanced: { yongSin: Pick<YongSinResult, 'yongsin' | 'gisin'>; strengths: { ratios: Record<Element, number> } };
   tenGodCounts: Partial<Record<Sipshin, number>>;
   daeun: Array<{ startYear: number; stem: Stem; branch: Branch }>;
-}, sex: 'male' | 'female'): FlowInput {
+}, sex: 'male' | 'female', partner?: 'dating' | 'married'): FlowInput {
   return {
+    ...(partner ? { partner } : {}),
     dayStem:      fs.dayMaster.stem,
     branches:     fs.pillars.map(p => ({ palace: p.palace, branch: p.branch })),
     bodyStrength: fs.bodyStrength,
@@ -260,7 +267,27 @@ const SIPSHIN_PLAIN: Record<'love' | 'money' | 'career', Partial<Record<Sipshin,
   },
 };
 
-function plainFor(domain: 'love' | 'money' | 'career', s: Sipshin, delta: number): string {
+/**
+ * 짝이 있는 사람의 연애 문장 — 새 사람이 들어온다는 말을 지금 사람과의 얘기로 읽는다 (마이너스 문장은 원래 것 그대로).
+ * 솔로가 보면 황당하고 기혼이 보면 웃을 일이 아니라는 지적 (2026-12-24 사용자 비평 3차: 새해 운세 3월 "연인·배우자와" ↔ 12월 "끌리는 사람이 나타나").
+ */
+const LOVE_PARTNERED: Record<'dating' | 'married', Partial<Record<Sipshin, string>>> = {
+  dating: {
+    정관: '만나는 사람과 사이가 진지해지기 쉬워요(정관)',
+    편관: '만나는 사람에게 마음이 세게 끌리기 쉬워요(편관)',
+    정재: '만나는 사람과 편안하고 안정되기 쉬워요(정재)',
+    편재: '만나는 사람과 설레는 일이 생기기 쉬워요(편재)',
+  },
+  married: {
+    정관: '부부 사이에 믿음이 쌓이기 쉬워요(정관)',
+    편관: '부부 사이에 감정이 세게 오가기 쉬워요(편관)',
+    정재: '부부 사이가 편안하고 안정되기 쉬워요(정재)',
+    편재: '부부 사이에 설렘이 다시 살아나기 쉬워요(편재)',
+  },
+};
+
+function plainFor(domain: 'love' | 'money' | 'career', s: Sipshin, delta: number, partner?: 'dating' | 'married'): string {
+  if (domain === 'love' && partner && delta >= 0 && LOVE_PARTNERED[partner][s]) return LOVE_PARTNERED[partner][s]!;
   const pair = SIPSHIN_PLAIN[domain][s];
   if (!pair) return '';
   return delta >= 0 ? pair[0] : pair[1];
@@ -308,7 +335,7 @@ function scoreRaw(inp: FlowInput, stem: Stem, branch: Branch): Raw {
     else if (ss === '상관' && inp.sex === 'female') love = -6;
     else if (ss === '겁재' && inp.sex === 'male') love = -6;
     else if (ss === '비견') love = -2;
-    push(r, 'love', Math.round(love * w), plainFor('love', ss, love));
+    push(r, 'love', Math.round(love * w), plainFor('love', ss, love, inp.partner));
 
     const money = MONEY[inp.bodyStrength][ss] ?? 0;
     push(r, 'money', Math.round(money * w), plainFor('money', ss, money));
@@ -332,7 +359,8 @@ function scoreRaw(inp: FlowInput, stem: Stem, branch: Branch): Raw {
       push(r, 'love', 5, '가까운 사람과 손발이 잘 맞아요');
     }
     if (pairIn(CHUNG, branch, dayB)) {
-      push(r, 'love', -10, '가까운 사람과 부딪혀서 사이가 크게 바뀔 수 있어요');
+      // 짝이 있는 사람에게 "사이가 크게 바뀔 수 있다" 는 헤어짐으로 읽힌다 — 부딪히기 쉽다는 사실까지만 말한다
+      push(r, 'love', -10, inp.partner ? '가까운 사람과 부딪히기 쉬워서 큰 얘기는 서두르지 않는 게 좋아요' : '가까운 사람과 부딪혀서 사이가 크게 바뀔 수 있어요');
       push(r, 'total', -4, '내 자리(일지)가 흔들려서 이사나 관계 변화가 생기기 쉬워요');
     }
   }
@@ -507,7 +535,7 @@ export function flowPromptBlock(inp: FlowInput, thisYear: number, monthNow: numb
       : `${from}년부터 10년 중 가장 낮은 해: ${y}년 (등급은 보통 — "속도를 늦추는 해" 라고만 불러. "가장 낮은 해" 라고 쓰지 마 — 위 표의 지난 해가 더 낮을 수 있다. "조심할 해는 아니다" 처럼 이 구분을 글에 설명하지도 마)`;
   };
   const elsewhere = lens === 'full'
-    ? ['  (연애·일·돈의 해와 달은 여기 없다 — 연애운·직업운 풀이가 다룬다. 이 풀이는 전체 흐름으로 말하고, 분야별 연도·달을 지어내지 마.)']
+    ? ['  (연애·일·돈의 해, 그리고 모든 달은 여기 없다 — 연애운·직업운·새해 운세가 다룬다. 이 풀이는 해와 10년 단위의 전체 흐름으로만 말하고, 달 이름이나 분야별 연도를 지어내지 마.)']
     : lens === 'love' ? ['  (일·돈의 해와 달은 여기 없다 — 이 풀이는 연애만 말한다.)']
     : lens === 'career' ? ['  (연애의 해와 달은 여기 없다 — 이 풀이는 일과 돈만 말한다.)'] : [];
   return [
@@ -515,7 +543,8 @@ export function flowPromptBlock(inp: FlowInput, thisYear: number, monthNow: numb
     ...lines,
     '[정해진 시기 — 시기를 말할 땐 이 연도만 써]',
     ...domains.map(d => `  ${YEAR_KO[d]} 가장 좋은 해: ${yrs(best[d])} / ${low(d)}`),
-    ...monthPickLines(inp, from, domains, lens === 'love' || lens === 'career'),
+    // 종합은 달을 받지 않는다 — 해와 10년 단위만 말한다. 달은 새해 운세·연애운·직업운의 몫 (2026-12-24 플랜 P3 상품의 계약)
+    ...(lens === 'full' ? [] : monthPickLines(inp, from, domains, lens === 'love' || lens === 'career')),
     ...elsewhere,
   ].join('\n');
 }
@@ -539,6 +568,55 @@ export function thisYearPromptBlock(inp: FlowInput, year: number, monthNow: numb
     `  올해 들어온 기운: ${els}`,
     `  올해 전체: ${why(yr, 'total')} / 일: ${why(yr, 'career')} / 돈: ${why(yr, 'money')} / 연애: ${why(yr, 'love')}`,
     `  올해 남은 달: ${rest.map(p => `${p.month}월(${why(p, 'total')})`).join(', ')}`,
+  ].join('\n');
+}
+
+/** 종합 풀이 "한 해" 편이 다루는 해 — 11·12월이면 다음 해 (flowPeaks 와 같은 규칙) */
+export function yearAheadOf(thisYear: number, monthNow: number): number {
+  return monthNow >= 11 ? thisYear + 1 : thisYear;
+}
+
+/** 상반기·하반기 — 그해 열두 달 전체 점수를 여섯 달씩 평균 낸 것. 화면 그림과 AI 재료가 같이 쓴다 */
+export function halfYear(inp: FlowInput, year: number): HalfYear {
+  return halfYearOf(monthFlow(inp, year).map(p => p.scores.total));
+}
+export interface HalfYear { first: { score: number; tone: FlowTone }; second: { score: number; tone: FlowTone }; better: 'first' | 'second' | 'even' }
+/** 열두 달 전체 점수에서 */
+export function halfYearOf(ms: number[]): HalfYear {
+  const avg = (a: number[]) => Math.round(a.reduce((x, y) => x + y, 0) / a.length);
+  const f = avg(ms.slice(0, 6)), s = avg(ms.slice(6));
+  return {
+    first: { score: f, tone: toneOf(f) }, second: { score: s, tone: toneOf(s) },
+    better: Math.abs(f - s) < 4 ? 'even' : f > s ? 'first' : 'second',
+  };
+}
+
+/**
+ * 종합 풀이 "한 해" 편의 재료 — 해 단위와 상·하반기까지만. 달 이름은 넘기지 않는다 (달은 새해 운세가 다룬다).
+ * 예전 "올해"·"내년" 두 편을 대신한다 (2026-12-24 플랜 P3).
+ */
+export function yearAheadPromptBlock(inp: FlowInput, thisYear: number, monthNow: number): string {
+  const year = yearAheadOf(thisYear, monthNow);
+  const [yr, next] = yearFlow(inp, year, 2);
+  const stemEl = STEM_DATA[yr.stem].element;
+  const branchEl = BRANCH_DATA[yr.branch].element;
+  const els = stemEl === branchEl
+    ? `${ELEMENT_PLAIN[stemEl]} 기운`
+    : `${ELEMENT_PLAIN[stemEl]}${josaGwa(ELEMENT_PLAIN[stemEl])} ${ELEMENT_PLAIN[branchEl]} 기운`;
+  const why = (p: FlowPoint, d: FlowDomain) => plainReason(p, d) || '큰 움직임 없음';
+  const G: Record<FlowTone, string> = { 대길: '아주 좋음', 길: '좋음', 평: '보통', 주의: '조심' };
+  const h = halfYear(inp, year);
+  const half = h.better === 'even' ? '상반기와 하반기가 비슷하다 — 어느 쪽이 낫다고 하지 마'
+    : h.better === 'first' ? '상반기가 하반기보다 낫다 — 벌일 일은 상반기에, 하반기는 다지는 쪽으로'
+    : '하반기가 상반기보다 낫다 — 상반기는 준비하고, 벌일 일은 하반기에';
+  return [
+    `[한 해 — "한 해" 섹션은 ${year}년을 다룬다${year !== thisYear ? ` (올해 ${thisYear}년은 몇 주 남지 않았다 — 올해 얘기로 채우지 마)` : ''}. 여기 적힌 것만 근거로 써]`,
+    `  ${year}년 등급: ${G[yr.tone.total]}`,
+    `  ${year}년에 들어오는 기운: ${els}`,
+    `  ${year}년 전체: ${why(yr, 'total')}`,
+    `  상반기·하반기: ${half}`,
+    `  그다음 ${next.year}년 등급: ${G[next.tone.total]}`,
+    '  달 이름은 여기 없다. 이 풀이에서는 달을 말하지 않는다.',
   ].join('\n');
 }
 

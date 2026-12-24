@@ -36,17 +36,17 @@ describe('잠금 판정', () => {
       expect(lockPlan(t, secs(t === 'compat' ? COMPAT_SECTION_TITLES : SECTION_TITLES[t]), new Set()).every(p => p === null)).toBe(true);
     }
   });
-  it('파는 풀이: 종합은 앞 3편만 열리고 나머지 8편이 잠긴다', () => {
+  it('파는 풀이: 종합은 앞 3편만 열리고 나머지 7편이 잠긴다', () => {
     const plan = lockPlan('full', secs(SECTION_TITLES.full), new Set(), ALL);
     expect(plan.filter(p => p === null)).toHaveLength(3);
-    expect(plan.filter(p => p === 'full')).toHaveLength(8);
+    expect(plan.filter(p => p === 'full')).toHaveLength(7);
   });
   it('산 사람에게는 다 열린다. 묶음은 연애·직업·궁합을 함께 연다', () => {
     expect(lockPlan('full', secs(SECTION_TITLES.full), new Set(['full']), ALL).every(p => p === null)).toBe(true);
     for (const t of ['love', 'career'] as const) {
       expect(lockPlan(t, secs(SECTION_TITLES[t]), new Set(['trio']), ALL).every(p => p === null)).toBe(true);
       // 다른 상품을 가졌다고 열리지 않는다
-      expect(lockPlan(t, secs(SECTION_TITLES[t]), new Set(['full']), ALL).filter(p => p === 'trio').length).toBe(4);
+      expect(lockPlan(t, secs(SECTION_TITLES[t]), new Set(['full']), ALL).filter(p => p === 'trio').length).toBe(5); // 네 편 + 끝의 해볼 것
     }
     expect(lockPlan('compat', secs(COMPAT_SECTION_TITLES), new Set(['trio']), ALL).every(p => p === null)).toBe(true);
   });
@@ -66,7 +66,7 @@ describe('서버가 잠긴 편의 본문을 뺀다 (2026-12-24 유료 전환)', 
     expect(out.filter(x => !x.locked).map(x => x.label)).toEqual(FREE_LABELS.love);
     for (const x of out.filter(y => y.locked)) { expect(x.body).toBe(''); expect(x.title).not.toBe(''); }
     expect(JSON.stringify(out)).not.toContain('인연 본문');
-    expect(lockedPlan('love', out).filter(p => p === 'trio')).toHaveLength(4);
+    expect(lockedPlan('love', out).filter(p => p === 'trio')).toHaveLength(5);
   });
   it('산 사람·유료 전환 전에 받아 둔 사람(open)은 전부 그대로', () => {
     const src = full(SECTION_TITLES.full);

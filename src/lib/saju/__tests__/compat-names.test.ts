@@ -57,15 +57,19 @@ describe('해볼 것 검사 — 이유 문장 하나 때문에 칸 전체를 기
     expect(fitSection({ label: '케미', title: '편한 사이', body: body(todo) }, notes).body.endsWith(todo)).toBe(true);
     expect(notes).toEqual([]);
   });
-  it('시키는 말이 섞이면 여전히 기본 문장으로 바꾼다', () => {
+  // 3.0 (2026-12-25): 편에는 해볼 것이 없다 — 기본 문장으로 채우지 않는다. 세 문단은 결론·더 들여다보기·근거로 읽는다
+  it('세 문단이면 그대로 두고 새 모양(lmr)으로 표시한다 — 기본 문장을 끼워 넣지 않는다', () => {
     const notes: FitNote[] = [];
-    const out = fitSection({ label: '케미', title: '편한 사이', body: body('A는 먼저 연락해 보세요. B는 바로 답하세요.') }, notes);
-    expect(out.body).not.toContain('바로 답하세요');
-    expect(notes.length).toBe(1);
+    const out = fitSection({ label: '케미', title: '편한 사이', body: body('서로 편해져요.') }, notes);
+    expect(out.shape).toBe('lmr');
+    expect(out.body.endsWith('서로 편해져요.')).toBe(true);
+    expect(notes).toEqual([]);
   });
-  it('할 일 문장이 하나도 없으면 기본 문장으로 바꾼다', () => {
+  it('버릇대로 넷째 문단에 숙제를 붙여 오면 뗀다', () => {
     const notes: FitNote[] = [];
-    fitSection({ label: '케미', title: '편한 사이', body: body('서로 편해져요.') }, notes);
-    expect(notes.length).toBe(1);
+    const out = fitSection({ label: '케미', title: '편한 사이', body: `${body('근거 둘째예요.')}\n\nA는 먼저 연락해 보세요.` }, notes);
+    expect(out.body).not.toContain('연락해 보세요');
+    expect(out.body.split('\n\n')).toHaveLength(3);
+    expect(notes.map(n => n.what)).toEqual(['편에 붙은 해볼 것 뗌']);
   });
 });
