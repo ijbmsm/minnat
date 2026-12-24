@@ -456,16 +456,6 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
   const [creditZero, setCreditZero] = useState<{ earn: { key: string; text: string }[] } | null>(null);
   // 하루 새 풀이 상한(429) — 오류가 아니라 안내다. 빨간 글씨·"다시 시도" 를 붙이지 않는다
   const [limitNote, setLimitNote] = useState<string | null>(null);
-  // "다시 풀이받기" 가 크레딧을 쓰는지 — 무료 모드·관리자면 쓰지 않는다.
-  // 저장된 풀이로 들어오면 응답에 credit 이 없으므로 따로 묻는다. 모르면 아무것도 적지 않는다.
-  const [refreshCosts, setRefreshCosts] = useState(false);
-  useEffect(() => {
-    if (!birth) return;
-    fetch('/api/saju/credits')
-      .then(r => r.ok ? r.json() : null)
-      .then((d: { free?: boolean; admin?: boolean } | null) => { if (d) setRefreshCosts(!d.free && !d.admin); })
-      .catch(() => {});
-  }, [birth]);
   const [slow, setSlow] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   useEffect(() => {
@@ -669,8 +659,9 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
                   renderOpen={(s: ReadingSection, i: number) => <HanjiSectionCard section={s} index={i} data={hanji} />} />
               </>}
           {birth && (() => {
-            const el = <ReadingActions showTop={initialType !== 'today' && reading.sections.length > 3}
-              onShareReading={onShareReading} onShare={onShare} onRefresh={() => load(true)} refreshCosts={refreshCosts} />;
+            // 종합은 공유 버튼만 (2026-12-24 사용자 의견), 연애·직업은 편이 많으면 '처음으로' 를 붙인다
+            const el = <ReadingActions showTop={initialType !== 'today' && initialType !== 'full' && reading.sections.length > 3}
+              onShareReading={onShareReading} onShare={onShare} />;
             return actionsSlot === undefined ? el : actionsSlot ? createPortal(el, actionsSlot) : null;
           })()}
           {/* 공유받은 화면 — 이 풀이를 카드·PDF 로 간직 */}
@@ -685,9 +676,12 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
   );
 }
 
-/** 풀이 끝 버튼 줄 — 주 버튼 하나(공유·PDF), 나머지는 보조 글자 한 줄. */
-export function ReadingActions({ showTop, onShareReading, onShare, onRefresh, refreshCosts }: {
-  showTop: boolean; onShareReading?: () => void; onShare?: () => void; onRefresh: () => void; refreshCosts: boolean;
+/**
+ * 풀이 끝 버튼 줄 — 주 버튼 하나(공유·PDF). 긴 풀이에는 '처음으로' 를 보조 글자로 붙인다.
+ * '다시 풀이받기' 는 뺐다 (2026-12-24 사용자 의견). 서버의 refresh 경로와 예전 말투 저장분의 "새 말투로 다시 받기" 는 남아 있다.
+ */
+export function ReadingActions({ showTop, onShareReading, onShare }: {
+  showTop: boolean; onShareReading?: () => void; onShare?: () => void;
 }) {
   const primary = onShareReading ? { label: '풀이 공유 · PDF 저장', on: onShareReading } : onShare ? { label: '카드 공유', on: onShare } : null;
   return (
@@ -697,16 +691,12 @@ export function ReadingActions({ showTop, onShareReading, onShare, onRefresh, re
       {primary && (
         <button type="button" onClick={primary.on} style={{ ...hanjiButton(true), width: '100%', marginTop: 18 }}>{primary.label}</button>
       )}
-      <div style={{ marginTop: 6, display: 'flex', gap: 20, flexWrap: 'wrap' }}>
-        <button type="button" onClick={onRefresh} style={{ ...hanjiFold(), textDecoration: 'underline', textUnderlineOffset: 4 }}>다시 풀이받기</button>
-        {showTop && (
+      {showTop && (
+        <div style={{ marginTop: 6 }}>
           <button type="button" onClick={() => document.getElementById('saju-sec-0')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
             style={{ ...hanjiFold(), textDecoration: 'underline', textUnderlineOffset: 4 }}>처음으로</button>
-        )}
-      </div>
-      <HanjiNote>
-        다시 풀이받기는 여덟 글자는 그대로 두고 풀이 글만 새로 써요{refreshCosts ? '. 크레딧이 1개 들어요' : ''}.
-      </HanjiNote>
+        </div>
+      )}
     </HanjiSection>
   );
 }
