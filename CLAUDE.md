@@ -169,8 +169,7 @@ score = base × 진영다양도(0.7~1.3) × 직책가중치(0.5~1.2) × 시간�
 NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
 ANTHROPIC_API_KEY=              ← 사주 LLM 호출
-UPSTASH_REDIS_REST_URL=         ← 사주 캐시 + 레이트리밋
-UPSTASH_REDIS_REST_TOKEN=
+SUPABASE_SERVICE_KEY=           ← 캐시·횟수 제한(Postgres app_kv·app_rate)도 이 키로 쓴다. Redis 는 2026-12-24 에 걷었다
 SAJU_ADMIN_USER_ID=             ← 어드민 Supabase UUID (일일 캡 면제)
 ```
 
@@ -230,7 +229,7 @@ minnat 레포 내 `/saju` 경로에 독립적으로 존재. 정치 플랫폼과 
                              buildFactSheet()   ← factsheet.ts      COMPAT_FEATURE
                              analyzeCompat()    ← compat.ts          · 관계별 페르소나·섹션
 
-요청 처리 순서는 pipeline.ts 하나: 이미 본 풀이(DB) → 크레딧 → Redis → 킬스위치 → LLM → parseSections → 저장
+요청 처리 순서는 pipeline.ts 하나: 이미 본 풀이(DB) → 크레딧 → 공용 캐시(Postgres app_kv) → 킬스위치 → LLM → parseSections → 저장
 캐시키: saju:r:{version}:{tier}:{type}:{y.gz}-{m.gz}-{d.gz}-{h.gz|'x'} + (:y{KST연도} | :{KST YYYYMMDD}) + :q{고민}
 ```
 
@@ -440,7 +439,7 @@ DEFAULT_SCHOOL = {
 
 | 엔드포인트 | 설명 |
 |------------|------|
-| `POST /api/saju/reading` | 사주 AI 풀이 (메인. Redis 캐시 + Anthropic) |
+| `POST /api/saju/reading` | 사주 AI 풀이 (메인. Postgres 캐시 + Anthropic) |
 | `GET /api/saju/history` | 사용자 풀이 이력 |
 | `GET /api/saju/readings/[id]` | 특정 풀이 상세 |
 | `GET /api/saju/public/[id]` | 공개 공유 풀이 |
@@ -459,8 +458,7 @@ DEFAULT_SCHOOL = {
 ## 환경변수 (사주)
 
 ```
-UPSTASH_REDIS_REST_URL=      ← 캐시 + 레이트리밋 (없어도 동작. 킬스위치는 Postgres)  ⚠ 2026-12-24: 로컬 .env 의 Redis 주소가 DNS 에서 사라져 있었다 — 무료 DB 가 또 지워진 듯. 운영 값 확인 필요
-UPSTASH_REDIS_REST_TOKEN=
+(Redis 없음 — 캐시와 횟수 제한은 Postgres 에 있다: lib/pg-kv.ts, supabase/062. 2026-12-24 무료 Upstash DB 가 두 번째로 지워진 뒤 옮겼다)
 ANTHROPIC_API_KEY=           ← LLM 호출 (Sonnet 5 단일)
 SAJU_ADMIN_USER_ID=          ← 어드민 UUID (크레딧·킬스위치 면제)
 SUPABASE_SERVICE_KEY=        ← 공개 공유 조회·초대·크레딧 지급 (서버 전용)
@@ -503,7 +501,7 @@ DATA_GO_KR_API_KEY=          ← scripts/verify-*-kasi.ts 전용 (공공데이�
 
 6. **레거시 혼용 금지**: `import { calcSaju } from '@/lib/saju'` → `pillars.ts` 레거시 경로. 항상 `server.ts` 또는 `engine.ts` 직접 사용.
 
-7. **LLM 비용**: `tier=free`는 간략 버전 프롬프트. `tier=paid`는 전체 factsheet 사용. Redis 캐시 미적용 시 동일 요청 반복 호출 주의.
+7. **LLM 비용**: `tier=free`는 간략 버전 프롬프트. `tier=paid`는 전체 factsheet 사용. 캐시(app_kv)가 안 될 때 동일 요청 반복 호출 주의.
 
 ---
 
