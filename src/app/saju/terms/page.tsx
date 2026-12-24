@@ -5,9 +5,9 @@ import { BusinessFooter } from "@/components/saju-paywall";
 import { soldProducts } from "@/lib/saju/paywall/catalog";
 
 /**
- * 사주 유료 풀이 이용약관·환불 규정·개인정보 처리방침 (2026-12-22, 결제 준비 중 초안).
- * 사업자 정보는 등록 뒤 환경변수로 채운다 (components/saju-paywall businessInfo).
- * 실결제를 열기 전에 사람이 한 번 읽고 고친다 — 아직은 검색에 내지 않는다.
+ * 사주 유료 풀이 이용약관·환불 규정·개인정보 처리방침 (2026-12-22 초안, 2026-12-24 부터 2027 새해 운세 판매 중).
+ * 사업자 정보는 등록 뒤 환경변수로 채운다 (components/saju-paywall businessInfo) — 그 전에는 등록 준비 중 한 줄과 문의처만 나간다.
+ * 아직은 검색에 내지 않는다.
  */
 export const metadata = pageMeta({
   title: "사주 이용약관·환불 규정",
@@ -49,7 +49,7 @@ export default function SajuTermsPage() {
       <Nav />
       <HanjiPage kicker="約款" title="이용약관·환불 규정" sub="유료 풀이를 살 때 적용되는 약속과 환불 기준, 개인정보를 다루는 방법이에요.">
         <article>
-          <HanjiNote>지금은 결제를 받지 않아요. 아래 내용은 결제를 열 때 적용할 초안이에요.</HanjiNote>
+          <HanjiNote>2027 새해 운세는 1,000원에 팔고 있어요. 나머지 풀이는 무료예요.</HanjiNote>
 
           <H first mark="商品">무엇을 파나요</H>
           <P>생년월일로 계산한 사주 원국을 바탕으로 쓴 해석 글을 풀이 하나씩 팔아요. 묶음이나 정기 결제는 없어요.</P>

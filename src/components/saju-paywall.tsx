@@ -28,7 +28,8 @@ const WIDE_BUTTON: React.CSSProperties = { width: "100%", whiteSpace: "normal", 
 /** 결제 화면·약관에 쓰는 사업자 정보 — 사업자등록 뒤 환경변수로 채운다. 비어 있으면 "준비 중" */
 export function businessInfo(): { label: string; value: string }[] {
   // NEXT_PUBLIC_ 값은 이렇게 하나씩 적어야 빌드 때 브라우저 번들에 들어간다
-  const v = (x: string | undefined) => (x ?? "").trim() || "준비 중";
+  const v = (x: string | undefined) => (x ?? "").trim();
+  // 값이 없는 줄은 내지 않는다 — 여섯 줄이 전부 "준비 중"으로 나가던 것을 걷었다 (2026-12-24)
   return [
     { label: "상호", value: v(process.env.NEXT_PUBLIC_BIZ_NAME) },
     { label: "대표자", value: v(process.env.NEXT_PUBLIC_BIZ_OWNER) },
@@ -36,7 +37,12 @@ export function businessInfo(): { label: string; value: string }[] {
     { label: "통신판매업 신고", value: v(process.env.NEXT_PUBLIC_BIZ_MAILORDER_NO) },
     { label: "주소", value: v(process.env.NEXT_PUBLIC_BIZ_ADDRESS) },
     { label: "문의", value: v(process.env.NEXT_PUBLIC_BIZ_CONTACT) },
-  ];
+  ].filter(r => r.value);
+}
+
+/** 사업자등록번호가 들어오기 전까지는 등록 전이라고 한 줄로 알린다 */
+export function businessRegistered(): boolean {
+  return !!(process.env.NEXT_PUBLIC_BIZ_REG_NO ?? "").trim();
 }
 
 // ── 결제 상태 ──
@@ -420,15 +426,21 @@ export function CheckoutSheet({ product, pw, reading, lockedTitles, onClose, onU
 
 /** 사업자 정보 — 이름–값 줄. 결제 창 맨 아래와 약관 화면이 같이 쓴다 */
 export function BusinessFooter() {
+  const rows = businessInfo();
   return (
-    <dl style={{ ...HANJI_TYPE.tail, margin: 0, display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", columnGap: 14, rowGap: 3, lineHeight: 1.65 }}>
-      {businessInfo().map(r => (
-        <div key={r.label} style={{ display: "contents" }}>
-          <dt style={{ color: HANJI.ink2 }}>{r.label}</dt>
-          <dd style={{ margin: 0, wordBreak: "keep-all" }}>{r.value}</dd>
-        </div>
-      ))}
-    </dl>
+    <div style={{ ...HANJI_TYPE.tail, lineHeight: 1.65 }}>
+      {!businessRegistered() && <p style={{ margin: rows.length ? "0 0 3px" : 0, color: HANJI.ink2 }}>사업자등록을 준비하고 있어요.</p>}
+      {rows.length > 0 && (
+        <dl style={{ margin: 0, display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", columnGap: 14, rowGap: 3 }}>
+          {rows.map(r => (
+            <div key={r.label} style={{ display: "contents" }}>
+              <dt style={{ color: HANJI.ink2 }}>{r.label}</dt>
+              <dd style={{ margin: 0, wordBreak: "keep-all" }}>{r.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </div>
   );
 }
 
