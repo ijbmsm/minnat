@@ -22,7 +22,7 @@ import { HanjiCtx, HanjiPanel } from "./saju-hanji-panel";
 import { SIJIN, SijinChart, sijinTime, sijinValueOf } from "./saju-sijin";
 import {
   HANJI, HANJI_TYPE, SUMUK,
-  HanjiChapter, HanjiLead, HanjiMeter, HanjiNote, HanjiRows, hanjiCell, hanjiChoice, hanjiField, hanjiFieldLabel,
+  HanjiChapter, HanjiLead, HanjiMeter, HanjiNote, HanjiRows, hanjiButton, hanjiCell, hanjiChoice, hanjiField, hanjiFieldLabel,
 } from "./saju-hanji";
 import type { Stem } from "@/lib/saju/constants";
 import { priceOf, won } from "@/lib/saju/paywall/catalog";
@@ -72,6 +72,8 @@ export function Saju2027ReportPage() {
   const [situation, setSituation] = useState<Situation | null>(null);
   // 지금 연애 상황 — 기혼인 사람의 달 글에 "끌리는 사람이 나타나요" 가 나가던 것 (2026-12-24 사용자 비평 3차). 연애운에서 골라 둔 값이 있으면 그대로 채운다
   const [love, setLove] = useState<LoveStatus | null>(null);
+  // 운영자 계정으로 로그인해 있으면 서버가 알려 준다 — 결제 없이 여는 버튼을 하나 더 보인다
+  const [admin, setAdmin] = useState(false);
   const resultRef = useRef<HTMLDivElement>(null);
   // 기억해 둔 생일로 채운 그대로면 칸 가운데 시각 대신 실제 시·분·지역·자시 규칙으로 계산한다 — 종합 풀이와 같은 원국이 나오게 (2026-12-24 엔진 일치 검사).
   // 생일이나 시간을 손대면 지운다
@@ -153,15 +155,29 @@ export function Saju2027ReportPage() {
     setBusy(true); setErr(null);
     try {
       const res = await fetch("/api/saju/2027-report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ person: p }) });
-      const data = await res.json() as { teaser?: Report2027Teaser; dayStem?: Stem; error?: string };
+      const data = await res.json() as { teaser?: Report2027Teaser; dayStem?: Stem; error?: string; admin?: boolean };
       if (!res.ok || !data.teaser) { setErr(data.error ?? "다시 해 주세요."); return; }
-      setPerson(p); setTeaser(data.teaser); setDayStem(data.dayStem ?? null);
+      setPerson(p); setTeaser(data.teaser); setDayStem(data.dayStem ?? null); setAdmin(!!data.admin);
       const order = new URLSearchParams(window.location.search).get("order");
       if (order) { waitForPaid(p, order, situation, love); return; }
       track("saju_lock_view", ev(pw, "report2027", { reading: "page", place: "report", hour: p.hour !== null }));
       setTimeout(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
     } catch { setErr("인터넷 연결이 잠깐 끊겼어요. 다시 눌러 주세요."); }
     finally { setBusy(false); }
+  }
+
+  /** 운영자 계정 — 결제 없이 연다. 권한은 서버가 로그인 쿠키로 다시 본다 */
+  async function openAsAdmin() {
+    if (!person) return;
+    setErr(null);
+    setWaiting("내 계산값으로 새해 운세를 쓰는 중이에요. 1분쯤 걸려요.");
+    try {
+      const res = await fetch("/api/saju/2027-report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ person, admin: true, situation, love }) });
+      const data = await res.json() as { data?: Report2027Data; text?: Report2027Text; chart?: Report2027Chart; error?: string };
+      if (res.ok && data.data && data.text) setPaid({ data: data.data, text: data.text, chart: data.chart });
+      else setErr(data.error ?? "다시 눌러 주세요.");
+    } catch { setErr("인터넷 연결이 잠깐 끊겼어요. 다시 눌러 주세요."); }
+    finally { setWaiting(null); }
   }
 
   /** 페이앱 결제 — 계정 값이 있을 때만. 결제창이 열리면 페이지가 페이앱으로 넘어가서 돌아올 때 위의 효과가 이어 받는다 */
@@ -310,6 +326,9 @@ export function Saju2027ReportPage() {
               <GoldButton pay onClick={() => { setSheet(true); track("saju_unlock_click", ev(pw, "report2027", { reading: "page", place: "report", situation: situation ?? "none" })); }}>
                 {`2027 새해 운세 보기 · ${won(price)}`}
               </GoldButton>
+              {admin && (
+                <button type="button" onClick={openAsAdmin} style={{ ...hanjiButton(false), width: "100%", marginTop: 10 }}>운영자 계정으로 열기</button>
+              )}
             </div>
             <p style={{ margin: "12px 0 0", textAlign: "center" }}>
               <Link href="/saju/2027/report/sample" onClick={() => track("saju_report_sample_click", ev(pw, "report2027", { place: "report" }))}
