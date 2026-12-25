@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { threadsPostAt, threadsPostOn, THREADS_START } from '../threads-post';
 
@@ -20,12 +22,29 @@ describe('스레드 자동 게시 글감', () => {
     }
   });
 
-  it('일주 글은 그림이 있고 띠 글은 링크 미리보기로 간다', () => {
-    for (const p of all) expect(!!p.imageUrl).toBe(p.kind === 'ilju');
+  it('모든 글에 그림이 붙는다 — 띠 그림 12장은 저장소에 있다', () => {
+    for (const p of all) expect(p.imageUrl.startsWith('https://drinkplace.kr/')).toBe(true);
+    for (const p of all.filter(x => x.kind === 'tti')) {
+      expect(existsSync(join(process.cwd(), 'public', new URL(p.imageUrl).pathname))).toBe(true);
+    }
+  });
+
+  it('띠 글 — 2028년 1월이 나오면 바로 다음 줄에 이유가 온다, "다음 해" 라고 쓰지 않는다', () => {
+    for (const p of all.filter(x => x.kind === 'tti')) {
+      expect(p.text).not.toContain('다음 해');
+      const lines = p.text.split('\n');
+      lines.forEach((l, i) => { if (/달은 .*2028년 1월/.test(l)) expect(lines[i + 1]).toContain('입춘 전이라'); });
+      expect(p.text).toContain('2027년은 양의 해예요.');
+    }
+  });
+
+  it('검토에서 뺀 말이 돌아오지 않는다', () => {
+    for (const p of all) expect(p.text).not.toMatch(/깔고 앉아|손해를 끼치|자기관리|\{pair\}/);
   });
 
   it('이틀 연속 같은 천간이 나오지 않는다 (같은 성격 글이 이어지지 않게)', () => {
-    const ilju = all.filter(p => p.kind === 'ilju').map(p => p.text[0]);
+    const ilju = all.filter(p => p.kind === 'ilju').map(p => /, (.).일주/.exec(p.text.split('\n')[0])?.[1]);
+    expect(ilju.every(Boolean)).toBe(true);
     for (let i = 1; i < ilju.length; i++) expect(ilju[i]).not.toBe(ilju[i - 1]);
   });
 

@@ -1,11 +1,17 @@
 /**
  * 스레드 자동 게시의 글감 — 하루 한 건, 72종을 차례로 돈다 (60일주 + 12띠). AI 를 쓰지 않는다 (비용 0).
- * 글과 그림은 사이트에 이미 있는 계산값·카드에서만 나온다: 일주 카드(ilju.ts), 띠별 한 해(zodiac-year.ts).
+ * 그림: 일주는 사이트의 일주 카드(ilju.ts), 띠는 Higgsfield 로 그린 수묵 그림(public/saju/sumuk/tti-2027/).
  * 2026-12-25 홍보 플랜: 사용자가 매일 손댈 여력이 없어 "한 번 만들어 두면 도는 것" 만 한다.
+ *
+ * 문구는 에이전트 + agy 검토를 거쳤다 (2026-12-25 사용자: "말투나 내용들은 언제나 에이전트1 + agy가 검토하고 진행").
+ * 검토에서 고친 것: 첫 줄을 이름표가 아니라 읽을 이유로 / "깔고 앉아"(반대 뜻으로 읽힌다) 삭제 / 명사로 끊던 강점 줄을 두 문장으로 /
+ * 띠 글에 "2027년은 양의 해" 를 먼저 / 겁주는 말·단정 누그러뜨리기 / "다음 해 1월" → "2028년 1월" + 이유 / 권유 한 줄을 넷으로 돌리기.
+ * 2차 검토(둘 다 "고치고 내보냄")에서 고친 것: 겹말·호응 여덟 군데, "자기 관리" 띄어쓰기, 달 설명 줄 자리, 권유의 사실 표현(태어난 시간·무료로 보이는 범위), 띠 첫 줄.
+ * 일지 십신 한 줄은 뺐다 — 화면의 값(getBranchSipshin)이 자·오·사·해에서 본기 음양과 달라 확인이 필요하다.
  */
-import { STEMS, BRANCHES } from './constants';
+import { BRANCHES, BRANCH_DATA, STEMS, type Stem } from './constants';
 import { iljuCard, iljuCardPath } from './ilju';
-import { NO_RELATION_TEXT, RELATION_TEXT, TTI, ttiPagePath, ttiYear } from './zodiac-year';
+import { TTI, ttiPagePath, ttiYear, type Relation } from './zodiac-year';
 
 export const THREADS_SITE = 'https://drinkplace.kr';
 /** 첫 게시일 (KST). 이날이 0번이다 */
@@ -17,9 +23,56 @@ export interface ThreadsPost {
   slot: number;
   kind: 'ilju' | 'tti';
   text: string;
-  /** 그림 주소 (공개). 없으면 글만 올리고 link 를 미리보기로 붙인다 */
-  imageUrl: string | null;
+  /** 그림 주소 (공개). 게시물에는 항상 그림이 붙는다 */
+  imageUrl: string;
   link: string;
+}
+
+/** 일간 열 가지 — 어떤 사람인지 두 문장 / 강점 한 문장 / 조심할 장면과 줄일 것 하나 */
+const STEM_COPY: Record<Stem, { who: string; strong: string; care: string }> = {
+  갑: { who: '큰 나무처럼 곧게 자라는 사람이에요. 한번 정하면 잘 꺾이지 않아요.', strong: '추진력과 정직함, 의리가 강점이에요.', care: '고집을 굽히지 않을 때가 있어서, 큰 결정 앞에서는 반대 의견을 한 번 들어 보는 게 좋아요.' },
+  을: { who: '덩굴처럼 어디서든 길을 찾아 올라가는 사람이에요. 겉은 부드러워도 속은 단단해요.', strong: '사교성과 공감 능력, 눈치가 강점이에요.', care: '속마음을 잘 안 꺼내서 오해를 사기 쉬워요. 서운한 건 그날 한마디로 말해 두는 게 좋아요.' },
+  병: { who: '태양처럼 환한 사람이에요. 그 자리에 있는 것만으로 분위기가 살아나요.', strong: '활기와 리더십, 밝은 기운이 강점이에요.', care: '마음이 앞서갈 때가 있어서, 큰돈이 드는 일은 하루 묵혀서 정하는 게 좋아요.' },
+  정: { who: '촛불처럼 작아도 오래 타는 사람이에요. 한 가지를 깊이 파고들어요.', strong: '집중력과 꼼꼼함, 진심이 강점이에요.', care: '걱정을 혼자 오래 품는 편이라, 마음에 걸리는 일은 믿는 사람 한 명에게 먼저 털어놓는 게 좋아요.' },
+  무: { who: '큰 산처럼 든든한 사람이에요. 잘 흔들리지 않고 웬만한 일은 다 받아 줘요.', strong: '믿음직함과 인내, 포용력이 강점이에요.', care: '익숙한 자리를 잘 안 떠나는 편이라, 새 제안은 거절하기 전에 한 번 더 들어 보는 게 좋아요.' },
+  기: { who: '기름진 논밭처럼 넉넉한 사람이에요. 무엇이든 잘 키워 내요.', strong: '실용성과 배려심, 성실함이 강점이에요.', care: '남의 일까지 대신 떠안기 쉬워서, 내 몫이 아닌 걱정은 하나씩 내려놓는 게 좋아요.' },
+  경: { who: '다듬기 전 원석처럼 단단하고 솔직한 사람이에요. 하고 싶은 말은 하는 편이에요.', strong: '결단력과 정의감, 추진력이 강점이에요.', care: '옳은 말이 차갑게 들릴 때가 있어서, 결론을 말하기 전에 상대 사정을 한 번 묻는 게 좋아요.' },
+  신: { who: '잘 다듬은 보석처럼 섬세한 사람이에요. 스스로 정한 기준이 높아요.', strong: '완성도와 미적 감각, 자기 관리가 강점이에요.', care: '자존심이 상하면 오래가는 편이라, 지적을 들은 날은 답을 하루 미루는 게 좋아요.' },
+  임: { who: '큰 강처럼 넓고 자유로운 사람이에요. 생각도 행동도 반경이 넓어요.', strong: '창의성과 기획력, 적응력이 강점이에요.', care: '관심이 빨리 옮겨 가는 편이라, 벌인 일 하나는 끝을 보고 다음으로 넘어가는 게 좋아요.' },
+  계: { who: '이슬비처럼 조용히 스며드는 사람이에요. 말하지 않아도 분위기를 먼저 읽어요.', strong: '공감과 직관력, 섬세함이 강점이에요.', care: '결정을 미루다 때를 놓치기 쉬워서, 작은 일은 그날 안에 정하는 게 좋아요.' },
+};
+
+/** 일주 글의 권유 한 줄 — 넷을 차례로. 이유를 먼저 말한다. 하나는 2027 쪽으로 보낸다 */
+const ILJU_INVITE: { line: string; path: string }[] = [
+  { line: '일주는 태어난 날로 정해져서, 생년월일을 넣으면 내 일주가 바로 나와요.', path: '/saju' },
+  { line: '같은 일주여도 태어난 해와 달에 따라 결이 달라져요. 생년월일과 태어난 시간을 넣으면 여덟 글자를 전부 계산해요.', path: '/saju' },
+  { line: '2027년은 붉은 양의 해예요. 생년월일을 넣으면 내 2027년 키워드와 좋은 달이 바로 나와요.', path: '/saju/2027' },
+  { line: '내 일주가 궁금하면 생년월일을 넣어 보세요. 로그인 없이 바로 나와요.', path: '/saju' },
+];
+
+/** 그 띠와 양(2027)의 사이 — {pair} 는 "쥐와 양" 처럼 채운다. 단정하지 않고("~기 쉬워요") 줄일 것 하나로 끝낸다 */
+const TTI_RELATION: Record<Relation, string> = {
+  본명: '양띠에게는 자기 띠의 해가 돌아와요. 자리나 계획을 다시 살필 일이 생기기 쉬워서, 새 일을 벌이기 전에 하던 일을 먼저 정리하는 게 좋아요.',
+  육합: '{pair}은 서로 짝이 되는 사이예요. 사람과 일이 잘 맞물리기 쉬운 해라, 미뤄 둔 부탁이나 제안을 꺼내 보는 게 좋아요.',
+  삼합: '{pair}은 한 방향으로 힘을 모으는 사이예요. 하려는 일에 사람이 모이기 쉬운 해라, 혼자 하던 일을 같이 해 보는 게 좋아요.',
+  충: '{pair}은 정면으로 마주 보는 사이예요. 이사나 이직처럼 자리가 바뀌기 쉬운 해라, 큰 이동은 한 달쯤 더 알아보고 정하는 게 좋아요.',
+  형: '{pair}은 의견이 자주 엇갈리는 사이예요. 조건이 어긋나 고쳐야 할 일이 생길 수 있으니, 서류와 계약은 한 번 더 확인하는 게 좋아요.',
+  해: '{pair}은 서운함이 쌓이는 사이예요. 가까운 사람과 오해가 생기기 쉬우니, 서운한 일은 그 주 안에 말로 푸는 게 좋아요.',
+  파: '{pair}은 세운 계획이 한 번 틀어지기 쉬운 사이예요. 큰 계획은 미리 다른 길 하나를 정해 두는 게 좋아요.',
+  원진: '{pair}은 괜히 서운해지기 쉬운 사이예요. 마음이 상한 날은 말을 조금 아끼고 하루 뒤에 꺼내는 게 좋아요.',
+};
+const TTI_NO_RELATION = '{pair}은 특별히 묶이지도 부딪히지도 않는 사이예요. 그래서 한 해 전체보다 달마다 다른 흐름이 더 크게 느껴지기 쉬워요.';
+const COUNT_WORD = ['', '하나', '둘', '셋', '넷', '다섯'];
+
+/** 받침이 있으면 "과", 없으면 "와" */
+function gwa(word: string): string {
+  const code = word.charCodeAt(word.length - 1) - 0xac00;
+  return code >= 0 && code <= 11171 && code % 28 !== 0 ? '과' : '와';
+}
+
+/** "맞는 달 셋과 조심할 달 하나" 의 이음말 — 앞말이 없으면 빈 말 */
+function gwaAfter(word: string | undefined): string {
+  return word ? `${gwa(word)} ` : '';
 }
 
 /** 다섯 건마다 띠 하나 — 일주 5 · 띠 1 을 열두 번 */
@@ -28,39 +81,51 @@ function slotPlan(slot: number): { kind: 'ilju'; i: number } | { kind: 'tti'; i:
   return pos === 5 ? { kind: 'tti', i: round } : { kind: 'ilju', i: round * 5 + pos };
 }
 
+function withFrom(path: string): string {
+  return `${THREADS_SITE}${path}?from=threads`;
+}
+
 export function threadsPostAt(slot: number): ThreadsPost {
   const s = ((slot % 72) + 72) % 72;
   const plan = slotPlan(s);
   if (plan.kind === 'tti') {
     const t = TTI[plan.i];
     const y = ttiYear(t, YEAR);
+    const yearAnimal = BRANCH_DATA[y.yearBranch].animal;
     const rel = y.relations[0];
-    const months = (list: { year: number; month: number }[]) => list.map(m => m.year > YEAR ? `다음 해 ${m.month}월` : `${m.month}월`).join(' · ');
+    const pair = `${t.animal}${gwa(t.animal)} ${yearAnimal}`;
+    const months = (list: { year: number; month: number }[]) => list.map(m => m.year > YEAR ? `${m.year}년 ${m.month}월` : `${m.month}월`).join(', ');
+    // 2028년 1월이 나온 줄 바로 밑에 이유를 붙인다 (입춘 전이라 사주로는 아직 2027년)
+    const monthLine = (label: string, list: { year: number; month: number }[]) => !list.length ? [] : [
+      `${label} ${months(list)}이에요.`,
+      ...(list.some(m => m.year > YEAR) ? [`${YEAR + 1}년 1월은 입춘 전이라 ${YEAR}년 운에 들어가요.`] : []),
+    ];
+    const good = COUNT_WORD[y.goodMonths.length], rough = COUNT_WORD[y.roughMonths.length];
+    const title = [`${YEAR}년 ${t.name}`, [good ? `맞는 달 ${good}` : '', rough ? `조심할 달 ${rough}` : ''].filter(Boolean).join(gwaAfter(good))].filter(Boolean).join(', ');
+    const monthLines = [...monthLine('기운이 맞는 달은', y.goodMonths), ...monthLine('조심할 달은', y.roughMonths)].join('\n');
     const lines = [
-      `${YEAR}년 ${t.name}`,
-      rel ? RELATION_TEXT[rel].body : NO_RELATION_TEXT,
-      y.goodMonths.length ? `기운이 맞는 달: ${months(y.goodMonths)}` : '',
-      y.roughMonths.length ? `부딪히는 달: ${months(y.roughMonths)}` : '',
-      '띠는 여덟 글자 중 한 글자예요. 생년월일을 넣으면 내 열두 달을 따로 계산해요.',
+      title,
+      `${YEAR}년은 ${yearAnimal}의 해예요. ${(rel ? TTI_RELATION[rel] : TTI_NO_RELATION).replace('{pair}', pair)}`,
+      monthLines,
+      `띠는 여덟 글자 중 한 글자라, 같은 ${t.name}여도 열두 달이 달라요. 생년월일을 넣으면 내 달이 따로 나와요.`,
     ].filter(Boolean);
-    const link = `${THREADS_SITE}${ttiPagePath(YEAR, t.slug)}?from=threads`;
-    return { slot: s, kind: 'tti', text: `${lines.join('\n\n')}\n\n${link}`, imageUrl: null, link };
+    const link = withFrom(ttiPagePath(YEAR, t.slug));
+    return { slot: s, kind: 'tti', text: `${lines.join('\n\n')}\n\n${link}`, imageUrl: `${THREADS_SITE}/saju/sumuk/tti-${YEAR}/${t.slug}.jpg`, link };
   }
   // 60갑자 순서(갑자 → 을축 → 병인 …)로 돈다 — 천간이 날마다 바뀌어 같은 성격 글이 이어지지 않는다
-  const p = { stem: STEMS[plan.i % 10], branch: BRANCHES[plan.i % 12] };
-  const c = iljuCard(p.stem, p.branch);
-  // 일주 페이지 주소는 한글이라 글에 넣으면 %EA… 로 길게 보인다 → 계산 첫 화면으로 보낸다
-  const link = `${THREADS_SITE}/saju?from=threads`;
+  const stem = STEMS[plan.i % 10], branch = BRANCHES[plan.i % 12];
+  const c = iljuCard(stem, branch);
+  const copy = STEM_COPY[stem];
+  const invite = ILJU_INVITE[plan.i % ILJU_INVITE.length];
+  // 일주 페이지 주소는 한글이라 글에 넣으면 %EA… 로 길게 보인다 → 계산 화면으로 보낸다
+  const link = withFrom(invite.path);
   const lines = [
-    `${c.pillar}일주 · ${c.nickname}`,
-    `${c.core} ${c.seat}`,
-    `강점은 ${c.strengthShort}, 조심할 것은 ${c.weaknessShort}.`,
-    '내 일주는 생년월일을 넣으면 바로 나와요.',
+    `${c.nickname}의 날에 태어난 사람, ${c.pillar}일주`,
+    copy.who,
+    `${copy.strong} ${copy.care}`,
+    invite.line,
   ];
-  return {
-    slot: s, kind: 'ilju', text: `${lines.join('\n\n')}\n\n${link}`,
-    imageUrl: `${THREADS_SITE}${iljuCardPath(p.stem, p.branch)}`, link,
-  };
+  return { slot: s, kind: 'ilju', text: `${lines.join('\n\n')}\n\n${link}`, imageUrl: `${THREADS_SITE}${iljuCardPath(stem, branch)}`, link };
 }
 
 /** KST 날짜(YYYY-MM-DD) → 그날의 글. 첫 게시일보다 앞이면 null */
