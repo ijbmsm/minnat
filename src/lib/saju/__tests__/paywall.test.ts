@@ -105,3 +105,26 @@ describe('조사', () => {
     expect(won(1000)).toBe('1,000원');
   });
 });
+
+// 2026-12-25 사용자: "유승민 계정은 일단 돈 안 받게" — 운영자 계정은 환경변수로만 정하고, 그 계정에는 잠금이 없다
+import { readingOpenFor } from '../paywall/entitle';
+import { afterEach, vi } from 'vitest';
+
+describe('운영자 계정은 결제 없이 열린다', () => {
+  const me = { year: 2000, month: 1, day: 1, hour: null, minute: 0, sex: 'male', longitudeE: 127 };
+  afterEach(() => { vi.unstubAllEnvs(); });
+
+  it('SAJU_ADMIN_USER_ID 에 든 계정이면 파는 풀이가 전부 열린다 (DB 를 보지 않는다)', async () => {
+    vi.stubEnv('SAJU_ADMIN_USER_ID', 'admin-1, admin-2');
+    for (const r of ['full', 'love', 'career', 'compat']) expect(await readingOpenFor('admin-2', r, me)).toBe(true);
+  });
+
+  it('로그인하지 않았거나 설정이 비어 있으면 열리지 않는다', async () => {
+    vi.stubEnv('SAJU_ADMIN_USER_ID', 'admin-1');
+    expect(await readingOpenFor(null, 'full', me)).toBe(false);
+    vi.stubEnv('SAJU_ADMIN_USER_ID', '');
+    vi.stubEnv('SUPABASE_SERVICE_KEY', '');
+    // 설정이 없으면 아무도 운영자가 아니다 — 구매 기록을 보러 가고, 확인하지 못하면 잠근 채로 둔다
+    expect(await readingOpenFor('', 'full', me)).toBe(false);
+  });
+});
