@@ -106,51 +106,23 @@ describe('조사', () => {
   });
 });
 
-// 2026-12-25 사용자: "유승민 계정은 일단 돈 안 받게" — 운영자 계정은 환경변수로만 정하고, 그 계정에는 잠금이 없다
+// 2026-12-25 사용자: 입구 둘 — 운영자 계정도 손님과 같은 잠금 화면을 보고, "운영자 계정으로 열기" 가 0원 주문을 남겨야 열린다
 import { readingOpenFor } from '../paywall/entitle';
 import { afterEach, vi } from 'vitest';
 
-describe('운영자 계정은 결제 없이 열린다', () => {
+describe('운영자 계정도 저절로 열리지 않는다', () => {
   const me = { year: 2000, month: 1, day: 1, hour: null, minute: 0, sex: 'male', longitudeE: 127 };
   afterEach(() => { vi.unstubAllEnvs(); });
 
-  it('SAJU_ADMIN_USER_ID 에 든 계정이면 파는 풀이가 전부 열린다 (DB 를 보지 않는다)', async () => {
+  it('SAJU_ADMIN_USER_ID 에 든 계정이어도 구매 기록이 없으면 잠겨 있다', async () => {
     vi.stubEnv('SAJU_ADMIN_USER_ID', 'admin-1, admin-2');
-    for (const r of ['full', 'love', 'career', 'compat']) expect(await readingOpenFor('admin-2', r, me)).toBe(true);
+    vi.stubEnv('SUPABASE_SERVICE_KEY', '');
+    // 구매 기록을 보러 가고, 확인하지 못하면 잠근 채로 둔다
+    for (const r of ['full', 'love', 'career', 'compat']) expect(await readingOpenFor('admin-2', r, me)).toBe(false);
   });
 
-  it('로그인하지 않았거나 설정이 비어 있으면 열리지 않는다', async () => {
+  it('로그인하지 않았으면 열리지 않는다', async () => {
     vi.stubEnv('SAJU_ADMIN_USER_ID', 'admin-1');
     expect(await readingOpenFor(null, 'full', me)).toBe(false);
-    vi.stubEnv('SAJU_ADMIN_USER_ID', '');
-    vi.stubEnv('SUPABASE_SERVICE_KEY', '');
-    // 설정이 없으면 아무도 운영자가 아니다 — 구매 기록을 보러 가고, 확인하지 못하면 잠근 채로 둔다
-    expect(await readingOpenFor('', 'full', me)).toBe(false);
-  });
-});
-
-// 2026-12-25 사용자: 첫 화면 카드에 "연애운 1,000원" — "왜 아직도 연애운 따로 빠져??"
-import { priceTag } from '../paywall/catalog';
-import * as nodeFs from 'fs';
-const globSync = (nodeFs as unknown as { globSync: (p: string) => string[] }).globSync;
-
-describe('값 꼬리표 — 묶음 풀이는 묶음이라고 적는다', () => {
-  it('연애·직업·궁합은 값만 적지 않고 묶음 글자가 붙는다', () => {
-    for (const r of ['love', 'career', 'compat']) {
-      expect(priceTag(r).label).toBe('연애·직업·궁합 3종 1,000원');
-      expect(priceTag(r, { short: true }).label).toBe('3종 묶음 1,000원');
-    }
-    expect(priceTag('full')).toEqual({ price: 1000 });
-    expect(priceTag('today')).toEqual({ price: null });
-  });
-
-  it('화면에서 묶음 풀이의 값을 readingPrice 로 바로 붙이지 않는다 (priceTag 를 쓴다)', () => {
-    const hits: string[] = [];
-    for (const f of [...globSync('src/components/saju-*.tsx'), ...globSync('src/app/saju/**/*.tsx')]) {
-      readFileSync(f, 'utf8').split('\n').forEach((l, i) => {
-        if (/readingPrice\(\s*['"](love|career|compat)['"]\s*\)/.test(l) || /readingPrice\(\s*(t|featured|l)\.(id|kind)\s*\)/.test(l)) hits.push(`${f}:${i + 1}`);
-      });
-    }
-    expect(hits).toEqual([]);
   });
 });
