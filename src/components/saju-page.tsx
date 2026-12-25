@@ -44,7 +44,7 @@ import { unsungByDayStem, UNSUNG_PLAIN } from "@/lib/saju/unsung";
 import { josa } from "@/lib/saju/compat-plain";
 import { sajuTerm, sajuTermMatcher } from "@/lib/saju/plain-terms";
 import { GatedSections } from "./saju-paywall";
-import { PRODUCT_FOR, isGated, priceTag } from "@/lib/saju/paywall/catalog";
+import { PRODUCTS, PRODUCT_FOR, isGated, priceTag } from "@/lib/saju/paywall/catalog";
 import { INK } from "@/lib/saju-ink";
 import { HanjiCtx, HanjiPanel } from "@/components/saju-hanji-panel";
 import { SIJIN, sijinIndex, SijinChart } from "@/components/saju-sijin";
@@ -1121,6 +1121,11 @@ const NEXT_LINKS: Record<ReadingType, { href: string; kind: 'love' | 'career' | 
   career: [{ href: '/saju/love', kind: 'love', ko: '연애운', why: '어떤 사람을 언제 만나는지 볼 수 있어요.' }, { href: '/saju/compat', kind: 'compat', ko: '궁합', why: '같이 일하는 사람이나 만나는 사람과의 사이를 볼 수 있어요.' }],
   today:  [{ href: '/saju/love', kind: 'love', ko: '연애운', why: '어떤 사람을 언제 만나는지 볼 수 있어요.' }, { href: '/saju/full', kind: 'full', ko: '종합 사주', why: '올해 흐름까지 한 번에 볼 수 있어요.' }],
 };
+const BUNDLE_LINKS = [
+  { href: '/saju/love', kind: 'love', ko: '연애운' },
+  { href: '/saju/career', kind: 'career', ko: '직업·재물운' },
+  { href: '/saju/compat', kind: 'compat', ko: '궁합' },
+] as const;
 export function NextReadings({ type, opened = false }: { type: ReadingType;
   /** 지금 보는 풀이가 전부 열려 있는지 (샀거나 받아 둔 풀이) — 같은 묶음의 다른 풀이에 값을 또 붙이지 않는다 */
   opened?: boolean }) {
@@ -1129,15 +1134,35 @@ export function NextReadings({ type, opened = false }: { type: ReadingType;
   const tagOf = (kind: string): { price: number | null; label?: string } => {
     const tag = priceTag(kind);
     const sameBundle = !!tag.label && isGated(type) && PRODUCT_FOR[type] === 'trio';
-    return sameBundle && opened ? { price: null, label: '묶음에 포함 · 열려 있어요' } : tag;
+    // 같은 묶음 안의 다른 풀이에는 값을 또 적지 않는다 — 지금 보는 풀이와 한 번에 열리는 것이다
+    return sameBundle ? { price: opened ? null : tag.price, label: opened ? '묶음에 포함 · 열려 있어요' : '지금 보는 풀이와 같은 묶음' } : tag;
   };
+  // 묶음 밖의 풀이를 보고 있고, 권할 것이 묶음에 든 풀이면 묶음 하나로 권한다
+  const first = NEXT_LINKS[type][0];
+  const bundleFirst = !!first && isGated(first.kind) && PRODUCT_FOR[first.kind] === 'trio' && !(isGated(type) && PRODUCT_FOR[type] === 'trio');
   return (
     // 권하는 것은 하나만, 칸을 새로 열지 않고 "풀이를 다 읽었어요" 아래에 잇는다 — 끝에 권하는 칸이 넷(다음 풀이 둘·나누고 더 보기·오늘의 운 카드·다른 풀이)이라
     // "다 읽은 사람을 놔주지 않는다" 는 지적 (2026-12-24 사용자 비평 3차, 플랜 P4). 나머지 풀이는 맨 아래 글자 링크 한 줄에 있다
     <div style={{ marginTop: 34 }}>
       <p style={{ ...HANJI_TYPE.sub, margin: 0 }}>다음으로 볼 풀이</p>
       <div style={{ marginTop: 4 }}>
-        {NEXT_LINKS[type].slice(0, 1).map(l => (
+        {/* 묶음 밖(종합·오늘)에서 권할 때는 풀이 하나가 아니라 묶음 하나로 보인다 — "연애운 1,000원" 처럼 풀이를 따로 파는 것으로 읽히지 않게 (2026-12-25 사용자) */}
+        {bundleFirst && (
+          <div style={{ padding: '10px 0 6px' }}>
+            <p style={{ ...HANJI_TYPE.strong, margin: 0 }}>{PRODUCTS.trio.name} <HanjiPrice price={PRODUCTS.trio.price} style={{ marginLeft: 4 }} /></p>
+            <p style={{ ...HANJI_TYPE.desc, margin: '4px 0 0' }}>한 번 사면 셋 다 열려요. 보고 싶은 것부터 골라 보세요.</p>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10, marginTop: 12 }}>
+              {BUNDLE_LINKS.map(b => (
+                <Link key={b.href} href={b.href} style={{ textDecoration: 'none', display: 'block', minWidth: 0 }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`${SUMUK}/art-kind-${b.kind}.webp`} alt="" width={900} height={675} style={{ display: 'block', width: '100%', height: 'auto' }} />
+                  <span style={{ ...HANJI_TYPE.strong, display: 'block', marginTop: 6 }}>{b.ko}</span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
+        {!bundleFirst && NEXT_LINKS[type].slice(0, 1).map(l => (
           <Link key={l.href} href={l.href} style={{ textDecoration: 'none', display: 'grid', gridTemplateColumns: '64px 1fr auto', gap: 12, alignItems: 'center', minHeight: 76, padding: '6px 0' }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={`${SUMUK}/art-kind-${l.kind}.webp`} alt="" width={64} height={64} style={{ display: 'block', width: 64, height: 64, objectFit: 'contain' }} />
