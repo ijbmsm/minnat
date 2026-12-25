@@ -143,6 +143,18 @@ export function soldProducts(sold: readonly GatedReading[] = SOLD_READINGS): Pro
   return (Object.values(PRODUCTS) as Product[]).filter(p => p.unlocks.length === 0 || p.unlocks.every(r => sold.includes(r)));
 }
 
+/**
+ * 값 꼬리표 — 풀이 이름 옆에 붙이는 값과 글자. **풀이 이름 옆 값은 전부 이 함수로 만든다.**
+ * 연애·직업·궁합은 1,000원 묶음 하나라서 "1,000원" 만 붙이면 따로 파는 것처럼 보인다 (세 번 사면 3,000원으로 읽힌다).
+ * 2026-12-24 에 풀이 끝 "다음으로 볼 풀이" 만 고쳤고 첫 화면 진열 카드에는 "연애운 1,000원" 이 그대로 남아 있었다 (2026-12-25 사용자: "왜 아직도 연애운 따로 빠져??").
+ * short 는 좁은 칸(진열 카드)용.
+ */
+export function priceTag(reading: string, opts: { short?: boolean } = {}): { price: number | null; label?: string } {
+  const price = readingPrice(reading);
+  if (price === null || !isGated(reading) || PRODUCT_FOR[reading] !== 'trio') return { price };
+  return { price, label: opts.short ? `3종 묶음 ${won(price)}` : `연애·직업·궁합 3종 ${won(price)}` };
+}
+
 export function priceOf(id: ProductId): number {
   return PRODUCTS[id].price;
 }

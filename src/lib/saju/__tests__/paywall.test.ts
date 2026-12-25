@@ -128,3 +128,29 @@ describe('운영자 계정은 결제 없이 열린다', () => {
     expect(await readingOpenFor('', 'full', me)).toBe(false);
   });
 });
+
+// 2026-12-25 사용자: 첫 화면 카드에 "연애운 1,000원" — "왜 아직도 연애운 따로 빠져??"
+import { priceTag } from '../paywall/catalog';
+import * as nodeFs from 'fs';
+const globSync = (nodeFs as unknown as { globSync: (p: string) => string[] }).globSync;
+
+describe('값 꼬리표 — 묶음 풀이는 묶음이라고 적는다', () => {
+  it('연애·직업·궁합은 값만 적지 않고 묶음 글자가 붙는다', () => {
+    for (const r of ['love', 'career', 'compat']) {
+      expect(priceTag(r).label).toBe('연애·직업·궁합 3종 1,000원');
+      expect(priceTag(r, { short: true }).label).toBe('3종 묶음 1,000원');
+    }
+    expect(priceTag('full')).toEqual({ price: 1000 });
+    expect(priceTag('today')).toEqual({ price: null });
+  });
+
+  it('화면에서 묶음 풀이의 값을 readingPrice 로 바로 붙이지 않는다 (priceTag 를 쓴다)', () => {
+    const hits: string[] = [];
+    for (const f of [...globSync('src/components/saju-*.tsx'), ...globSync('src/app/saju/**/*.tsx')]) {
+      readFileSync(f, 'utf8').split('\n').forEach((l, i) => {
+        if (/readingPrice\(\s*['"](love|career|compat)['"]\s*\)/.test(l) || /readingPrice\(\s*(t|featured|l)\.(id|kind)\s*\)/.test(l)) hits.push(`${f}:${i + 1}`);
+      });
+    }
+    expect(hits).toEqual([]);
+  });
+});

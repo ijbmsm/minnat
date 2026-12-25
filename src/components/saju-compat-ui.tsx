@@ -15,7 +15,7 @@ import {
 } from "@/components/saju-hanji";
 import { compatPlainRows, type PlainTone } from "@/lib/saju/compat-plain";
 import { closingTodos, splitReadingBody } from "@/lib/saju/reading-body";
-import { readingPrice } from "@/lib/saju/paywall/catalog";
+import { priceTag } from "@/lib/saju/paywall/catalog";
 import { birthDigitsError, partsToDigits } from "@/lib/saju/birth-date";
 import { BirthDateInput } from "./saju-birth-input";
 import { SijinChart, sijinIndex } from "./saju-sijin";
@@ -386,7 +386,7 @@ export function CompatLockedGate({ titles, subtitles, heading, note, button, onC
   return (
     <div style={{ marginTop: HANJI.sectionPad }}>
       <div style={HANJI_FRAME}>
-        <p style={{ ...HANJI_TYPE.title, margin: 0 }}>{heading} <HanjiPrice price={readingPrice('compat')} style={{ marginLeft: 4 }} /></p>
+        <p style={{ ...HANJI_TYPE.title, margin: 0 }}>{heading} <HanjiPrice {...priceTag('compat')} style={{ marginLeft: 4 }} /></p>
         <div style={{ marginTop: 12 }}>
           <HanjiRows nameWidth={84} items={titles.map((t, i) => ({ key: t, name: t, desc: subtitles?.[i] ?? '' }))} />
         </div>

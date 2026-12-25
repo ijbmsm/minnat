@@ -14,7 +14,7 @@ import { SajuHistory } from "@/components/saju-history";
 import { SajuFreeTools } from "@/components/saju-free-tools";
 import { HanjiCtx } from "@/components/saju-hanji-panel";
 import { HANJI, HANJI_PAPER, HANJI_TYPE, HANJI_VARS, SUMUK, HanjiPrice, HanjiTag, hanjiButton } from "@/components/saju-hanji";
-import { PRODUCTS, readingPrice } from "@/lib/saju/paywall/catalog";
+import { PRODUCTS, priceTag } from "@/lib/saju/paywall/catalog";
 import { track } from "@/lib/analytics";
 
 function useBp(bp: number) {
@@ -62,7 +62,10 @@ export function SajuCards({ children, variant = "page" }: {
   const padX = isSmall ? HANJI.gutter : 40;
   const click = (to: string) => (home ? () => track("saju_home_click", { to }) : undefined);
   const featured = SAJU_TYPES[0];
-  const rest = SAJU_TYPES.slice(1);
+  const today = SAJU_TYPES.find(t => t.id === "today")!;
+  // 묶음 하나로 파는 풀이 셋 — 상품표(PRODUCTS.trio)가 여는 풀이와 같다
+  const bundle = PRODUCTS.trio;
+  const bundled = SAJU_TYPES.filter(t => (bundle.unlocks as readonly string[]).includes(t.id));
   const newYear = PRODUCTS.report2027;
 
   return (
@@ -99,7 +102,7 @@ export function SajuCards({ children, variant = "page" }: {
                 <KindArt id={featured.id} eager />
               </span>
               <span style={{ display: "block", padding: isSmall ? "6px 22px 24px" : "28px 36px 28px 8px" }}>
-                <span style={{ display: "flex", gap: 6 }}><HanjiTag>추천</HanjiTag><HanjiPrice price={readingPrice(featured.id)} /></span>
+                <span style={{ display: "flex", gap: 6 }}><HanjiTag>추천</HanjiTag><HanjiPrice {...priceTag(featured.id)} /></span>
                 <span style={{ display: "block", fontFamily: HANJI.serif, fontSize: isSmall ? 26 : 34, fontWeight: 700, lineHeight: 1.3, margin: "10px 0 0" }}>{featured.ko}</span>
                 <span style={{ ...HANJI_TYPE.body, display: "block", margin: "8px 0 0" }}>{featured.tagline}</span>
                 <span style={{ ...hanjiButton(true), display: "inline-flex", alignItems: "center", marginTop: 20 }}>내 여덟 글자 보기</span>
@@ -120,16 +123,39 @@ export function SajuCards({ children, variant = "page" }: {
               <HanjiPrice price={newYear.price} style={{ fontSize: 13.5, padding: "4px 9px" }} />
             </Link>
 
-            {/* 나머지 풀이 넷 — 테두리 없이 그림과 글만 */}
-            <div style={{ display: "grid", gridTemplateColumns: isSmall ? "repeat(2, minmax(0, 1fr))" : "repeat(4, minmax(0, 1fr))", gap: isSmall ? "28px 14px" : "0 28px", marginTop: isSmall ? 30 : 40 }}>
-              {rest.map(t => (
-                <Link key={t.id} href={t.href} onClick={click(t.id)} className="sj-type-card" style={{ display: "block", textDecoration: "none", color: HANJI.ink, minWidth: 0 }}>
-                  <span style={{ display: "block", overflow: "hidden" }}><KindArt id={t.id} /></span>
-                  <span style={{ ...HANJI_TYPE.head, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginTop: 10 }}>{t.ko}<HanjiPrice price={readingPrice(t.id)} /></span>
-                  <span style={{ ...HANJI_TYPE.desc, display: "block", marginTop: 4 }}>{t.tagline}</span>
-                </Link>
-              ))}
+            {/* 연애·직업·궁합은 한 상품이다 — 한 덩어리로 묶어 값은 한 번만 적는다.
+                예전엔 카드 셋에 값이 따로 붙어 세 가지를 따로 파는 것처럼 보였다 (2026-12-25 사용자: "왜 아직도 연애운 따로 빠져??" → "묶음 하나로 보여야 함") */}
+            <div style={{ marginTop: isSmall ? 28 : 36, padding: isSmall ? "16px 4px 18px" : "20px 12px 22px", borderBottom: `3px double ${HANJI.ruleStrong}` }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+                <span style={{ minWidth: 0 }}>
+                  <span style={{ display: "block", fontFamily: HANJI.serif, fontSize: 22, fontWeight: 700, lineHeight: 1.3 }}>{bundle.name}</span>
+                  <span style={{ ...HANJI_TYPE.desc, display: "block", marginTop: 3 }}>한 번 사면 셋 다 열려요. 보고 싶은 것부터 골라 보세요.</span>
+                </span>
+                <HanjiPrice price={bundle.price} style={{ fontSize: 13.5, padding: "4px 9px", flex: "none" }} />
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: isSmall ? 10 : 28, marginTop: isSmall ? 16 : 22 }}>
+                {bundled.map(t => (
+                  <Link key={t.id} href={t.href} onClick={click(t.id)} className="sj-type-card" style={{ display: "block", textDecoration: "none", color: HANJI.ink, minWidth: 0 }}>
+                    <span style={{ display: "block", overflow: "hidden" }}><KindArt id={t.id} /></span>
+                    <span style={{ ...(isSmall ? HANJI_TYPE.strong : HANJI_TYPE.head), display: "block", marginTop: 8, fontWeight: 700 }}>{t.ko}</span>
+                    {!isSmall && <span style={{ ...HANJI_TYPE.desc, display: "block", marginTop: 4 }}>{t.tagline}</span>}
+                  </Link>
+                ))}
+              </div>
             </div>
+
+            {/* 오늘의 사주 — 무료. 새해 운세와 같은 줄 모양 */}
+            <Link href={today.href} onClick={click(today.id)}
+              style={{ display: "grid", gridTemplateColumns: "auto minmax(0, 1fr) auto", alignItems: "center", gap: isSmall ? 12 : 20, textDecoration: "none", color: HANJI.ink,
+                padding: isSmall ? "10px 4px" : "12px 12px", borderBottom: `1px solid ${HANJI.rule}` }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`${SUMUK}/art-kind-today.webp`} alt="" width={900} height={675} loading="lazy" style={{ display: "block", width: isSmall ? 84 : 112, height: "auto" }} />
+              <span style={{ minWidth: 0 }}>
+                <span style={{ display: "block", fontFamily: HANJI.serif, fontSize: 22, fontWeight: 700, lineHeight: 1.3 }}>{today.ko}</span>
+                <span style={{ ...HANJI_TYPE.desc, display: "block", marginTop: 3 }}>{today.tagline}</span>
+              </span>
+              <HanjiPrice price={null} style={{ fontSize: 13.5, padding: "4px 9px" }} />
+            </Link>
           </section>
 
           {/* 왼쪽 최근 본 풀이(본 풀이가 있을 때만) · 오른쪽 로그인 없이 바로 쓰는 도구 */}
