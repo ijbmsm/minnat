@@ -6,7 +6,7 @@ import { pageMeta, SITE_URL } from "@/lib/seo";
 import { MANSE_FAQ } from "@/lib/saju-pages";
 import { calcSajuServer } from "@/lib/saju/server";
 import { STEM_DATA, BRANCH_DATA } from "@/lib/saju/constants";
-import { priceOf, readingPrice } from "@/lib/saju/paywall/catalog";
+import { priceOf, priceTag, readingPrice } from "@/lib/saju/paywall/catalog";
 import { HANJI, HANJI_EL, HANJI_TYPE, HanjiChapter, HanjiDivider, HanjiLead, HanjiPage, HanjiPrice, HanjiTable, hanjiCell } from "@/components/saju-hanji";
 
 /**
@@ -35,7 +35,7 @@ const textLink: React.CSSProperties = { ...HANJI_TYPE.desc, display: "inline-fle
 const MORE: { href: string; name: string; desc: string; price?: number | null }[] = [
   { href: "/saju/full", name: "AI 종합 풀이", desc: "여덟 글자를 성격·연애·직업·올해 흐름으로 풀어 줘요.", price: readingPrice("full") },
   { href: "/saju/today", name: "오늘의 운세", desc: "오늘 일진이 내 사주와 만나 하루가 어떻게 흐를지 알려 줘요.", price: readingPrice("today") },
-  { href: "/saju/compat", name: "궁합", desc: "두 사람의 여덟 글자를 맞대어 봐요.", price: readingPrice("compat") },
+  { href: "/saju/compat", name: "궁합", desc: "두 사람의 여덟 글자를 맞대어 봐요.", ...priceTag("compat", { short: true }) },
   { href: "/saju/2027", name: "2027 신년운세", desc: "새해 열두 달의 흐름을 미리 봐요.", price: null },
   { href: "/saju/2027/report", name: "2027 새해 운세", desc: "달마다 일·돈·연애 점수와 그 달에 할 일이 나와요.", price: priceOf("report2027") },
   { href: "/saju/world", name: "다른 나라에서 태어났다면", desc: "같은 순간 다른 도시에서 태어났을 때의 여덟 글자예요.", price: null },
@@ -128,7 +128,7 @@ export default function MansePage() {
                     <span style={{ ...HANJI_TYPE.strong, display: "block", fontWeight: 700 }}>{x.name}</span>
                     <span style={{ ...HANJI_TYPE.sub, display: "block" }}>{x.desc}</span>
                   </span>
-                  {x.price !== undefined && <HanjiPrice price={x.price} />}
+                  {x.price !== undefined && <HanjiPrice price={x.price} label={(x as { label?: string }).label} />}
                 </Link>
               </li>
             ))}

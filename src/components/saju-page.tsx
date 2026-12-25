@@ -44,7 +44,7 @@ import { unsungByDayStem, UNSUNG_PLAIN } from "@/lib/saju/unsung";
 import { josa } from "@/lib/saju/compat-plain";
 import { sajuTerm, sajuTermMatcher } from "@/lib/saju/plain-terms";
 import { GatedSections } from "./saju-paywall";
-import { PRODUCT_FOR, isGated, readingPrice } from "@/lib/saju/paywall/catalog";
+import { PRODUCT_FOR, isGated, priceTag } from "@/lib/saju/paywall/catalog";
 import { INK } from "@/lib/saju-ink";
 import { HanjiCtx, HanjiPanel } from "@/components/saju-hanji-panel";
 import { SIJIN, sijinIndex, SijinChart } from "@/components/saju-sijin";
@@ -1127,10 +1127,9 @@ export function NextReadings({ type, opened = false }: { type: ReadingType;
   // 연애·직업·궁합은 1,000원 묶음 하나다. 풀이마다 "1,000원" 을 붙이면 따로 파는 것처럼 보이고(2,000원),
   // 묶음을 산 사람에게도 또 내라는 것처럼 보였다 (2026-12-24 사용자 비평)
   const tagOf = (kind: string): { price: number | null; label?: string } => {
-    const price = readingPrice(kind);
-    if (price === null || !isGated(kind) || PRODUCT_FOR[kind] !== 'trio') return { price };
-    const sameBundle = isGated(type) && PRODUCT_FOR[type] === 'trio';
-    return sameBundle && opened ? { price: null, label: '묶음에 포함 · 열려 있어요' } : { price, label: `연애·직업·궁합 3종 ${price.toLocaleString('ko-KR')}원` };
+    const tag = priceTag(kind);
+    const sameBundle = !!tag.label && isGated(type) && PRODUCT_FOR[type] === 'trio';
+    return sameBundle && opened ? { price: null, label: '묶음에 포함 · 열려 있어요' } : tag;
   };
   return (
     // 권하는 것은 하나만, 칸을 새로 열지 않고 "풀이를 다 읽었어요" 아래에 잇는다 — 끝에 권하는 칸이 넷(다음 풀이 둘·나누고 더 보기·오늘의 운 카드·다른 풀이)이라

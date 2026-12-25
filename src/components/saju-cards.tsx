@@ -14,7 +14,7 @@ import { SajuHistory } from "@/components/saju-history";
 import { SajuFreeTools } from "@/components/saju-free-tools";
 import { HanjiCtx } from "@/components/saju-hanji-panel";
 import { HANJI, HANJI_PAPER, HANJI_TYPE, HANJI_VARS, SUMUK, HanjiPrice, HanjiTag, hanjiButton } from "@/components/saju-hanji";
-import { PRODUCTS, readingPrice } from "@/lib/saju/paywall/catalog";
+import { PRODUCTS, priceTag } from "@/lib/saju/paywall/catalog";
 import { track } from "@/lib/analytics";
 
 function useBp(bp: number) {
@@ -99,7 +99,7 @@ export function SajuCards({ children, variant = "page" }: {
                 <KindArt id={featured.id} eager />
               </span>
               <span style={{ display: "block", padding: isSmall ? "6px 22px 24px" : "28px 36px 28px 8px" }}>
-                <span style={{ display: "flex", gap: 6 }}><HanjiTag>추천</HanjiTag><HanjiPrice price={readingPrice(featured.id)} /></span>
+                <span style={{ display: "flex", gap: 6 }}><HanjiTag>추천</HanjiTag><HanjiPrice {...priceTag(featured.id)} /></span>
                 <span style={{ display: "block", fontFamily: HANJI.serif, fontSize: isSmall ? 26 : 34, fontWeight: 700, lineHeight: 1.3, margin: "10px 0 0" }}>{featured.ko}</span>
                 <span style={{ ...HANJI_TYPE.body, display: "block", margin: "8px 0 0" }}>{featured.tagline}</span>
                 <span style={{ ...hanjiButton(true), display: "inline-flex", alignItems: "center", marginTop: 20 }}>내 여덟 글자 보기</span>
@@ -125,7 +125,7 @@ export function SajuCards({ children, variant = "page" }: {
               {rest.map(t => (
                 <Link key={t.id} href={t.href} onClick={click(t.id)} className="sj-type-card" style={{ display: "block", textDecoration: "none", color: HANJI.ink, minWidth: 0 }}>
                   <span style={{ display: "block", overflow: "hidden" }}><KindArt id={t.id} /></span>
-                  <span style={{ ...HANJI_TYPE.head, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginTop: 10 }}>{t.ko}<HanjiPrice price={readingPrice(t.id)} /></span>
+                  <span style={{ ...HANJI_TYPE.head, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginTop: 10 }}>{t.ko}<HanjiPrice {...priceTag(t.id, { short: true })} /></span>
                   <span style={{ ...HANJI_TYPE.desc, display: "block", marginTop: 4 }}>{t.tagline}</span>
                 </Link>
               ))}
