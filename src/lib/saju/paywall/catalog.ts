@@ -104,7 +104,7 @@ export function isProductId(v: unknown): v is ProductId {
   return typeof v === 'string' && Object.prototype.hasOwnProperty.call(PRODUCTS, v);
 }
 
-export interface SectionLike { label?: string; /** 서버가 본문을 빼고 내려 준 잠긴 편 */ locked?: boolean }
+export interface SectionLike { label?: string; /** 서버가 본문을 빼고 내려 준 잠긴 편 */ locked?: boolean; /** 열려 있지만 아직 안 쓰인 편 — 화면은 잠금이 아니라 "쓰는 중" 으로 그린다 */ pending?: boolean }
 
 /**
  * 섹션별 잠금 판정. owned 는 이 기기(또는 계정)가 가진 상품.
@@ -127,8 +127,9 @@ export function lockPlan(reading: GatedReading, sections: SectionLike[], owned: 
  */
 export function veilSections<S extends SectionLike & { title: string; body: string }>(reading: string, sections: S[], open: boolean): S[] {
   if (!isGated(reading) || !SOLD_READINGS.includes(reading)) return sections;
-  // 본문이 아직 안 쓰인 편(맛보기만 쓴 상태)은 산 사람에게도 잠긴 줄로 — 빈 편을 그리지 않는다. 다시 열면 이어 쓴다 (two-stage.ts)
-  if (open) return sections.some(s => !s.body.trim()) ? sections.map(s => (s.body.trim() ? s : { ...s, locked: true })) : sections;
+  // 본문이 아직 안 쓰인 편(맛보기만 쓴 상태)은 산 사람에게 "쓰는 중"(pending)으로 — 잠긴 줄과 결제 버튼을 다시 보이지 않는다.
+  // 예전에는 locked 로 내려서 돈을 낸 사람이 "여기까지가 무료 미리보기예요 · 열기 1,000원" 을 또 봤다 (2026-12-27 플랜 5 W2)
+  if (open) return sections.some(s => !s.body.trim()) ? sections.map(s => (s.body.trim() ? s : { ...s, pending: true })) : sections;
   const plan = lockPlan(reading, sections, new Set());
   return sections.map((s, i) => (plan[i] || !s.body.trim() ? { ...s, body: '', locked: true } : s));
 }

@@ -11,7 +11,8 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { veilSections } from '@/lib/saju/paywall/catalog';
-import { legacyReadingFor, readingOpenFor } from '@/lib/saju/paywall/entitle';
+import { legacyReadingFor, readingOpenFor, savedKeyFor } from '@/lib/saju/paywall/entitle';
+import { continueIfOwned } from '@/lib/saju/paywall/continue';
 import { freeCount, isIncomplete, isTwoStage, mergeRest, previewMaxTokens, previewSuffix, restSuffix } from '@/lib/saju/paywall/two-stage';
 import { z } from 'zod';
 import { calcSajuServer, getSeolgiIndex } from '@/lib/saju/server';
@@ -79,6 +80,8 @@ export interface ReadingSection {
   shape?: 'lmr' | 'todos';
   /** 사지 않아 잠긴 편 — 본문 없이 라벨과 제목만 내려간다 (paywall/entitle.ts) */
   locked?: boolean;
+  /** 열려 있지만 아직 안 쓰인 편 (산 직후 이어 쓰는 중) — 화면은 잠금이 아니라 "쓰는 중" 으로 그리고 다시 묻는다 */
+  pending?: boolean;
 }
 
 export interface TodayPillar {
@@ -197,13 +200,15 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   }
 
   // 원국 키 + 범위(연도: 세운이 바뀌면 새 풀이 / 날짜: 오늘의 사주) + 고민(다르면 다른 해석)
-  const cacheKey = readingCacheKey(fs.meta.cacheKey, spec, { concern, loveStatus });
+  const requestKey = readingCacheKey(fs.meta.cacheKey, spec, { concern, loveStatus });
   const cacheTtl = spec.cache.ttlSeconds;
 
   if (!maybeUser) {
-    return anonToday({ req, cacheKey, cacheTtl, fs, tier, sex, todayPillar });
+    return anonToday({ req, cacheKey: requestKey, cacheTtl, fs, tier, sex, todayPillar });
   }
   const authUser = maybeUser;
+  // 저장된 글이 먼저다 — 지시문 버전만 다른 내 저장분이 있으면 그 줄로 이어 간다 (맛보기 제목 그대로 이어 쓰고, 산 글이 바뀌지 않는다)
+  const cacheKey = refresh || fresh ? requestKey : await savedKeyFor(authUser.id, type, requestKey);
 
   // 잠긴 편은 본문을 빼고 내려 준다 — 샀거나(그 생일로) 유료 전환 전에 받아 둔 풀이면 전부
   const twoStage = isTwoStage(type);
@@ -290,25 +295,28 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
   if (!result.ok) return NextResponse.json(result.body, { status: result.status });
 
-  // 산 사람인데 맛보기만 쓰여 있으면(결제 직후, 또는 같은 원국의 맛보기가 캐시에 있던 경우) 나머지를 이어 쓴다
-  let sections = result.sections;
+  // 산 사람인데 맛보기만 쓰여 있으면(결제 직후, 또는 같은 원국의 맛보기가 캐시에 있던 경우) 나머지를 이어 쓴다.
+  // 다른 요청이 이미 쓰고 있으면 덜 쓰인 그대로 돌려준다 — 화면이 "쓰는 중" 으로 그리고 몇 초 뒤 다시 묻는다 (paywall/continue.ts)
   let readingId = result.readingId;
-  if (twoStage && open && isIncomplete(type, sections)) {
-    try {
+  const cont = await continueIfOwned<ReadingSection>({
+    reading: type, open, sections: result.sections, lock: generationLock(supabase, cacheKey),
+    writeRest: async (secs) => {
       await reserveLLMCall(authUser.id, { paid: true });
-      const todo = sections.filter(x => !x.body.trim()).map(x => x.label ?? '');
-      const raw = await callLLM(fs, { tier, type, sex, todayPillar }, { label: 'rest', suffix: restSuffix(sections) });
-      const merged = mergeRest(sections, parseFittedSections(todo, `reading:${type}:rest`)(raw));
-      if (!merged) throw new Error('이어 쓴 편이 모자람');
-      sections = merged;
-      await cacheSet(cacheKey, JSON.stringify(sections), cacheTtl);
-      readingId = (await save(sections)) ?? readingId;
-    } catch (err) {
-      if (err instanceof MonthlyCapError) return NextResponse.json({ error: 'monthly_cap', message: '지금 풀이를 쓸 수 없어요. 결제는 그대로 남아 있으니 잠시 뒤 다시 열어 주세요.' }, { status: 503 });
-      console.error(`[saju] 이어 쓰기 실패 ${cacheKey}: ${err instanceof Error ? err.message : err}`);
-      return NextResponse.json({ error: SAJU_ERROR.aiFailed, message: '나머지 풀이를 쓰다 멈췄어요. 결제는 그대로 남아 있으니 다시 열어 주세요.' }, { status: 502 });
-    }
+      const todo = secs.filter(x => !x.body.trim()).map(x => x.label ?? '');
+      const raw = await callLLM(fs, { tier, type, sex, todayPillar }, { label: 'rest', suffix: restSuffix(secs) });
+      return mergeRest(secs, parseFittedSections(todo, `reading:${type}:rest`)(raw));
+    },
+    persist: async (secs) => {
+      await cacheSet(cacheKey, JSON.stringify(secs), cacheTtl);
+      readingId = (await save(secs)) ?? readingId;
+    },
+  });
+  if (cont.state === 'failed') {
+    if (cont.error instanceof MonthlyCapError) return NextResponse.json({ error: 'monthly_cap', message: '지금 풀이를 쓸 수 없어요. 결제는 그대로 남아 있으니 잠시 뒤 다시 열어 주세요.' }, { status: 503 });
+    console.error(`[saju] 이어 쓰기 실패 ${cacheKey}: ${cont.error instanceof Error ? cont.error.message : cont.error}`);
+    return NextResponse.json({ error: SAJU_ERROR.aiFailed, message: '나머지 풀이를 쓰다 멈췄어요. 결제는 그대로 남아 있으니 다시 열어 주세요.' }, { status: 502 });
   }
+  const sections = cont.sections;
 
   const response: ReadingResponse = {
     cacheKey, cached: result.cached, sections: veil(sections), tier, cautions: fs.cautions,

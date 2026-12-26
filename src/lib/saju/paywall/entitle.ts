@@ -108,3 +108,23 @@ export async function inviteCompatWillOpen(userId: string | null | undefined, se
     return (count ?? 0) === 0;
   } catch { return false; }
 }
+
+/**
+ * 저장된 글이 먼저다 (2026-12-27 플랜 5 W3) — 지시문 버전만 다른 내 저장분이 있으면 그 줄의 키를 돌려준다.
+ * 예전에는 저장분을 버전이 든 요청 키로만 찾아서, 버전이 오르면 산 풀이도 1분 로딩 뒤 다른 글로 바뀌었고
+ * 맛보기 제목을 보고 샀는데 다른 제목의 글이 왔다. 같은 생일·같은 해·같은 상황·같은 고민이면 저장된 글을 그대로 쓴다.
+ * (궁합은 findSeenCompat 가 같은 일을 한다.) 유료 전환 전 줄은 키 모양이 달라 여기서 잡히지 않는다 — legacyReadingFor 가 맡는다.
+ */
+export async function savedKeyFor(userId: string | null | undefined, reading: string, requestKey: string): Promise<string> {
+  if (!userId || !isGated(reading)) return requestKey;
+  const m = /^(saju:r:)[^:]+(:.*)$/.exec(requestKey);
+  if (!m) return requestKey;
+  const pattern = `${m[1]}%${m[2].replace(/[\\%_]/g, c => `\\${c}`)}`;
+  try {
+    const { data } = await createServiceClient().from('saju_readings').select('cache_key')
+      .eq('user_id', userId).eq('type', reading).like('cache_key', pattern).not('ai_sections', 'is', null)
+      .order('created_at', { ascending: false }).limit(10);
+    const keys = ((data ?? []) as { cache_key: string }[]).map(r => r.cache_key);
+    return keys.includes(requestKey) ? requestKey : (keys[0] ?? requestKey);
+  } catch { return requestKey; }
+}

@@ -159,7 +159,9 @@ export async function chargeForReading(args: {
 
   // 무료 모드 — 크레딧은 건드리지 않고 하루 새 풀이 수만 센다
   if (isSajuFree()) {
-    const ok = await rateLimitOk(`saju:free:${userId}:${kstToday()}`, freeDailyLimit(), 26 * 3600);
+    // 오늘의 사주는 따로 센다 — 예전에는 같은 칸에 세서, 오늘의 사주와 미리보기 둘을 보면 나머지 풀이의 미리보기가 막혔다 (2026-12-27 플랜 5 W4)
+    const bucket = args.type === 'today' ? 'saju:free:today' : 'saju:free';
+    const ok = await rateLimitOk(`${bucket}:${userId}:${kstToday()}`, freeDailyLimit(), 26 * 3600);
     const balance = await currentBalance(supabase, userId);
     if (!ok) return { ok: false, balance, earn: [], reason: 'daily_limit' };
     return { ok: true, via: 'free', balance };

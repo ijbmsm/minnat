@@ -330,6 +330,7 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
                   person={(() => { const pp = toPerson(withDefaultSex(form, needSex)); return pp ? { year: pp.year, month: pp.month, day: pp.day, hour: pp.hour, minute: pp.minute, sex: pp.sex, longitudeE: pp.longitudeE } : null; })()}
                   onLeave={() => { try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ token, form, resume: true })); } catch { /* ignore */ } }}
                   onPaid={() => { void accept(); }}
+                  onPending={() => { void accept(); }}
                   renderOpen={(s, i) => <CompatReadingSection section={s} index={i} name={COMPAT_SECTION_TITLES[i]} />} />
                 <HanjiNote style={{ marginTop: 32, textAlign: 'center' }}>이 결과는 마이페이지에서 다시 볼 수 있어요.</HanjiNote>
                 <button type="button" onClick={() => router.push('/saju/full')} style={{ ...hanjiButton(false), width: '100%', marginTop: 12 }}>
