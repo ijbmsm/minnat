@@ -118,7 +118,7 @@ export function threadsPostAt(slot: number): ThreadsPost {
       `${YEAR}년은 ${yearAnimal}의 해예요. ${(rel ? TTI_RELATION[rel] : TTI_NO_RELATION).replace('{pair}', pair)}`,
       monthLines,
       // 링크는 생일을 넣는 화면으로 간다 — 예전에는 띠 화면으로 보냈는데 거기에는 입력 칸이 없어서 "넣으면 나와요" 가 한 번에 되지 않았다
-      `띠는 여덟 글자 중 한 글자라, 같은 ${t.name}여도 달마다 흐름이 달라요. 생년월일을 넣으면 내 좋은 달이 따로 나와요.`,
+      `띠는 여덟 글자 중 한 글자라, 같은 ${t.name}여도 사람마다 좋은 달이 달라요. 생년월일을 넣으면 내 좋은 달이 따로 나와요.`,
     ].filter(Boolean);
     const link = withFrom(`/saju/${YEAR}`);
     const imageUrl = `${THREADS_SITE}/api/saju/og?${new URLSearchParams({ variant: 'tti', animal: t.slug, v: TTI_CARD_VERSION }).toString()}`;

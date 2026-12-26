@@ -39,6 +39,9 @@ describe('스레드 자동 게시 글감', () => {
       expect(p.link).toBe('https://drinkplace.kr/saju/2027?from=threads');
       expect(p.text).toContain('생년월일을 넣으면 내 좋은 달이 따로 나와요.');
       expect(p.text).not.toContain('내 달이 따로');
+      // 3회차 채점(둘 다 탈락): "같은 ○띠여도 달마다 흐름이 달라요" 는 앞뒤가 안 맞았다 — 다른 것은 달이 아니라 사람이다
+      expect(p.text).toContain('사람마다 좋은 달이 달라요.');
+      expect(p.text).not.toContain('달마다 흐름이 달라요');
     }
   });
 
