@@ -14,7 +14,7 @@ export const revalidate = 3600;
 export async function GET(): Promise<Response> {
   let issues: Awaited<ReturnType<typeof getIssues>> = [];
   try {
-    issues = await getIssues({ limit: 50 });
+    issues = await getIssues({ limit: 50, columns: "list" });
   } catch {
     issues = [];
   }

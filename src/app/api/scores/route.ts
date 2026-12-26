@@ -7,7 +7,7 @@ import { calculateScores, getCategoryBreakdown } from "@/lib/score";
 export const revalidate = 3600;
 
 export async function GET() {
-  const issues = await getIssues();
+  const issues = await getIssues({ columns: "list" });
   const score = calculateScores(issues);
   const blueBreakdown = getCategoryBreakdown(issues, "blue");
   const redBreakdown = getCategoryBreakdown(issues, "red");
