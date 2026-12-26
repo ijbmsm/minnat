@@ -11,7 +11,7 @@ import { z } from 'zod';
 import { PersonSchema } from '@/lib/saju/compat-server';
 import { isAdmin } from '@/lib/saju/credits';
 import { newOrderId } from '@/lib/saju/paywall/adapter';
-import { subjectHash } from '@/lib/saju/paywall/payapp';
+import { subjectHash, subjectHashes } from '@/lib/saju/paywall/subject';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
 
@@ -36,9 +36,10 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   catch { return NextResponse.json({ error: '잘못된 요청 형식' }, { status: 400 }); }
 
   const db = createServiceClient();
-  const subject = await subjectHash({ ...body.person, minute: body.person.minute ?? 0 });
+  const person = { ...body.person, minute: body.person.minute ?? 0 };
+  const subject = await subjectHash(person);
   const { data: had } = await db.from('saju_purchases').select('id')
-    .eq('user_id', userId).eq('product', body.product).eq('status', 'paid').eq('subject_hash', subject).limit(1);
+    .eq('user_id', userId).eq('product', body.product).eq('status', 'paid').in('subject_hash', await subjectHashes(person)).limit(1);
   if (had?.length) return NextResponse.json({ ok: true, already: true });
 
   const { error } = await db.from('saju_purchases').insert({

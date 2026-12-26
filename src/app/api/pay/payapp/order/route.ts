@@ -7,7 +7,8 @@ import { z } from 'zod';
 import { PersonSchema } from '@/lib/saju/compat-server';
 import { PRODUCTS, priceOf } from '@/lib/saju/paywall/catalog';
 import { newOrderId } from '@/lib/saju/paywall/adapter';
-import { payappServerConfig, subjectHash } from '@/lib/saju/paywall/payapp';
+import { payappServerConfig } from '@/lib/saju/paywall/payapp';
+import { subjectHash, subjectHashes } from '@/lib/saju/paywall/subject';
 import { createServiceClient } from '@/lib/supabase/service';
 import { createClient } from '@/lib/supabase/server';
 
@@ -35,22 +36,20 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   try { body = Body.parse(await req.json()); }
   catch { return NextResponse.json({ error: '잘못된 요청 형식' }, { status: 400 }); }
 
-  // 종합·묶음은 계정에 붙는다 (풀이 자체가 로그인해야 나온다). 2027 새해 운세는 로그인 없이 주문 번호로 연다
-  let userId: string | null = null;
-  if (body.product !== 'report2027') {
-    const { data: { user } } = await (await createClient()).auth.getUser();
-    if (!user) return NextResponse.json({ error: 'login' }, { status: 401 });
-    userId = user.id;
-  }
+  // 돈을 받는 주문은 전부 계정에 붙는다 (2026-12-27 사용자: "로그인 먼저 하게 해. 돈 받는 거잖아").
+  // 예전에는 2027 새해 운세만 로그인 없이 주문 번호로 열었다 — 탭을 닫으면 다시 열 길이 없었고, 같은 생일로 또 결제됐다.
+  const { data: { user } } = await (await createClient()).auth.getUser();
+  if (!user) return NextResponse.json({ error: 'login' }, { status: 401 });
+  const userId = user.id;
 
-  const subject = await subjectHash({ ...body.person, minute: body.person.minute ?? 0 });
+  const person = { ...body.person, minute: body.person.minute ?? 0 };
+  const subject = await subjectHash(person);
   // 이미 이 생일로 산 상품이면 다시 받지 않는다 — 결제하고 창을 닫아 나머지가 아직 안 쓰인 사람이 또 결제하지 않게.
-  // 화면은 already 를 받으면 풀이를 다시 받아 이어 쓴다
-  if (userId) {
-    const { data: had } = await createServiceClient().from('saju_purchases').select('id')
-      .eq('user_id', userId).eq('product', body.product).eq('status', 'paid').eq('subject_hash', subject).limit(1);
-    if (had?.length) return NextResponse.json({ already: true });
-  }
+  // 화면은 already 를 받으면 결제창을 열지 않고 풀이를 다시 받는다 (새해 운세는 그 주문 번호로 연다)
+  const { data: had } = await createServiceClient().from('saju_purchases').select('order_id')
+    .eq('user_id', userId).eq('product', body.product).eq('status', 'paid').in('subject_hash', await subjectHashes(person))
+    .order('paid_at', { ascending: false }).limit(1);
+  if (had?.length) return NextResponse.json({ already: true, orderId: (had[0] as { order_id: string }).order_id });
 
   const product = PRODUCTS[body.product];
   const amount = priceOf(body.product);

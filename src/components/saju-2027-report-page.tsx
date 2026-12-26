@@ -10,6 +10,7 @@
  * 화면은 한지 디자인 (2026-12-24, docs/saju-hanji-spec.md): 먹색 머리 → 입력 → 내 2027(계산 편들) → 새해 운세 칸(겹테두리, 결제).
  */
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { track } from "@/lib/analytics";
 import { BirthDateInput } from "./saju-birth-input";
@@ -57,8 +58,20 @@ async function loadPayApp(): Promise<PayAppLite | null> {
   return w.PayApp ?? null;
 }
 
-export function Saju2027ReportPage() {
+/** 결제 앞뒤에 보이는 안내 — 문구는 에이전트 + agy 검토를 거친다 */
+const COPY = {
+  loginFirst: "결제한 풀이를 다시 열 수 있도록 로그인한 계정에 남겨 둬요.",
+  loginButton: (price: string) => `로그인하고 2027 새해 운세 보기 · ${price}`,
+  reopen: "이 계정으로 로그인해 같은 생일을 넣으면 다른 기기에서도 다시 열려요.",
+  // 취소·실패로 확정된 주문에만 쓴다 — 통보를 기다리는 주문(pending)에 쓰면 돈이 나갔는데 안 나갔다고 말하게 된다
+  notPaid: "결제가 끝나지 않아서 돈은 나가지 않았어요. 다시 하려면 아래 결제 버튼을 눌러 주세요.",
+  refunded: "환불된 주문이에요. 다시 보려면 아래 결제 버튼을 눌러 주세요.",
+  otherDevice: "주문한 화면에서는 결제가 확인되면 저절로 열려요. 이 기기에서 보려면 주문할 때 쓴 계정으로 로그인하고 같은 생일을 넣어 주세요.",
+};
+
+export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean }) {
   const pw = usePaywall();
+  const router = useRouter();
   const [f, setF] = useState({ year: "", month: "", day: "", hour: "" as string, sex: "" as "" | "male" | "female" });
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -106,12 +119,16 @@ export function Saju2027ReportPage() {
       try {
         const res = await fetch("/api/saju/2027-report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ person: p, orderId: order, situation: sit, love: lv }) });
         clearTimeout(slow);
+        const d = await res.json().catch(() => ({})) as { data?: Report2027Data; text?: Report2027Text; chart?: Report2027Chart; error?: string; status?: string };
+        // 취소·실패한 주문은 기다리지 않는다 — 예전에는 "문자에서 결제해 주세요" 가 10분 떠 있고 입력 칸이 사라졌다
+        if (res.status === 402 && d.status && d.status !== "pending") { setWaiting(null); setErr(d.status === "refunded" ? COPY.refunded : COPY.notPaid); return; }
+        // 다른 기기(로그인 안 한 폰)에서 결제하고 넘어온 경우
+        if (res.status === 401) { setWaiting(null); setErr(COPY.otherDevice); return; }
         if (res.status === 402 && tries < PAID_WAIT_TRIES) {
           setWaiting("폰으로 온 페이앱 문자에서 결제해 주세요. 결제가 끝나면 이 화면에서 바로 열려요.");
           setTimeout(tick, PAID_WAIT_MS);
           return;
         }
-        const d = await res.json() as { data?: Report2027Data; text?: Report2027Text; chart?: Report2027Chart; error?: string };
         if (res.ok && d.data && d.text) { setPaid({ data: d.data, text: d.text, chart: d.chart }); setWaiting(null); track("saju_pay_success", ev(pw, "report2027", { reading: "page", via: "payapp" })); return; }
         setWaiting(null);
         setErr(res.status === 402
@@ -130,7 +147,20 @@ export function Saju2027ReportPage() {
 
   // 결제를 시작했거나 결제하고 돌아온 경우 (?order=) — 이 기기에 남긴 생일로 기다렸다 연다
   useEffect(() => {
-    const order = new URLSearchParams(window.location.search).get("order");
+    const q = new URLSearchParams(window.location.search);
+    const order = q.get("order");
+    // 로그인하고 돌아온 경우 — 가기 전에 넣어 둔 생일로 다시 연다 (이미 산 계정이면 풀이가 바로 열린다)
+    if (!order && q.get("back") === "1") {
+      let back: Person | null = null;
+      try { back = JSON.parse(window.sessionStorage.getItem(PENDING_KEY) ?? "null") as Person | null; } catch { /* ignore */ }
+      try {
+        const v = window.sessionStorage.getItem(PENDING_SIT_KEY); if ((SITUATIONS as readonly string[]).includes(v ?? "")) setSituation(v as Situation);
+        const l = window.sessionStorage.getItem(PENDING_LOVE_KEY); if (isLoveStatus(l)) setLove(l);
+        window.history.replaceState(window.history.state, "", window.location.pathname);
+      } catch { /* ignore */ }
+      if (back) void runPreview(back);
+      return;
+    }
     if (!order) return;
     let p: Person | null = null;
     try { p = JSON.parse(window.sessionStorage.getItem(PENDING_KEY) ?? "null") as Person | null; } catch { /* ignore */ }
@@ -152,10 +182,18 @@ export function Saju2027ReportPage() {
     const p: Person = e
       ? { year: y, month: m, day: d, hour: e.hour, minute: e.hour === null ? 0 : (e.minute ?? 0), sex: f.sex, longitudeE: e.longitudeE, dayBoundaryRule: e.dayBoundaryRule }
       : { year: y, month: m, day: d, hour: t.hour, minute: t.minute, sex: f.sex, longitudeE: 127.0, dayBoundaryRule: "midnight" };
+    await runPreview(p);
+  }
+
+  /** 그 생일의 맛보기를 받는다. 로그인한 계정이 이 생일로 이미 샀으면 서버가 풀이를 바로 돌려준다 (주문 번호 없이도) */
+  async function runPreview(p: Person) {
     setBusy(true); setErr(null);
+    // 산 풀이가 아직 안 쓰였으면 같은 요청 안에서 쓴다 (30초~1분) — 몇 초 넘게 걸리면 쓰는 중이라고 알린다
+    const slow = setTimeout(() => setWaiting("내 계산값으로 새해 운세를 쓰는 중이에요. 1분쯤 걸려요."), 2500);
     try {
-      const res = await fetch("/api/saju/2027-report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ person: p }) });
-      const data = await res.json() as { teaser?: Report2027Teaser; dayStem?: Stem; error?: string; admin?: boolean };
+      const res = await fetch("/api/saju/2027-report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ person: p, situation, love }) });
+      const data = await res.json() as { teaser?: Report2027Teaser; dayStem?: Stem; error?: string; admin?: boolean; data?: Report2027Data; text?: Report2027Text; chart?: Report2027Chart };
+      if (res.ok && data.data && data.text) { setPerson(p); setPaid({ data: data.data, text: data.text, chart: data.chart }); return; }
       if (!res.ok || !data.teaser) { setErr(data.error ?? "다시 해 주세요."); return; }
       setPerson(p); setTeaser(data.teaser); setDayStem(data.dayStem ?? null); setAdmin(!!data.admin);
       const order = new URLSearchParams(window.location.search).get("order");
@@ -163,7 +201,18 @@ export function Saju2027ReportPage() {
       track("saju_lock_view", ev(pw, "report2027", { reading: "page", place: "report", hour: p.hour !== null }));
       setTimeout(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
     } catch { setErr("인터넷 연결이 잠깐 끊겼어요. 다시 눌러 주세요."); }
-    finally { setBusy(false); }
+    finally { clearTimeout(slow); setWaiting(w => (w && w.startsWith("내 계산값으로") ? null : w)); setBusy(false); }
+  }
+
+  /** 결제는 로그인한 계정에 붙는다 — 넣어 둔 생일·상황을 남기고 로그인하러 간다. 돌아오면(?back=1) 그 생일로 다시 연다 */
+  function goLogin() {
+    track("saju_login_prompt", { type: "report2027" });
+    try {
+      if (person) window.sessionStorage.setItem(PENDING_KEY, JSON.stringify(person));
+      if (situation) window.sessionStorage.setItem(PENDING_SIT_KEY, situation); else window.sessionStorage.removeItem(PENDING_SIT_KEY);
+      if (love) window.sessionStorage.setItem(PENDING_LOVE_KEY, love); else window.sessionStorage.removeItem(PENDING_LOVE_KEY);
+    } catch { /* ignore */ }
+    router.push(`/auth/login?next=${encodeURIComponent("/saju/2027/report?back=1")}`);
   }
 
   /** 운영자 계정 — 결제 없이 연다. 권한은 서버가 로그인 쿠키로 다시 본다 */
@@ -187,8 +236,13 @@ export function Saju2027ReportPage() {
     try { vid = window.localStorage.getItem("mn_vid"); } catch { /* ignore */ }
     const res = await fetch("/api/pay/payapp/order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ person, visitorId: vid ?? undefined }) });
     if (res.status === 503) return { kind: "failed", reason: "not_configured" };
+    // 로그인이 풀렸으면 로그인으로 보낸다 (주문은 계정에 붙는다)
+    if (res.status === 401) { goLogin(); return { kind: "cancelled" }; }
     if (!res.ok) return { kind: "failed", reason: "order" };
-    const { params } = await res.json() as { orderId: string; params: Record<string, string> };
+    const made = await res.json() as { already?: boolean; orderId: string; params: Record<string, string> };
+    // 이 계정이 이 생일로 이미 샀다 — 결제창을 열지 않고 그 주문으로 연다
+    if (made.already) { setSheet(false); waitForPaid(person, made.orderId, situation, love); return { kind: "cancelled" }; }
+    const { params } = made;
     try {
       window.sessionStorage.setItem(PENDING_KEY, JSON.stringify(person));
       if (situation) window.sessionStorage.setItem(PENDING_SIT_KEY, situation); else window.sessionStorage.removeItem(PENDING_SIT_KEY);
@@ -324,9 +378,13 @@ export function Saju2027ReportPage() {
               })}
             </div>
             <div style={{ marginTop: 18 }}>
-              <GoldButton pay onClick={() => { setSheet(true); track("saju_unlock_click", ev(pw, "report2027", { reading: "page", place: "report", situation: situation ?? "none" })); }}>
-                {`2027 새해 운세 보기 · ${won(price)}`}
+              <GoldButton pay onClick={() => {
+                track("saju_unlock_click", ev(pw, "report2027", { reading: "page", place: "report", situation: situation ?? "none" }));
+                if (loggedIn) setSheet(true); else goLogin();
+              }}>
+                {loggedIn ? `2027 새해 운세 보기 · ${won(price)}` : COPY.loginButton(won(price))}
               </GoldButton>
+              {!loggedIn && <HanjiNote style={{ marginTop: 10, textAlign: "center" }}>{COPY.loginFirst}</HanjiNote>}
               {admin && (
                 <button type="button" onClick={openAsAdmin} style={{ ...hanjiButton(false), width: "100%", marginTop: 10 }}>운영자 계정으로 열기</button>
               )}
@@ -346,7 +404,7 @@ export function Saju2027ReportPage() {
 
       {sheet && teaser && (
         <CheckoutSheet product="report2027" pw={pw} reading="page" lockedTitles={teaser.lockedTitles}
-          subjectNote="결제한 생일로 이 기기에서 다시 열 수 있어요."
+          subjectNote={COPY.reopen}
           payWith={() => payWithPayApp()}
           onClose={() => setSheet(false)}
           onUnlocked={() => setSheet(false)} />

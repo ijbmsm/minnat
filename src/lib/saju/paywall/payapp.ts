@@ -55,10 +55,5 @@ export function checkFeedback(
   return { ok: true, orderId, state: payappState(form.pay_state), mulNo: (form.mul_no ?? '').slice(0, 40) };
 }
 
-/** 누구의 풀이인지 — 생일 원문 대신 해시만 주문에 남긴다 */
-export async function subjectHash(p: { year: number; month: number; day: number; hour: number | null; minute: number; sex: string; longitudeE: number }): Promise<string> {
-  const s = [p.year, p.month, p.day, p.hour ?? 'x', p.minute, p.sex, p.longitudeE.toFixed(2)].join('|');
-  const salt = process.env.SAJU_SUBJECT_SALT ?? 'drinkplace-2027';
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${salt}|${s}`));
-  return Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
-}
+// 누구의 풀이인지(생일 해시)는 paywall/subject.ts 한 곳에서 정한다
+export { subjectHash } from './subject';
