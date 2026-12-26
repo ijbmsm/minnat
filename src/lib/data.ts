@@ -9,15 +9,31 @@ import type { BoardCase } from "@/lib/camp-board";
 import type { Issue, IssueEvent, MemberIssue, Politician, ScoreSnapshot, PresidentProfile, PresidentFull, PresidentPromise, PromiseNews, CreditEvent, SimilarCase, Camp } from "@/types";
 import { throwIfDbDown } from "@/lib/db-errors";
 
+/**
+ * 목록용 issues 칸 — 상세 화면만 쓰는 무거운 칸을 뺀다.
+ * 2026-12-24 실측: 행 평균 2,309바이트 중 ai_analysis 가 985바이트(43%). ai_analysis 는
+ * issue-detail-page(getIssueById) 만 읽고, validation_*·verification_note·prompt_hash·
+ * analyzer_version·raw_article_id·model 은 화면 어디에서도 안 읽는다.
+ * 빠진 칸은 null 로 채워 Issue 모양을 지킨다(목록 화면이 우연히 읽어도 '없음'으로 보이게).
+ */
+export const ISSUE_LIST_COLUMNS =
+  "id, title, summary, category, camp, politician_id, severity, impact_scope, source_tier, source_url, source_name, raw_score, weighted_score, published_at, created_at, verified, cross_verified_sources, actor_name, actor_party, trust_level, criminal_stage, coverage_count, headline_days, is_archive, position_weight, event_id, institutional_stage, easy";
+
+function asListIssues(rows: unknown[] | null): Issue[] {
+  return (rows ?? []).map((r) => ({ ai_analysis: null, verification_note: null, ...(r as object) })) as Issue[];
+}
+
 export async function getIssues(options?: {
   camp?: string;
   category?: string;
   limit?: number;
+  /** "list" 면 ISSUE_LIST_COLUMNS 만 받는다. 공개 /api/issues 는 지금처럼 전체를 준다 */
+  columns?: "all" | "list";
 }): Promise<Issue[]> {
   const supabase = createPublicClient();
   let query = supabase
     .from("issues")
-    .select("*")
+    .select(options?.columns === "list" ? ISSUE_LIST_COLUMNS : "*")
     .order("published_at", { ascending: false });
 
   if (options?.camp) {
@@ -35,7 +51,7 @@ export async function getIssues(options?: {
     console.error("[data] getIssues error:", error.message);
     return [];
   }
-  return data as Issue[];
+  return options?.columns === "list" ? asListIssues(data) : (data as unknown as Issue[]);
 }
 
 /**
@@ -107,7 +123,7 @@ export async function getIssuesByPolitician(name: string): Promise<Issue[]> {
   const supabase = createPublicClient();
   const { data, error } = await supabase
     .from("issues")
-    .select("*")
+    .select(ISSUE_LIST_COLUMNS)
     .eq("actor_name", name)
     .is("event_id", null)
     .order("published_at", { ascending: false });
@@ -116,7 +132,7 @@ export async function getIssuesByPolitician(name: string): Promise<Issue[]> {
     console.error("[data] getIssuesByPolitician error:", error.message);
     return [];
   }
-  return data as Issue[];
+  return asListIssues(data);
 }
 
 /** 이 정치인 이름으로 잡힌 이슈 수 — 행은 받지 않는다 (메타데이터·색인 여부 판단용) */
