@@ -15,7 +15,7 @@ import { subjectHash } from '@/lib/saju/paywall/payapp';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
 
-const Body = z.object({ person: PersonSchema, product: z.enum(['full', 'trio']) });
+const Body = z.object({ person: PersonSchema, product: z.enum(['full', 'duo', 'compat']) });
 
 async function adminUserId(): Promise<string | null> {
   try {

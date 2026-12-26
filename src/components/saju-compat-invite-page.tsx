@@ -323,7 +323,7 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
             <PassItOn form={withDefaultSex(form, needSex)} relation={invite.relation} />
             {result ? (
               <>
-                {/* 계정마다 첫 초대 궁합 하나는 풀이 전체가 무료. 그다음부터는 첫 편까지 열리고 나머지는 내 생일로 산 묶음이 연다 */}
+                {/* 계정마다 첫 초대 궁합 하나는 풀이 전체가 무료. 그다음부터는 첫 편까지 열리고 나머지는 내 생일로 산 궁합 풀이가 연다 */}
                 <GatedSections reading="compat" numbered={false}
                   sections={nameCompatSections(result.sections, result.textA, '나', invite.inviter.name?.trim() || '상대')}
                   subject={result.readingId ?? result.cacheKey ?? token}

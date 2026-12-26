@@ -8,7 +8,7 @@ import { createServiceClient } from '@/lib/supabase/service';
 
 export async function GET(req: NextRequest): Promise<NextResponse> {
   const orderId = (req.nextUrl.searchParams.get('order') ?? '').slice(0, 80);
-  if (!/^sj_(full|trio)_[a-z0-9]+_[0-9a-f]{12}$/.test(orderId)) return NextResponse.json({ error: 'bad_order' }, { status: 400 });
+  if (!/^sj_(full|duo|compat)_[a-z0-9]+_[0-9a-f]{12}$/.test(orderId)) return NextResponse.json({ error: 'bad_order' }, { status: 400 });
   const { data: { user } } = await (await createClient()).auth.getUser();
   if (!user) return NextResponse.json({ error: 'login' }, { status: 401 });
   const { data } = await createServiceClient().from('saju_purchases').select('status, product')

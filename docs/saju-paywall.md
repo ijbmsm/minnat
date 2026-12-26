@@ -47,3 +47,8 @@
 `saju_lock_view` → `saju_unlock_click` → `saju_checkout_view` → `saju_pay_click` → `saju_pay_success`/`saju_pay_fail`,
 결제 화면을 그냥 닫으면 `saju_checkout_exit`, 이어서 한 번만 묻는 `saju_exit_reason`(price·trust·enough·later). props: product, price.
 깔때기: `select * from saju_paywall_funnel order by day_kst desc;` (supabase/058-saju-paywall.sql)
+
+
+## 2026-12-27 — 궁합을 따로 뗐다
+
+사용자: "연애운, 직업·재물운 하나에 1000원이고 궁합은 따로잖아". 상품은 넷이다: 2027 새해 운세 · 종합 사주 풀이 · 연애·직업 묶음(`duo`) · 궁합 풀이(`compat`), 전부 1,000원. 예전 `trio`(연애·직업·궁합 한 묶음)는 팔린 적이 없어 옮길 주문이 없었다. 주문 번호는 `sj_duo_…`·`sj_compat_…` — 상품을 더하면 주문 번호를 검사하는 곳 넷(`payapp.ts` 통보, `status` 라우트, `saju-paywall.tsx` `ORDER_RE`, `order`·`admin-open` 의 enum)을 같이 고친다.

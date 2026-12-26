@@ -49,7 +49,7 @@ export function checkFeedback(
   if (form.userid !== cfg.userid) return { ok: false, reason: 'userid' };
   if (form.linkkey !== cfg.linkkey || form.linkval !== cfg.linkval) return { ok: false, reason: 'link' };
   const orderId = form.var1 ?? '';
-  if (!/^sj_(report2027|full|trio)_[a-z0-9]+_[0-9a-f]{12}$/.test(orderId)) return { ok: false, reason: 'order_id' };
+  if (!/^sj_(report2027|full|duo|compat)_[a-z0-9]+_[0-9a-f]{12}$/.test(orderId)) return { ok: false, reason: 'order_id' };
   if (!order) return { ok: false, reason: 'no_order', orderId };
   if (Number(form.price) !== order.amount) return { ok: false, reason: 'price', orderId };
   return { ok: true, orderId, state: payappState(form.pay_state), mulNo: (form.mul_no ?? '').slice(0, 40) };

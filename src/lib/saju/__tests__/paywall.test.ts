@@ -10,7 +10,7 @@ const ALL = ['full', 'love', 'career', 'compat'] as const;
 
 describe('사주 상품표 (2026-12-24 사용자 결정)', () => {
   it('상품은 셋, 전부 1,000원 — 페이앱 최소 결제 금액 아래로 내려가지 않는다', () => {
-    expect(Object.keys(PRODUCTS).sort()).toEqual(['full', 'report2027', 'trio']);
+    expect(Object.keys(PRODUCTS).sort()).toEqual(['compat', 'duo', 'full', 'report2027']);
     for (const id of Object.keys(PRODUCTS) as (keyof typeof PRODUCTS)[]) {
       expect(priceOf(id)).toBe(1000);
       expect(priceOf(id)).toBeGreaterThanOrEqual(1000);
@@ -18,8 +18,9 @@ describe('사주 상품표 (2026-12-24 사용자 결정)', () => {
     expect(PRODUCTS.report2027.name).toBe('2027 새해 운세');
   });
   it('종합 풀이는 종합 상품이, 연애·직업·궁합은 묶음 하나가 연다', () => {
-    expect(PRODUCT_FOR).toEqual({ full: 'full', love: 'trio', career: 'trio', compat: 'trio' });
-    expect(PRODUCTS.trio.unlocks.sort()).toEqual(['career', 'compat', 'love']);
+    expect(PRODUCT_FOR).toEqual({ full: 'full', love: 'duo', career: 'duo', compat: 'compat' });
+    expect(PRODUCTS.duo.unlocks.sort()).toEqual(['career', 'love']);
+    expect(PRODUCTS.compat.unlocks).toEqual(['compat']);
   });
   it('무료 라벨은 실제 섹션 라벨에 있다 (라벨이 바뀌면 여기서 걸린다)', () => {
     for (const t of ['full', 'love', 'career'] as const) {
@@ -44,14 +45,16 @@ describe('잠금 판정', () => {
   it('산 사람에게는 다 열린다. 묶음은 연애·직업·궁합을 함께 연다', () => {
     expect(lockPlan('full', secs(SECTION_TITLES.full), new Set(['full']), ALL).every(p => p === null)).toBe(true);
     for (const t of ['love', 'career'] as const) {
-      expect(lockPlan(t, secs(SECTION_TITLES[t]), new Set(['trio']), ALL).every(p => p === null)).toBe(true);
+      expect(lockPlan(t, secs(SECTION_TITLES[t]), new Set(['duo']), ALL).every(p => p === null)).toBe(true);
       // 다른 상품을 가졌다고 열리지 않는다
-      expect(lockPlan(t, secs(SECTION_TITLES[t]), new Set(['full']), ALL).filter(p => p === 'trio').length).toBe(5); // 네 편 + 끝의 해볼 것
+      expect(lockPlan(t, secs(SECTION_TITLES[t]), new Set(['full']), ALL).filter(p => p === 'duo').length).toBe(5); // 네 편 + 끝의 해볼 것
     }
-    expect(lockPlan('compat', secs(COMPAT_SECTION_TITLES), new Set(['trio']), ALL).every(p => p === null)).toBe(true);
+    expect(lockPlan('compat', secs(COMPAT_SECTION_TITLES), new Set(['compat']), ALL).every(p => p === null)).toBe(true);
+    // 연애·직업 묶음을 사도 궁합은 열리지 않는다 (2026-12-27 궁합 분리)
+    expect(lockPlan('compat', secs(COMPAT_SECTION_TITLES), new Set(['duo']), ALL).some(p => p === 'compat')).toBe(true);
   });
   it('라벨 없는 옛 저장분은 앞에서부터 센다', () => {
-    expect(lockPlan('career', [{}, {}, {}], new Set(), ALL)).toEqual([null, 'trio', 'trio']);
+    expect(lockPlan('career', [{}, {}, {}], new Set(), ALL)).toEqual([null, 'duo', 'duo']);
   });
 });
 
@@ -59,14 +62,14 @@ describe('서버가 잠긴 편의 본문을 뺀다 (2026-12-24 유료 전환)', 
   const full = (labels: string[]): { label: string; title: string; body: string; locked?: boolean }[] => labels.map(label => ({ label, title: `${label} 제목`, body: `${label} 본문` }));
   it('종합·연애·직업·궁합을 판다. 오늘의 사주는 팔지 않는다', () => {
     expect([...SOLD_READINGS].sort()).toEqual(['career', 'compat', 'full', 'love']);
-    expect(soldProducts().map(p => p.id).sort()).toEqual(['full', 'report2027', 'trio']);
+    expect(soldProducts().map(p => p.id).sort()).toEqual(['compat', 'duo', 'full', 'report2027']);
   });
   it('사지 않은 사람: 무료 편만 본문이 있고, 잠긴 편은 라벨·제목만 남는다', () => {
     const out = veilSections('love', full(SECTION_TITLES.love), false);
     expect(out.filter(x => !x.locked).map(x => x.label)).toEqual(FREE_LABELS.love);
     for (const x of out.filter(y => y.locked)) { expect(x.body).toBe(''); expect(x.title).not.toBe(''); }
     expect(JSON.stringify(out)).not.toContain('인연 본문');
-    expect(lockedPlan('love', out).filter(p => p === 'trio')).toHaveLength(5);
+    expect(lockedPlan('love', out).filter(p => p === 'duo')).toHaveLength(5);
   });
   it('산 사람·유료 전환 전에 받아 둔 사람(open)은 전부 그대로', () => {
     const src = full(SECTION_TITLES.full);
@@ -80,7 +83,7 @@ describe('서버가 잠긴 편의 본문을 뺀다 (2026-12-24 유료 전환)', 
   it('결제 통보: 종합·묶음 주문 번호도 받는다. 모르는 상품은 거절', () => {
     const cfg = { userid: 'u', linkkey: 'k', linkval: 'v' };
     const form = (id: string) => ({ userid: 'u', linkkey: 'k', linkval: 'v', var1: id, price: '1000', pay_state: '4', mul_no: '7' });
-    for (const p of ['full', 'trio', 'report2027']) {
+    for (const p of ['full', 'duo', 'compat', 'report2027']) {
       expect(checkFeedback(form(`sj_${p}_abc123_0123456789ab`), cfg, { amount: 1000 }).ok).toBe(true);
     }
     expect(checkFeedback(form('sj_other_abc123_0123456789ab'), cfg, { amount: 1000 }).reason).toBe('order_id');

@@ -84,7 +84,7 @@ async function loadPayApp(): Promise<PayAppLite | null> {
   return w.PayApp ?? null;
 }
 
-const ORDER_RE = /^sj_(full|trio)_[a-z0-9]+_[0-9a-f]{12}$/;
+const ORDER_RE = /^sj_(full|duo|compat)_[a-z0-9]+_[0-9a-f]{12}$/;
 const PAID_WAIT_MS = 4000;
 const PAID_WAIT_TRIES = 150; // 4초 x 150 = 10분 — 문자 링크로 폰에서 결제하는 동안 기다린다
 

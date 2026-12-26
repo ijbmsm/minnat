@@ -97,7 +97,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   // 같은 두 사람·같은 관계는 해가 바뀌어도, 점수 기준이 바뀌어도 다시 무료 (예전 키로 본 것도 포함)
   const seen = refresh ? null : await findSeenCompat(supabase, user.id, cacheKey, seenPattern);
 
-  // 두 단계 쓰기 — 묶음을 사지 않은 사람에게는 첫 편 본문 + 나머지 제목만 (paywall/two-stage.ts)
+  // 두 단계 쓰기 — 궁합 풀이를 사지 않은 사람에게는 첫 편 본문 + 나머지 제목만 (paywall/two-stage.ts)
   const twoStage = isTwoStage('compat');
   const open = await readingOpenFor(user.id, 'compat', { ...a, minute: a.minute ?? 0 }, b);
   const labels = COMPAT_FEATURE.sections.map(x => x.label);
@@ -176,7 +176,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
   const response: CompatResponse = {
     cacheKey, cached: result.cached, analysis, tier, textA,
-    // 궁합은 '나'(A) 쪽 생일로 산 묶음이 연다. 유료 전환 전에 같은 상대와 본 궁합, 첫 초대 궁합은 열려 있다
+    // 궁합은 '나'(A) 쪽 생일로 산 궁합 풀이가 연다. 유료 전환 전에 같은 상대와 본 궁합, 첫 초대 궁합은 열려 있다
     sections: veilSections('compat', sections, open),
     ...(readingId ? { readingId } : {}),
     credit: result.credit,
