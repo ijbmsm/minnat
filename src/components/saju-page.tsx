@@ -524,9 +524,10 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
     return null;
   };
 
-  const load = useCallback(async (refresh = false) => {
+  // quiet: 덜 쓰인 편(pending)을 기다리며 다시 받을 때 — 로딩 화면으로 바꾸지 않고 보던 글을 그대로 둔다
+  const load = useCallback(async (refresh = false, quiet = false) => {
     if (!birth) { setErr('친구가 공유한 풀이예요. 내 사주를 보려면 아래에 생일을 넣어 주세요.'); return; }
-    setLoading(true); setErr(null); setLimitNote(null); setResumed(false);
+    if (!quiet) { setLoading(true); setErr(null); setLimitNote(null); setResumed(false); }
     const payload = payloadOf(birth);
     const since = new Date().toISOString();
     const before = reading?.sections[0]?.body;
@@ -679,6 +680,7 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
                   subject={birth ? [birth.year, birth.month, birth.day, birth.hour ?? 'x', birth.minute ?? 'x', birth.sex].join('-') : 'shared'}
                   person={birth ? { year: birth.year, month: birth.month, day: birth.day, hour: birth.hour, minute: birth.minute ?? 0, sex: birth.sex, longitudeE: birth.longitudeE, dayBoundaryRule: birth.dayBoundaryRule } : null}
                   onPaid={() => { void load(); }}
+                  onPending={() => { void load(false, true); }}
                   renderOpen={(s: ReadingSection, i: number) => <HanjiSectionCard section={s} index={i} data={hanji} />} />
               </>}
           {birth && (() => {

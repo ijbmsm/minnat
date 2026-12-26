@@ -49,10 +49,12 @@ describe('두 단계로 쓰기 (2026-12-24) — 사지 않은 사람에게는 �
     expect(previewMaxTokens(11600, 11, 3)).toBeLessThan(11600);
     expect(previewMaxTokens(6090, 5, 1)).toBeLessThan(6090 / 2);
   });
-  it('산 사람이라도 아직 안 쓰인 편은 빈 채로 그리지 않고 잠긴 줄로 둔다', () => {
-    const out = veilSections('love', preview('love'), true);
-    expect(out.filter(x => x.locked).map(x => x.label)).toEqual(['인연', '타이밍', '피할 유형', '무기', '해볼 것']);
-    expect(out[0].locked).toBeUndefined();
+  // 2026-12-27: 예전에는 잠긴 줄(locked)로 내려서 돈을 낸 사람이 결제 버튼을 또 봤다 → "쓰는 중"(pending)으로
+  it('산 사람이라도 아직 안 쓰인 편은 빈 채로 그리지 않는다 — 쓰는 중으로 둔다', () => {
+    const out = veilSections('love', preview('love'), true) as { label?: string; locked?: boolean; pending?: boolean }[];
+    expect(out.filter(x => x.pending).map(x => x.label)).toEqual(['인연', '타이밍', '피할 유형', '무기', '해볼 것']);
+    expect(out.some(x => x.locked)).toBe(false);
+    expect(out[0].pending).toBeUndefined();
   });
   it('계정당 하루 새 풀이는 기본 3편', () => {
     expect(freeDailyLimit()).toBe(3);

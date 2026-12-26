@@ -418,6 +418,7 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
                     // 결제창으로 떠나기 전에 두 사람 입력을 남겨, 돌아오면 같은 궁합을 바로 다시 연다
                     onLeave={() => { if (!saved) { try { sessionStorage.setItem('saju:compat-form', JSON.stringify({ a: formA, b: formB, relation, mode: 'both', resume: true })); } catch { /* ignore */ } } }}
                     onPaid={() => { if (saved) void reopenSaved(); else void handleSubmit(); }}
+                    onPending={() => { if (saved) void reopenSaved(); else void handleSubmit(); }}
                     renderOpen={(s, i) => <CompatReadingSection section={s} index={i} name={COMPAT_SECTION_TITLES[i]} />} />
                 : loggedIn
                   ? loading

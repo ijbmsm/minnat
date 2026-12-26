@@ -7,7 +7,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { veilSections } from '@/lib/saju/paywall/catalog';
 import { inviteCompatWillOpen, readingOpenFor } from '@/lib/saju/paywall/entitle';
-import { freeCount, isTwoStage, previewMaxTokens, previewSuffix } from '@/lib/saju/paywall/two-stage';
+import { freeCount, isTwoStage, mergeRest, previewMaxTokens, previewSuffix, restSuffix } from '@/lib/saju/paywall/two-stage';
+import { continueIfOwned } from '@/lib/saju/paywall/continue';
+import { generationLock } from '@/lib/saju/generating';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
@@ -85,7 +87,25 @@ export async function POST(
     parse: parseFittedSections(COMPAT_FEATURE.sections.map(s => s.label), `compat:invite:${invite.relation}`),
   });
   if (!gen.ok) return NextResponse.json(gen.body, { status: gen.status });
-  const { sections, cached } = gen;
+  const { cached } = gen;
+  // 캐시에 맛보기만 있던 궁합(보낸 사람이 먼저 같은 두 생일로 봤을 때)도, 전부 열릴 사람이 있으면 나머지를 이어 쓴다.
+  // 예전에는 맛보기를 그대로 돌려줘서 "첫 초대 궁합은 전체 무료" 인데 잠겨 나왔고, 초대 화면에서 결제해도 안 열렸다 (2026-12-27 플랜 5 W2)
+  const cont = await continueIfOwned<CompatSectionLike>({
+    reading: 'compat', open: writeFull, sections: gen.sections, lock: generationLock(supabase, cacheKey),
+    writeRest: async (secs) => {
+      await reserveLLMCall(user.id, { paid: true });
+      const todo = secs.filter(x => !x.body.trim()).map(x => x.label ?? '');
+      const raw = (await callSajuLLM({ label: `compat:invite:${invite.relation}:rest`, system, user: userMsg + restSuffix(secs), maxTokens: COMPAT_MAX_TOKENS })).text;
+      return mergeRest(secs, parseFittedSections(todo, `compat:invite:${invite.relation}:rest`)(raw));
+    },
+    persist: async (secs) => { await cacheSet(cacheKey, JSON.stringify(secs)); },
+  });
+  if (cont.state === 'failed') {
+    if (cont.error instanceof MonthlyCapError) return NextResponse.json({ error: 'monthly_cap', message: '지금 풀이를 쓸 수 없어요. 잠시 뒤 다시 열어 주세요.' }, { status: 503 });
+    console.error(`[saju] 초대 궁합 이어 쓰기 실패 ${cacheKey}: ${cont.error instanceof Error ? cont.error.message : cont.error}`);
+    return NextResponse.json({ error: SAJU_ERROR.aiFailed, message: '나머지 풀이를 쓰다 멈췄어요. 다시 열어 주세요.' }, { status: 502 });
+  }
+  const sections = cont.sections;
 
   // 양쪽 저장 — B 는 세션 클라이언트, A 는 service 클라이언트 (RLS 상 남의 행)
   const svc = createServiceClient();

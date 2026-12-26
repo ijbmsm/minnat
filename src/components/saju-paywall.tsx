@@ -164,9 +164,11 @@ interface GatedProps<S extends SectionLike & { title: string }> {
   onPaid?: () => void;
   /** 결제창으로 떠나기 직전 — 돌아왔을 때 화면을 되살릴 값을 남긴다 */
   onLeave?: () => void;
+  /** 열려 있지만 아직 안 쓰인 편(pending)이 있을 때 몇 초마다 — 풀이를 다시 받는다 (서버가 이어 쓰거나, 쓰는 중이면 기다리라고 답한다) */
+  onPending?: () => void;
 }
 
-export function GatedSections<S extends SectionLike & { title: string }>({ reading, sections, subject, renderOpen, numbered = true, enabled = true, person, onPaid, onLeave }: GatedProps<S>) {
+export function GatedSections<S extends SectionLike & { title: string }>({ reading, sections, subject, renderOpen, numbered = true, enabled = true, person, onPaid, onLeave, onPending }: GatedProps<S>) {
   const pw0 = usePaywall();
   const pw = enabled ? pw0 : { ...pw0, on: false };
   // 서버가 잠가서 내려 준 편만 잠긴 줄로 그린다 — 화면이 따로 판정하지 않는다
@@ -243,7 +245,23 @@ export function GatedSections<S extends SectionLike & { title: string }>({ readi
     return () => { stop = true; if (timer) clearTimeout(timer); };
   }, [hasLocked]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!pw.on || lockedIdx.length === 0) return <>{sections.map((s, i) => <Fragment2 key={i}>{renderOpen(s, i)}</Fragment2>)}</>;
+  // 산 풀이가 아직 덜 쓰였다 — 잠금 줄이 아니라 "쓰는 중" 으로 그리고, 몇 초마다 다시 받는다 (2026-12-27 플랜 5 W2)
+  const pendingIdx = sections.map((s, i) => (s.pending ? i : -1)).filter(i => i >= 0);
+  const hasPending = pendingIdx.length > 0;
+  const onPendingRef = useRef(onPending);
+  onPendingRef.current = onPending;
+  const pendingTries = useRef(0);
+  useEffect(() => {
+    if (!hasPending) { pendingTries.current = 0; return; }
+    if (pendingTries.current >= PENDING_TRIES) return;
+    const t = setTimeout(() => { pendingTries.current++; onPendingRef.current?.(); }, PENDING_MS);
+    return () => clearTimeout(t);
+  }, [hasPending, sections]);
+  const openOrPending = (s: S, i: number) => s.pending
+    ? <PendingRow section={s} index={i} numbered={numbered} first={i === pendingIdx[0]} />
+    : renderOpen(s, i);
+
+  if (!pw.on || lockedIdx.length === 0) return <>{sections.map((s, i) => <Fragment2 key={i}>{openOrPending(s, i)}</Fragment2>)}</>;
 
   const firstLocked = lockedIdx[0];
   const open = (id: ProductId, place: string) => {
@@ -254,7 +272,7 @@ export function GatedSections<S extends SectionLike & { title: string }>({ readi
   return (
     <>
       {sections.map((s, i) => {
-        if (!plan[i]) return <Fragment2 key={i}>{renderOpen(s, i)}</Fragment2>;
+        if (!plan[i]) return <Fragment2 key={i}>{openOrPending(s, i)}</Fragment2>;
         return (
           <Fragment2 key={i}>
             {i === firstLocked && (
@@ -280,6 +298,25 @@ export function GatedSections<S extends SectionLike & { title: string }>({ readi
 }
 
 function Fragment2({ children }: { children: ReactNode }) { return <>{children}</>; }
+
+/** 덜 쓰인 풀이를 다시 묻는 간격과 횟수 — 6초 × 25 = 2분 30초 (이어 쓰기는 보통 1분 안에 끝난다) */
+const PENDING_MS = 6000;
+const PENDING_TRIES = 25;
+/** 문구는 에이전트 + agy 검토를 거친다 */
+export const PENDING_NOTE = "나머지 편을 쓰고 있어요. 다 쓰면 여기에 바로 나와요.";
+
+/** 열려 있지만 아직 안 쓰인 편 — 제목은 보이고 본문 자리에 "쓰는 중". 결제 버튼은 없다 */
+function PendingRow({ section, index, numbered, first }: { section: SectionLike & { title: string }; index: number; numbered: boolean; first: boolean }) {
+  return (
+    <>
+      {first && <p role="status" style={{ ...HANJI_TYPE.strong, margin: "0 0 14px", padding: "14px 12px", background: HANJI.paper, textAlign: "center" }}>{PENDING_NOTE}</p>}
+      <div style={{ padding: "14px 0", borderBottom: `1px solid ${HANJI.rule}`, opacity: 0.72 }}>
+        <p style={{ ...HANJI_TYPE.sub, margin: 0 }}>{numbered ? `${index + 1}. ` : ""}{section.label ?? ""}</p>
+        <p style={{ ...HANJI_TYPE.strong, margin: "4px 0 0" }}>{section.title}</p>
+      </div>
+    </>
+  );
+}
 
 /** 무료 구간이 끝나는 자리 — 테두리 없이 밝은 종이 한 장. 붉은색은 돈 내는 버튼에만 */
 function UnlockBox({ reading, offers, lockedCount, lockedLabels, onPick, waiting = false, onAdminOpen, adminBusy = false }: {

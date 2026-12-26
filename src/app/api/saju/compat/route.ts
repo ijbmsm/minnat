@@ -10,6 +10,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { veilSections } from '@/lib/saju/paywall/catalog';
 import { legacyReadingFor, readingOpenFor } from '@/lib/saju/paywall/entitle';
+import { continueIfOwned } from '@/lib/saju/paywall/continue';
 import { freeCount, isIncomplete, isTwoStage, mergeRest, previewMaxTokens, previewSuffix, restSuffix } from '@/lib/saju/paywall/two-stage';
 import { z } from 'zod';
 import type { CompatAnalysis } from '@/lib/saju/compat';
@@ -48,6 +49,8 @@ export interface CompatSection {
   shape?: 'lmr' | 'todos';
   /** 사지 않아 잠긴 편 — 본문 없이 라벨과 제목만 */
   locked?: boolean;
+  /** 열려 있지만 아직 안 쓰인 편 (산 직후 이어 쓰는 중) */
+  pending?: boolean;
 }
 
 export interface CompatResponse {
@@ -154,25 +157,27 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   });
 
   if (!result.ok) return NextResponse.json(result.body, { status: result.status });
-  // 산 사람인데 맛보기만 쓰여 있으면 나머지를 이어 쓴다
-  let sections = result.sections;
+  // 산 사람인데 맛보기만 쓰여 있으면 나머지를 이어 쓴다 — 풀이 라우트·초대 수락과 같은 함수 (paywall/continue.ts)
   let readingId = result.readingId;
-  if (twoStage && open && isIncomplete('compat', sections)) {
-    try {
+  const cont = await continueIfOwned<CompatSection>({
+    reading: 'compat', open, sections: result.sections, lock: generationLock(supabase, cacheKey),
+    writeRest: async (secs) => {
       await reserveLLMCall(user.id, { paid: true });
-      const todo = sections.filter(x => !x.body.trim()).map(x => x.label ?? '');
-      const raw = (await callSajuLLM({ label: `compat:${relation}:rest`, system, user: userMsg + restSuffix(sections), maxTokens: COMPAT_MAX_TOKENS })).text;
-      const merged = mergeRest(sections, parseFittedSections(todo, `compat:${relation}:rest`)(raw));
-      if (!merged) throw new Error('이어 쓴 편이 모자람');
-      sections = merged;
-      await cacheSet(cacheKey, JSON.stringify(sections));
-      readingId = (await save(sections)) ?? readingId;
-    } catch (err) {
-      if (err instanceof MonthlyCapError) return NextResponse.json({ error: 'monthly_cap', message: '지금 풀이를 쓸 수 없어요. 결제는 그대로 남아 있으니 잠시 뒤 다시 열어 주세요.' }, { status: 503 });
-      console.error(`[saju] 궁합 이어 쓰기 실패 ${cacheKey}: ${err instanceof Error ? err.message : err}`);
-      return NextResponse.json({ error: SAJU_ERROR.aiFailed, message: '나머지 풀이를 쓰다 멈췄어요. 결제는 그대로 남아 있으니 다시 열어 주세요.' }, { status: 502 });
-    }
+      const todo = secs.filter(x => !x.body.trim()).map(x => x.label ?? '');
+      const raw = (await callSajuLLM({ label: `compat:${relation}:rest`, system, user: userMsg + restSuffix(secs), maxTokens: COMPAT_MAX_TOKENS })).text;
+      return mergeRest(secs, parseFittedSections(todo, `compat:${relation}:rest`)(raw));
+    },
+    persist: async (secs) => {
+      await cacheSet(cacheKey, JSON.stringify(secs));
+      readingId = (await save(secs)) ?? readingId;
+    },
+  });
+  if (cont.state === 'failed') {
+    if (cont.error instanceof MonthlyCapError) return NextResponse.json({ error: 'monthly_cap', message: '지금 풀이를 쓸 수 없어요. 결제는 그대로 남아 있으니 잠시 뒤 다시 열어 주세요.' }, { status: 503 });
+    console.error(`[saju] 궁합 이어 쓰기 실패 ${cacheKey}: ${cont.error instanceof Error ? cont.error.message : cont.error}`);
+    return NextResponse.json({ error: SAJU_ERROR.aiFailed, message: '나머지 풀이를 쓰다 멈췄어요. 결제는 그대로 남아 있으니 다시 열어 주세요.' }, { status: 502 });
   }
+  const sections = cont.sections;
 
   const response: CompatResponse = {
     cacheKey, cached: result.cached, analysis, tier, textA,
