@@ -9,6 +9,7 @@ import type { Issue, IssueEvent, CreditEvent, Camp, EasyText, GlossaryEntry } fr
 import { EasyBlock, GlossaryProvider, GlossText, useFirsts } from "./glossary";
 import type { IssueFlow, FlowItem, IssueFigure } from "@/lib/data";
 import { tokens, sameWord, type Relation } from "@/lib/relations";
+import { recentPartyLabel } from "@/lib/party-label";
 import { CATEGORY_MAP, CAMP_COLORS, SOURCE_TIER_LABEL, CRIMINAL_STAGE_LABEL, CRIMINAL_STAGE_WEIGHT } from "@/lib/constants";
 import { calculateIssueScore, calculateNetEventScore } from "@/lib/score";
 import { NEWS_SPLIT, splitParagraphs } from "@/lib/paragraphs";
@@ -393,6 +394,8 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
 
   const config = CATEGORY_MAP[issue.category];
   const camp = CAMP_TOKENS[issue.camp];
+  // 칩 색은 진영, 글자는 본인의 실제 정당. 조국혁신당 대표 기사에 '더불어민주당'이라고 붙던 것 (2026-12-23 네이버 유입이 본 첫 화면)
+  const subjectParty = recentPartyLabel(issue.published_at, figures.find((f) => f.isSubject)?.partyName ?? null);
   const isArchive = config?.isArchive ?? false;
   const isScored = config?.isScored ?? false;
 
@@ -452,7 +455,7 @@ function IssueDetailInner({ issue, event, credits = [], flow = null, figures = [
             <div className="mb-4 flex flex-wrap gap-2">
               <Chip color={camp.text} bg={camp.bg} border={camp.border}>
                 <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: camp.dot }} />
-                {CAMP_COLORS[issue.camp].label}
+                {subjectParty ?? CAMP_COLORS[issue.camp].label}
               </Chip>
               <Chip color="var(--fg-2)" bg="var(--card)" border="var(--raised)">
                 {config?.label}
