@@ -107,7 +107,7 @@ describe('조사', () => {
 });
 
 // 2026-12-25 사용자: 입구 둘 — 운영자 계정도 손님과 같은 잠금 화면을 보고, "운영자 계정으로 열기" 가 0원 주문을 남겨야 열린다
-import { readingOpenFor } from '../paywall/entitle';
+import { PAID_SINCE, isLegacyRow, legacyReadingFor, readingOpenFor } from '../paywall/entitle';
 import { afterEach, vi } from 'vitest';
 
 describe('운영자 계정도 저절로 열리지 않는다', () => {
@@ -124,5 +124,23 @@ describe('운영자 계정도 저절로 열리지 않는다', () => {
   it('로그인하지 않았으면 열리지 않는다', async () => {
     vi.stubEnv('SAJU_ADMIN_USER_ID', 'admin-1');
     expect(await readingOpenFor(null, 'full', me)).toBe(false);
+  });
+});
+
+// 2026-12-27 사용자: "이전에 받았던 본문이면 그냥 바로 떠야지 왜 로딩을 하면서 다시 쓰고 있어?"
+// 유료 전환 전에 받아 둔 것은 "그 글" 이 열려 있다 — 새로 쓰는 글까지 무료가 되지는 않는다
+describe('받아 둔 풀이는 그 글만 열린다', () => {
+  it('전환 전에 저장된 줄만 예전 줄이다', () => {
+    const t = new Date(PAID_SINCE).getTime();
+    expect(isLegacyRow(new Date(t - 1000).toISOString())).toBe(true);
+    expect(isLegacyRow(new Date(t).toISOString())).toBe(false);
+    expect(isLegacyRow(new Date(t + 1000).toISOString())).toBe(false);
+    expect(isLegacyRow(null)).toBe(false);
+  });
+
+  it('팔지 않는 풀이·로그인 없는 요청에는 받아 둔 글을 찾지 않는다', async () => {
+    const me = { year: 2000, month: 1, day: 1, hour: null, minute: 0, sex: 'male', longitudeE: 127 };
+    expect(await legacyReadingFor('u1', 'today', me, 'k')).toBeNull();
+    expect(await legacyReadingFor(null, 'full', me, 'k')).toBeNull();
   });
 });

@@ -9,7 +9,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { veilSections } from '@/lib/saju/paywall/catalog';
-import { readingOpenFor } from '@/lib/saju/paywall/entitle';
+import { legacyReadingFor, readingOpenFor } from '@/lib/saju/paywall/entitle';
 import { freeCount, isIncomplete, isTwoStage, mergeRest, previewMaxTokens, previewSuffix, restSuffix } from '@/lib/saju/paywall/two-stage';
 import { z } from 'zod';
 import type { CompatAnalysis } from '@/lib/saju/compat';
@@ -60,6 +60,8 @@ export interface CompatResponse {
   textA?:     'self' | 'partner';
   readingId?: string;
   credit?:    ReadingCredit;
+  /** 유료 전환 전에 받아 둔 궁합을 그대로 돌려준 것 */
+  legacy?:    boolean;
 }
 
 
@@ -100,6 +102,18 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   const open = await readingOpenFor(user.id, 'compat', { ...a, minute: a.minute ?? 0 }, b);
   const labels = COMPAT_FEATURE.sections.map(x => x.label);
   const preview = twoStage && !open;
+  // 유료 전환 전에 같은 상대와 본 궁합은 그 글을 바로 돌려준다 — 새로 쓰지 않는다 (reading 라우트와 같은 규칙)
+  if (!open && !refresh) {
+    const legacy = await legacyReadingFor<CompatSection>(user.id, 'compat', { ...a, minute: a.minute ?? 0 }, cacheKey, b);
+    if (legacy) {
+      // 예전 저장분에는 글의 A 가 누구인지(textA)가 없다 — 화면이 없는 경우를 따로 그린다
+      const response: CompatResponse = {
+        cacheKey, cached: true, analysis, tier, sections: legacy.sections, readingId: legacy.id, legacy: true,
+        credit: { via: 'seen', balance: -1, free: isSajuFree() },
+      };
+      return NextResponse.json(response);
+    }
+  }
 
   const save = (sections: CompatSection[]) => saveCompatReading({
     client: supabase, userId: user.id, self: a, fpSelf: fpA, partner: b, fpPartner: fpB, relation, cacheKey, sections, textA,

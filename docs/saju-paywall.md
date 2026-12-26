@@ -20,7 +20,7 @@
 - **2027 새해 운세** — 로그인 없이. 주문 `api/pay/payapp/order` → 통보 `api/pay/payapp/feedback` → `saju_purchases` → `api/saju/2027-report` 가 주문 번호와 생일로 결제를 확인한 뒤에만 풀이를 만든다.
 - **종합 풀이 · 연애·직업·궁합 묶음** — 계정에 붙는다 (풀이 자체가 로그인해야 나온다).
   - 주문: 같은 `order` 라우트에 `product: 'full' | 'trio'`, 로그인 필수, `user_id` + `subject_hash`(생일 해시) 저장. 결제 뒤에는 보던 화면(`back`)으로 돌아온다.
-  - 여는 기준 (`lib/saju/paywall/entitle.ts` `readingOpenFor`, 궁합은 아래 "초대 링크" 항목이 하나 더 있다): ① 그 계정이 **그 생일로** 그 상품을 샀다 (환불되면 다시 잠긴다) ② 유료 전환(`PAID_SINCE`) 전에 그 계정이 그 생일로 그 풀이를 이미 받아 뒀다 (사용자 결정: "이미 받아 둔 건 계속 열어 둬"). 궁합은 '나' 쪽 생일로 보고, ②는 같은 상대와 본 것만.
+  - 여는 기준 (`lib/saju/paywall/entitle.ts` `readingOpenFor`, 궁합은 아래 "초대 링크" 항목이 하나 더 있다): ① 그 계정이 **그 생일로** 그 상품을 샀다 (환불되면 다시 잠긴다) ② 유료 전환(`PAID_SINCE`) 전에 받아 둔 풀이는 **그 글이** 계속 열려 있다 (사용자 결정: "이미 받아 둔 건 계속 열어 둬"). 2026-12-27 고침: 예전에는 받은 적만 있으면 버전·상황이 다른 **새 글까지** 결제 없이 전부 썼다 — 사용자 "이전에 받았던 본문이면 그냥 바로 떠야지 왜 다시 쓰고 있어?". 지금은 저장된 줄을 다시 열 때 그 줄이 전환 전 것이면 전부 보이고(`isLegacyRow`), 풀이를 요청할 때 지금 요청으로 저장된 글이 없으면 받아 둔 글을 새로 쓰지 않고 바로 돌려준다(`legacyReadingFor`, 응답 `legacy: true`). 화면의 "새로 받기"(`fresh`)는 손님과 같이 잠긴 새 글을 쓴다. 궁합은 '나' 쪽 생일로 보고, 받아 둔 글은 같은 상대와 본 것만.
   - 잠그는 곳: 서버가 응답을 내보내기 직전에 잠긴 편의 본문을 뺀다 (`veilSections` — 라벨·제목과 `locked: true` 만 남는다).
     `api/saju/reading`(새로 받기·peek) · `api/saju/compat` · 초대 수락 · `api/saju/readings/[id]`(저장된 풀이) · `reading-public.ts`(공유 화면·카드·PDF — 여기는 잠긴 편을 아예 뺀다).
   - 화면 (`saju-paywall.tsx` `GatedSections`): 서버가 붙인 `locked` 만 보고 잠긴 줄을 그린다. 결제 → 이 탭에서 페이앱 결제창 → 돌아오면 `?order=` 를 보고 `api/pay/payapp/status` 를 4초마다 물어, 확인되면 풀이를 다시 받는다.

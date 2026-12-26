@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { veilSections } from '@/lib/saju/paywall/catalog';
-import { readingOpenFor } from '@/lib/saju/paywall/entitle';
+import { isLegacyRow, readingOpenFor } from '@/lib/saju/paywall/entitle';
 import type { ReadingSection } from '@/app/api/saju/reading/route';
 import type { FourPillars } from '@/lib/saju/engine';
 import type { CompatPartner } from '@/lib/saju/compat-server';
@@ -46,9 +46,9 @@ export async function GET(
 
   if (error || !data) return NextResponse.json({ error: 'not found' }, { status: 404 });
   const row = data as SavedReading;
-  // 저장된 풀이를 다시 열 때도 같은 기준으로 잠근다 (그 생일로 샀거나, 유료 전환 전에 받아 둔 것이면 전부)
+  // 저장된 풀이를 다시 열 때 — 유료 전환 전에 저장된 줄이면 전부, 그 뒤의 줄은 그 생일로 샀을 때만
   if (row.ai_sections?.length) {
-    const open = await readingOpenFor(user.id, row.type, {
+    const open = isLegacyRow(row.created_at) || await readingOpenFor(user.id, row.type, {
       year: row.birth_year, month: row.birth_month, day: row.birth_day, hour: row.birth_hour, minute: row.birth_minute ?? 0,
       sex: row.birth_sex, longitudeE: row.birth_longitude ?? 127.0,
     }, row.partner?.birth ?? null);

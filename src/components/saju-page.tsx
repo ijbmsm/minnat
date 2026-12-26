@@ -477,7 +477,11 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
   // 아까 시작한 풀이를 이어서 기다리는 중인지 (새로고침·재진입 뒤) — 로딩 문구만 다르다
   const [resumed, setResumed] = useState(false);
 
+  // 유료 전환 전에 받아 둔 풀이를 두고 "새로 받기" 를 골랐는지 — 그 뒤의 요청(이어 기다리기 포함)에 계속 붙는다
+  const freshRef = useRef(false);
+
   const payloadOf = (b: BirthParams) => ({
+    ...(freshRef.current ? { fresh: true } : {}),
     year: b.year, month: b.month, day: b.day,
     hour: b.hour, minute: b.minute, sex: b.sex, longitudeE: b.longitudeE,
     dayBoundaryRule: b.dayBoundaryRule, applyHapHwa: b.applyHapHwa,
@@ -650,6 +654,15 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
               <button type="button" onClick={() => { track('saju_voice_upgrade', { type: initialType }); load(); }} style={hanjiButton(false)}>
                 새 말투로 다시 받기
               </button>
+            </div>
+          )}
+          {reading.legacy && birth && (
+            <div style={{ ...HANJI_BOX, display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'flex-start' }}>
+              <p style={{ ...HANJI_TYPE.desc, margin: 0 }}>{LEGACY_NOTE}</p>
+              <button type="button" onClick={() => { track('saju_legacy_fresh', { type: initialType }); freshRef.current = true; void load(); }} style={hanjiButton(false)}>
+                {LEGACY_FRESH}
+              </button>
+              <HanjiNote>{LEGACY_FRESH_NOTE}</HanjiNote>
             </div>
           )}
           {reading.cautions.length > 0 && <HanjiNote>{reading.cautions.join(' · ')}</HanjiNote>}
@@ -1177,6 +1190,12 @@ export function NextReadings({ type, opened = false }: { type: ReadingType;
     </div>
   );
 }
+
+/** 유료 전환 전에 받아 둔 풀이를 그대로 보여 줄 때의 안내와 버튼 (2026-12-27) */
+// 문구는 에이전트 + agy 검토를 거쳤다: 왜 예전 글이 뜨는지 먼저, 버튼을 누르면 뒷부분이 잠긴다는 것과 예전 글이 남는 곳을 미리 알린다
+const LEGACY_NOTE = '예전에 받아 둔 풀이라, 그때 쓴 글 그대로 보여 드려요.';
+const LEGACY_FRESH = '새 풀이 받아 보기';
+const LEGACY_FRESH_NOTE = '새로 받으면 앞부분만 먼저 열리고 나머지는 결제 뒤에 열려요. 지금 이 글은 마이페이지에 남아 있어요.';
 
 /**
  * 끝의 나누기 줄 — 버튼 묶음 대신 글자 링크 한 줄 (플랜 P4). 공유 버튼이 위에 없을 때만 큰 버튼 하나를 같이 낸다.

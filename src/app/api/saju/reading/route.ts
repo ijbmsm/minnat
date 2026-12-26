@@ -11,7 +11,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { veilSections } from '@/lib/saju/paywall/catalog';
-import { readingOpenFor } from '@/lib/saju/paywall/entitle';
+import { legacyReadingFor, readingOpenFor } from '@/lib/saju/paywall/entitle';
 import { freeCount, isIncomplete, isTwoStage, mergeRest, previewMaxTokens, previewSuffix, restSuffix } from '@/lib/saju/paywall/two-stage';
 import { z } from 'zod';
 import { calcSajuServer, getSeolgiIndex } from '@/lib/saju/server';
@@ -61,6 +61,8 @@ const RequestSchema = z.object({
   // 연결이 끊긴 뒤 "결과만 확인" — 새로 쓰지도, 크레딧을 쓰지도 않는다.
   // 휴대폰 브라우저가 30초 넘는 요청을 끊어도(Failed to fetch) 서버는 끝까지 써서 저장한다.
   // 화면은 이걸로 저장된 결과를 몇 초마다 확인해 이어서 보여 준다. since = 요청을 보낸 시각(ISO).
+  // 유료 전환 전에 받아 둔 풀이를 두고 지금 기준으로 새로 받는다 (새 글은 손님과 같이 잠긴다)
+  fresh:       z.boolean().default(false),
   peek:        z.boolean().default(false),
   since:       z.string().datetime().optional(),
 });
@@ -106,6 +108,8 @@ export interface ReadingResponse {
   todayPillar?: TodayPillar;
   readingId?:   string;
   credit?:      ReadingCredit;
+  /** 유료 전환 전에 받아 둔 풀이를 그대로 돌려준 것 — 새로 쓰지 않았다 */
+  legacy?:      boolean;
 }
 
 
@@ -154,7 +158,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     }
   }
 
-  const { year, month, day, hour, minute, dayBoundaryRule, sex, tier, type, longitudeE, name, concern, applyHapHwa, refresh, peek, since } = body;
+  const { year, month, day, hour, minute, dayBoundaryRule, sex, tier, type, longitudeE, name, concern, applyHapHwa, refresh, fresh, peek, since } = body;
   const loveStatus = body.type === 'love' ? body.loveStatus : undefined;
 
   // AI 풀이는 로그인 필수 (원국 미리보기는 클라이언트 엔진이 담당).
@@ -205,6 +209,17 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   const twoStage = isTwoStage(type);
   const open = await readingOpenFor(authUser.id, type, { year, month, day, hour, minute, sex, longitudeE });
   const veil = (secs: ReadingSection[]) => veilSections(type, secs, open);
+  // 유료 전환 전에 받아 둔 풀이는 그 글을 바로 돌려준다 — 새로 쓰지 않는다 (새 글은 손님과 같이 잠긴다)
+  if (!open && !fresh && !refresh) {
+    const legacy = await legacyReadingFor<ReadingSection>(authUser.id, type, { year, month, day, hour, minute, sex, longitudeE }, cacheKey);
+    if (legacy) {
+      const response: ReadingResponse = {
+        cacheKey, cached: true, sections: legacy.sections, tier, cautions: fs.cautions,
+        readingId: legacy.id, legacy: true, credit: { via: 'seen', balance: -1, free: isSajuFree() },
+      };
+      return NextResponse.json(response);
+    }
+  }
   // 파는 풀이는 두 단계로 쓴다: 사지 않은 사람에게는 무료 편 본문 + 나머지 제목만, 나머지 본문은 산 뒤에
   const labels = spec.sections.map(x => x.label);
   const fullMax = Math.round(spec.tokenBudget[tier] * 1.45);
