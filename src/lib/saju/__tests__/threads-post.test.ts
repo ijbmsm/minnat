@@ -11,7 +11,8 @@ describe('스레드 자동 게시 글감', () => {
     expect(new Set(all.map(p => p.text)).size).toBe(72);
     expect(all.filter(p => p.kind === 'ilju')).toHaveLength(60);
     expect(all.filter(p => p.kind === 'tti')).toHaveLength(12);
-    expect(new Set(all.filter(p => p.kind === 'ilju').map(p => p.text.split('\n')[0])).size).toBe(60);
+    // 일주 이름은 둘째 문단에 있다 (첫 줄은 버릇 한 줄)
+    expect(new Set(all.filter(p => p.kind === 'ilju').map(p => /사람, (..)일주예요/.exec(p.text)?.[1])).size).toBe(60);
   });
 
   it('스레드 글자 한도(500) 안이고 링크는 우리 사이트 하나다', () => {
@@ -68,9 +69,29 @@ describe('스레드 자동 게시 글감', () => {
   });
 
   it('이틀 연속 같은 천간이 나오지 않는다 (같은 성격 글이 이어지지 않게)', () => {
-    const ilju = all.filter(p => p.kind === 'ilju').map(p => /, (.).일주/.exec(p.text.split('\n')[0])?.[1]);
+    const ilju = all.filter(p => p.kind === 'ilju').map(p => /사람, (.).일주예요/.exec(p.text)?.[1]);
     expect(ilju.every(Boolean)).toBe(true);
     for (let i = 1; i < ilju.length; i++) expect(ilju[i]).not.toBe(ilju[i - 1]);
+  });
+
+  it('일주 글 — 첫 줄은 버릇 한 줄이고 이틀 연속 같지 않다, 넷 문단 + 링크', () => {
+    const ilju = all.filter(p => p.kind === 'ilju');
+    for (let i = 0; i < ilju.length; i++) {
+      const paras = ilju[i].text.split('\n\n');
+      expect(paras).toHaveLength(5);
+      expect(paras[0]).not.toMatch(/일주/);
+      expect(paras[0]).toMatch(/요\.$/);
+      expect(paras[1]).toMatch(/의 날에 태어난 사람, ..일주예요\. .+요\.$/);
+      if (i) expect(paras[0]).not.toBe(ilju[i - 1].text.split('\n\n')[0]);
+    }
+  });
+
+  it('일주 글의 맺음은 "내 일주" 로 넘어가게 쓴다 — 이미 그 일주인 사람에게만 하는 말을 쓰지 않는다', () => {
+    for (const p of all.filter(x => x.kind === 'ilju')) {
+      const end = p.text.split('\n\n')[3];
+      expect(end).toMatch(/내 일주|일주는 태어난 날로|일주마다/);
+      expect(end).not.toContain('같은 일주여도');
+    }
   });
 
   it('말투 — "~면 돼요" 를 쓰지 않는다', () => {
