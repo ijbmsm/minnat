@@ -15,7 +15,8 @@ import { getSipshin, getBranchSipshin } from './sipshin';
 import { iljuCard, parseIlju } from './ilju';
 import { lunarToSolar } from './lunar';
 
-export const API_VERSION = '1.0';
+/** 1.1 (2026-12-27): 지지의 tenGod 를 본기(hiddenStems 의 정기) 기준으로 — 子·午·巳·亥 에서 정·편이 뒤집혀 있었다. yinYang 은 지지의 겉 음양 그대로다. */
+export const API_VERSION = '1.1';
 
 /** 출처 표기 — 모든 응답에 그대로 붙는다 */
 export const ATTRIBUTION = {

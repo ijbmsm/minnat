@@ -43,6 +43,18 @@ export const BRANCH_DATA: Record<Branch, {
   해: { element: '수', yang: false, hanja: '亥', animal: '돼지',   hourRange: '21~23', sajuMonth: 10 },
 };
 
+/**
+ * 지지의 본기(本氣·정기) — 지지 속에 든 천간 가운데 그 지지를 대표하는 글자.
+ * 지지의 십신은 이 글자로 본다 (sipshin.getBranchSipshin).
+ * 子·午·巳·亥 는 겉 음양(BRANCH_DATA.yang)과 본기의 음양이 반대다 — 子(양)의 본기는 癸(음), 午(양)는 丁(음),
+ * 巳(음)는 丙(양), 亥(음)는 壬(양). 그래서 겉 음양으로 십신을 내면 이 넷에서만 정·편이 뒤집힌다.
+ * advanced.JIJANGGAN 의 정기와 같아야 한다 (테스트가 지킨다).
+ */
+export const BRANCH_MAIN_STEM: Record<Branch, Stem> = {
+  자: '계', 축: '기', 인: '갑', 묘: '을', 진: '무', 사: '병',
+  오: '정', 미: '기', 신: '경', 유: '신', 술: '무', 해: '임',
+};
+
 // ── 오행 상생·상극 ──
 export const GENERATES: Record<Element, Element> = { 목:'화', 화:'토', 토:'금', 금:'수', 수:'목' };
 export const CONTROLS:  Record<Element, Element> = { 목:'토', 토:'수', 수:'화', 화:'금', 금:'목' };
