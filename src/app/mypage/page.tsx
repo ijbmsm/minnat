@@ -4,6 +4,7 @@ import { Nav } from "@/components/nav";
 import { SajuHistory } from "@/components/saju-history";
 import { TodayButton } from "@/components/today-button";
 import { createClient } from "@/lib/supabase/server";
+import { isAdmin } from "@/lib/saju/credits";
 import { MyComments, MyFollows } from "@/components/mypage-activity";
 
 export const dynamic = "force-dynamic";
@@ -85,6 +86,7 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
                 댓글에 보이는 성향: {CAMP_LABEL[profile?.display_camp ?? 'free'] ?? '무관'}
                 {' · '}
                 <Link href="/auth/setup?next=/mypage" className="underline underline-offset-2 hover:text-fg">바꾸기</Link>
+                {isAdmin(user.id) && (<>{' · '}<Link href="/admin/numbers" className="underline underline-offset-2 hover:text-fg">주간 숫자</Link></>)}
               </p>
             </div>
           </div>
