@@ -1,6 +1,7 @@
 import { Nav } from "@/components/nav";
 import { Saju2027ReportPage } from "@/components/saju-2027-report-page";
 import { pageMeta } from "@/lib/seo";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata = pageMeta({
   title: "2027 새해 운세 — 열두 달 일·돈·연애 계획표",
@@ -10,6 +11,9 @@ export const metadata = pageMeta({
   keywords: ["2027 신년운세", "2027 운세", "신년운세 월별", "2027 정미년 운세", "토정비결 2027"],
 });
 
-export default function Page() {
-  return (<><Nav /><Saju2027ReportPage /></>);
+export default async function Page() {
+  // 결제는 로그인한 계정에 붙는다 (2026-12-27) — 화면이 로그인 여부를 알아야 결제 앞에서 로그인으로 보낸다
+  let loggedIn = false;
+  try { const { data: { user } } = await (await createClient()).auth.getUser(); loggedIn = !!user; } catch { /* 로그인 안 한 것으로 */ }
+  return (<><Nav /><Saju2027ReportPage loggedIn={loggedIn} /></>);
 }

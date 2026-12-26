@@ -15,7 +15,7 @@
  */
 import { createServiceClient } from '@/lib/supabase/service';
 import { PRODUCT_FOR, SOLD_READINGS, isGated } from './catalog';
-import { subjectHash } from './payapp';
+import { hoursOfSijin, subjectHashes } from './subject';
 
 /** 유료 전환 시각. 이보다 먼저 저장된 풀이는 계속 열려 있다 */
 export const PAID_SINCE = '2026-12-24T19:56:00+09:00';
@@ -31,9 +31,9 @@ export async function readingOpenFor(userId: string | null | undefined, reading:
   if (!userId) return false;
   try {
     const db = createServiceClient();
-    const hash = await subjectHash(self);
+    const hashes = await subjectHashes(self);
     const { data: paid } = await db.from('saju_purchases').select('id')
-      .eq('user_id', userId).eq('product', PRODUCT_FOR[reading]).eq('status', 'paid').eq('subject_hash', hash).limit(1);
+      .eq('user_id', userId).eq('product', PRODUCT_FOR[reading]).eq('status', 'paid').in('subject_hash', hashes).limit(1);
     if (paid?.length) return true;
 
     if (reading === 'compat' && partner && await firstInviteCompat(db, userId, self, partner)) return true;
@@ -65,7 +65,8 @@ export async function legacyReadingFor<S = unknown>(userId: string | null | unde
       .eq('user_id', userId).eq('type', reading)
       .eq('birth_year', self.year).eq('birth_month', self.month).eq('birth_day', self.day).eq('birth_sex', self.sex)
       .lt('created_at', PAID_SINCE).order('created_at', { ascending: false }).limit(50);
-    q = self.hour === null ? q.is('birth_hour', null) : q.eq('birth_hour', self.hour);
+    // 구매와 같은 기준(시진)으로 찾는다 — 분·경도는 보지 않는다 (paywall/subject.ts)
+    q = self.hour === null ? q.is('birth_hour', null) : q.in('birth_hour', hoursOfSijin(self.hour));
     const { data } = await q;
     const rows = (data ?? []) as { id: string; partner: { birth?: PartnerBirth } | null; ai_sections: S[] | null }[];
     const hit = rows.find(r => {
