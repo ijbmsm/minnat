@@ -43,8 +43,8 @@ import { findTerms, segment } from "@/lib/glossary";
 import { unsungByDayStem, UNSUNG_PLAIN } from "@/lib/saju/unsung";
 import { josa } from "@/lib/saju/compat-plain";
 import { sajuTerm, sajuTermMatcher } from "@/lib/saju/plain-terms";
-import { GatedSections } from "./saju-paywall";
-import { PRODUCTS, PRODUCT_FOR, isGated, priceTag } from "@/lib/saju/paywall/catalog";
+import { GatedSections, LimitOffer } from "./saju-paywall";
+import { FREE_LABELS, PRODUCTS, PRODUCT_FOR, isGated, priceTag, readingPrice, won } from "@/lib/saju/paywall/catalog";
 import { INK } from "@/lib/saju-ink";
 import { HanjiCtx, HanjiPanel } from "@/components/saju-hanji-panel";
 import { SIJIN, sijinIndex, SijinChart } from "@/components/saju-sijin";
@@ -635,7 +635,13 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
         </HanjiWaiting>
       )}
       {creditZero && !loading && <CreditZeroPanel earn={creditZero.earn} />}
-      {limitNote && !loading && (
+      {limitNote && !loading && isGated(initialType) && (
+        // 파는 풀이의 미리보기 상한 — 살 길을 같이 둔다. 사면 상한과 상관없이 전부 쓴다
+        <LimitOffer reading={initialType}
+          person={birth ? { year: birth.year, month: birth.month, day: birth.day, hour: birth.hour, minute: birth.minute ?? 0, sex: birth.sex, longitudeE: birth.longitudeE, dayBoundaryRule: birth.dayBoundaryRule } : null}
+          onPaid={() => { void load(); }} />
+      )}
+      {limitNote && !loading && !isGated(initialType) && (
         <p style={{ ...HANJI_TYPE.strong, margin: 0, padding: '24px 0', textAlign: 'center' }}>{limitNote}</p>
       )}
       {err && !loading && (
@@ -1265,12 +1271,20 @@ function PreviewGate({ type, onLogin, used = false }: { type: ReadingType; onLog
   used?: boolean }) {
   useEffect(() => { track('saju_preview_view', { type, ...(used ? { used: 1 } : {}) }); }, [type, used]);
   const titles = SECTION_TITLES[type];
+  // 로그인으로 열리는 편 수 — 파는 풀이는 앞부분만 열린다. "N편이 준비됐어요" 는 아직 안 쓴 글을 다 됐다고 말했고, 열리는 건 일부뿐이었다 (2026-12-27 플랜 5 W4, 검토 지적)
+  const free = isGated(type) ? FREE_LABELS[type].length : titles.length;
+  const rest = titles.length - free;
+  const NUM = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
+  const first = free === 1 ? '첫 편' : `앞의 ${NUM[free] ?? free} 편`;
+  const title = used ? '같은 인터넷 연결에서 오늘 이미 한 번 열렸어요'
+    : rest > 0 ? `내 사주 풀이, ${first}부터 열려요` : `내 사주 풀이 ${titles.length}편이 준비됐어요`;
   return (
     <div style={{ ...HANJI_FRAME, textAlign: 'center' }}>
-      <p style={{ ...HANJI_TYPE.title, margin: 0 }}>{used ? '오늘은 로그인 없이 한 번 보셨어요' : `내 사주 풀이 ${titles.length}편이 준비됐어요`}</p>
+      <p style={{ ...HANJI_TYPE.title, margin: 0 }}>{title}</p>
       <p style={{ ...HANJI_TYPE.desc, margin: '10px 0 0' }}>{titles.join(' · ')}</p>
       <button type="button" onClick={onLogin} style={{ ...hanjiButton(true), width: '100%', marginTop: 20 }}>카카오로 로그인하고 풀이 보기</button>
       <HanjiNote style={{ marginTop: 12 }}>
+        {rest > 0 && <>로그인하면 {first}이 열려요. 나머지 {NUM[rest] ?? rest} 편은 {won(readingPrice(type) ?? 1000)}에 열려요. </>}
         풀이를 마이페이지에 저장해 두려고 로그인을 받아요. 입력한 생년월일은 그대로 이어져요. 위의 여덟 글자는 로그인 없이 볼 수 있어요.
       </HanjiNote>
     </div>

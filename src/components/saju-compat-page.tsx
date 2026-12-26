@@ -12,7 +12,7 @@ import { buildSeolgiIndex, type SeolgiIndex, type SeolgiRow } from "@/lib/saju/s
 import { computeFourPillars, fromKST, type FourPillars } from "@/lib/saju/engine";
 import { COMPAT_SECTION_TITLES, COMPAT_SECTION_SUBTITLES } from "@/lib/saju/sections";
 import { track } from "@/lib/analytics";
-import { GatedSections } from "./saju-paywall";
+import { GatedSections, LimitOffer } from "./saju-paywall";
 import { nameCompatSections } from "@/lib/saju/compat-names";
 import { SajuAccent } from "@/components/saju-ui";
 import { HANJI, HANJI_FRAME, HANJI_TYPE, HanjiChapter, HanjiLead, HanjiMeter, HanjiNote, HanjiWaiting, SUMUK, hanjiButton, hanjiChoice, hanjiFieldLabel, hanjiFold } from "@/components/saju-hanji";
@@ -137,6 +137,8 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
   const [local, setLocal] = useState<CompatLocalResult | null>(null);
   const [autoSubmit, setAutoSubmit] = useState(false);
   const [creditZero, setCreditZero] = useState(false);
+  // 하루 미리보기 상한(429) — 오류가 아니라 안내다. 살 길을 같이 보인다 (2026-12-27 플랜 5 W4)
+  const [limited, setLimited] = useState(false);
   const [invite, setInvite] = useState<InviteCreateResponse | null>(null);
   const [saved, setSaved] = useState<SavedReading | null>(null);
   // 같은 궁합을 이미 쓰고 있어 그 결과를 기다리는 중
@@ -231,7 +233,7 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
   }, [formA, formB, relation]);
 
   const handleSubmit = useCallback(async () => {
-    setError(null);
+    setError(null); setLimited(false);
 
     const toNum = (s: string) => (s.trim() === '' ? null : parseInt(s, 10));
 
@@ -294,6 +296,7 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
       const data = await res.json() as CompatResponse & { error?: string; message?: string };
       if (!res.ok) {
         if (res.status === 402) { track('saju_credit_zero', { type: 'compat' }); setCreditZero(true); return; }
+        if (res.status === 429 && data.error === 'daily_limit') { setLimited(true); return; }
         setError(data.message ?? data.error ?? '풀이를 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.');
         return;
       }
@@ -376,7 +379,7 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
               <HanjiNote style={{ marginTop: 10, textAlign: 'center' }}>
                 {mode === 'invite'
                   ? (loggedIn ? '상대가 생년월일을 넣으면 두 사람 다 결과를 볼 수 있어요. 첫 초대 궁합은 풀이 전체가 무료예요.' : '로그인 없이 바로 만들 수 있어요.') + ' 상대에게 내 생년월일은 보이지 않아요.'
-                  : '점수와 분석은 바로 나와요. 글로 쓴 풀이는 로그인하면 무료로 볼 수 있어요.'}
+                  : '점수와 분석은 바로 나와요. 글로 쓴 풀이는 로그인하면 첫 편이 열려요. 나머지는 궁합 풀이(1,000원)를 사면 열려요.'}
               </HanjiNote>
             </div>
           </div>
@@ -426,6 +429,15 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
                         <HanjiWaiting title="두 사람 풀이를 쓰고 있어요"
                           lines={busyNote ? ['아까 시작한 궁합을 마저 쓰고 있어요', '다시 누르지 않아도 이어서 써요'] : ['보통 30초쯤 걸려요', '두 사람의 글자를 하나씩 맞춰 보고 있어요']} />
                       </CompatPart>
+                    : limited
+                      ? <div style={{ marginTop: 28 }}>
+                          <LimitOffer reading="compat"
+                            person={parseInt(formA.year, 10) && parseInt(formA.month, 10) && parseInt(formA.day, 10) && (formA.sex === 'male' || formA.sex === 'female')
+                              ? { year: parseInt(formA.year, 10), month: parseInt(formA.month, 10), day: parseInt(formA.day, 10), ...compatHourMinute(formA), sex: formA.sex, longitudeE: 127.0 }
+                              : null}
+                            onLeave={() => { try { sessionStorage.setItem('saju:compat-form', JSON.stringify({ a: formA, b: formB, relation, mode: 'both', resume: true })); } catch { /* ignore */ } }}
+                            onPaid={() => { setLimited(false); void handleSubmit(); }} />
+                        </div>
                     : error ? <p role="alert" style={{ ...COMPAT_ALERT, marginTop: 28 }}>{error}</p> : null
                   : <CompatLockedGate titles={COMPAT_SECTION_TITLES} subtitles={COMPAT_SECTION_SUBTITLES}
                       heading={`글로 읽는 궁합 풀이 ${COMPAT_SECTION_TITLES.length}편`}
