@@ -67,3 +67,14 @@
 **새 풀이·새 상품을 만들 때**: 사람을 가르는 값은 `subject.ts` 에서만 만든다. 풀이를 여는 라우트는 `savedKeyFor` → `readingOpenFor` → (쓰기) → `continueIfOwned` → `veilSections` 순서를 지킨다. 화면이 말한 것("다시 열 수 있어요", "취소돼요")은 그 일을 하는 코드가 있을 때만 쓴다.
 
 남긴 것: 궁합은 예전 키로 본 두 사람을 새 점수 기준으로 다시 쓴다(글과 점수가 어긋나지 않게 — 그대로 둠). 초대 무료가 기록 삭제로 되살아나는 것, AI 실패 때 하루 횟수를 돌려주지 않는 것은 미뤘다.
+
+## 2026-12-27 — 플랜 6: 남긴 것 넷
+
+| 무엇 | 예전 | 지금 | 어디 |
+|---|---|---|---|
+| 하루 미리보기 횟수 | 쓰기 전에 한 칸을 먼저 써서 AI 가 실패해도 사라졌다 | **받은 편 수**(풀이가 나온 뒤 +1, `app_kv`)와 **시도 수**(쓰기 전 +1, 상한 = 횟수의 두 배)를 따로 센다 | `credits.ts dailyAllowance`·`settle`, `pipeline.ts` |
+| 초대 궁합 1회 무료 | 남아 있는 풀이 줄로 판정 — 지우면 되살아났다 | 0원 주문(`provider = invite`, `product = compat_invite`)으로 남기고 그것으로 판정. 주문이 없던 계정은 처음 볼 때 가장 오래된 초대 궁합으로 채운다 | `entitle.ts inviteFreeDecision`·`recordInviteFree` |
+| 산 궁합과 지시문 버전 | 예전 키로 본 두 사람은 무조건 다시 썼다 | 저장할 때 궁합 점수를 같이 남기고, 점수가 지금과 같으면 그 글 그대로. 점수가 달라졌거나 점수가 안 적힌 옛 줄이면 다시 쓴다 | `compat-server.ts pickSeenCompat` |
+| 궁합의 "새 풀이 받아 보기" | 풀이 화면에만 있었다 | 궁합 라우트에 `fresh`, 안내 칸은 한 부품(`LegacyNote`)을 같이 쓴다 | `saju-paywall.tsx`, `api/saju/compat` |
+
+**결제 건수를 셀 때 뺄 것**: `provider in ('admin', 'invite')` (둘 다 0원).

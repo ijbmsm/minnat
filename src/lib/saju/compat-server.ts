@@ -81,21 +81,34 @@ export function compatSeenPattern(relation: CompatRelation, s1: string, s2: stri
  * exact: 지금 키로 저장된 풀이 (그대로 다시 보여준다)
  * earlier: 예전 키(옛 버전·옛 연도)로만 봤음 → 새 점수 기준으로 다시 쓰되 차감하지 않는다
  */
+export interface SeenCompatRow { id: string; cache_key: string; ai_sections: CompatSectionLike[] | null; partner?: { score?: number } | null }
+
+/**
+ * 같은 두 사람·같은 관계로 저장된 줄들 가운데 어느 글을 쓸지 (2026-12-27 플랜 6).
+ *   · 지금 키로 저장된 줄이 있으면 그 글.
+ *   · 없으면 예전 키(옛 지시문 버전)의 줄 중, 그때의 점수가 지금 점수와 같은 가장 최근 것 — 산 글이 버전이 올랐다고 바뀌지 않는다.
+ *   · 점수가 다르거나(점수 기준이 바뀜) 점수가 안 적힌 옛 줄뿐이면 earlier — 새 기준으로 다시 쓰되 차감하지 않는다 (글과 화면의 점수가 어긋나지 않게).
+ * rows 는 최근 것이 앞이다.
+ */
+export function pickSeenCompat(rows: SeenCompatRow[], cacheKey: string, score: number): { exact: { id: string; key: string; sections: CompatSectionLike[] } | null; earlier: boolean } {
+  const usable = rows.filter(r => r.ai_sections?.length);
+  const hit = usable.find(r => r.cache_key === cacheKey) ?? usable.find(r => typeof r.partner?.score === 'number' && r.partner.score === score);
+  return {
+    exact: hit ? { id: hit.id, key: hit.cache_key, sections: hit.ai_sections! } : null,
+    earlier: !hit && usable.length > 0,
+  };
+}
+
 export async function findSeenCompat(
-  client: SupabaseClient, userId: string, cacheKey: string, seenPattern: string,
-): Promise<{ exact: { id: string; sections: CompatSectionLike[] } | null; earlier: boolean }> {
+  client: SupabaseClient, userId: string, cacheKey: string, seenPattern: string, score: number,
+): Promise<{ exact: { id: string; key: string; sections: CompatSectionLike[] } | null; earlier: boolean }> {
   const { data } = await client
-    .from('saju_readings').select('id, cache_key, ai_sections')
+    .from('saju_readings').select('id, cache_key, ai_sections, partner')
     .eq('user_id', userId).eq('type', 'compat').like('cache_key', seenPattern)
     .not('ai_sections', 'is', null)
+    .order('created_at', { ascending: false })
     .limit(20);
-  const rows = ((data ?? []) as { id: string; cache_key: string; ai_sections: CompatSectionLike[] | null }[])
-    .filter(r => r.ai_sections?.length);
-  const hit = rows.find(r => r.cache_key === cacheKey);
-  return {
-    exact: hit ? { id: hit.id, sections: hit.ai_sections! } : null,
-    earlier: !hit && rows.length > 0,
-  };
+  return pickSeenCompat((data ?? []) as SeenCompatRow[], cacheKey, score);
 }
 
 export function computeCompat(personA: CompatPerson, personB: CompatPerson, relation: CompatRelation, tier: 'free' | 'paid' = 'free'): CompatComputed {
@@ -149,6 +162,8 @@ export interface CompatPartner {
   textA?: 'self' | 'partner';
   /** 초대 링크로 본 궁합이면 그 초대의 토큰 — 계정마다 첫 초대 궁합 하나는 풀이 전체가 무료다 (paywall/entitle.ts) */
   invite?: string;
+  /** 글을 쓸 때의 궁합 점수 — 지시문 버전이 올라도 점수가 그대로면 이 글을 그대로 쓴다 (pickSeenCompat) */
+  score?: number;
 }
 
 export interface CompatSectionLike { label?: string; title: string; body: string }
@@ -169,6 +184,8 @@ export async function saveCompatReading(args: {
   invite?: string;
   /** 풀이 글의 'A' 가 self 인지 partner 인지 */
   textA?: 'self' | 'partner';
+  /** 글을 쓸 때의 궁합 점수 */
+  score?: number;
 }): Promise<string | null> {
   const { client, userId, self, fpSelf, partner, fpPartner, relation, cacheKey, sections } = args;
   // 같은 두 사람을 초대로 먼저 보고 나중에 직접 넣어 다시 보면 같은 행을 덮어쓴다 — 초대 표시는 지우지 않는다
@@ -189,6 +206,7 @@ export async function saveCompatReading(args: {
     relation,
     ...(invite ? { invite } : {}),
     ...(args.textA ? { textA: args.textA } : {}),
+    ...(typeof args.score === 'number' ? { score: args.score } : {}),
   };
   try {
     const { data, error } = await client.from('saju_readings').upsert({

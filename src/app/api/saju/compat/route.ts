@@ -36,6 +36,8 @@ const RequestSchema = z.object({
   relation: RelationSchema,
   tier:     z.enum(['free', 'paid']).default('free'),
   refresh:  z.boolean().default(false),
+  // 유료 전환 전에 받아 둔 궁합을 두고 지금 기준으로 새로 받는다 (새 글은 손님과 같이 잠긴다) — 풀이 라우트와 같다
+  fresh:    z.boolean().default(false),
 });
 
 // ── 응답 타입 ──
@@ -85,7 +87,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   } catch {
     return NextResponse.json({ error: SAJU_ERROR.badRequest }, { status: 400 });
   }
-  const { personA, personB, relation, tier, refresh } = body;
+  const { personA, personB, relation, tier, refresh, fresh } = body;
   const a: CompatPerson = personA;
   const b: CompatPerson = personB;
 
@@ -95,10 +97,12 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   } catch (err) {
     return NextResponse.json({ error: SAJU_ERROR.calc, detail: String(err instanceof Error ? err.message : err).slice(0, 120) }, { status: 500 });
   }
-  const { fpA, fpB, analysis, cacheKey, seenPattern, system, user: userMsg } = computed;
+  const { fpA, fpB, analysis, seenPattern, system, user: userMsg } = computed;
   const textA: 'self' | 'partner' = computed.textA === 'a' ? 'self' : 'partner';
   // 같은 두 사람·같은 관계는 해가 바뀌어도, 점수 기준이 바뀌어도 다시 무료 (예전 키로 본 것도 포함)
-  const seen = refresh ? null : await findSeenCompat(supabase, user.id, cacheKey, seenPattern);
+  const seen = refresh || fresh ? null : await findSeenCompat(supabase, user.id, computed.cacheKey, seenPattern, analysis.score);
+  // 저장된 글이 먼저다 — 지시문 버전만 다른 내 저장분(점수가 같은 것)이 있으면 그 줄로 이어 간다
+  const cacheKey = seen?.exact?.key ?? computed.cacheKey;
 
   // 두 단계 쓰기 — 궁합 풀이를 사지 않은 사람에게는 첫 편 본문 + 나머지 제목만 (paywall/two-stage.ts)
   const twoStage = isTwoStage('compat');
@@ -106,7 +110,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   const labels = COMPAT_FEATURE.sections.map(x => x.label);
   const preview = twoStage && !open;
   // 유료 전환 전에 같은 상대와 본 궁합은 그 글을 바로 돌려준다 — 새로 쓰지 않는다 (reading 라우트와 같은 규칙)
-  if (!open && !refresh) {
+  if (!open && !refresh && !fresh) {
     const legacy = await legacyReadingFor<CompatSection>(user.id, 'compat', { ...a, minute: a.minute ?? 0 }, cacheKey, b);
     if (legacy) {
       // 예전 저장분에는 글의 A 가 누구인지(textA)가 없다 — 화면이 없는 경우를 따로 그린다
@@ -119,7 +123,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   }
 
   const save = (sections: CompatSection[]) => saveCompatReading({
-    client: supabase, userId: user.id, self: a, fpSelf: fpA, partner: b, fpPartner: fpB, relation, cacheKey, sections, textA,
+    client: supabase, userId: user.id, self: a, fpSelf: fpA, partner: b, fpPartner: fpB, relation, cacheKey, sections, textA, score: analysis.score,
   });
 
   const result = await runPaidReading<CompatSection, ReadingCredit>({
@@ -137,7 +141,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       if (twoStage && open) return { ok: true, credit: { via: 'free', balance: -1, free: isSajuFree() }, refundable: false };
       const c = await chargeForReading({ supabase, userId: user.id, type: 'compat', cacheKey, refresh });
       if (!c.ok) return c;
-      return { ok: true, credit: { via: c.via, balance: c.balance, free: isSajuFree() }, refundable: c.via === 'credit' };
+      return { ok: true, credit: { via: c.via, balance: c.balance, free: isSajuFree() }, refundable: c.via === 'credit', settle: c.settle };
     },
     creditMessage: SAJU_ERROR.creditCompat,
     refund: () => refundCredit(user.id, cacheKey),

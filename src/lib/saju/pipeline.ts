@@ -136,7 +136,8 @@ export async function generateSections<S>(d: GenerateDeps<S>): Promise<{ ok: tru
 // ── ①~⑤: 크레딧을 쓰는 풀이 전체 ──
 
 export type ChargeResult<C> =
-  | { ok: true; credit: C; /** 실제로 크레딧을 깎았는지 — 실패 시 이때만 되돌린다 */ refundable: boolean }
+  | { ok: true; credit: C; /** 실제로 크레딧을 깎았는지 — 실패 시 이때만 되돌린다 */ refundable: boolean;
+      /** 풀이가 나온 뒤에 부른다 (하루에 받은 편 수 +1). 실패하면 부르지 않는다 */ settle?: () => Promise<void> }
   | { ok: false; reason?: 'daily_limit'; balance: number; earn: unknown };
 
 export interface PaidReadingDeps<S, C> extends Omit<GenerateDeps<S>, 'useCache' | 'onFail'> {
@@ -208,6 +209,9 @@ async function chargeGenerateSave<S, C>(d: PaidReadingDeps<S, C>): Promise<PaidR
     onFail: async () => { if (refundable) await d.refund(); },
   });
   if (!gen.ok) return gen;
+
+  // 풀이가 나왔다 — 이제야 하루에 받은 편 수에 센다 (실패한 시도는 세지 않는다)
+  await charge.settle?.();
 
   // ⑤
   const readingId = await d.save(gen.sections);

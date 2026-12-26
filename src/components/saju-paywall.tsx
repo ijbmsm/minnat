@@ -364,6 +364,20 @@ export function GatedSections<S extends SectionLike & { title: string }>({ readi
 
 function Fragment2({ children }: { children: ReactNode }) { return <>{children}</>; }
 
+/**
+ * 유료 전환 전에 받아 둔 풀이를 그대로 보여 줄 때의 안내와 "새 풀이 받아 보기" — 풀이 화면과 궁합 화면이 같이 쓴다 (2026-12-27).
+ * 문구는 에이전트 + agy 검토를 거쳤다: 왜 예전 글이 뜨는지 먼저, 버튼을 누르면 뒷부분이 잠긴다는 것과 예전 글이 남는 곳을 미리 알린다.
+ */
+export function LegacyNote({ onFresh }: { onFresh: () => void }) {
+  return (
+    <div style={{ ...HANJI_BOX, display: "flex", flexDirection: "column", gap: 12, alignItems: "flex-start" }}>
+      <p style={{ ...HANJI_TYPE.desc, margin: 0 }}>예전에 받아 둔 풀이라, 그때 쓴 글 그대로 보여 드려요.</p>
+      <button type="button" onClick={onFresh} style={hanjiButton(false)}>새 풀이 받아 보기</button>
+      <HanjiNote>새로 받으면 앞부분만 먼저 열리고 나머지는 결제 뒤에 열려요. 지금 이 글은 마이페이지에 남아 있어요.</HanjiNote>
+    </div>
+  );
+}
+
 /** 덜 쓰인 풀이를 다시 묻는 간격과 횟수 — 6초 × 25 = 2분 30초 (이어 쓰기는 보통 1분 안에 끝난다) */
 const PENDING_MS = 6000;
 const PENDING_TRIES = 25;
