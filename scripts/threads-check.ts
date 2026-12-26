@@ -54,7 +54,9 @@ async function main() {
         ok(/image\/(png|jpeg)/.test(type), `C3 ${p.slot}: ${type}`);
         ok(buf.length <= 8 * 1024 * 1024, `C3 ${p.slot}: ${buf.length} bytes`);
         if (!ok(!!d, `C3 ${p.slot}: 그림 크기를 읽지 못함`)) return;
-        ok(d!.w >= 320 && Math.max(d!.w / d!.h, d!.h / d!.w) <= 10, `C3 ${p.slot}: ${d!.w}x${d!.h}`);
+        // 스레드 한도(폭 320 이상·비율 10:1 이내)만 보면 다른 카드가 대신 나와도 통과한다 — 2026-12-27 채점 때 배포가 끝나기 전의 운영이
+        // 띠 카드 대신 정사각 기본 카드(1080×1080)를 돌려줬는데 "전부 통과" 가 나왔다. 우리 카드의 크기(4:5)를 정확히 본다.
+        ok(d!.w === 1080 && d!.h === 1350, `C3 ${p.slot} (${p.kind}): ${d!.w}x${d!.h} — 1080x1350 이어야 한다`);
         dims.set(`${d!.w}x${d!.h} ${d!.kind}`, (dims.get(`${d!.w}x${d!.h} ${d!.kind}`) ?? 0) + 1);
       } catch (e) { fails.push(`C3 ${p.slot}: ${String(e).slice(0, 80)}`); }
     }));
