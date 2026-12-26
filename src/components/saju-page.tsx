@@ -44,6 +44,7 @@ import { unsungByDayStem, UNSUNG_PLAIN } from "@/lib/saju/unsung";
 import { josa } from "@/lib/saju/compat-plain";
 import { sajuTerm, sajuTermMatcher } from "@/lib/saju/plain-terms";
 import { GatedSections, LegacyNote, LimitOffer } from "./saju-paywall";
+import { canPrefill } from "@/lib/saju/prefill";
 import { FREE_LABELS, PRODUCTS, PRODUCT_FOR, isGated, priceTag, readingPrice, won } from "@/lib/saju/paywall/catalog";
 import { INK } from "@/lib/saju-ink";
 import { HanjiCtx, HanjiPanel } from "@/components/saju-hanji-panel";
@@ -2774,7 +2775,7 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
           .then(async (d: ProfileBirthLike | null) => {
             if (!(d?.birth_year && d.birth_month && d.birth_day)) {
               const r = loadRemembered();
-              if (r) { setRemembered(r); setForm(f => fillFromRemembered(f, r)); }
+              if (r) { setRemembered(r); setForm(f => (canPrefill(f) ? fillFromRemembered(f, r) : f)); }
               return;
             }
             if (d?.birth_year && d.birth_month && d.birth_day) {
@@ -2793,7 +2794,8 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
                   setResult(buildUIResult(computeFourPillars(index, fromKST(bp.year, bp.month, bp.day, bp.hour, bp.minute, lon, 'midnight'), bp.sex), bp));
                 } catch { /* 폼으로 폴백 */ } finally { setLoading(false); }
               }
-              setForm(f => ({
+              // 프로필은 늦게 도착한다 — 그 사이에 치기 시작한 입력은 덮어쓰지 않는다 (lib/saju/prefill.ts)
+              setForm(f => !canPrefill(f) ? f : ({
                 ...f,
                 year:        String(d.birth_year),
                 month:       String(d.birth_month),
