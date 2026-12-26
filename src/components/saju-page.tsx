@@ -477,7 +477,11 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
   // 아까 시작한 풀이를 이어서 기다리는 중인지 (새로고침·재진입 뒤) — 로딩 문구만 다르다
   const [resumed, setResumed] = useState(false);
 
+  // 유료 전환 전에 받아 둔 풀이를 두고 "새로 받기" 를 골랐는지 — 그 뒤의 요청(이어 기다리기 포함)에 계속 붙는다
+  const freshRef = useRef(false);
+
   const payloadOf = (b: BirthParams) => ({
+    ...(freshRef.current ? { fresh: true } : {}),
     year: b.year, month: b.month, day: b.day,
     hour: b.hour, minute: b.minute, sex: b.sex, longitudeE: b.longitudeE,
     dayBoundaryRule: b.dayBoundaryRule, applyHapHwa: b.applyHapHwa,
@@ -650,6 +654,15 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
               <button type="button" onClick={() => { track('saju_voice_upgrade', { type: initialType }); load(); }} style={hanjiButton(false)}>
                 새 말투로 다시 받기
               </button>
+            </div>
+          )}
+          {reading.legacy && birth && (
+            <div style={{ ...HANJI_BOX, display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'flex-start' }}>
+              <p style={{ ...HANJI_TYPE.desc, margin: 0 }}>{LEGACY_NOTE}</p>
+              <button type="button" onClick={() => { track('saju_legacy_fresh', { type: initialType }); freshRef.current = true; void load(); }} style={hanjiButton(false)}>
+                {LEGACY_FRESH}
+              </button>
+              <HanjiNote>{LEGACY_FRESH_NOTE}</HanjiNote>
             </div>
           )}
           {reading.cautions.length > 0 && <HanjiNote>{reading.cautions.join(' · ')}</HanjiNote>}
@@ -1124,22 +1137,21 @@ const NEXT_LINKS: Record<ReadingType, { href: string; kind: 'love' | 'career' | 
 const BUNDLE_LINKS = [
   { href: '/saju/love', kind: 'love', ko: '연애운' },
   { href: '/saju/career', kind: 'career', ko: '직업·재물운' },
-  { href: '/saju/compat', kind: 'compat', ko: '궁합' },
 ] as const;
 export function NextReadings({ type, opened = false }: { type: ReadingType;
   /** 지금 보는 풀이가 전부 열려 있는지 (샀거나 받아 둔 풀이) — 같은 묶음의 다른 풀이에 값을 또 붙이지 않는다 */
   opened?: boolean }) {
-  // 연애·직업·궁합은 1,000원 묶음 하나다. 풀이마다 "1,000원" 을 붙이면 따로 파는 것처럼 보이고(2,000원),
+  // 연애·직업은 1,000원 묶음 하나다 (궁합은 2026-12-27 에 따로 뗐다). 풀이마다 "1,000원" 을 붙이면 따로 파는 것처럼 보이고(2,000원),
   // 묶음을 산 사람에게도 또 내라는 것처럼 보였다 (2026-12-24 사용자 비평)
   const tagOf = (kind: string): { price: number | null; label?: string } => {
     const tag = priceTag(kind);
-    const sameBundle = !!tag.label && isGated(type) && PRODUCT_FOR[type] === 'trio';
+    const sameBundle = !!tag.label && isGated(type) && PRODUCT_FOR[type] === 'duo';
     // 같은 묶음 안의 다른 풀이에는 값을 또 적지 않는다 — 지금 보는 풀이와 한 번에 열리는 것이다
     return sameBundle ? { price: opened ? null : tag.price, label: opened ? '묶음에 포함 · 열려 있어요' : '지금 보는 풀이와 같은 묶음' } : tag;
   };
   // 묶음 밖의 풀이를 보고 있고, 권할 것이 묶음에 든 풀이면 묶음 하나로 권한다
   const first = NEXT_LINKS[type][0];
-  const bundleFirst = !!first && isGated(first.kind) && PRODUCT_FOR[first.kind] === 'trio' && !(isGated(type) && PRODUCT_FOR[type] === 'trio');
+  const bundleFirst = !!first && isGated(first.kind) && PRODUCT_FOR[first.kind] === 'duo' && !(isGated(type) && PRODUCT_FOR[type] === 'duo');
   return (
     // 권하는 것은 하나만, 칸을 새로 열지 않고 "풀이를 다 읽었어요" 아래에 잇는다 — 끝에 권하는 칸이 넷(다음 풀이 둘·나누고 더 보기·오늘의 운 카드·다른 풀이)이라
     // "다 읽은 사람을 놔주지 않는다" 는 지적 (2026-12-24 사용자 비평 3차, 플랜 P4). 나머지 풀이는 맨 아래 글자 링크 한 줄에 있다
@@ -1149,9 +1161,9 @@ export function NextReadings({ type, opened = false }: { type: ReadingType;
         {/* 묶음 밖(종합·오늘)에서 권할 때는 풀이 하나가 아니라 묶음 하나로 보인다 — "연애운 1,000원" 처럼 풀이를 따로 파는 것으로 읽히지 않게 (2026-12-25 사용자) */}
         {bundleFirst && (
           <div style={{ padding: '10px 0 6px' }}>
-            <p style={{ ...HANJI_TYPE.strong, margin: 0 }}>{PRODUCTS.trio.name} <HanjiPrice price={PRODUCTS.trio.price} style={{ marginLeft: 4 }} /></p>
-            <p style={{ ...HANJI_TYPE.desc, margin: '4px 0 0' }}>한 번 사면 셋 다 열려요. 보고 싶은 것부터 골라 보세요.</p>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10, marginTop: 12 }}>
+            <p style={{ ...HANJI_TYPE.strong, margin: 0 }}>{PRODUCTS.duo.name} <HanjiPrice price={PRODUCTS.duo.price} style={{ marginLeft: 4 }} /></p>
+            <p style={{ ...HANJI_TYPE.desc, margin: '4px 0 0' }}>한 번 사면 둘 다 열려요. 보고 싶은 것부터 골라 보세요.</p>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12, marginTop: 12 }}>
               {BUNDLE_LINKS.map(b => (
                 <Link key={b.href} href={b.href} style={{ textDecoration: 'none', display: 'block', minWidth: 0 }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1177,6 +1189,12 @@ export function NextReadings({ type, opened = false }: { type: ReadingType;
     </div>
   );
 }
+
+/** 유료 전환 전에 받아 둔 풀이를 그대로 보여 줄 때의 안내와 버튼 (2026-12-27) */
+// 문구는 에이전트 + agy 검토를 거쳤다: 왜 예전 글이 뜨는지 먼저, 버튼을 누르면 뒷부분이 잠긴다는 것과 예전 글이 남는 곳을 미리 알린다
+const LEGACY_NOTE = '예전에 받아 둔 풀이라, 그때 쓴 글 그대로 보여 드려요.';
+const LEGACY_FRESH = '새 풀이 받아 보기';
+const LEGACY_FRESH_NOTE = '새로 받으면 앞부분만 먼저 열리고 나머지는 결제 뒤에 열려요. 지금 이 글은 마이페이지에 남아 있어요.';
 
 /**
  * 끝의 나누기 줄 — 버튼 묶음 대신 글자 링크 한 줄 (플랜 P4). 공유 버튼이 위에 없을 때만 큰 버튼 하나를 같이 낸다.

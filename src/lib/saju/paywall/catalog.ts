@@ -6,16 +6,16 @@
  *   · 계산 화면(명식·일주 카드·인생 주가·탭·궁합 점수·이름의 소리·공유 카드): 무료, 로그인 없음
  *   · 오늘의 사주(AI): 무료. 로그인 없이 기기마다 하루 한 번, 그 뒤로는 로그인 (2026-12-24, api/saju/reading anonToday)
  *   · 그 밖의 AI 풀이: 앞부분 맛보기 + 나머지 유료. 상품은 셋, 전부 1,000원, 기한 없음
- *       2027 새해 운세 / 종합 풀이 / 연애·직업·궁합 묶음
+ *       2027 새해 운세 / 종합 풀이 / 연애·직업 묶음 / 궁합 풀이 (2026-12-27 에 궁합을 따로 뗐다)
  *
- * 셋 다 판다 (2026-12-24). 잠긴 편의 본문은 서버가 구매 기록을 보고 빼서 내려 준다 (paywall/entitle.ts) —
+ * 넷 다 판다 (2026-12-24, 궁합 분리 12-27). 잠긴 편의 본문은 서버가 구매 기록을 보고 빼서 내려 준다 (paywall/entitle.ts) —
  * 화면은 서버가 붙여 준 locked 표시만 믿는다. 한 번 사면 그 생일(리포트 하나)로 계속 열린다.
  * 유료 전환 전에 받아 둔 풀이는 계속 열려 있다 (entitle.ts PAID_SINCE).
  * 무료 맛보기는 "진짜 품질이 보이는 앞부분" 이다. 블러 처리한 가짜 글이 아니라 실제 풀이 몇 편을 그대로 보여 준다.
  */
 import type { ReadingType } from '../features';
 
-export type ProductId = 'report2027' | 'full' | 'trio';
+export type ProductId = 'report2027' | 'full' | 'duo' | 'compat';
 
 /** 잠금을 적용하는 화면 — 원국 풀이 3종 + 궁합. 오늘의 사주는 늘 무료다. */
 export type GatedReading = Exclude<ReadingType, 'today'> | 'compat';
@@ -54,16 +54,24 @@ export const PRODUCTS: Record<ProductId, Product> = {
     yearNote: '해가 바뀌면 한 해 편을 그해에 맞춰 새로 써요. 돈은 다시 내지 않아요.',
     unlocks: ['full'],
   },
-  trio: {
-    id: 'trio', name: '연애·직업·궁합 묶음', price: 1000,
-    gets: '연애운·직업과 재물운·궁합 풀이의 나머지 편 전부',
+  // 2026-12-27 사용자: 궁합은 따로 판다 ("연애운, 직업·재물운 하나에 1000원이고 궁합은 따로잖아"). 예전 trio(연애·직업·궁합 한 묶음)를 둘로 갈랐다 — 팔린 trio 는 없었다
+  duo: {
+    id: 'duo', name: '연애·직업 묶음', price: 1000,
+    gets: '연애운·직업과 재물운 풀이의 나머지 편 전부',
     parts: [
       { name: '연애운 4편', desc: '인연 · 타이밍 · 피할 유형 · 무기, 끝에 해볼 것 세 가지' },
       { name: '직업·재물운 4편', desc: '직장 vs 사업 · 재물 · 타이밍 · 환경, 끝에 해볼 것 세 가지' },
-      { name: '궁합 5편', desc: '속도 · 갈등 · 영향 · 시너지 · 오래가려면, 끝에 둘이 해볼 것 세 가지' },
     ],
     yearNote: '해가 바뀌면 시기를 다루는 편을 그해에 맞춰 새로 써요. 돈은 다시 내지 않아요.',
-    unlocks: ['love', 'career', 'compat'],
+    unlocks: ['love', 'career'],
+  },
+  compat: {
+    id: 'compat', name: '궁합 풀이', price: 1000,
+    gets: '속도·갈등·영향·시너지·오래가는 법까지 나머지 5편',
+    parts: [
+      { name: '궁합 5편', desc: '속도 · 갈등 · 영향 · 시너지 · 오래가려면, 끝에 둘이 해볼 것 세 가지' },
+    ],
+    unlocks: ['compat'],
   },
 };
 
@@ -86,7 +94,7 @@ export const FREE_LABELS: Record<GatedReading, string[]> = {
 export const FREE_COUNT_FALLBACK: Record<GatedReading, number> = { full: 3, love: 1, career: 1, compat: 1 };
 
 /** 이 풀이를 여는 상품 */
-export const PRODUCT_FOR: Record<GatedReading, ProductId> = { full: 'full', love: 'trio', career: 'trio', compat: 'trio' };
+export const PRODUCT_FOR: Record<GatedReading, ProductId> = { full: 'full', love: 'duo', career: 'duo', compat: 'compat' };
 
 export function isGated(t: string): t is GatedReading {
   return t === 'full' || t === 'love' || t === 'career' || t === 'compat';
@@ -145,14 +153,14 @@ export function soldProducts(sold: readonly GatedReading[] = SOLD_READINGS): Pro
 
 /**
  * 값 꼬리표 — 풀이 이름 옆에 붙이는 값과 글자. **풀이 이름 옆 값은 전부 이 함수로 만든다.**
- * 연애·직업·궁합은 1,000원 묶음 하나라서 "1,000원" 만 붙이면 따로 파는 것처럼 보인다 (세 번 사면 3,000원으로 읽힌다).
+ * 연애·직업은 1,000원 묶음 하나라서 (궁합은 2026-12-27 에 따로 뗐다) "1,000원" 만 붙이면 따로 파는 것처럼 보인다 (세 번 사면 3,000원으로 읽힌다).
  * 2026-12-24 에 풀이 끝 "다음으로 볼 풀이" 만 고쳤고 첫 화면 진열 카드에는 "연애운 1,000원" 이 그대로 남아 있었다 (2026-12-25 사용자: "왜 아직도 연애운 따로 빠져??").
  * short 는 좁은 칸(진열 카드)용.
  */
 export function priceTag(reading: string, opts: { short?: boolean } = {}): { price: number | null; label?: string } {
   const price = readingPrice(reading);
-  if (price === null || !isGated(reading) || PRODUCT_FOR[reading] !== 'trio') return { price };
-  return { price, label: opts.short ? `3종 묶음 ${won(price)}` : `연애·직업·궁합 3종 ${won(price)}` };
+  if (price === null || !isGated(reading) || PRODUCT_FOR[reading] !== 'duo') return { price };
+  return { price, label: opts.short ? `묶음 ${won(price)}` : `연애·직업 둘 다 ${won(price)}` };
 }
 
 export function priceOf(id: ProductId): number {

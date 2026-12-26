@@ -407,7 +407,7 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
               {result
                 ? <GatedSections reading="compat" sections={shownSections ?? result.sections} numbered={false}
                     subject={result.readingId ?? result.cacheKey ?? 'compat'}
-                    // 묶음은 '나'(A) 쪽 생일로 산다. 저장된 궁합이면 저장된 내 생일로
+                    // 궁합 풀이는 '나'(A) 쪽 생일로 산다. 저장된 궁합이면 저장된 내 생일로
                     person={saved
                       ? (saved.birth_sex === 'male' || saved.birth_sex === 'female'
                         ? { year: saved.birth_year, month: saved.birth_month, day: saved.birth_day, hour: saved.birth_hour, minute: saved.birth_minute ?? 0, sex: saved.birth_sex, longitudeE: saved.birth_longitude ?? 127.0 }
@@ -441,11 +441,11 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
                 </div>
               )}
 
-              {/* 같은 묶음의 다른 두 풀이 — 궁합에서 연애운·직업운으로 가는 길이 없었다 */}
+              {/* 다른 두 풀이 — 궁합에서 연애운·직업운으로 가는 길이 없었다. 궁합과는 따로 파는 묶음이다 (2026-12-27) */}
               {result && (
                 <div style={{ marginTop: 40 }}>
-                  <HanjiChapter mark="次" title="같은 묶음의 다른 풀이" />
-                  <HanjiNote style={{ margin: '8px 0 6px' }}>연애운·직업·재물운·궁합은 1,000원 묶음 하나예요. 내 생일로 한 번 사면 셋 다 열려요.</HanjiNote>
+                  <HanjiChapter mark="次" title="다른 풀이" />
+                  <HanjiNote style={{ margin: '8px 0 6px' }}>연애운과 직업·재물운은 한 묶음이라 1,000원에 둘 다 열려요. 궁합 풀이와는 따로 사는 상품이에요.</HanjiNote>
                   {[{ href: '/saju/love', ko: '연애운', why: '어떤 사람을 언제 만나는지 볼 수 있어요.' }, { href: '/saju/career', ko: '직업·재물운', why: '맞는 일 세 가지와 움직일 때를 볼 수 있어요.' }].map(l => (
                     <Link key={l.href} href={l.href} style={{ textDecoration: 'none', display: 'grid', gridTemplateColumns: '1fr auto', gap: 12, alignItems: 'center', minHeight: 64, padding: '6px 0' }}>
                       <span style={{ minWidth: 0 }}>

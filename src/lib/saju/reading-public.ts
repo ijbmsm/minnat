@@ -8,7 +8,7 @@ import { FACTSHEET_VERSION } from '@/lib/saju/factsheet';
 import type { FourPillars } from '@/lib/saju/engine';
 import { publicChart } from '@/lib/saju/public-chart';
 import { veilSections } from '@/lib/saju/paywall/catalog';
-import { readingOpenFor, type PartnerBirth } from '@/lib/saju/paywall/entitle';
+import { isLegacyRow, readingOpenFor, type PartnerBirth } from '@/lib/saju/paywall/entitle';
 
 export interface PublicReading {
   id:             string;
@@ -63,7 +63,7 @@ export async function loadPublicReading(id: string): Promise<PublicReading | nul
   let sections = data.ai_sections;
   let lockedCount = 0;
   if (sections?.length) {
-    const open = await readingOpenFor(data.user_id, data.type, {
+    const open = isLegacyRow(data.created_at) || await readingOpenFor(data.user_id, data.type, {
       year: data.birth_year, month: data.birth_month, day: data.birth_day, hour: data.birth_hour, minute: data.birth_minute ?? 0,
       sex: data.birth_sex, longitudeE: data.birth_longitude ?? 127.0,
     }, data.partner?.birth ?? null);

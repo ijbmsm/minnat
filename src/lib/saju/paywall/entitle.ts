@@ -1,12 +1,15 @@
 /**
- * 누가 어떤 풀이를 다 볼 수 있는지 — 서버 전용 (2026-12-24).
+ * 누가 어떤 풀이를 다 볼 수 있는지 — 서버 전용 (2026-12-24, 2026-12-27 고침).
  *
- * 열리는 경우는 셋이다.
- *   운영자 계정(SAJU_ADMIN_USER_ID)도 여기서는 손님과 같다 — 저절로 열리지 않는다. 잠금 화면의 "운영자 계정으로 열기" 가
- *   0원 주문을 남기고(api/pay/admin-open), 그 주문이 아래 1)로 열린다 (2026-12-25 사용자: 입구 둘 — 무료로 보는 문과 손님처럼 결제하는 문).
+ * 새로 쓰는 풀이가 열리는 경우는 둘이다 (readingOpenFor).
  *   1) 그 계정이 그 생일로 그 상품을 샀다 (saju_purchases: status = paid, subject_hash 일치). 환불되면 다시 잠긴다.
- *   2) 유료 전환(PAID_SINCE) 전에 그 계정이 그 생일로 그 풀이를 이미 받아 뒀다 — 사용자 결정 "이미 받아 둔 건 계속 열어 둬".
- *   3) 궁합만: 그 계정이 초대 링크로 본 첫 궁합 하나 (보낸 사람·받은 사람 각자 1회) — 사용자 결정 "초대 링크 궁합은 1회만 무료".
+ *      운영자 계정도 같다 — "운영자 계정으로 열기" 가 0원 주문을 남겨야 열린다 (api/pay/admin-open).
+ *   2) 궁합만: 그 계정이 초대 링크로 본 첫 궁합 하나 (보낸 사람·받은 사람 각자 1회) — 사용자 결정 "초대 링크 궁합은 1회만 무료".
+ * 유료 전환(PAID_SINCE) 전에 받아 둔 풀이는 "그 글" 이 계속 열려 있다 — 새로 쓰는 글까지 무료가 되지는 않는다.
+ *   · 저장된 줄을 다시 열 때: 그 줄이 전환 전에 저장됐으면 전부 보인다 (isLegacyRow).
+ *   · 풀이를 요청할 때: 지금 요청으로 저장된 글이 아직 없고 전환 전에 받아 둔 같은 종류의 글이 있으면, 새로 쓰지 않고 그 글을 바로 돌려준다 (legacyReadingFor).
+ *   2026-12-27 사용자: "이전에 받았던 본문이면 그냥 바로 떠야지 왜 로딩을 하면서 다시 쓰고 있어?" — 예전에는 받은 적만 있으면
+ *   버전·상황이 다른 새 글까지 결제 없이 전부 썼다 (무료 판정은 생일로, 저장분 찾기는 요청 키로 따로 봤기 때문).
  * 기준은 생일 하나(리포트 하나)다. 같은 계정이라도 다른 생일이면 다시 잠긴다. 궁합은 '나' 쪽 생일로 본다.
  * 확인하다 DB 가 실패하면 잠근 채로 둔다 — 산 사람은 다시 열면 되고, 반대로 틀리면 글이 샌다.
  */
@@ -35,23 +38,46 @@ export async function readingOpenFor(userId: string | null | undefined, reading:
 
     if (reading === 'compat' && partner && await firstInviteCompat(db, userId, self, partner)) return true;
 
-    let q = db.from('saju_readings').select('id, partner')
-      .eq('user_id', userId).eq('type', reading)
-      .eq('birth_year', self.year).eq('birth_month', self.month).eq('birth_day', self.day).eq('birth_sex', self.sex)
-      .lt('created_at', PAID_SINCE).limit(50);
-    q = self.hour === null ? q.is('birth_hour', null) : q.eq('birth_hour', self.hour);
-    const { data: old } = await q;
-    if (!old?.length) return false;
-    if (reading !== 'compat') return true;
-    // 궁합은 같은 상대와 본 것만 — 상대가 바뀌면 다른 풀이다
-    if (!partner) return false;
-    return (old as { partner: { birth?: PartnerBirth } | null }[]).some(r => {
-      const b = r.partner?.birth;
-      return !!b && b.year === partner.year && b.month === partner.month && b.day === partner.day;
-    });
+    return false;
   } catch (e) {
     console.warn('[saju entitle] 확인 실패 — 잠근 채로 둔다', String(e).slice(0, 120));
     return false;
+  }
+}
+
+/** 그 줄이 유료 전환 전에 저장된 풀이인가 — 그런 줄은 다시 열 때 전부 보인다 */
+export function isLegacyRow(createdAt: string | null | undefined): boolean {
+  return !!createdAt && new Date(createdAt).getTime() < new Date(PAID_SINCE).getTime();
+}
+
+/**
+ * 유료 전환 전에 그 계정이 그 생일로 받아 둔 같은 종류의 풀이 (가장 최근 것). 궁합은 같은 상대와 본 것만.
+ * 지금 요청(cacheKey)으로 전환 뒤에 저장된 글이 이미 있으면 null — 새로 받기를 고른 사람에게 옛 글이 다시 뜨지 않게.
+ */
+export async function legacyReadingFor<S = unknown>(userId: string | null | undefined, reading: string, self: Subject, cacheKey: string, partner?: PartnerBirth | null): Promise<{ id: string; sections: S[] } | null> {
+  if (!userId || !isGated(reading) || !SOLD_READINGS.includes(reading)) return null;
+  try {
+    const db = createServiceClient();
+    const { data: newer } = await db.from('saju_readings').select('id')
+      .eq('user_id', userId).eq('cache_key', cacheKey).gte('created_at', PAID_SINCE).limit(1);
+    if (newer?.length) return null;
+    let q = db.from('saju_readings').select('id, partner, ai_sections')
+      .eq('user_id', userId).eq('type', reading)
+      .eq('birth_year', self.year).eq('birth_month', self.month).eq('birth_day', self.day).eq('birth_sex', self.sex)
+      .lt('created_at', PAID_SINCE).order('created_at', { ascending: false }).limit(50);
+    q = self.hour === null ? q.is('birth_hour', null) : q.eq('birth_hour', self.hour);
+    const { data } = await q;
+    const rows = (data ?? []) as { id: string; partner: { birth?: PartnerBirth } | null; ai_sections: S[] | null }[];
+    const hit = rows.find(r => {
+      if (!r.ai_sections?.length) return false;
+      if (reading !== 'compat') return true;
+      const b = r.partner?.birth;
+      return !!partner && !!b && b.year === partner.year && b.month === partner.month && b.day === partner.day;
+    });
+    return hit ? { id: hit.id, sections: hit.ai_sections! } : null;
+  } catch (e) {
+    console.warn('[saju entitle] 받아 둔 풀이 확인 실패', String(e).slice(0, 120));
+    return null;
   }
 }
 

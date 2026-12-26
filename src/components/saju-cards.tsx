@@ -63,8 +63,9 @@ export function SajuCards({ children, variant = "page" }: {
   const click = (to: string) => (home ? () => track("saju_home_click", { to }) : undefined);
   const featured = SAJU_TYPES[0];
   const today = SAJU_TYPES.find(t => t.id === "today")!;
-  // 묶음 하나로 파는 풀이 셋 — 상품표(PRODUCTS.trio)가 여는 풀이와 같다
-  const bundle = PRODUCTS.trio;
+  // 묶음 하나로 파는 풀이 둘 — 상품표(PRODUCTS.duo)가 여는 풀이와 같다. 궁합은 따로 판다 (2026-12-27)
+  const bundle = PRODUCTS.duo;
+  const compat = SAJU_TYPES.find(t => t.id === "compat")!;
   const bundled = SAJU_TYPES.filter(t => (bundle.unlocks as readonly string[]).includes(t.id));
   const newYear = PRODUCTS.report2027;
 
@@ -123,17 +124,17 @@ export function SajuCards({ children, variant = "page" }: {
               <HanjiPrice price={newYear.price} style={{ fontSize: 13.5, padding: "4px 9px" }} />
             </Link>
 
-            {/* 연애·직업·궁합은 한 상품이다 — 한 덩어리로 묶어 값은 한 번만 적는다.
+            {/* 연애·직업은 한 상품이다 — 한 덩어리로 묶어 값은 한 번만 적는다. 궁합은 그 아래 따로 (2026-12-27).
                 예전엔 카드 셋에 값이 따로 붙어 세 가지를 따로 파는 것처럼 보였다 (2026-12-25 사용자: "왜 아직도 연애운 따로 빠져??" → "묶음 하나로 보여야 함") */}
             <div style={{ marginTop: isSmall ? 28 : 36, padding: isSmall ? "16px 4px 18px" : "20px 12px 22px", borderBottom: `3px double ${HANJI.ruleStrong}` }}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
                 <span style={{ minWidth: 0 }}>
                   <span style={{ display: "block", fontFamily: HANJI.serif, fontSize: 22, fontWeight: 700, lineHeight: 1.3 }}>{bundle.name}</span>
-                  <span style={{ ...HANJI_TYPE.desc, display: "block", marginTop: 3 }}>한 번 사면 셋 다 열려요. 보고 싶은 것부터 골라 보세요.</span>
+                  <span style={{ ...HANJI_TYPE.desc, display: "block", marginTop: 3 }}>한 번 사면 둘 다 열려요. 보고 싶은 것부터 골라 보세요.</span>
                 </span>
                 <HanjiPrice price={bundle.price} style={{ fontSize: 13.5, padding: "4px 9px", flex: "none" }} />
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: isSmall ? 10 : 28, marginTop: isSmall ? 16 : 22 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: isSmall ? 12 : 36, marginTop: isSmall ? 16 : 22 }}>
                 {bundled.map(t => (
                   <Link key={t.id} href={t.href} onClick={click(t.id)} className="sj-type-card" style={{ display: "block", textDecoration: "none", color: HANJI.ink, minWidth: 0 }}>
                     <span style={{ display: "block", overflow: "hidden" }}><KindArt id={t.id} /></span>
@@ -143,6 +144,19 @@ export function SajuCards({ children, variant = "page" }: {
                 ))}
               </div>
             </div>
+
+            {/* 궁합 — 따로 파는 풀이. 새해 운세·오늘의 사주와 같은 줄 모양 */}
+            <Link href={compat.href} onClick={click(compat.id)}
+              style={{ display: "grid", gridTemplateColumns: "auto minmax(0, 1fr) auto", alignItems: "center", gap: isSmall ? 12 : 20, textDecoration: "none", color: HANJI.ink,
+                padding: isSmall ? "10px 4px" : "12px 12px", borderBottom: `1px solid ${HANJI.rule}` }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`${SUMUK}/art-kind-compat.webp`} alt="" width={900} height={675} loading="lazy" style={{ display: "block", width: isSmall ? 84 : 112, height: "auto" }} />
+              <span style={{ minWidth: 0 }}>
+                <span style={{ display: "block", fontFamily: HANJI.serif, fontSize: 22, fontWeight: 700, lineHeight: 1.3 }}>{compat.ko}</span>
+                <span style={{ ...HANJI_TYPE.desc, display: "block", marginTop: 3 }}>{compat.tagline}</span>
+              </span>
+              <HanjiPrice price={PRODUCTS.compat.price} style={{ fontSize: 13.5, padding: "4px 9px" }} />
+            </Link>
 
             {/* 오늘의 사주 — 무료. 새해 운세와 같은 줄 모양 */}
             <Link href={today.href} onClick={click(today.id)}

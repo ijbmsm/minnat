@@ -1,5 +1,5 @@
 /**
- * POST /api/pay/payapp/order — 주문(2027 새해 운세 · 종합 풀이 · 연애·직업·궁합 묶음)을 만들고 페이앱 결제창에 넣을 값을 돌려준다.
+ * POST /api/pay/payapp/order — 주문(2027 새해 운세 · 종합 풀이 · 연애·직업 묶음 · 궁합 풀이)을 만들고 페이앱 결제창에 넣을 값을 돌려준다.
  * 페이앱 계정 값(PAYAPP_*)이 없으면 503 — 화면은 결제를 열 수 없다고 알린다.
  */
 import { NextRequest, NextResponse } from 'next/server';
@@ -14,7 +14,7 @@ import { createClient } from '@/lib/supabase/server';
 const Body = z.object({
   person: PersonSchema, visitorId: z.string().max(64).optional(),
   /** 무엇을 사는지. 없으면 2027 새해 운세 (예전 화면) */
-  product: z.enum(['report2027', 'full', 'trio']).default('report2027'),
+  product: z.enum(['report2027', 'full', 'duo', 'compat']).default('report2027'),
   /** 결제 뒤 돌아올 화면 (사주 화면 안의 주소만). 종합·묶음은 보던 풀이 화면으로 돌아온다 */
   back: z.string().max(300).optional(),
 });
