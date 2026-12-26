@@ -1,8 +1,9 @@
 /**
  * 누가 어떤 풀이를 다 볼 수 있는지 — 서버 전용 (2026-12-24).
  *
- * 열리는 경우는 넷이다.
- *   0) 운영자 계정(SAJU_ADMIN_USER_ID) — 돈을 받지 않고 전부 연다 (2026-12-25 사용자: "유승민 계정은 돈 안 받게"). 계정 값은 코드에 적지 않고 환경변수로만 둔다.
+ * 열리는 경우는 셋이다.
+ *   운영자 계정(SAJU_ADMIN_USER_ID)도 여기서는 손님과 같다 — 저절로 열리지 않는다. 잠금 화면의 "운영자 계정으로 열기" 가
+ *   0원 주문을 남기고(api/pay/admin-open), 그 주문이 아래 1)로 열린다 (2026-12-25 사용자: 입구 둘 — 무료로 보는 문과 손님처럼 결제하는 문).
  *   1) 그 계정이 그 생일로 그 상품을 샀다 (saju_purchases: status = paid, subject_hash 일치). 환불되면 다시 잠긴다.
  *   2) 유료 전환(PAID_SINCE) 전에 그 계정이 그 생일로 그 풀이를 이미 받아 뒀다 — 사용자 결정 "이미 받아 둔 건 계속 열어 둬".
  *   3) 궁합만: 그 계정이 초대 링크로 본 첫 궁합 하나 (보낸 사람·받은 사람 각자 1회) — 사용자 결정 "초대 링크 궁합은 1회만 무료".
@@ -12,7 +13,6 @@
 import { createServiceClient } from '@/lib/supabase/service';
 import { PRODUCT_FOR, SOLD_READINGS, isGated } from './catalog';
 import { subjectHash } from './payapp';
-import { isAdmin } from '../credits';
 
 /** 유료 전환 시각. 이보다 먼저 저장된 풀이는 계속 열려 있다 */
 export const PAID_SINCE = '2026-12-24T19:56:00+09:00';
@@ -26,7 +26,6 @@ export interface PartnerBirth { year: number; month: number; day: number }
 export async function readingOpenFor(userId: string | null | undefined, reading: string, self: Subject, partner?: PartnerBirth | null): Promise<boolean> {
   if (!isGated(reading) || !SOLD_READINGS.includes(reading)) return true;
   if (!userId) return false;
-  if (isAdmin(userId)) return true;
   try {
     const db = createServiceClient();
     const hash = await subjectHash(self);

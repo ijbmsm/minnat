@@ -129,6 +129,15 @@ async function payForReading(req: PayRequest, person: PayPerson, onLeave?: () =>
   return { kind: "cancelled" }; // 결제창이 떠 있는 동안 시트는 다시 누를 수 있게 둔다
 }
 
+/** 지금 로그인한 계정이 운영자인가 — 화면을 여는 동안 한 번만 묻는다 */
+let adminAsk: Promise<boolean> | null = null;
+function askAdmin(): Promise<boolean> {
+  adminAsk ??= fetch("/api/pay/admin-open", { cache: "no-store" })
+    .then(r => r.ok ? r.json() as Promise<{ admin?: boolean }> : { admin: false })
+    .then(d => !!d.admin).catch(() => false);
+  return adminAsk;
+}
+
 // ── 기록 ──
 
 type Primitive = string | number | boolean;
@@ -169,6 +178,25 @@ export function GatedSections<S extends SectionLike & { title: string }>({ readi
   const [waiting, setWaiting] = useState(false);
   const onPaidRef = useRef(onPaid);
   onPaidRef.current = onPaid;
+  // 운영자 계정 — 손님과 같은 잠금 화면에 결제 없이 여는 버튼을 하나 더 보인다 (권한은 서버가 로그인 쿠키로 다시 본다)
+  const [admin, setAdmin] = useState(false);
+  const [adminBusy, setAdminBusy] = useState(false);
+  useEffect(() => {
+    if (!hasLocked || !person) return;
+    let alive = true;
+    void askAdmin().then(a => { if (alive) setAdmin(a); });
+    return () => { alive = false; };
+  }, [hasLocked, person]);
+  const openAsAdmin = async (product: ProductId) => {
+    if (!person || adminBusy) return;
+    setAdminBusy(true);
+    try {
+      const res = await fetch("/api/pay/admin-open", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ person, product }),
+      });
+      if (res.ok) onPaidRef.current?.();
+    } finally { setAdminBusy(false); }
+  };
 
   // 이 풀이를 여는 상품
   const offers = useMemo(() => {
@@ -232,7 +260,8 @@ export function GatedSections<S extends SectionLike & { title: string }>({ readi
             {i === firstLocked && (
               <UnlockBox reading={reading} offers={offers} pw={pw} waiting={waiting}
                 lockedLabels={lockedIdx.map(k => sections[k].label ?? "").filter(Boolean)}
-                lockedCount={lockedIdx.length} onPick={id => open(id, "box")} />
+                lockedCount={lockedIdx.length} onPick={id => open(id, "box")}
+                onAdminOpen={admin && person ? id => { void openAsAdmin(id); } : undefined} adminBusy={adminBusy} />
             )}
             <LockedRow section={s} index={i} numbered={numbered}
               onClick={() => open(plan[i]!, "row")} />
@@ -253,8 +282,11 @@ export function GatedSections<S extends SectionLike & { title: string }>({ readi
 function Fragment2({ children }: { children: ReactNode }) { return <>{children}</>; }
 
 /** 무료 구간이 끝나는 자리 — 테두리 없이 밝은 종이 한 장. 붉은색은 돈 내는 버튼에만 */
-function UnlockBox({ reading, offers, lockedCount, lockedLabels, onPick, waiting = false }: {
+function UnlockBox({ reading, offers, lockedCount, lockedLabels, onPick, waiting = false, onAdminOpen, adminBusy = false }: {
   reading: GatedReading; offers: ProductId[]; pw: PaywallState; lockedCount: number; lockedLabels: string[]; onPick: (id: ProductId) => void;
+  /** 운영자 계정일 때만 — 결제 없이 연다 */
+  onAdminOpen?: (id: ProductId) => void;
+  adminBusy?: boolean;
   /** 결제하고 돌아와 확인을 기다리는 중 */
   waiting?: boolean;
 }) {
@@ -283,6 +315,11 @@ function UnlockBox({ reading, offers, lockedCount, lockedLabels, onPick, waiting
           {PRODUCTS[id].name}만 열기 · {won(priceOf(id))}
         </button>
       ))}
+      {onAdminOpen && main !== "report2027" && (
+        <button type="button" disabled={adminBusy} onClick={() => onAdminOpen(main)} style={{ ...hanjiButton(false), ...WIDE_BUTTON }}>
+          {adminBusy ? "여는 중이에요" : "운영자 계정으로 열기"}
+        </button>
+      )}
       <HanjiNote>
         {reading === "compat" ? "내 생일로 한 번 열면 누구와의 궁합이든 계속 볼 수 있어요." : "이 생일로 한 번 열면 계속 다시 볼 수 있어요."}
       </HanjiNote>
