@@ -1,6 +1,6 @@
 /**
  * 스레드 자동 게시의 글감 — 하루 한 건, 72종을 차례로 돈다 (60일주 + 12띠). AI 를 쓰지 않는다 (비용 0).
- * 그림: 일주는 사이트의 일주 카드(ilju.ts), 띠는 Higgsfield 로 그린 수묵 그림(public/saju/sumuk/tti-2027/).
+ * 그림: 일주는 사이트의 일주 카드(ilju.ts), 띠는 Higgsfield 로 그린 수묵 그림(public/saju/sumuk/tti-2027/)에 이름과 달을 얹은 띠 카드(og tti-card).
  * 2026-12-25 홍보 플랜: 사용자가 매일 손댈 여력이 없어 "한 번 만들어 두면 도는 것" 만 한다.
  *
  * 문구는 에이전트 + agy 검토를 거쳤다 (2026-12-25 사용자: "말투나 내용들은 언제나 에이전트1 + agy가 검토하고 진행").
@@ -11,7 +11,7 @@
  */
 import { BRANCHES, BRANCH_DATA, STEMS, type Stem } from './constants';
 import { iljuCard, iljuCardPath } from './ilju';
-import { TTI, ttiPagePath, ttiYear, type Relation } from './zodiac-year';
+import { TTI, ttiYear, type Relation, type Tti } from './zodiac-year';
 
 export const THREADS_SITE = 'https://drinkplace.kr';
 /** 첫 게시일 (KST). 이날이 0번이다 */
@@ -64,6 +64,16 @@ const TTI_RELATION: Record<Relation, string> = {
 const TTI_NO_RELATION = '{pair}은 특별히 묶이지도 부딪히지도 않는 사이예요. 그래서 한 해 전체보다 달마다 다른 흐름이 더 크게 느껴지기 쉬워요.';
 const COUNT_WORD = ['', '하나', '둘', '셋', '넷', '다섯'];
 
+/** 띠 카드 그림 버전 — 그림·글자 배치를 바꾸면 올린다 (스레드·CDN 이 옛 그림을 쓰지 않게) */
+const TTI_CARD_VERSION = '1';
+const monthWord = (m: { year: number; month: number }) => (m.year > YEAR ? `${m.year}년 ${m.month}월` : `${m.month}월`);
+
+/** 띠 카드 그림에 얹는 글자 — 게시 글과 같은 계산에서 나온다 (그림과 글이 다른 달을 말하지 않게) */
+export function ttiCardLines(tti: Tti): { year: number; good: string; rough: string } {
+  const y = ttiYear(tti, YEAR);
+  return { year: YEAR, good: y.goodMonths.map(monthWord).join(' · '), rough: y.roughMonths.map(monthWord).join(' · ') };
+}
+
 /** 받침이 있으면 "과", 없으면 "와" */
 function gwa(word: string): string {
   const code = word.charCodeAt(word.length - 1) - 0xac00;
@@ -94,7 +104,7 @@ export function threadsPostAt(slot: number): ThreadsPost {
     const yearAnimal = BRANCH_DATA[y.yearBranch].animal;
     const rel = y.relations[0];
     const pair = `${t.animal}${gwa(t.animal)} ${yearAnimal}`;
-    const months = (list: { year: number; month: number }[]) => list.map(m => m.year > YEAR ? `${m.year}년 ${m.month}월` : `${m.month}월`).join(', ');
+    const months = (list: { year: number; month: number }[]) => list.map(monthWord).join(', ');
     // 2028년 1월이 나온 줄 바로 밑에 이유를 붙인다 (입춘 전이라 사주로는 아직 2027년)
     const monthLine = (label: string, list: { year: number; month: number }[]) => !list.length ? [] : [
       `${label} ${months(list)}이에요.`,
@@ -107,10 +117,12 @@ export function threadsPostAt(slot: number): ThreadsPost {
       title,
       `${YEAR}년은 ${yearAnimal}의 해예요. ${(rel ? TTI_RELATION[rel] : TTI_NO_RELATION).replace('{pair}', pair)}`,
       monthLines,
-      `띠는 여덟 글자 중 한 글자라, 같은 ${t.name}여도 열두 달이 달라요. 생년월일을 넣으면 내 달이 따로 나와요.`,
+      // 링크는 생일을 넣는 화면으로 간다 — 예전에는 띠 화면으로 보냈는데 거기에는 입력 칸이 없어서 "넣으면 나와요" 가 한 번에 되지 않았다
+      `띠는 여덟 글자 중 한 글자라, 같은 ${t.name}여도 달마다 흐름이 달라요. 생년월일을 넣으면 내 좋은 달이 따로 나와요.`,
     ].filter(Boolean);
-    const link = withFrom(ttiPagePath(YEAR, t.slug));
-    return { slot: s, kind: 'tti', text: `${lines.join('\n\n')}\n\n${link}`, imageUrl: `${THREADS_SITE}/saju/sumuk/tti-${YEAR}/${t.slug}.jpg`, link };
+    const link = withFrom(`/saju/${YEAR}`);
+    const imageUrl = `${THREADS_SITE}/api/saju/og?${new URLSearchParams({ variant: 'tti', animal: t.slug, v: TTI_CARD_VERSION }).toString()}`;
+    return { slot: s, kind: 'tti', text: `${lines.join('\n\n')}\n\n${link}`, imageUrl, link };
   }
   // 60갑자 순서(갑자 → 을축 → 병인 …)로 돈다 — 천간이 날마다 바뀌어 같은 성격 글이 이어지지 않는다
   const stem = STEMS[plan.i % 10], branch = BRANCHES[plan.i % 12];

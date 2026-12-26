@@ -16,7 +16,7 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createServiceClient } from '@/lib/supabase/service';
-import { rateLimitOk } from '@/lib/saju/cache';
+import { cacheGet, cacheSet, rateLimitOk } from '@/lib/saju/cache';
 
 export type ChargeVia = 'admin' | 'seen' | 'daily' | 'credit' | 'invite' | 'free';
 
@@ -29,6 +29,16 @@ export type ChargeVia = 'admin' | 'seen' | 'daily' | 'credit' | 'invite' | 'free
  */
 export function isSajuFree(): boolean {
   return true;
+}
+
+/** 하루에 받은 편 수로 더 받을 수 있는지 — 실패한 시도는 여기 들지 않는다 */
+export function dailyAllowance(done: number, limit: number): 'ok' | 'limit' {
+  return done >= limit ? 'limit' : 'ok';
+}
+
+/** 하루 시도 상한 — 받는 편 수의 두 배. 실패가 이어져도 AI 를 부르는 횟수는 여기서 멈춘다 */
+export function dailyTryLimit(limit: number): number {
+  return limit * 2;
 }
 
 export function freeDailyLimit(): number {
@@ -53,7 +63,9 @@ export const EARN_HINTS: EarnHint[] = [
 ];
 
 export type ChargeOutcome =
-  | { ok: true;  via: ChargeVia; balance: number; streak?: number; streakReward?: boolean }
+  | { ok: true;  via: ChargeVia; balance: number; streak?: number; streakReward?: boolean;
+      /** 풀이가 실제로 나온 뒤에 부른다 — 하루에 받은 편 수를 하나 올린다. AI 가 실패하면 부르지 않으니 횟수에 세지 않는다 */
+      settle?: () => Promise<void> }
   | { ok: false; balance: number; earn: EarnHint[]; reason?: 'daily_limit' };
 
 export interface CreditState {
@@ -160,11 +172,18 @@ export async function chargeForReading(args: {
   // 무료 모드 — 크레딧은 건드리지 않고 하루 새 풀이 수만 센다
   if (isSajuFree()) {
     // 오늘의 사주는 따로 센다 — 예전에는 같은 칸에 세서, 오늘의 사주와 미리보기 둘을 보면 나머지 풀이의 미리보기가 막혔다 (2026-12-27 플랜 5 W4)
-    const bucket = args.type === 'today' ? 'saju:free:today' : 'saju:free';
-    const ok = await rateLimitOk(`${bucket}:${userId}:${kstToday()}`, freeDailyLimit(), 26 * 3600);
+    const bucket = args.type === 'today' ? 'today' : 'reading';
+    const day = kstToday();
+    const limit = freeDailyLimit();
+    const doneKey = `saju:done:${bucket}:${userId}:${day}`;
+    // 받은 편 수와 시도 수를 따로 센다 (2026-12-27 플랜 6). 예전에는 쓰기 전에 한 칸을 먼저 써서, AI 가 실패해도 하루 세 편 중 하나가 사라졌다.
+    // 그렇다고 실패를 돌려주기만 하면 같은 날 끝없이 다시 시도할 수 있다 (실패 = AI 비용) → 시도는 따로 상한을 둔다.
+    const done = Number(await cacheGet(doneKey)) || 0;
     const balance = await currentBalance(supabase, userId);
-    if (!ok) return { ok: false, balance, earn: [], reason: 'daily_limit' };
-    return { ok: true, via: 'free', balance };
+    if (dailyAllowance(done, limit) === 'limit') return { ok: false, balance, earn: [], reason: 'daily_limit' };
+    const tryOk = await rateLimitOk(`saju:try:${bucket}:${userId}:${day}`, dailyTryLimit(limit), 26 * 3600);
+    if (!tryOk) return { ok: false, balance, earn: [], reason: 'daily_limit' };
+    return { ok: true, via: 'free', balance, settle: async () => { await cacheSet(doneKey, String((Number(await cacheGet(doneKey)) || 0) + 1), 26 * 3600); } };
   }
 
   // 1) 자정 충전 — 잔액을 DAILY_CAP 까지 끌어올린다. 하루 한 번만 걸린다.

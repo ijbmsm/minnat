@@ -25,6 +25,9 @@ import { renderMeCard, meCardText, type MeFmt, type MeStyle } from './me-card';
 import { renderArtCard, artSerifText, artPath, artSize, type ArtStyle, type ArtFmt } from './art-card';
 import { renderSumukCard, sumukAnimalPath, sumukBodyText, sumukLogoPath, sumukPaperPath, sumukSerifText, sumukSize, type SumukFmt } from './sumuk-card';
 import { renderVsCard, vsCardText, vsSerifText } from './vs-card';
+import { renderTtiCard, ttiArtPath, ttiBodyText, ttiSerifText } from './tti-card';
+import { ttiBySlug } from '@/lib/saju/zodiac-year';
+import { ttiCardLines } from '@/lib/saju/threads-post';
 import { renderGroupCard, groupCardText, groupSerifText } from './group-card';
 import { renderWrappedCard, wrappedCardText, wrappedSerifText } from './wrapped-card';
 import { parseWrappedCode } from '@/lib/saju/wrapped';
@@ -123,6 +126,33 @@ export async function GET(req: NextRequest) {
   const fontConfig = fontData
     ? [{ name: 'ShillaKR', data: fontData, weight: 700 as const, style: 'normal' as const }]
     : [];
+
+  // 띠별 2027 카드 — 스레드 게시물용. 띠 이름(영문)만 받고 글자는 전부 서버가 계산한다
+  if (variant === 'tti') {
+    const tti = ttiBySlug(s.get('animal') ?? '');
+    if (!tti) return new Response('bad animal', { status: 400 });
+    const lines = ttiCardLines(tti);
+    const [body, serif, art, logo] = await Promise.all([
+      loadGoogleFont('Noto Sans KR', ttiBodyText(lines), 500),
+      loadGoogleFont('Noto Serif KR', ttiSerifText({ name: tti.name, year: lines.year }) + lines.good + lines.rough, 700),
+      loadArt(req, ttiArtPath(tti.slug, lines.year)),
+      loadArt(req, sumukLogoPath),
+    ]);
+    const fonts = [
+      ...(body ? [{ name: 'NotoSansKR', data: body, weight: 500 as const, style: 'normal' as const }] : []),
+      ...(serif ? [{ name: 'NotoSerifKR', data: serif, weight: 700 as const, style: 'normal' as const }] : []),
+      ...fontConfig,
+    ];
+    return new ImageResponse(
+      renderTtiCard({
+        name: tti.name, year: lines.year, good: lines.good, rough: lines.rough, art, logo,
+        body: body ? 'NotoSansKR, NotoSerifKR, sans-serif' : 'NotoSerifKR, ShillaKR, sans-serif',
+        serif: serif ? 'NotoSerifKR, NotoSansKR, serif' : 'NotoSansKR, ShillaKR, serif',
+        display: fontData ? 'ShillaKR, NotoSerifKR, serif' : 'NotoSerifKR, NotoSansKR, serif',
+      }),
+      { width: 1080, height: 1350, fonts, headers: { 'Cache-Control': 'public, max-age=86400, s-maxage=31536000, immutable' } },
+    );
+  }
 
   if (variant === 'me') {
     const ilju = parseIlju(`${stem}${branch}`);

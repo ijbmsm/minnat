@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion } from "framer-motion";
@@ -12,7 +12,7 @@ import { buildSeolgiIndex, type SeolgiIndex, type SeolgiRow } from "@/lib/saju/s
 import { computeFourPillars, fromKST, type FourPillars } from "@/lib/saju/engine";
 import { COMPAT_SECTION_TITLES, COMPAT_SECTION_SUBTITLES } from "@/lib/saju/sections";
 import { track } from "@/lib/analytics";
-import { GatedSections, LimitOffer } from "./saju-paywall";
+import { GatedSections, LegacyNote, LimitOffer } from "./saju-paywall";
 import { nameCompatSections } from "@/lib/saju/compat-names";
 import { SajuAccent } from "@/components/saju-ui";
 import { HANJI, HANJI_FRAME, HANJI_TYPE, HanjiChapter, HanjiLead, HanjiMeter, HanjiNote, HanjiWaiting, SUMUK, hanjiButton, hanjiChoice, hanjiFieldLabel, hanjiFold } from "@/components/saju-hanji";
@@ -139,6 +139,8 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
   const [creditZero, setCreditZero] = useState(false);
   // 하루 미리보기 상한(429) — 오류가 아니라 안내다. 살 길을 같이 보인다 (2026-12-27 플랜 5 W4)
   const [limited, setLimited] = useState(false);
+  // 받아 둔 궁합을 두고 "새 풀이 받아 보기" 를 골랐는지 — 그 뒤의 요청에 계속 붙는다 (풀이 화면과 같다)
+  const freshRef = useRef(false);
   const [invite, setInvite] = useState<InviteCreateResponse | null>(null);
   const [saved, setSaved] = useState<SavedReading | null>(null);
   // 같은 궁합을 이미 쓰고 있어 그 결과를 기다리는 중
@@ -278,6 +280,7 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
           },
           relation,
           tier: 'free',
+          ...(freshRef.current ? { fresh: true } : {}),
         });
       const post = () => fetch('/api/saju/compat', {
         method: 'POST',
@@ -407,6 +410,11 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
               <CompatPlainSection analysis={analysis} nameA={nameA} nameB={nameB} />
 
               {/* AI 풀이 — 로그인 전엔 안내 칸, 로그인 뒤 쓰는 동안엔 먹 가는 그림 */}
+              {result?.legacy && !saved && (
+                <div style={{ marginTop: 28 }}>
+                  <LegacyNote onFresh={() => { track('saju_legacy_fresh', { type: 'compat' }); freshRef.current = true; void handleSubmit(); }} />
+                </div>
+              )}
               {result
                 ? <GatedSections reading="compat" sections={shownSections ?? result.sections} numbered={false}
                     subject={result.readingId ?? result.cacheKey ?? 'compat'}

@@ -278,7 +278,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       const c = await chargeForReading({ supabase, userId: authUser.id, type, cacheKey, refresh });
       if (!c.ok) return c;
       const credit: ReadingCredit = { via: c.via, balance: c.balance, free: isSajuFree(), ...(c.streak !== undefined ? { streak: c.streak } : {}), ...(c.streakReward ? { streakReward: true } : {}) };
-      return { ok: true, credit, refundable: c.via === 'credit' };
+      return { ok: true, credit, refundable: c.via === 'credit', settle: c.settle };
     },
     creditMessage: SAJU_ERROR.creditReading,
     refund: () => refundCredit(authUser.id, cacheKey),

@@ -15,7 +15,7 @@
  */
 import { createServiceClient } from '@/lib/supabase/service';
 import { PRODUCT_FOR, SOLD_READINGS, isGated } from './catalog';
-import { hoursOfSijin, subjectHashes } from './subject';
+import { hoursOfSijin, subjectHash, subjectHashes } from './subject';
 
 /** 유료 전환 시각. 이보다 먼저 저장된 풀이는 계속 열려 있다 */
 export const PAID_SINCE = '2026-12-24T19:56:00+09:00';
@@ -82,30 +82,94 @@ export async function legacyReadingFor<S = unknown>(userId: string | null | unde
   }
 }
 
-/** 이 궁합이 그 계정이 초대 링크로 본 첫 궁합인가 — 가장 먼저 저장된 초대 궁합 한 건과 두 사람이 같은지 본다 */
-async function firstInviteCompat(db: ReturnType<typeof createServiceClient>, userId: string, self: Subject, partner: PartnerBirth): Promise<boolean> {
+/** 초대 궁합 1회 무료를 적어 두는 0원 주문 — 풀이 줄은 사용자가 지울 수 있어서 거기에 기대면 지운 뒤 무료가 되살아났다 (2026-12-27 플랜 6) */
+export const INVITE_FREE_PRODUCT = 'compat_invite';
+const partnerKey = (b: PartnerBirth) => `${b.year}-${b.month}-${b.day}`;
+
+export interface InviteFreeRecord { subjectHash: string | null; partner: string | null }
+export interface InviteFirstReading { self: Subject; partner: PartnerBirth }
+
+/**
+ * 이 궁합이 그 계정의 초대 무료 1회에 해당하는가.
+ *   · 적어 둔 주문이 있으면 그 주문의 두 사람과 같을 때만.
+ *   · 주문이 없으면(이 기록을 만들기 전에 본 계정) 남아 있는 가장 오래된 초대 궁합과 같을 때 — 그리고 그것을 주문으로 적어 둔다 (record).
+ *   · 둘 다 없으면 아니다.
+ */
+export function inviteFreeDecision(a: {
+  record: InviteFreeRecord | null; first: InviteFirstReading | null;
+  selfHashes: string[]; partner: PartnerBirth; firstHashes?: string[];
+}): { open: boolean; record: boolean } {
+  if (a.record) return { open: !!a.record.subjectHash && a.selfHashes.includes(a.record.subjectHash) && a.record.partner === partnerKey(a.partner), record: false };
+  if (!a.first) return { open: false, record: false };
+  const sameSelf = (a.firstHashes ?? []).some(h => a.selfHashes.includes(h));
+  return { open: sameSelf && partnerKey(a.first.partner) === partnerKey(a.partner), record: true };
+}
+
+async function inviteFreeRecord(db: ReturnType<typeof createServiceClient>, userId: string): Promise<InviteFreeRecord | null> {
+  const { data } = await db.from('saju_purchases').select('subject_hash, provider_payment_id')
+    .eq('user_id', userId).eq('product', INVITE_FREE_PRODUCT).eq('status', 'paid')
+    .order('created_at', { ascending: true }).limit(1)
+    .maybeSingle<{ subject_hash: string | null; provider_payment_id: string | null }>();
+  return data ? { subjectHash: data.subject_hash, partner: data.provider_payment_id } : null;
+}
+
+async function firstInviteReading(db: ReturnType<typeof createServiceClient>, userId: string): Promise<InviteFirstReading | null> {
   const { data } = await db.from('saju_readings')
-    .select('birth_year, birth_month, birth_day, partner')
+    .select('birth_year, birth_month, birth_day, birth_hour, birth_minute, birth_sex, birth_longitude, partner')
     .eq('user_id', userId).eq('type', 'compat').not('partner->>invite', 'is', null)
     .order('created_at', { ascending: true }).limit(1)
-    .maybeSingle<{ birth_year: number; birth_month: number; birth_day: number; partner: { birth?: PartnerBirth } | null }>();
+    .maybeSingle<{ birth_year: number; birth_month: number; birth_day: number; birth_hour: number | null; birth_minute: number | null; birth_sex: string; birth_longitude: number | null; partner: { birth?: PartnerBirth } | null }>();
   const b = data?.partner?.birth;
-  return !!data && !!b
-    && data.birth_year === self.year && data.birth_month === self.month && data.birth_day === self.day
-    && b.year === partner.year && b.month === partner.month && b.day === partner.day;
+  if (!data || !b) return null;
+  return {
+    self: { year: data.birth_year, month: data.birth_month, day: data.birth_day, hour: data.birth_hour, minute: data.birth_minute ?? 0, sex: data.birth_sex, longitudeE: data.birth_longitude ?? 127 },
+    partner: { year: b.year, month: b.month, day: b.day },
+  };
+}
+
+async function writeInviteFree(db: ReturnType<typeof createServiceClient>, userId: string, first: InviteFirstReading): Promise<void> {
+  const rand = Array.from(crypto.getRandomValues(new Uint8Array(6)), b => b.toString(16).padStart(2, '0')).join('');
+  await db.from('saju_purchases').insert({
+    order_id: `sj_invite_${Date.now().toString(36)}_${rand}`, provider: 'invite', product: INVITE_FREE_PRODUCT, amount: 0, price_variant: 'base',
+    status: 'paid', paid_at: new Date().toISOString(), user_id: userId,
+    subject_hash: await subjectHash(first.self), provider_payment_id: partnerKey(first.partner),
+  });
+}
+
+/** 초대 궁합을 저장한 뒤에 부른다 — 이 계정의 무료 1회가 아직 안 적혀 있으면 가장 오래된 초대 궁합으로 적는다 */
+export async function recordInviteFree(userId: string | null | undefined): Promise<void> {
+  if (!userId) return;
+  try {
+    const db = createServiceClient();
+    if (await inviteFreeRecord(db, userId)) return;
+    const first = await firstInviteReading(db, userId);
+    if (first) await writeInviteFree(db, userId, first);
+  } catch (e) { console.warn('[saju entitle] 초대 무료 기록 실패', String(e).slice(0, 120)); }
+}
+
+/** 이 궁합이 그 계정이 초대 링크로 본 첫 궁합인가 — 적어 둔 0원 주문으로 본다 (없으면 남아 있는 가장 오래된 초대 궁합으로 보고 적어 둔다) */
+async function firstInviteCompat(db: ReturnType<typeof createServiceClient>, userId: string, self: Subject, partner: PartnerBirth): Promise<boolean> {
+  const record = await inviteFreeRecord(db, userId);
+  const first = record ? null : await firstInviteReading(db, userId);
+  const d = inviteFreeDecision({
+    record, first, partner, selfHashes: await subjectHashes(self),
+    firstHashes: first ? await subjectHashes(first.self) : undefined,
+  });
+  if (d.record && first) { try { await writeInviteFree(db, userId, first); } catch { /* 다음에 다시 적는다 */ } }
+  return d.open;
 }
 
 /**
  * 초대를 수락해 지금 쓰려는 궁합이 그 계정에게 전부 열릴 것인가 — 쓰기 전에 어느 단계로 쓸지 정하려고 본다.
- * 이미 열려 있거나(샀거나 예전에 본 것), 아직 초대 궁합을 본 적이 없으면(이번이 첫 번째) 열린다.
+ * 이미 열려 있거나(샀거나 무료 1회로 본 그 궁합), 아직 초대 무료를 쓴 적이 없으면(이번이 첫 번째) 열린다.
  */
 export async function inviteCompatWillOpen(userId: string | null | undefined, self: Subject, partner: PartnerBirth): Promise<boolean> {
   if (!userId) return false;
   if (await readingOpenFor(userId, 'compat', self, partner)) return true;
   try {
-    const { count } = await createServiceClient().from('saju_readings').select('id', { count: 'exact', head: true })
-      .eq('user_id', userId).eq('type', 'compat').not('partner->>invite', 'is', null);
-    return (count ?? 0) === 0;
+    const db = createServiceClient();
+    if (await inviteFreeRecord(db, userId)) return false;
+    return !(await firstInviteReading(db, userId));
   } catch { return false; }
 }
 

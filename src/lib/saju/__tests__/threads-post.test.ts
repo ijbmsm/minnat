@@ -1,7 +1,8 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { threadsPostAt, threadsPostOn, THREADS_START } from '../threads-post';
+import { threadsPostAt, threadsPostOn, ttiCardLines, THREADS_START } from '../threads-post';
+import { TTI } from '../zodiac-year';
 
 describe('스레드 자동 게시 글감', () => {
   const all = Array.from({ length: 72 }, (_, i) => threadsPostAt(i));
@@ -22,10 +23,31 @@ describe('스레드 자동 게시 글감', () => {
     }
   });
 
-  it('모든 글에 그림이 붙는다 — 띠 그림 12장은 저장소에 있다', () => {
-    for (const p of all) expect(p.imageUrl.startsWith('https://drinkplace.kr/')).toBe(true);
+  it('모든 글에 그림이 붙는다 — 띠 카드의 바탕 그림 12장은 저장소에 있다', () => {
+    for (const p of all) expect(p.imageUrl.startsWith('https://drinkplace.kr/api/saju/og?')).toBe(true);
+    const tti = all.filter(x => x.kind === 'tti');
+    expect(new Set(tti.map(p => new URL(p.imageUrl).searchParams.get('animal'))).size).toBe(12);
+    for (const p of tti) {
+      expect(new URL(p.imageUrl).searchParams.get('variant')).toBe('tti');
+      expect(existsSync(join(process.cwd(), 'public/saju/sumuk/tti-2027', `${new URL(p.imageUrl).searchParams.get('animal')}.jpg`))).toBe(true);
+    }
+  });
+
+  // 2026-12-27 채점(agy 탈락): "내 달이 따로 나와요" 는 모호했고, 링크가 가던 띠 화면에는 생일 입력 칸이 없었다
+  it('띠 글의 링크는 생일을 넣는 화면으로 가고, 끝 문장이 그 화면에서 되는 일을 말한다', () => {
     for (const p of all.filter(x => x.kind === 'tti')) {
-      expect(existsSync(join(process.cwd(), 'public', new URL(p.imageUrl).pathname))).toBe(true);
+      expect(p.link).toBe('https://drinkplace.kr/saju/2027?from=threads');
+      expect(p.text).toContain('생년월일을 넣으면 내 좋은 달이 따로 나와요.');
+      expect(p.text).not.toContain('내 달이 따로');
+    }
+  });
+
+  it('띠 카드 그림의 달은 글의 달과 같다', () => {
+    for (const t of TTI) {
+      const lines = ttiCardLines(t);
+      const post = all.find(p => p.kind === 'tti' && p.imageUrl.includes(`animal=${t.slug}`))!;
+      for (const m of lines.good.split(' · ')) expect(post.text).toContain(m);
+      for (const m of lines.rough.split(' · ').filter(Boolean)) expect(post.text).toContain(m);
     }
   });
 

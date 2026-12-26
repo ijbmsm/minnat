@@ -6,7 +6,7 @@
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { veilSections } from '@/lib/saju/paywall/catalog';
-import { inviteCompatWillOpen, readingOpenFor } from '@/lib/saju/paywall/entitle';
+import { inviteCompatWillOpen, readingOpenFor, recordInviteFree } from '@/lib/saju/paywall/entitle';
 import { freeCount, isTwoStage, mergeRest, previewMaxTokens, previewSuffix, restSuffix } from '@/lib/saju/paywall/two-stage';
 import { continueIfOwned } from '@/lib/saju/paywall/continue';
 import { generationLock } from '@/lib/saju/generating';
@@ -111,12 +111,14 @@ export async function POST(
   const svc = createServiceClient();
   const inviteeReadingId = await saveCompatReading({
     client: supabase, userId: user.id, self: personB, fpSelf: fpB, partner: invite.person_a, fpPartner: fpA,
-    relation: invite.relation, cacheKey, sections, invite: token, textA: textAForInvitee,
+    relation: invite.relation, cacheKey, sections, invite: token, textA: textAForInvitee, score: analysis.score,
   });
   if (invite.inviter_id) await saveCompatReading({
     client: svc, userId: invite.inviter_id, self: invite.person_a, fpSelf: fpA, partner: personB, fpPartner: fpB,
-    relation: invite.relation, cacheKey, sections, invite: token, textA: textAForInviter,
+    relation: invite.relation, cacheKey, sections, invite: token, textA: textAForInviter, score: analysis.score,
   });
+  // 초대 무료 1회를 주문으로 적어 둔다 — 풀이 줄을 지워도 무료가 되살아나지 않게 (받은 사람·보낸 사람 각자)
+  await Promise.all([recordInviteFree(user.id), recordInviteFree(invite.inviter_id)]);
 
   // 최초 수락일 때만 보상·상태 갱신 (같은 B 가 다시 열면 그냥 결과)
   if (invite.inviter_id && invite.status === 'pending') {
