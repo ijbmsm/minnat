@@ -15,7 +15,7 @@ import { track } from "@/lib/analytics";
 import { BirthDateInput } from "./saju-birth-input";
 import { GoldButton } from "./saju-compat-ui";
 import { CheckoutSheet, ev, usePaywall } from "./saju-paywall";
-import { Report2027Book, Report2027Frame } from "./saju-2027-report";
+import { Report2027Book, Report2027Frame, Report2027Together } from "./saju-2027-report";
 import { HanjiRidge } from "./saju-hanji";
 import { SajuAccent } from "./saju-ui";
 import { HanjiCtx, HanjiPanel } from "./saju-hanji-panel";
@@ -208,7 +208,8 @@ export function Saju2027ReportPage() {
 
   if (paid) {
     // 결제한 풀이는 종합 풀이와 같은 책 모양(표지 + 720 기둥)으로 — 입구의 넓은 틀을 같이 쓰지 않는다 (2026-12-25)
-    return <HanjiCtx.Provider value={true}><Report2027Book data={paid.data} text={paid.text} chart={paid.chart} /></HanjiCtx.Provider>;
+    return <HanjiCtx.Provider value={true}><Report2027Book data={paid.data} text={paid.text} chart={paid.chart}
+      tail={<Report2027Together onPick={to => track("saju_report_together_click", { to })} />} /></HanjiCtx.Provider>;
   }
 
   const price = priceOf("report2027");

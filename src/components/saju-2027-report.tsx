@@ -5,10 +5,11 @@
  * 그림 표지(HanjiCoverBase, 그해 간지) + 720 기둥(Report2027Book), 맨 위는 큰 점수와 산 능선(HanjiRidge), 표는 괘선, 강조는 인주색 하나.
  * 입구(입력·무료 맛보기)는 입력 화면 형식인 Report2027Frame 을 쓴다. 서버 화면(샘플)에서도 쓰므로 훅·컨텍스트를 넣지 않는다.
  */
+import Link from "next/link";
 import { SajuAccent } from "./saju-ui";
 import {
   HANJI, HANJI_BLOCK, HANJI_EL, HANJI_NUMERAL, HANJI_PAPER, HANJI_TYPE, HANJI_VARS, HanjiPage,
-  HanjiAction, HanjiChapter, HanjiCoverBase, HanjiDivider, HanjiMeter, HanjiRidge, HanjiTable, hanjiCell, tintedAnimal,
+  HanjiAction, HanjiChapter, HanjiCoverBase, HanjiDivider, HanjiMeter, HanjiRidge, HanjiTable, hanjiCell, hanjiFold, tintedAnimal,
 } from "./saju-hanji";
 import { INK, mix } from "@/lib/saju-ink";
 import { REPORT_DOMAINS, REPORT_DOMAIN_LABEL, factIndex, type Report2027Chart, type Report2027Data, type ReportDomain } from "@/lib/saju/report2027";
@@ -48,10 +49,28 @@ export function Report2027Cover({ headline, keywords, meta, sub }: { headline: s
 }
 
 /**
+ * 풀이 끝의 같이 보기 줄 — 종합 풀이 끝(EndLinks)과 같은 글자 링크 한 줄.
+ * 운세는 혼자 보고 끝나지만 궁합은 사람을 데려온다 (2026-12-25 홍보 플랜: 새해 운세 → 단톡방 궁합·초대 궁합).
+ */
+export function Report2027Together({ onPick }: { onPick?: (to: "group" | "invite") => void }) {
+  const link: React.CSSProperties = { ...hanjiFold(), display: "inline", minHeight: 0, padding: 0, textDecoration: "underline", textUnderlineOffset: 4, textDecorationColor: HANJI.rule, color: HANJI.ink2 };
+  return (
+    <div style={{ marginTop: 34 }}>
+      <p style={{ ...HANJI_TYPE.sub, margin: 0 }}>같이 보기</p>
+      <p style={{ ...HANJI_TYPE.desc, margin: "8px 0 0", lineHeight: 2.3 }}>
+        <Link href="/saju/group?from=report2027" onClick={onPick ? () => onPick("group") : undefined} style={link}>단톡방 사람들과 궁합 보기</Link>
+        <span aria-hidden style={{ margin: "0 10px", color: HANJI.ink4 }}>·</span>
+        <Link href="/saju/compat?mode=invite&from=report2027" onClick={onPick ? () => onPick("invite") : undefined} style={link}>한 사람에게 궁합 초대 보내기</Link>
+      </p>
+    </div>
+  );
+}
+
+/**
  * 결제한 풀이 한 권 — 표지 + 종합 풀이와 같은 720 기둥. 샘플 화면도 같이 쓴다 (lead 에 안내 글).
  * 예전에는 입구와 같은 넓은 틀(1152) 안에 본문을 두 단·세 단으로 펼쳤다.
  */
-export function Report2027Book({ data, text, chart, note, lead }: { data: Report2027Data; text: Report2027Text; chart?: Report2027Chart; note?: string; lead?: React.ReactNode }) {
+export function Report2027Book({ data, text, chart, note, lead, tail }: { data: Report2027Data; text: Report2027Text; chart?: Report2027Chart; note?: string; lead?: React.ReactNode; /** 풀이 끝에 붙는 줄 (같이 보기) */ tail?: React.ReactNode }) {
   const day = chart?.pillars.day;
   return (
     <main data-theme="light" style={{ ...HANJI_VARS, minHeight: "100dvh", background: HANJI.paperDeep, color: HANJI.ink, paddingTop: 56 }}>
@@ -62,6 +81,7 @@ export function Report2027Book({ data, text, chart, note, lead }: { data: Report
         <div style={{ padding: `${HANJI.sectionPad}px ${HANJI.gutter}px 0` }}>
           {lead}
           <Report2027Full data={data} text={text} chart={chart} note={note} />
+          {tail}
         </div>
       </div>
     </main>
