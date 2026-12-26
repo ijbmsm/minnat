@@ -225,6 +225,9 @@ async function buildSitemapPartsOnce(): Promise<{ parts: SitemapParts; ok: boole
     { url: `${baseUrl}/developers`,             changeFrequency: "monthly", priority: 0.6 },
     { url: `${baseUrl}/saju/group`,             changeFrequency: "monthly", priority: 0.6, alternates: koAlternates(baseUrl, "/saju/group") },
     { url: `${baseUrl}/saju/2027`,              changeFrequency: "monthly", priority: 0.6 },
+    // 2027 새해 운세 (유료, 1,000원) — 무료 열두 달 그래프가 입구, 샘플은 결제 전에 보는 전체 예시
+    { url: `${baseUrl}/saju/2027/report`,       changeFrequency: "monthly", priority: 0.6 },
+    { url: `${baseUrl}/saju/2027/report/sample`, changeFrequency: "monthly", priority: 0.5 },
     ...TTI.map((t) => ({ url: `${baseUrl}${ttiPagePath(2027, t.slug)}`, changeFrequency: "monthly" as const, priority: 0.6 })),
     { url: `${baseUrl}${SAMJAE_PATH(2027)}`, changeFrequency: "monthly", priority: 0.6 },
     // 세계 운세 — 서양 별자리·베딕·마야력·수비학, 다른 나라에서 태어났다면
