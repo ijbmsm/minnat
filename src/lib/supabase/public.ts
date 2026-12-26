@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { createEgressMeter } from "./egress-meter";
 
 /**
  * 공개 읽기 전용 클라이언트 — anon 키, 쿠키 없음.
@@ -37,7 +38,8 @@ export function createPublicClient(): SupabaseClient {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
       auth: { persistSession: false, autoRefreshToken: false },
-      global: { fetch: fetchWithTimeout(PUBLIC_FETCH_TIMEOUT_MS) },
+      // 전송량 계기판(egress-meter.ts): 응답 바이트를 테이블별로 더해 10분마다 한 줄 로그
+      global: { fetch: fetchWithTimeout(PUBLIC_FETCH_TIMEOUT_MS, createEgressMeter().fetch) },
     },
   );
   return client;
