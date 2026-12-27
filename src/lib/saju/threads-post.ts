@@ -93,14 +93,15 @@ function gwaAfter(word: string | undefined): string {
   return word ? `${gwa(word)} ` : '';
 }
 
-/** 다섯 건마다 띠 하나 — 일주 5 · 띠 1 을 열두 번 */
+/** 글 번호(0~71)의 배치 — 다섯 건마다 띠 하나. 올리는 순서는 threadsSlotOnDay 가 정한다 */
 function slotPlan(slot: number): { kind: 'ilju'; i: number } | { kind: 'tti'; i: number } {
   const round = Math.floor(slot / 6), pos = slot % 6;
   return pos === 5 ? { kind: 'tti', i: round } : { kind: 'ilju', i: round * 5 + pos };
 }
 
-function withFrom(path: string): string {
-  return `${THREADS_SITE}${path}?from=threads`;
+/** 들어온 길 표식 — 일주 글과 띠 글을 따로 센다 (주간 숫자 화면의 "들어온 길" 에 threads_ilju / threads_tti 로 잡힌다) */
+function withFrom(path: string, kind: 'ilju' | 'tti'): string {
+  return `${THREADS_SITE}${path}?from=threads_${kind}`;
 }
 
 export function threadsPostAt(slot: number): ThreadsPost {
@@ -128,7 +129,7 @@ export function threadsPostAt(slot: number): ThreadsPost {
       // 링크는 생일을 넣는 화면으로 간다 — 예전에는 띠 화면으로 보냈는데 거기에는 입력 칸이 없어서 "넣으면 나와요" 가 한 번에 되지 않았다
       `띠는 여덟 글자 중 한 글자라, 같은 ${t.name}여도 사람마다 좋은 달이 달라요. 생년월일을 넣으면 내 좋은 달이 따로 나와요.`,
     ].filter(Boolean);
-    const link = withFrom(`/saju/${YEAR}`);
+    const link = withFrom(`/saju/${YEAR}`, 'tti');
     const imageUrl = `${THREADS_SITE}/api/saju/og?${new URLSearchParams({ variant: 'tti', animal: t.slug, v: TTI_CARD_VERSION }).toString()}`;
     return { slot: s, kind: 'tti', text: `${lines.join('\n\n')}\n\n${link}`, imageUrl, link };
   }
@@ -138,7 +139,7 @@ export function threadsPostAt(slot: number): ThreadsPost {
   const copy = STEM_COPY[stem];
   const invite = ILJU_INVITE[plan.i % ILJU_INVITE.length];
   // 일주 페이지 주소는 한글이라 글에 넣으면 %EA… 로 길게 보인다 → 계산 화면으로 보낸다
-  const link = withFrom(invite.path);
+  const link = withFrom(invite.path, 'ilju');
   // 첫 줄은 이름표가 아니라 "내 얘기네" 싶은 버릇 한 줄 — 일주 이름을 모르는 사람도 멈춰 읽게 (2026-12-27 사용자: "사람들이 혹할 수 있게?")
   // 둘째 문단의 성향 줄(seat)은 일지에서 나와 일주마다 다르다 — 예전에는 일간 글뿐이라 같은 천간 여섯 일주의 본문이 똑같았다
   // 일주는 띠와 달리 자기 것을 아는 사람이 드물다 — 무엇인지(태어난 날의 이름, 예순 가지)를 먼저 말한다
@@ -152,8 +153,27 @@ export function threadsPostAt(slot: number): ThreadsPost {
   return { slot: s, kind: 'ilju', text: `${lines.join('\n\n')}\n\n${link}`, imageUrl: `${THREADS_SITE}${iljuCardPath(stem, branch)}`, link };
 }
 
+/**
+ * 며칠째(첫 게시일 = 0) → 그날 올릴 글의 번호(threadsPostAt 의 0~71).
+ *
+ * A/B (2026-12-28 ~, 사용자: "모르니까 눌러 보는 것보다 아니까 '오 신기하네' 하고 들어오는 사람도 많을 것 같거든"):
+ * 일주 글(자기 일주를 모르는 채로 읽는다)과 띠 글(누구나 자기 띠를 안다)을 하루씩 번갈아 올려 어느 쪽이 사람을 데려오는지 본다.
+ * 예전 순서는 일주 다섯에 띠 하나였다. 0·1일째(갑자·을축)는 이미 지난 날이라 그대로 둔다.
+ *  - 짝수 번째 날(2일째부터): 띠 — 쥐띠부터 차례로, 열두 띠가 24일마다 한 바퀴
+ *  - 홀수 번째 날: 일주 — 병인부터 60갑자 순서로
+ * 번갈아 올리면 14일마다 두 종류가 모든 요일을 한 번씩 지난다 (요일 차이가 섞이지 않게).
+ * 견줄 숫자는 링크 표식(threads_ilju / threads_tti)별 방문자다. 비율을 다시 바꾸려면 이 함수만 고친다.
+ */
+export function threadsSlotOnDay(day: number): number {
+  if (day < 2) return day;
+  const k = day - 2;
+  if (k % 2 === 0) return ((k / 2) % 12) * 6 + 5;       // 띠 i → 번호 i*6+5
+  const i = (2 + (k - 1) / 2) % 60;                      // 일주 i → 번호 floor(i/5)*6 + i%5
+  return Math.floor(i / 5) * 6 + (i % 5);
+}
+
 /** KST 날짜(YYYY-MM-DD) → 그날의 글. 첫 게시일보다 앞이면 null */
 export function threadsPostOn(kstDate: string): ThreadsPost | null {
   const days = Math.round((Date.parse(`${kstDate}T00:00:00Z`) - Date.parse(`${THREADS_START}T00:00:00Z`)) / 86400000);
-  return days < 0 ? null : threadsPostAt(days);
+  return days < 0 ? null : threadsPostAt(threadsSlotOnDay(days));
 }

@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { threadsPostAt, threadsPostOn, ttiCardLines, THREADS_START } from '../threads-post';
+import { threadsPostAt, threadsPostOn, threadsSlotOnDay, ttiCardLines, THREADS_START } from '../threads-post';
 import { TTI } from '../zodiac-year';
 
 describe('스레드 자동 게시 글감', () => {
@@ -37,7 +37,7 @@ describe('스레드 자동 게시 글감', () => {
   // 2026-12-27 채점(agy 탈락): "내 달이 따로 나와요" 는 모호했고, 링크가 가던 띠 화면에는 생일 입력 칸이 없었다
   it('띠 글의 링크는 생일을 넣는 화면으로 가고, 끝 문장이 그 화면에서 되는 일을 말한다', () => {
     for (const p of all.filter(x => x.kind === 'tti')) {
-      expect(p.link).toBe('https://drinkplace.kr/saju/2027?from=threads');
+      expect(p.link).toBe('https://drinkplace.kr/saju/2027?from=threads_tti');
       expect(p.text).toContain('생년월일을 넣으면 내 좋은 달이 따로 나와요.');
       expect(p.text).not.toContain('내 달이 따로');
       // 3회차 채점(둘 다 탈락): "같은 ○띠여도 달마다 흐름이 달라요" 는 앞뒤가 안 맞았다 — 다른 것은 달이 아니라 사람이다
@@ -107,10 +107,28 @@ describe('스레드 자동 게시 글감', () => {
     for (const p of all) expect(p.text).not.toMatch(/면 돼요/);
   });
 
-  it('날짜로 고른다 — 첫날이 0번, 73일째에 처음으로 돌아온다, 그 전날은 없다', () => {
+  it('날짜로 고른다 — 첫날이 0번, 둘째 날이 1번(을축), 그 전날은 없다', () => {
     expect(threadsPostOn(THREADS_START)?.slot).toBe(0);
     expect(threadsPostOn('2026-12-27')?.slot).toBe(1);
-    expect(threadsPostOn('2027-03-08')?.slot).toBe(0);
     expect(threadsPostOn('2026-12-25')).toBeNull();
+  });
+
+  it('A/B — 12-28 부터 띠 글과 일주 글을 하루씩 번갈아 올린다', () => {
+    const days = Array.from({ length: 122 }, (_, i) => threadsPostAt(threadsSlotOnDay(i)));
+    expect(threadsPostOn('2026-12-28')?.text.split('\n')[0]).toBe('2027년 쥐띠, 잘 풀리는 달 셋과 조심할 달 하나');
+    expect(threadsPostOn('2026-12-29')?.text).toContain('병인일주예요');
+    for (let d = 2; d < 122; d++) expect(days[d].kind, `${d}일째`).toBe(d % 2 === 0 ? 'tti' : 'ilju');
+    // 열두 띠가 24일에 한 바퀴, 60일주가 120일에 한 바퀴 — 그 안에서 같은 글이 되풀이되지 않는다
+    expect(new Set(days.slice(2, 26).filter(p => p.kind === 'tti').map(p => p.text)).size).toBe(12);
+    const ilju = [days[0], days[1], ...days.slice(2, 118).filter(p => p.kind === 'ilju')];
+    expect(new Set(ilju.map(p => p.text)).size).toBe(60);
+    // 14일 동안 두 종류가 요일마다 한 번씩
+    for (const kind of ['ilju', 'tti'] as const) {
+      expect(new Set(Array.from({ length: 14 }, (_, i) => i + 2).filter(d => days[d].kind === kind).map(d => d % 7)).size).toBe(7);
+    }
+  });
+
+  it('링크 표식으로 일주 글과 띠 글을 가른다', () => {
+    for (const p of all) expect(p.link.endsWith(`from=threads_${p.kind}`), p.link).toBe(true);
   });
 });
