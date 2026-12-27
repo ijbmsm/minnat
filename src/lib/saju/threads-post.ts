@@ -47,6 +47,9 @@ const STEM_COPY: Record<Stem, { hook: string; who: string; strong: string; care:
   계: { hook: '겉은 조용한데 속에서는 드라마 50부작이 펼쳐져요.', who: '이슬비처럼 조용히 스며드는 사람이에요. 말하지 않아도 분위기를 먼저 읽어요.', strong: '공감과 직관력, 섬세함이 강점이에요.', care: '결정을 미루다 때를 놓치기 쉬워서, 작은 일은 그날 안에 정하는 게 좋아요.' },
 };
 
+/** 한글 이름이 다른 낱말과 같은 일주 — 글에서 한자를 함께 적는다 */
+const HANJA_WITH_NAME = new Set(['임신', '병신']);
+
 /**
  * 일주 글의 맺음 한 줄 — 넷을 차례로. 읽는 사람 대부분은 그 일주가 아니다 → 항상 "내 일주는 뭘까" 로 넘어가게 쓴다.
  * (예전 "같은 일주여도…" 는 이미 그 일주인 사람에게만 하는 말이었다.) 하나는 2027 쪽으로 보낸다.
@@ -144,10 +147,14 @@ export function threadsPostAt(slot: number): ThreadsPost {
   // 둘째 문단의 성향 줄(seat)은 일지에서 나와 일주마다 다르다 — 예전에는 일간 글뿐이라 같은 천간 여섯 일주의 본문이 똑같았다
   // 일주는 띠와 달리 자기 것을 아는 사람이 드물다 — 무엇인지(태어난 날의 이름, 예순 가지)를 먼저 말한다
   // (2026-12-27 사용자: "을축이 뭔지, 누가 뭔지 그런건?"). 그날 태어난 유명인 이름은 넣지 않는다 (사용자: "빼자. 위험")
+  // 임신(壬申)·병신(丙申)은 한글만 쓰면 다른 말로 읽힌다 → 이 둘만 한자를 함께 적는다 (검토 지적, 2026-12-27)
+  // 한자를 앞에 두고(한자어임이 먼저 보이게), 이름은 한 번만 쓴다 — 셋째 문단 머리는 "이 일주는" 으로 받는다
+  const odd = HANJA_WITH_NAME.has(c.pillar);
+  const name = odd ? `${c.hanja}(${c.pillar})` : c.pillar;
   const lines = [
     copy.hook,
-    `띠가 태어난 해의 이름이라면, 일주는 태어난 날의 이름이에요. 예순 가지가 있고 누구나 그중 하나예요. ${c.nickname}의 날에 태어나면 ${c.pillar}일주예요.`,
-    `${c.pillar}일주는 ${c.seat} ${copy.strong} ${copy.care}`,
+    `띠가 태어난 해의 이름이라면, 일주는 태어난 날의 이름이에요. 예순 가지가 있고 누구나 그중 하나예요. ${c.nickname}의 날에 태어나면 ${name}일주예요.`,
+    `${odd ? '이 일주는' : `${name}일주는`} ${c.seat} ${copy.strong} ${copy.care}`,
     invite.line,
   ];
   return { slot: s, kind: 'ilju', text: `${lines.join('\n\n')}\n\n${link}`, imageUrl: `${THREADS_SITE}${iljuCardPath(stem, branch)}`, link };
