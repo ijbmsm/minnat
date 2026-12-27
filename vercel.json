@@ -4,6 +4,7 @@
     "icn1"
   ],
   "crons": [
-    { "path": "/api/cron/threads", "schedule": "0 11 * * *" }
+    { "path": "/api/cron/threads?time=noon", "schedule": "30 3 * * *" },
+    { "path": "/api/cron/threads?time=eve", "schedule": "0 11 * * *" }
   ]
 }
