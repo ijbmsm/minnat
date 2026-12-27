@@ -1,5 +1,5 @@
 /**
- * 스레드 자동 게시의 글감 — 하루 한 건, 72종을 차례로 돈다 (60일주 + 12띠). AI 를 쓰지 않는다 (비용 0).
+ * 스레드 자동 게시의 글감 — 72종 (60일주 + 12띠). 일주는 하루 한 건, A/B 기간에는 띠 글이 같은 날 한 건 더 (threadsSlotsOnDay). AI 를 쓰지 않는다 (비용 0).
  * 그림: 일주는 사이트의 일주 카드(ilju.ts), 띠는 Higgsfield 로 그린 수묵 그림(public/saju/sumuk/tti-2027/)에 이름과 달을 얹은 띠 카드(og tti-card).
  * 2026-12-25 홍보 플랜: 사용자가 매일 손댈 여력이 없어 "한 번 만들어 두면 도는 것" 만 한다.
  *
@@ -93,7 +93,7 @@ function gwaAfter(word: string | undefined): string {
   return word ? `${gwa(word)} ` : '';
 }
 
-/** 글 번호(0~71)의 배치 — 다섯 건마다 띠 하나. 올리는 순서는 threadsSlotOnDay 가 정한다 */
+/** 글 번호(0~71)의 배치 — 다섯 건마다 띠 하나. 올리는 순서는 threadsSlotsOnDay 가 정한다 */
 function slotPlan(slot: number): { kind: 'ilju'; i: number } | { kind: 'tti'; i: number } {
   const round = Math.floor(slot / 6), pos = slot % 6;
   return pos === 5 ? { kind: 'tti', i: round } : { kind: 'ilju', i: round * 5 + pos };
@@ -153,27 +153,40 @@ export function threadsPostAt(slot: number): ThreadsPost {
   return { slot: s, kind: 'ilju', text: `${lines.join('\n\n')}\n\n${link}`, imageUrl: `${THREADS_SITE}${iljuCardPath(stem, branch)}`, link };
 }
 
+export type ThreadsTime = 'noon' | 'eve';
+
+/** A/B 기간 — 이 날부터 열두 날 동안 띠 글 열두 건을 하루 한 건씩 같이 올린다 */
+export const THREADS_AB_FIRST_DAY = 2;   // 2026-12-28
+export const THREADS_AB_DAYS = 12;       // ~ 2027-01-08
+
+const iljuSlot = (i: number) => Math.floor(i / 5) * 6 + (i % 5);   // 일주 i(0~59) → 글 번호
+const ttiSlot = (i: number) => i * 6 + 5;                            // 띠 i(0~11) → 글 번호
+
 /**
- * 며칠째(첫 게시일 = 0) → 그날 올릴 글의 번호(threadsPostAt 의 0~71).
+ * 며칠째(첫 게시일 = 0)의 낮(12:30)·저녁(20:00) 글 번호. 올릴 글이 없는 칸은 null.
  *
- * A/B (2026-12-28 ~, 사용자: "모르니까 눌러 보는 것보다 아니까 '오 신기하네' 하고 들어오는 사람도 많을 것 같거든"):
- * 일주 글(자기 일주를 모르는 채로 읽는다)과 띠 글(누구나 자기 띠를 안다)을 하루씩 번갈아 올려 어느 쪽이 사람을 데려오는지 본다.
- * 예전 순서는 일주 다섯에 띠 하나였다. 0·1일째(갑자·을축)는 이미 지난 날이라 그대로 둔다.
- *  - 짝수 번째 날(2일째부터): 띠 — 쥐띠부터 차례로, 열두 띠가 24일마다 한 바퀴
- *  - 홀수 번째 날: 일주 — 병인부터 60갑자 순서로
- * 번갈아 올리면 14일마다 두 종류가 모든 요일을 한 번씩 지난다 (요일 차이가 섞이지 않게).
- * 견줄 숫자는 링크 표식(threads_ilju / threads_tti)별 방문자다. 비율을 다시 바꾸려면 이 함수만 고친다.
+ * 일주 글은 첫날부터 60갑자 순서로 하루 한 건이다 (0일째 갑자, 1일째 을축 …).
+ *
+ * A/B (2026-12-28 ~ 2027-01-08, 사용자: "모르니까 눌러 보는 것보다 아니까 '오 신기하네' 하고 들어오는 사람도 많을 것 같거든"):
+ * 그 열두 날은 일주 글(자기 일주를 모르는 채로 읽는다)과 띠 글(누구나 자기 띠를 안다)을 같은 날 한 건씩 올려 날마다 짝지어 견준다.
+ *  - 같은 날이라 요일·그날의 일·계정 상태가 같다. 달라지는 것은 올리는 시각뿐이다
+ *  - 그래서 시각을 날마다 맞바꾼다 — 짝수 번째 날은 띠가 낮·일주가 저녁, 홀수 번째 날은 반대 (종류마다 낮 6번·저녁 6번)
+ *  - 견줄 숫자는 링크 표식(threads_ilju / threads_tti)별 방문자와 생일 입력 수 (/admin/numbers)
+ * 띠 글은 열두 건뿐이라 기간이 끝나면 낮 칸은 비운다 (같은 띠 글을 되풀이하지 않는다). 낮 칸에 올릴 새 글감이 생기면 여기에 넣는다.
+ * 그 전(0·1일째)은 저녁 한 건뿐이었다.
  */
-export function threadsSlotOnDay(day: number): number {
-  if (day < 2) return day;
-  const k = day - 2;
-  if (k % 2 === 0) return ((k / 2) % 12) * 6 + 5;       // 띠 i → 번호 i*6+5
-  const i = (2 + (k - 1) / 2) % 60;                      // 일주 i → 번호 floor(i/5)*6 + i%5
-  return Math.floor(i / 5) * 6 + (i % 5);
+export function threadsSlotsOnDay(day: number): Record<ThreadsTime, number | null> {
+  const ilju = iljuSlot(((day % 60) + 60) % 60);
+  const t = day - THREADS_AB_FIRST_DAY;
+  if (t < 0 || t >= THREADS_AB_DAYS) return { noon: null, eve: ilju };
+  const tti = ttiSlot(t);
+  return t % 2 === 0 ? { noon: tti, eve: ilju } : { noon: ilju, eve: tti };
 }
 
-/** KST 날짜(YYYY-MM-DD) → 그날의 글. 첫 게시일보다 앞이면 null */
-export function threadsPostOn(kstDate: string): ThreadsPost | null {
+/** KST 날짜(YYYY-MM-DD)와 시각 칸 → 그때 올릴 글. 첫 게시일보다 앞이거나 그 칸에 올릴 글이 없으면 null */
+export function threadsPostOn(kstDate: string, time: ThreadsTime = 'eve'): ThreadsPost | null {
   const days = Math.round((Date.parse(`${kstDate}T00:00:00Z`) - Date.parse(`${THREADS_START}T00:00:00Z`)) / 86400000);
-  return days < 0 ? null : threadsPostAt(threadsSlotOnDay(days));
+  if (days < 0) return null;
+  const slot = threadsSlotsOnDay(days)[time];
+  return slot === null ? null : threadsPostAt(slot);
 }

@@ -1,21 +1,26 @@
 /**
- * GET /api/cron/threads — 스레드에 하루 한 건 올린다 (vercel.json crons, 매일 20:00 KST).
+ * GET /api/cron/threads?time=noon|eve — 스레드에 글을 올린다 (vercel.json crons: 낮 12:30 · 저녁 20:00 KST).
+ *   그 칸에 올릴 글이 없는 날은 건너뛴다 (낮 칸은 A/B 기간에만 글이 있다 — threads-post.ts threadsSlotsOnDay).
  *   Authorization: Bearer CRON_SECRET 이 맞아야 돈다 (Vercel 크론이 붙여 준다). 값이 없으면 아무도 못 부른다.
  *   THREADS_POSTING=on 일 때만 실제로 올린다 — 꺼져 있으면 올릴 글만 돌려준다 (미리보기).
- *   ?dry=1 은 켜져 있어도 올리지 않는다. ?date=YYYY-MM-DD 는 미리보기에서만 듣는다.
+ *   ?dry=1 은 켜져 있어도 올리지 않는다. ?date=YYYY-MM-DD 는 미리보기에서만 듣는다. time 이 없으면 지금 시각으로 고른다(16시 전이면 낮).
  * 토큰: 처음에는 THREADS_ACCESS_TOKEN(60일짜리)을 쓰고, 7일마다 갱신해 app_kv 에 둔다 — 한 번 넣으면 계속 돈다.
- * 같은 날 두 번 올리지 않는다 (app_kv 에 그날 표시).
+ * 같은 날 같은 칸에 두 번 올리지 않는다 (app_kv 에 그날·그 칸 표시).
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { kvGet, kvSet } from '@/lib/pg-kv';
 import { kstDateKey } from '@/lib/saju/time';
-import { threadsPostOn } from '@/lib/saju/threads-post';
+import { threadsPostOn, type ThreadsTime } from '@/lib/saju/threads-post';
 
 export const maxDuration = 120;
 
 const GRAPH = 'https://graph.threads.net';
 const TOKEN_KEY = 'threads:token';
 const REFRESH_AFTER_MS = 7 * 86400_000;
+
+function kstHour(): number {
+  return new Date(Date.now() + 9 * 3600_000).getUTCHours();
+}
 
 function kstToday(): string {
   const k = kstDateKey(); // YYYYMMDD
@@ -55,12 +60,15 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   const q = req.nextUrl.searchParams;
   const live = process.env.THREADS_POSTING === 'on' && q.get('dry') !== '1';
   const date = live ? kstToday() : (q.get('date') ?? kstToday());
-  const post = threadsPostOn(date);
-  if (!post) return NextResponse.json({ skipped: 'before_start', date });
-  if (!live) return NextResponse.json({ dry: true, date, post });
+  const asked = q.get('time');
+  const time: ThreadsTime = asked === 'noon' || asked === 'eve' ? asked : (kstHour() < 16 ? 'noon' : 'eve');
+  const post = threadsPostOn(date, time);
+  if (!post) return NextResponse.json({ skipped: 'nothing_for_slot', date, time });
+  if (!live) return NextResponse.json({ dry: true, date, time, post });
 
-  const doneKey = `threads:posted:${date}`;
-  if (await kvGet(doneKey)) return NextResponse.json({ skipped: 'already_posted', date });
+  const doneKey = `threads:posted:${date}:${time}`;
+  // 저녁 칸은 예전 표시(날짜만)도 본다 — 하루 한 건이던 때 올린 날에 다시 올리지 않게
+  if (await kvGet(doneKey) || (time === 'eve' && await kvGet(`threads:posted:${date}`))) return NextResponse.json({ skipped: 'already_posted', date, time });
   const token = await accessToken();
   if (!token) { console.error('[threads] 토큰 없음'); return NextResponse.json({ error: 'no_token' }, { status: 503 }); }
 
@@ -75,6 +83,6 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   if (!published.id) { console.error('[threads] 게시 실패', published.status, JSON.stringify(published.error ?? '').slice(0, 300)); return NextResponse.json({ error: 'publish', status: published.status }, { status: 502 }); }
 
   await kvSet(doneKey, published.id, 3 * 86400);
-  console.info(`[threads] 게시 ${date} slot=${post.slot} ${post.kind} id=${published.id}`);
-  return NextResponse.json({ ok: true, date, slot: post.slot, id: published.id });
+  console.info(`[threads] 게시 ${date} ${time} slot=${post.slot} ${post.kind} id=${published.id}`);
+  return NextResponse.json({ ok: true, date, time, slot: post.slot, id: published.id });
 }

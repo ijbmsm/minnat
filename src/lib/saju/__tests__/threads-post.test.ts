@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { threadsPostAt, threadsPostOn, threadsSlotOnDay, ttiCardLines, THREADS_START } from '../threads-post';
+import { threadsPostAt, threadsPostOn, threadsSlotsOnDay, ttiCardLines, THREADS_START } from '../threads-post';
 import { TTI } from '../zodiac-year';
 
 describe('스레드 자동 게시 글감', () => {
@@ -113,19 +113,42 @@ describe('스레드 자동 게시 글감', () => {
     expect(threadsPostOn('2026-12-25')).toBeNull();
   });
 
-  it('A/B — 12-28 부터 띠 글과 일주 글을 하루씩 번갈아 올린다', () => {
-    const days = Array.from({ length: 122 }, (_, i) => threadsPostAt(threadsSlotOnDay(i)));
-    expect(threadsPostOn('2026-12-28')?.text.split('\n')[0]).toBe('2027년 쥐띠, 잘 풀리는 달 셋과 조심할 달 하나');
-    expect(threadsPostOn('2026-12-29')?.text).toContain('병인일주예요');
-    for (let d = 2; d < 122; d++) expect(days[d].kind, `${d}일째`).toBe(d % 2 === 0 ? 'tti' : 'ilju');
-    // 열두 띠가 24일에 한 바퀴, 60일주가 120일에 한 바퀴 — 그 안에서 같은 글이 되풀이되지 않는다
-    expect(new Set(days.slice(2, 26).filter(p => p.kind === 'tti').map(p => p.text)).size).toBe(12);
-    const ilju = [days[0], days[1], ...days.slice(2, 118).filter(p => p.kind === 'ilju')];
-    expect(new Set(ilju.map(p => p.text)).size).toBe(60);
-    // 14일 동안 두 종류가 요일마다 한 번씩
-    for (const kind of ['ilju', 'tti'] as const) {
-      expect(new Set(Array.from({ length: 14 }, (_, i) => i + 2).filter(d => days[d].kind === kind).map(d => d % 7)).size).toBe(7);
+  it('일주 글은 첫날부터 60갑자 순서로 하루 한 건 — 60일에 한 바퀴', () => {
+    const texts: string[] = [];
+    for (let d = 0; d < 60; d++) {
+      const { noon, eve } = threadsSlotsOnDay(d);
+      const ilju = [noon, eve].filter((x): x is number => x !== null).map(threadsPostAt).filter(p => p.kind === 'ilju');
+      expect(ilju, `${d}일째`).toHaveLength(1);
+      texts.push(ilju[0].text);
     }
+    expect(new Set(texts).size).toBe(60);
+    expect(threadsPostOn('2026-12-28', 'eve')?.text).toContain('병인일주예요');
+  });
+
+  it('A/B — 12-28 부터 열두 날은 띠 글과 일주 글을 같은 날 한 건씩, 시각을 날마다 맞바꾼다', () => {
+    expect(threadsPostOn('2026-12-28', 'noon')?.text.split('\n')[0]).toBe('2027년 쥐띠, 잘 풀리는 달 셋과 조심할 달 하나');
+    expect(threadsPostOn('2026-12-28', 'eve')?.kind).toBe('ilju');
+    expect(threadsPostOn('2026-12-29', 'noon')?.kind).toBe('ilju');
+    expect(threadsPostOn('2026-12-29', 'eve')?.kind).toBe('tti');
+    const count = { noon: { ilju: 0, tti: 0 }, eve: { ilju: 0, tti: 0 } };
+    const tti = new Set<string>();
+    for (let d = 2; d < 14; d++) {
+      const s = threadsSlotsOnDay(d);
+      const noon = threadsPostAt(s.noon!), eve = threadsPostAt(s.eve!);
+      expect(new Set([noon.kind, eve.kind]).size, `${d}일째`).toBe(2);
+      count.noon[noon.kind]++; count.eve[eve.kind]++;
+      tti.add((noon.kind === 'tti' ? noon : eve).text);
+    }
+    expect(count).toEqual({ noon: { ilju: 6, tti: 6 }, eve: { ilju: 6, tti: 6 } });
+    expect(tti.size).toBe(12);
+  });
+
+  it('A/B 기간 밖에서는 저녁 한 건뿐이다 — 띠 글을 되풀이하지 않는다', () => {
+    expect(threadsPostOn('2026-12-27', 'noon')).toBeNull();
+    expect(threadsPostOn('2026-12-27', 'eve')?.slot).toBe(1);
+    expect(threadsPostOn('2027-01-09', 'noon')).toBeNull();
+    expect(threadsPostOn('2027-01-09', 'eve')?.kind).toBe('ilju');
+    for (let d = 14; d < 200; d++) expect(threadsSlotsOnDay(d).noon, `${d}일째`).toBeNull();
   });
 
   it('링크 표식으로 일주 글과 띠 글을 가른다', () => {
