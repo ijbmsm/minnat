@@ -44,11 +44,18 @@ interface StoryRow {
 const STORY_COLUMNS =
   "id, slug, title, blurb, lead, camp, status, status_label, started_at, ended_at, outcome, figures, people, updated_at";
 
+/**
+ * 목록 카드(toSummary)가 쓰는 칸만. lead·outcome·figures·people 은 사안 상세(getStory)만 쓴다.
+ * 2026-12-27 계기판(#240): listStories 한 번에 storylines 약 433KB(압축 전). 공개 사안 215개 기준
+ * 행 JSON 평균 1,163자 → 359자(−69%).
+ */
+export const STORY_LIST_COLUMNS = "id, slug, title, blurb, camp, status, status_label, started_at, ended_at, updated_at";
+
 export async function listStories(): Promise<StorylineSummary[]> {
   const supabase = createPublicClient();
   const { data, error } = await supabase
     .from("storylines")
-    .select(STORY_COLUMNS)
+    .select(STORY_LIST_COLUMNS)
     .eq("hidden", false)
     .order("updated_at", { ascending: false });
 
@@ -230,7 +237,9 @@ async function allStorylineIds(
   const PAGE = 1000;
   const out: string[] = [];
   for (let from = 0; ; from += PAGE) {
-    let q = supabase.from(table).select("id, storyline_id").in("storyline_id", ids);
+    // 세기만 하므로 storyline_id 만 받는다 (id 까지 받으면 행마다 uuid 36자가 더 온다).
+    // 1000행씩 끊을 때 순서가 흔들리지 않게 id 로 정렬은 한다
+    let q = supabase.from(table).select("storyline_id").in("storyline_id", ids);
     if (table === "storyline_articles") q = q.eq("hidden", false);
     const { data, error } = await q.order("id").range(from, from + PAGE - 1);
     if (error || !data) return out;
