@@ -1,7 +1,7 @@
 /**
  * 띠별 2027 카드 (1080×1350) — 스레드 게시물에 붙는 그림 (2026-12-27 플랜 6).
  * 바탕은 Higgsfield 로 그린 수묵 그림(public/saju/sumuk/tti-2027/<띠>.jpg, 아래 3분의 1 을 비워 그렸다)이고,
- * 그 빈 자리에 "2027 ○띠" 와 맞는 달·조심할 달을 얹는다. 일주 카드(sumuk-card)와 같은 글자·색을 쓴다.
+ * 그 빈 자리에 "2027 ○띠" 와 잘 풀리는 달·조심할 달을 얹는다 ("맞는 달" 은 무엇과 맞는지 읽히지 않았다 — 2026-12-27 사용자). 일주 카드(sumuk-card)와 같은 글자·색을 쓴다.
  * 예전에는 그림만 올렸다 — 피드에서는 그림이 먼저 보이는데 무슨 글인지 그림만으로는 알 수 없었다.
  */
 import { SUMUK } from './sumuk-card';
@@ -28,7 +28,7 @@ export function ttiSerifText(p: Pick<TtiCardInput, 'name' | 'year'>): string {
   return `${p.name}${p.year} · 붉은 양의 해년월`;
 }
 export function ttiBodyText(p: Pick<TtiCardInput, 'good' | 'rough'>): string {
-  return `맞는 달 조심할 달${p.good}${p.rough} ·0123456789년월`;
+  return `잘 풀리는 달 조심할 달${p.good}${p.rough} ·0123456789년월`;
 }
 
 export function renderTtiCard(p: TtiCardInput) {
@@ -49,7 +49,7 @@ export function renderTtiCard(p: TtiCardInput) {
       <div style={{ position: 'absolute', left: 84, right: 84, bottom: 80, display: 'flex', flexDirection: 'column' }}>
         <span style={{ fontFamily: p.display, fontSize: 120, lineHeight: 1.1 }}>{p.name}</span>
         <div style={{ display: 'flex', alignItems: 'baseline', marginTop: 14 }}>
-          {p.good && <div style={row}><span style={label}>맞는 달</span><span style={value}>{p.good}</span></div>}
+          {p.good && <div style={row}><span style={label}>잘 풀리는 달</span><span style={value}>{p.good}</span></div>}
           {p.rough && <div style={{ ...row, marginLeft: p.good ? 44 : 0 }}><span style={label}>조심할 달</span><span style={value}>{p.rough}</span></div>}
         </div>
       </div>

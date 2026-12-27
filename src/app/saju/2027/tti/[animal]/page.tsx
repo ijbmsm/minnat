@@ -40,7 +40,7 @@ export async function generateMetadata({ params }: { params: Promise<{ animal: s
   const recent = t.birthYears.slice(-4).map((y) => `${String(y).slice(2)}년생`).join("·");
   return pageMeta({
     title: `2027 ${tti.name} 운세 — 정미년과 ${summaryLine(t.relations)}, 좋은 달`,
-    description: `2027년 정미년(붉은 양의 해) ${tti.name}(${recent}) 운세예요. 전통 명리로 본 ${tti.name}와 정미년의 관계, 기운이 맞는 달과 부딪히는 달을 정리했어요. 생일을 넣으면 내 사주로 본 2027 카드도 무료로 나와요.`,
+    description: `2027년 정미년(붉은 양의 해) ${tti.name}(${recent}) 운세예요. 전통 명리로 본 ${tti.name}와 정미년의 관계, 잘 풀리는 달과 조심할 달을 정리했어요. 생일을 넣으면 내 사주로 본 2027 카드도 무료로 나와요.`,
     path: ttiPagePath(YEAR, tti.slug),
     kicker: "사주",
     keywords: [`2027 ${tti.name} 운세`, `2027년 ${tti.name}`, `정미년 ${tti.name}`, `${tti.name} 2027`, `${tti.name} 신년운세`, "2027 띠별 운세", ...t.birthYears.slice(-4).map((y) => `${y}년생 2027 운세`)],
@@ -121,15 +121,15 @@ export default async function TtiYearPage({ params }: { params: Promise<{ animal
 
         <Part>
           <HanjiChapter mark="月運" title="달마다 보면" />
-          <HanjiLead>{t.goodMonths.length ? `기운이 맞는 달, ${good}` : "기운이 따로 맞는 달 없음"}</HanjiLead>
+          <HanjiLead>{t.goodMonths.length ? `잘 풀리는 달, ${good}` : "따로 잘 풀리는 달 없음"}</HanjiLead>
           <div style={{ marginTop: 14 }}>
             <HanjiRows nameWidth={112} items={[
-              { name: "기운이 맞는 달", desc: <span style={{ color: HANJI.ink, fontWeight: 700 }}>{good}</span> },
-              { name: "부딪히는 달", desc: rough },
+              { name: "잘 풀리는 달", desc: <span style={{ color: HANJI.ink, fontWeight: 700 }}>{good}</span> },
+              { name: "조심할 달", desc: rough },
             ]} />
           </div>
           <HanjiNote style={{ marginTop: 12 }}>
-            달은 절기(계절이 바뀌는 날) 기준이라 양력 그달 초 며칠은 앞 달 기운이에요. 맞는 달은 내 띠와 그달의 띠 글자가 짝을 이루는 달(육합·삼합)이고, 부딪히는 달은 정면으로 맞서는 달(충)이에요.
+            달은 절기(계절이 바뀌는 날) 기준이라 양력 그달 초 며칠은 앞 달 기운이에요. 잘 풀리는 달은 내 띠와 그달의 띠 글자가 짝을 이루어 흐름이 비교적 수월한 달(육합·삼합)이고, 조심할 달은 정면으로 부딪히는 달(충)이에요.
           </HanjiNote>
         </Part>
 
