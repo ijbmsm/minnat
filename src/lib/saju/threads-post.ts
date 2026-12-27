@@ -145,7 +145,7 @@ export function threadsPostAt(slot: number): ThreadsPost {
   // (2026-12-27 사용자: "을축이 뭔지, 누가 뭔지 그런건?"). 그날 태어난 유명인 이름은 넣지 않는다 (사용자: "빼자. 위험")
   const lines = [
     copy.hook,
-    `태어난 날에도 이름이 있어요. 예순 가지 가운데 ${c.nickname}의 날이 ${c.pillar}이고, 이날 태어난 사람을 ${c.pillar}일주라고 해요.`,
+    `띠가 태어난 해의 이름이라면, 일주는 태어난 날의 이름이에요. 예순 가지가 있고 누구나 그중 하나예요. ${c.nickname}의 날에 태어나면 ${c.pillar}일주예요.`,
     `${c.pillar}일주는 ${c.seat} ${copy.strong} ${copy.care}`,
     invite.line,
   ];
