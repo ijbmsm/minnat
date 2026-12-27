@@ -12,7 +12,7 @@ describe('스레드 자동 게시 글감', () => {
     expect(all.filter(p => p.kind === 'ilju')).toHaveLength(60);
     expect(all.filter(p => p.kind === 'tti')).toHaveLength(12);
     // 일주 이름은 둘째 문단에 있다 (첫 줄은 버릇 한 줄)
-    expect(new Set(all.filter(p => p.kind === 'ilju').map(p => /사람, (..)일주예요/.exec(p.text)?.[1])).size).toBe(60);
+    expect(new Set(all.filter(p => p.kind === 'ilju').map(p => /의 날에 태어나면 (..)일주예요/.exec(p.text)?.[1])).size).toBe(60);
   });
 
   it('스레드 글자 한도(500) 안이고 링크는 우리 사이트 하나다', () => {
@@ -69,7 +69,7 @@ describe('스레드 자동 게시 글감', () => {
   });
 
   it('이틀 연속 같은 천간이 나오지 않는다 (같은 성격 글이 이어지지 않게)', () => {
-    const ilju = all.filter(p => p.kind === 'ilju').map(p => /사람, (.).일주예요/.exec(p.text)?.[1]);
+    const ilju = all.filter(p => p.kind === 'ilju').map(p => /의 날에 태어나면 (.).일주예요/.exec(p.text)?.[1]);
     expect(ilju.every(Boolean)).toBe(true);
     for (let i = 1; i < ilju.length; i++) expect(ilju[i]).not.toBe(ilju[i - 1]);
   });
@@ -81,7 +81,8 @@ describe('스레드 자동 게시 글감', () => {
       expect(paras).toHaveLength(5);
       expect(paras[0]).not.toMatch(/일주/);
       expect(paras[0]).toMatch(/요\.$/);
-      expect(paras[1]).toMatch(/의 날에 태어난 사람, ..일주예요\. .+요\.$/);
+      expect(paras[1]).toMatch(/^띠가 태어난 해의 이름이라면, 일주는 태어난 날의 이름이에요\. 예순 가지가 있고 누구나 그중 하나예요\. .+의 날에 태어나면 ..일주예요\.$/);
+      expect(paras[2]).toMatch(/^..일주는 /);
       if (i) expect(paras[0]).not.toBe(ilju[i - 1].text.split('\n\n')[0]);
     }
   });
@@ -89,8 +90,16 @@ describe('스레드 자동 게시 글감', () => {
   it('일주 글의 맺음은 "내 일주" 로 넘어가게 쓴다 — 이미 그 일주인 사람에게만 하는 말을 쓰지 않는다', () => {
     for (const p of all.filter(x => x.kind === 'ilju')) {
       const end = p.text.split('\n\n')[3];
-      expect(end).toMatch(/내 일주|일주는 태어난 날로|일주마다/);
+      expect(end).toMatch(/내 일주|내가 태어난 날의 이름|일주마다/);
       expect(end).not.toContain('같은 일주여도');
+    }
+  });
+
+  it('실존 인물 이름을 넣지 않는다 (2026-12-27 사용자: "빼자. 위험")', async () => {
+    const { celebsOfIlju } = await import('../ilju-celebs');
+    for (const p of all.filter(x => x.kind === 'ilju')) {
+      const pillar = /의 날에 태어나면 (..)일주예요/.exec(p.text)![1];
+      for (const c of celebsOfIlju(pillar).filter(x => x.name.length >= 2)) expect(p.text, `${pillar} ${c.name}`).not.toContain(c.name);
     }
   });
 

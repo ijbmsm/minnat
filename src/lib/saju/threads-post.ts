@@ -52,7 +52,7 @@ const STEM_COPY: Record<Stem, { hook: string; who: string; strong: string; care:
  * (예전 "같은 일주여도…" 는 이미 그 일주인 사람에게만 하는 말이었다.) 하나는 2027 쪽으로 보낸다.
  */
 const ILJU_INVITE: { line: string; path: string }[] = [
-  { line: '일주는 태어난 날로 정해져요. 생년월일을 넣으면 내 일주가 바로 나와요.', path: '/saju' },
+  { line: '내가 태어난 날의 이름은 생일을 넣으면 바로 나와요.', path: '/saju' },
   { line: '떠오르는 사람이 있다면 그 사람 생일을 넣어 보세요. 일주가 바로 나와요. 내 생일을 넣으면 내 일주도 나와요.', path: '/saju' },
   { line: '일주마다 2027년 흐름도 달라져요. 생년월일을 넣으면 내 2027년 키워드와 좋은 달이 바로 나와요.', path: '/saju/2027' },
   { line: '내 얘기 같다면 내 일주부터 확인해 보세요. 생년월일을 넣으면 로그인 없이 바로 나와요.', path: '/saju' },
@@ -141,10 +141,12 @@ export function threadsPostAt(slot: number): ThreadsPost {
   const link = withFrom(invite.path);
   // 첫 줄은 이름표가 아니라 "내 얘기네" 싶은 버릇 한 줄 — 일주 이름을 모르는 사람도 멈춰 읽게 (2026-12-27 사용자: "사람들이 혹할 수 있게?")
   // 둘째 문단의 성향 줄(seat)은 일지에서 나와 일주마다 다르다 — 예전에는 일간 글뿐이라 같은 천간 여섯 일주의 본문이 똑같았다
+  // 일주는 띠와 달리 자기 것을 아는 사람이 드물다 — 무엇인지(태어난 날의 이름, 예순 가지)를 먼저 말한다
+  // (2026-12-27 사용자: "을축이 뭔지, 누가 뭔지 그런건?"). 그날 태어난 유명인 이름은 넣지 않는다 (사용자: "빼자. 위험")
   const lines = [
     copy.hook,
-    `${c.nickname}의 날에 태어난 사람, ${c.pillar}일주예요. ${c.seat}`,
-    `${copy.strong} ${copy.care}`,
+    `띠가 태어난 해의 이름이라면, 일주는 태어난 날의 이름이에요. 예순 가지가 있고 누구나 그중 하나예요. ${c.nickname}의 날에 태어나면 ${c.pillar}일주예요.`,
+    `${c.pillar}일주는 ${c.seat} ${copy.strong} ${copy.care}`,
     invite.line,
   ];
   return { slot: s, kind: 'ilju', text: `${lines.join('\n\n')}\n\n${link}`, imageUrl: `${THREADS_SITE}${iljuCardPath(stem, branch)}`, link };
