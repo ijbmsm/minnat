@@ -73,7 +73,7 @@ const TTI_NO_RELATION = '{pair}은 특별히 묶이지도 부딪히지도 않는
 const COUNT_WORD = ['', '하나', '둘', '셋', '넷', '다섯'];
 
 /** 띠 카드 그림 버전 — 그림·글자 배치를 바꾸면 올린다 (스레드·CDN 이 옛 그림을 쓰지 않게) */
-const TTI_CARD_VERSION = '1';
+const TTI_CARD_VERSION = '2'; // 2 (2026-12-27): "맞는 달" → "잘 풀리는 달"
 const monthWord = (m: { year: number; month: number }) => (m.year > YEAR ? `${m.year}년 ${m.month}월` : `${m.month}월`);
 
 /** 띠 카드 그림에 얹는 글자 — 게시 글과 같은 계산에서 나온다 (그림과 글이 다른 달을 말하지 않게) */
@@ -88,7 +88,7 @@ function gwa(word: string): string {
   return code >= 0 && code <= 11171 && code % 28 !== 0 ? '과' : '와';
 }
 
-/** "맞는 달 셋과 조심할 달 하나" 의 이음말 — 앞말이 없으면 빈 말 */
+/** "잘 풀리는 달 셋과 조심할 달 하나" 의 이음말 — 앞말이 없으면 빈 말 */
 function gwaAfter(word: string | undefined): string {
   return word ? `${gwa(word)} ` : '';
 }
@@ -119,8 +119,8 @@ export function threadsPostAt(slot: number): ThreadsPost {
       ...(list.some(m => m.year > YEAR) ? [`${YEAR + 1}년 1월은 입춘 전이라 ${YEAR}년 운에 들어가요.`] : []),
     ];
     const good = COUNT_WORD[y.goodMonths.length], rough = COUNT_WORD[y.roughMonths.length];
-    const title = [`${YEAR}년 ${t.name}`, [good ? `맞는 달 ${good}` : '', rough ? `조심할 달 ${rough}` : ''].filter(Boolean).join(gwaAfter(good))].filter(Boolean).join(', ');
-    const monthLines = [...monthLine('기운이 맞는 달은', y.goodMonths), ...monthLine('조심할 달은', y.roughMonths)].join('\n');
+    const title = [`${YEAR}년 ${t.name}`, [good ? `잘 풀리는 달 ${good}` : '', rough ? `조심할 달 ${rough}` : ''].filter(Boolean).join(gwaAfter(good))].filter(Boolean).join(', ');
+    const monthLines = [...monthLine('띠로 보면 잘 풀리는 달은', y.goodMonths), ...monthLine('조심할 달은', y.roughMonths)].join('\n');
     const lines = [
       title,
       `${YEAR}년은 ${yearAnimal}의 해예요. ${(rel ? TTI_RELATION[rel] : TTI_NO_RELATION).replace('{pair}', pair)}`,
