@@ -12,7 +12,7 @@ describe('스레드 자동 게시 글감', () => {
     expect(all.filter(p => p.kind === 'ilju')).toHaveLength(60);
     expect(all.filter(p => p.kind === 'tti')).toHaveLength(12);
     // 일주 이름은 둘째 문단에 있다 (첫 줄은 버릇 한 줄)
-    expect(new Set(all.filter(p => p.kind === 'ilju').map(p => /의 날에 태어나면 (..)일주예요/.exec(p.text)?.[1])).size).toBe(60);
+    expect(new Set(all.filter(p => p.kind === 'ilju').map(p => /의 날에 태어나면 (?:[\u4e00-\u9fff]{2}\()?([가-힣]{2})\)?일주예요/.exec(p.text)?.[1])).size).toBe(60);
   });
 
   it('스레드 글자 한도(500) 안이고 링크는 우리 사이트 하나다', () => {
@@ -69,7 +69,7 @@ describe('스레드 자동 게시 글감', () => {
   });
 
   it('이틀 연속 같은 천간이 나오지 않는다 (같은 성격 글이 이어지지 않게)', () => {
-    const ilju = all.filter(p => p.kind === 'ilju').map(p => /의 날에 태어나면 (.).일주예요/.exec(p.text)?.[1]);
+    const ilju = all.filter(p => p.kind === 'ilju').map(p => /의 날에 태어나면 (?:[\u4e00-\u9fff]{2}\()?([가-힣])[가-힣]\)?일주예요/.exec(p.text)?.[1]);
     expect(ilju.every(Boolean)).toBe(true);
     for (let i = 1; i < ilju.length; i++) expect(ilju[i]).not.toBe(ilju[i - 1]);
   });
@@ -81,8 +81,8 @@ describe('스레드 자동 게시 글감', () => {
       expect(paras).toHaveLength(5);
       expect(paras[0]).not.toMatch(/일주/);
       expect(paras[0]).toMatch(/요\.$/);
-      expect(paras[1]).toMatch(/^띠가 태어난 해의 이름이라면, 일주는 태어난 날의 이름이에요\. 예순 가지가 있고 누구나 그중 하나예요\. .+의 날에 태어나면 ..일주예요\.$/);
-      expect(paras[2]).toMatch(/^..일주는 /);
+      expect(paras[1]).toMatch(/^띠가 태어난 해의 이름이라면, 일주는 태어난 날의 이름이에요\. 예순 가지가 있고 누구나 그중 하나예요\. .+의 날에 태어나면 (..|..\(..\))일주예요\.$/);
+      expect(paras[2]).toMatch(/^(..일주는|이 일주는) /);
       if (i) expect(paras[0]).not.toBe(ilju[i - 1].text.split('\n\n')[0]);
     }
   });
@@ -98,7 +98,7 @@ describe('스레드 자동 게시 글감', () => {
   it('실존 인물 이름을 넣지 않는다 (2026-12-27 사용자: "빼자. 위험")', async () => {
     const { celebsOfIlju } = await import('../ilju-celebs');
     for (const p of all.filter(x => x.kind === 'ilju')) {
-      const pillar = /의 날에 태어나면 (..)일주예요/.exec(p.text)![1];
+      const pillar = /의 날에 태어나면 (?:[\u4e00-\u9fff]{2}\()?([가-힣]{2})\)?일주예요/.exec(p.text)![1];
       for (const c of celebsOfIlju(pillar).filter(x => x.name.length >= 2)) expect(p.text, `${pillar} ${c.name}`).not.toContain(c.name);
     }
   });
@@ -149,6 +149,18 @@ describe('스레드 자동 게시 글감', () => {
     expect(threadsPostOn('2027-01-09', 'noon')).toBeNull();
     expect(threadsPostOn('2027-01-09', 'eve')?.kind).toBe('ilju');
     for (let d = 14; d < 200; d++) expect(threadsSlotsOnDay(d).noon, `${d}일째`).toBeNull();
+  });
+
+  it('壬申·丙申 일주는 한자를 앞에 적고 이름을 한 번만 쓴다 — 한글만으로는 다른 말로 읽힌다', () => {
+    const ilju = all.filter(p => p.kind === 'ilju');
+    const imsin = ilju.find(p => p.text.includes('壬申'))!, byeongsin = ilju.find(p => p.text.includes('丙申'))!;
+    expect(imsin.text).toContain('壬申(임신)일주예요');
+    expect(byeongsin.text).toContain('丙申(병신)일주예요');
+    for (const [p, word] of [[imsin, '임신'], [byeongsin, '병신']] as const) {
+      expect(p.text.split(word)).toHaveLength(2);           // 한 번만
+      expect(p.text.split('\n\n')[2]).toMatch(/^이 일주는 /);
+    }
+    expect(ilju.filter(p => /[\u4e00-\u9fff]{2}\(/.test(p.text))).toHaveLength(2);
   });
 
   it('링크 표식으로 일주 글과 띠 글을 가른다', () => {
