@@ -3,7 +3,7 @@ import { findAiTells, avoidWordsLine } from '../humanize/ai-tells';
 import { SAMPLE_BIRTH as B, SAMPLE_TEXT } from '../report2027-sample';
 import { reportDataFor } from '../report2027-server';
 import { factIndex } from '../report2027';
-import { validateReport, reportQuality, lineProblem, REPORT_SYSTEM } from '../report2027-prompt';
+import { validateReport, reportQuality, lineProblem, firstSentence, REPORT_SYSTEM } from '../report2027-prompt';
 
 
 describe('im-not-ai 검사 (공용 humanize-ko + 구조 규칙)', () => {
@@ -146,5 +146,13 @@ describe('1.5.1 빈칸 채우기 (계산값 문장)', () => {
       for (const id of m.more!.b) expect(ids.has(id)).toBe(true);
       expect(m.line.b).not.toContain(m.more!.b[0]);
     }
+  });
+});
+
+describe('할 것 뒤에 까닭 문장이 붙어 오면 첫 문장만 살린다 (2026-12-28 실결제 풀이: 할 것 15개 중 13개가 기본 문장)', () => {
+  it('첫 문장만 뽑는다. 한 문장이면 그대로', () => {
+    expect(firstSentence('돈 부탁을 받으면 한 번 미뤄 두는 게 좋아요. 마음이 앞서는 달이라 후회하기 쉬워서예요.')).toBe('돈 부탁을 받으면 한 번 미뤄 두는 게 좋아요.');
+    expect(firstSentence('미뤄 둔 연락 하나를 먼저 해 보세요.')).toBe('미뤄 둔 연락 하나를 먼저 해 보세요.');
+    expect(firstSentence('  한 장으로 정리해 두는 게 좋아요  ')).toBe('한 장으로 정리해 두는 게 좋아요');
   });
 });

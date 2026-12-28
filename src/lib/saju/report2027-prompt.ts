@@ -393,6 +393,12 @@ export function deferWithoutMonth(t: string): string {
     .replace(/\d{1,2}\s*월(로|부터)(?=\s*(미루|미뤄|늦추|늦춰|넘기|넘겨))/g, (_m, j: string) => `그 뒤${j}`);
 }
 
+/** 첫 문장만 — 마침표·물음표·느낌표 뒤에 글이 더 있을 때. 한 문장이면 그대로 */
+export function firstSentence(t: string): string {
+  const m = /^(.+?[.!?])\s+\S/.exec(t.trim());
+  return (m ? m[1] : t).trim();
+}
+
 /** AI 글 검사 + 고치기. 고친 결과와 지운 문장 목록을 돌려준다. */
 export function validateReport(raw: unknown, r: Report2027Data): { text: Report2027Text; dropped: Dropped[] } {
   const dropped: Dropped[] = [];
@@ -437,7 +443,13 @@ export function validateReport(raw: unknown, r: Report2027Data): { text: Report2
     }
     if (!why && scoreInProse(l.t)) why = '점수 숫자';
     // 1.6.0 할 것은 "~해 보세요 / ~하는 게 좋아요" 두 말끝만 (writing-standard TODO_SHAPE)
-    if (!why && /todo$/.test(where) && todoProblem(l.t)) why = `할 것 ${todoProblem(l.t)}`;
+    // 할 것 뒤에 까닭 문장을 덧붙여 오면("…미뤄 두는 게 좋아요. 마음이 앞서는 달이라 …쉬워서예요.") 말끝 검사에 걸려 통째로 기본 문장이 됐다.
+    // 첫 문장이 제 모양이면 첫 문장만 살린다 (2026-12-28: 실결제 풀이에서 할 것 15개 중 13개가 기본 문장으로 나갔다)
+    if (!why && /todo$/.test(where) && todoProblem(l.t)) {
+      const first = firstSentence(l.t);
+      if (first && first !== l.t.trim() && !todoProblem(first) && !lineProblem({ t: first, b: l.b }, r, ctx, { tone })) l = { t: first, b: l.b };
+      else why = `할 것 ${todoProblem(l.t)}`;
+    }
     // 1.6.0 머리글은 명사로 끝나는 짧은 말 (TITLE_SHAPE)
     if (!why && where === 'headline' && titleProblem(l.t)) why = `제목 ${titleProblem(l.t)}`;
     if (!why && where !== 'headline' && repeated(l.t)) why = '같은 말 되풀이';
