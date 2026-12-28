@@ -293,7 +293,7 @@ export function Report2027Full({ data, text, note, chart }: { data: Report2027Da
             <span style={{ fontFamily: HANJI.serif, fontSize: 18 }}>점</span>
           </div>
           <p style={{ ...HANJI_TYPE.sub, margin: 0, textAlign: "right" }}>
-            {TONE_WORD[data.year1.tone] ?? ""} · 키워드 {data.keyword}<br />50점이 보통이에요
+            한 해 등급 · {TONE_WORD[data.year1.tone] ?? ""}<br />2027년 키워드 · {data.keyword}
           </p>
         </div>
         <p style={{ ...HANJI_TYPE.strong, margin: "12px 0 0", fontWeight: 700 }}>

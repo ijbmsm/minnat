@@ -542,7 +542,7 @@ export function HanjiStock({ data }: { data: HanjiData }) {
             <span style={{ fontFamily: T.serif, fontSize: 18 }}>점</span>
           </div>
           <p style={{ margin: 0, fontFamily: T.sans, fontSize: 13.5, lineHeight: 1.6, color: T.ink3, textAlign: "right" }}>
-            {now.year}년 · {stock.now.age}세<br />50점이 보통이에요
+            {now.year}년 · {stock.now.age}세
           </p>
         </div>
         <p style={{ margin: "12px 0 0", fontFamily: T.serif, fontSize: 16, fontWeight: 700, lineHeight: 1.6, wordBreak: "keep-all" }}>
