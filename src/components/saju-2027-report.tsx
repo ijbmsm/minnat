@@ -18,6 +18,8 @@ import { STEM_DATA, BRANCH_DATA, type Element } from "@/lib/saju/constants";
 import { seyunPillar } from "@/lib/saju/chart";
 import { cycleNo } from "@/lib/saju/ilju";
 import type { Line, Report2027Text } from "@/lib/saju/report2027-prompt";
+import { plainMonthTitle } from "@/lib/saju/report2027-title";
+import { SAMJAE_PATH, TTI, samjaeSpan } from "@/lib/saju/zodiac-year";
 import { BodyPanel, Calendar2027, DaeunTable, MonthTable, PillarTable } from "./saju-2027-detail";
 import { TONE_GRADE } from "@/lib/saju/writing-standard";
 import { lowLabel, topLabel } from "@/lib/saju/verdict";
@@ -249,6 +251,58 @@ function ChartSection({ chart, incoming, part }: { chart: Report2027Chart; incom
   );
 }
 
+const SAMJAE_YEAR = 2027;
+const SAMJAE_NTH: Record<string, string> = { 들삼재: "첫해", 눌삼재: "둘째 해", 날삼재: "마지막 해" };
+
+/**
+ * 삼재 — 태어난 해의 띠로 2027년이 삼재인지 (2026-12-28 사용자: "삼재 관련된 내용도 넣어줬음 좋겠다").
+ * 계산만 한다 (AI 없음). 띠는 명식의 연지라 이미 저장된 풀이에도 나온다. 점수에는 들어가지 않는다는 것을 같이 적는다.
+ */
+/**
+ * 삼재와 여덟 글자 점수를 이어 말하는 한 문단 — "너 삼재임" 에서 끝나지 않게 (2026-12-28 사용자: "삼재도 포함해서 전체적으로 봐줘야 하는 거 아냐?").
+ * 삼재는 점수에 넣지 않는다 (몇 점으로 칠지 기준이 없다). 대신 띠로 본 것과 여덟 글자로 본 것을 나란히 놓고 결론을 말한다. 계산값으로 고르는 고정 문장.
+ */
+export function samjaeVerdict(nth: string, tone: string, worstMonth: number, year = 2027): string {
+  const grade = TONE_WORD[tone] ?? "보통";
+  if (tone === "대길" || tone === "길")
+    return `띠로는 삼재의 ${nth}지만, 여덟 글자로 본 ${year}년은 '${grade}' 등급이에요. 사주에서는 띠 한 글자보다 여덟 글자 전체를 더 크게 봐요.`;
+  if (tone === "주의")
+    return `띠로도 삼재의 ${nth}이고, 여덟 글자로 본 ${year}년은 '${grade}' 등급이에요. 점수가 가장 낮은 ${worstMonth}월을 미리 챙겨 보세요.`;
+  return `띠로는 삼재의 ${nth}이고, 여덟 글자로 본 ${year}년은 '${grade}' 등급이에요. 사주에서는 여덟 글자 전체를 함께 보니, 점수가 가장 낮은 ${worstMonth}월을 먼저 챙겨 보세요.`;
+}
+
+function SamjaeSection({ yearBranch, tone, worstMonth }: { yearBranch: Report2027Chart["pillars"]["year"]["branch"]; tone: string; worstMonth: number }) {
+  const tti = TTI.find(t => t.branch === yearBranch);
+  if (!tti) return null;
+  const s = samjaeSpan(yearBranch, SAMJAE_YEAR);
+  return (
+    <section>
+      <SectionHead id="r27-samjae" mark="三災" kicker="삼재"
+        title={s.now ? `${tti.name}, ${SAMJAE_YEAR}년은 ${s.now}` : `${tti.name}, ${SAMJAE_YEAR}년은 삼재가 아닌 해`} />
+      <div style={card}>
+        <P>
+          {s.now
+            ? `${tti.name}는 ${s.from}년부터 ${s.to}년까지 세 해가 삼재예요. ${SAMJAE_YEAR}년은 그 ${SAMJAE_NTH[s.now]}인 ${s.now}예요.${s.to === SAMJAE_YEAR ? ` ${s.to + 1}년부터는 삼재에서 벗어나요.` : ""}`
+            : `${tti.name}는 ${SAMJAE_YEAR}년에 삼재가 아니에요. 다음 삼재는 ${s.from}년부터 ${s.to}년까지예요.`}
+        </P>
+        {s.now && (
+          <div style={{ marginTop: 8 }}>
+            <P color={HANJI.ink}>{samjaeVerdict(SAMJAE_NTH[s.now], tone, worstMonth, SAMJAE_YEAR)}</P>
+          </div>
+        )}
+        <div style={{ marginTop: 8 }}>
+          <P>삼재는 띠마다 열두 해에 한 번, 세 해씩 이어지는 때를 말해요. 첫해를 들삼재, 둘째 해를 눌삼재, 마지막 해를 날삼재라고 불러요.</P>
+        </div>
+        <p style={{ margin: "12px 0 0", fontFamily: SANS, fontSize: 12, lineHeight: 1.6, color: INK.ink45, wordBreak: "keep-all" }}>
+          삼재는 태어난 해의 띠로 보고, 이 풀이의 점수는 여덟 글자 전체로 계산해요. 그래서 삼재는 점수에 넣지 않고 따로 적었어요. {SAMJAE_YEAR}년이 어떤 해인지는 위의 총운과 달마다 점수로 봐 주세요.
+          띠는 입춘(양력 2월 4일쯤)을 기준으로 해서, 1월이나 2월 초에 태어났다면 알고 있던 띠와 다를 수 있어요.{" "}
+          <Link href={SAMJAE_PATH(SAMJAE_YEAR)} style={{ color: "inherit", textDecoration: "underline", textUnderlineOffset: 3 }}>띠별 삼재 보기</Link>
+        </p>
+      </div>
+    </section>
+  );
+}
+
 export function Report2027Full({ data, text, note, chart }: { data: Report2027Data; text: Report2027Text; note?: string; chart?: Report2027Chart }) {
   const facts = factIndex(data);
   const best = (m: Report2027Data["months"][number]) =>
@@ -260,9 +314,10 @@ export function Report2027Full({ data, text, note, chart }: { data: Report2027Da
     ["r27-flow", "열두 달 흐름"], ["r27-domains", "일·돈·연애"], ["r27-months", "달마다 할 것"],
     ...(detail ? [["r27-days", "날마다 보기"] as [string, string]] : []),
     ...(showDecade ? [["r27-decade", "10년 흐름"] as [string, string]] : []),
+    ...(chart ? [["r27-samjae", "삼재"] as [string, string]] : []),
     ...(chart ? [["r27-chart", "계산 근거"] as [string, string]] : []),
   ];
-  const titleOf = new Map(text.months.map(mt => [mt.month, mt.title]));
+  const titleOf = new Map(text.months.map(mt => [mt.month, plainMonthTitle(mt.title)]));
   // 깃발은 점수가 가장 높은 달 하나에 (동점이면 이른 달)
   const peakMonth = [...data.months].sort((x, y) => y.scores.total - x.scores.total || x.month - y.month)[0].month;
   return (
@@ -303,7 +358,6 @@ export function Report2027Full({ data, text, note, chart }: { data: Report2027Da
           <HanjiRidge nowYear={null} peakYear={peakMonth} peakText="가장 높은 달" ariaLabel={`2027 열두 달 점수. ${data.months.map(m => `${m.month}월 ${m.scores.total}점`).join(", ")}`}
             points={data.months.map(m => ({ year: m.month, score: m.scores.total }))} label={p => (p.year === 1 ? "1월" : String(p.year))} />
         </div>
-        <p style={{ ...HANJI_TYPE.sub, margin: "8px 0 0" }}>산이 높을수록 운이 좋은 달이에요. 붉은 깃발이 2027년에서 점수가 가장 높은 달이에요.</p>
         <ol style={{ margin: "26px 0 0", padding: 0, listStyle: "none" }}>
           {text.summary.map((l, i) => (
             <li key={i} style={{ display: "grid", gridTemplateColumns: "40px 1fr", alignItems: "baseline", padding: "11px 0" }}>
@@ -397,7 +451,7 @@ export function Report2027Full({ data, text, note, chart }: { data: Report2027Da
                   <div style={{ minWidth: 0 }}>
                     {(good || bad) && <p style={{ margin: "0 0 2px", fontFamily: SANS, fontSize: 12, fontWeight: 800, color: good ? HANJI.seal : INK.ink45 }}>{good ? "가장 높은 달" : badWord} · 전체 {m.scores.total}점</p>}
                     {!good && !bad && <p style={{ margin: "0 0 2px", fontFamily: SANS, fontSize: 12, fontWeight: 700, color: INK.ink45 }}>전체 {m.scores.total}점</p>}
-                    <p style={{ margin: 0, fontFamily: SERIF, fontSize: 18, fontWeight: 700, lineHeight: 1.4, wordBreak: "keep-all" }}>{mt.title}</p>
+                    <p style={{ margin: 0, fontFamily: SERIF, fontSize: 18, fontWeight: 700, lineHeight: 1.4, wordBreak: "keep-all" }}>{plainMonthTitle(mt.title)}</p>
                   </div>
                 </div>
                 <MiniBars scores={m.scores} top={top} />
@@ -448,6 +502,8 @@ export function Report2027Full({ data, text, note, chart }: { data: Report2027Da
           </div>
         </section>
       )}
+
+      {chart && <SamjaeSection yearBranch={chart.pillars.year.branch} tone={data.year1.tone} worstMonth={data.total.worst} />}
 
       {chart && <ChartSection chart={chart} incoming={data.year1.incoming} part="basis" />}
 

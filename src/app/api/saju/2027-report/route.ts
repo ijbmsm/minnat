@@ -112,6 +112,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       report: { ...out.text, ctx: { love, situation: body.situation ?? null, data: out.data, chart } }, report_version: REPORT_PROMPT_VERSION,
     }).eq('order_id', order.order_id);
     console.info(`[report2027] ${order.order_id} quality=${JSON.stringify(out.quality)} dropped=${out.dropped.length}`);
+    // 무엇이 왜 지워졌는지 — 숫자만으로는 "할 것이 전부 기본 문장" 같은 일을 뒤에서 알 수 없었다 (2026-12-28)
+    if (out.dropped.length) console.info(`[report2027] ${order.order_id} dropped=${JSON.stringify(out.dropped.map(d => `${d.where}: ${d.why}`))}`);
     return NextResponse.json({ data: out.data, text: out.text, chart });
   } catch (e) {
     if (e instanceof MonthlyCapError) return NextResponse.json({ error: '지금 풀이를 만들 수 없어요. 결제는 그대로 남아 있으니 잠시 뒤 다시 열어 주세요.' }, { status: 503 });

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { TTI, relationsOf, ttiBySlug, ttiYear } from '../zodiac-year';
+import { samjaeSpan, TTI, relationsOf, ttiBySlug, ttiYear } from '../zodiac-year';
 
 describe('띠별 한 해 (2027 정미년)', () => {
   it('2027 은 정미년', () => {
@@ -48,5 +48,30 @@ describe('삼재', () => {
     expect(samjaeOf('해', 2025)).toBe('들삼재');
     expect(samjaeOf('해', 2026)).toBe('눌삼재');
     expect(TTI.filter((t) => samjaeOf(t.branch, 2028) === '들삼재').map((t) => t.name)).toEqual(['호랑이띠', '말띠', '개띠']);
+  });
+});
+
+describe('삼재 세 해 (새해 운세의 삼재 편)', () => {
+  it('2027년(미년)은 돼지·토끼·양띠의 날삼재 — 2025~2027', () => {
+    for (const b of ['해', '묘', '미'] as const) expect(samjaeSpan(b, 2027)).toEqual({ now: '날삼재', from: 2025, to: 2027 });
+  });
+  it('삼재가 아닌 띠는 다음 삼재 세 해를 준다', () => {
+    expect(samjaeSpan('신', 2027)).toEqual({ now: null, from: 2034, to: 2036 }); // 원숭이·쥐·용띠는 인묘진년
+    expect(samjaeSpan('오', 2027)).toEqual({ now: null, from: 2028, to: 2030 }); // 호랑이·말·개띠는 신유술년
+    expect(samjaeSpan('유', 2027)).toEqual({ now: null, from: 2031, to: 2033 }); // 뱀·닭·소띠는 해자축년
+  });
+  it('들삼재·눌삼재 해에는 그 세 해의 첫 해를 맞게 준다', () => {
+    expect(samjaeSpan('미', 2025)).toEqual({ now: '들삼재', from: 2025, to: 2027 });
+    expect(samjaeSpan('미', 2026)).toEqual({ now: '눌삼재', from: 2025, to: 2027 });
+  });
+});
+
+describe('삼재와 한 해 등급을 잇는 문장', () => {
+  it('등급마다 다른 문장 — 좋은 해는 여덟 글자를 더 크게 본다고, 나머지는 가장 낮은 달을 말한다', async () => {
+    const { samjaeVerdict } = await import('@/components/saju-2027-report');
+    expect(samjaeVerdict('마지막 해', '길', 6)).toBe("띠로는 삼재의 마지막 해지만, 여덟 글자로 본 2027년은 '좋음' 등급이에요. 사주에서는 띠 한 글자보다 여덟 글자 전체를 더 크게 봐요.");
+    expect(samjaeVerdict('첫해', '평', 6)).toContain("'보통' 등급이에요");
+    expect(samjaeVerdict('첫해', '평', 6)).toContain('6월을 먼저 챙겨 보세요');
+    expect(samjaeVerdict('둘째 해', '주의', 3)).toBe("띠로도 삼재의 둘째 해이고, 여덟 글자로 본 2027년은 '조심' 등급이에요. 점수가 가장 낮은 3월을 미리 챙겨 보세요.");
   });
 });
