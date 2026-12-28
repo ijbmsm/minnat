@@ -248,7 +248,32 @@ async function allStorylineIds(
   }
 }
 
+/**
+ * 066 의 storyline_counts 뷰에서 숫자만 받는다 — 사안 한 줄에 숫자 둘.
+ * 예전 방식(allStorylineIds)은 기사·장 행을 전부(3,870행, 12-28) 받아 앱에서 셌다.
+ * 뷰가 없거나 읽기에 실패하면 null 을 돌려 예전 방식으로 센다(마이그레이션 전 미리보기 등).
+ */
+export async function countsFromView(ids: string[]): Promise<Map<string, { chapters: number; articles: number }> | null> {
+  const supabase = createPublicClient();
+  const { data, error } = await supabase
+    .from("storyline_counts")
+    .select("storyline_id, chapters, articles")
+    .in("storyline_id", ids)
+    .limit(Math.max(ids.length, 1));
+  if (error || !data) return null;
+  const out = new Map<string, { chapters: number; articles: number }>();
+  for (const id of ids) out.set(id, { chapters: 0, articles: 0 });
+  for (const r of data as { storyline_id: string; chapters: number; articles: number }[]) {
+    if (out.has(r.storyline_id)) out.set(r.storyline_id, { chapters: Number(r.chapters) || 0, articles: Number(r.articles) || 0 });
+  }
+  return out;
+}
+
 async function countArticlesBySlug(ids: string[]) {
+  if (ids.length > 0) {
+    const viaView = await countsFromView(ids);
+    if (viaView) return viaView;
+  }
   const out = new Map<string, { chapters: number; articles: number }>();
   if (ids.length === 0) return out;
   const [chapters, articles] = await Promise.all([
