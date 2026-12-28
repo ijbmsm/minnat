@@ -8,6 +8,7 @@
  *   variant=vs     → "OO님이랑 너, 케미 ██%" 미리보기 (vs-card.tsx). stem·branch·name 만 받는다.
  *   variant=group  → 단톡방 궁합 미리보기 (group-card.tsx). t=방 이름, p=일주 목록(쉼표). 결과는 가린다.
  *   variant=wrapped → 2027 카드 3장 (wrapped-card.tsx). w=계산 끝난 숫자 코드, n=1|2|3, fmt=og|story.
+ *   variant=graph  → 내 2027 그래프 카드 1080×1350 (graph-card.tsx). g=계산 끝난 숫자 코드. 생일은 받지 않는다.
  *   variant=world  → "나라마다 다른 나" 세계 운세 카드 (world-card.tsx). w=계산 끝난 숫자 코드, fmt=og|tall.
  *   variant=me     → "나는 ○○ 일주" 카드. stem·branch 만 받고 문구는 서버가 만든다
  *                    (아무 글이나 이미지에 찍히지 않게). fmt=og 1200×630 · fmt=story 1080×1350 ·
@@ -31,6 +32,8 @@ import { ttiCardLines } from '@/lib/saju/threads-post';
 import { renderGroupCard, groupCardText, groupSerifText } from './group-card';
 import { renderWrappedCard, wrappedCardText, wrappedSerifText } from './wrapped-card';
 import { parseWrappedCode } from '@/lib/saju/wrapped';
+import { renderGraphCard, graphBodyText, graphSerifText } from './graph-card';
+import { parseGraphCardCode } from '@/lib/saju/report2027-card';
 import { renderWorldCard, worldSerifText } from './world-card';
 import { parseWorldCode, worldCardText } from '@/lib/saju/world-card';
 import { cleanName } from '@/lib/saju/chemi';
@@ -146,6 +149,34 @@ export async function GET(req: NextRequest) {
     return new ImageResponse(
       renderTtiCard({
         name: tti.name, year: lines.year, good: lines.good, rough: lines.rough, art, logo,
+        body: body ? 'NotoSansKR, NotoSerifKR, sans-serif' : 'NotoSerifKR, ShillaKR, sans-serif',
+        serif: serif ? 'NotoSerifKR, NotoSansKR, serif' : 'NotoSansKR, ShillaKR, serif',
+        display: fontData ? 'ShillaKR, NotoSerifKR, serif' : 'NotoSerifKR, NotoSansKR, serif',
+      }),
+      { width: 1080, height: 1350, fonts, headers: { 'Cache-Control': 'public, max-age=86400, s-maxage=31536000, immutable' } },
+    );
+  }
+
+  // 내 2027 그래프 카드 — 새해 운세 무료 결과를 그림 한 장으로. 숫자 코드만 받고 글자는 전부 서버가 만든다
+  if (variant === 'graph') {
+    const d = parseGraphCardCode(s.get('g'));
+    if (!d) return new Response('bad code', { status: 400 });
+    const [body, bold, serif, paper, logo] = await Promise.all([
+      loadGoogleFont('Noto Sans KR', graphBodyText(d), 500),
+      loadGoogleFont('Noto Sans KR', graphBodyText(d), 700),
+      loadGoogleFont('Noto Serif KR', graphSerifText(d), 700),
+      loadArt(req, sumukPaperPath),
+      loadArt(req, sumukLogoPath),
+    ]);
+    const fonts = [
+      ...(body ? [{ name: 'NotoSansKR', data: body, weight: 500 as const, style: 'normal' as const }] : []),
+      ...(bold ? [{ name: 'NotoSansKR', data: bold, weight: 700 as const, style: 'normal' as const }] : []),
+      ...(serif ? [{ name: 'NotoSerifKR', data: serif, weight: 700 as const, style: 'normal' as const }] : []),
+      ...fontConfig,
+    ];
+    return new ImageResponse(
+      renderGraphCard({
+        d, paper, logo, brush: s.get('brush') !== '0',
         body: body ? 'NotoSansKR, NotoSerifKR, sans-serif' : 'NotoSerifKR, ShillaKR, sans-serif',
         serif: serif ? 'NotoSerifKR, NotoSansKR, serif' : 'NotoSansKR, ShillaKR, serif',
         display: fontData ? 'ShillaKR, NotoSerifKR, serif' : 'NotoSerifKR, NotoSansKR, serif',

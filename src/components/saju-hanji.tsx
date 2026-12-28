@@ -19,6 +19,7 @@ import { cycleNo, iljuCard } from "@/lib/saju/ilju";
 import { kstDate } from "@/lib/saju/time";
 import { relationSinsal } from "@/lib/saju/plain-flow";
 import { lowLabel, roundShares } from "@/lib/saju/verdict";
+import { RIDGE, ridgeShape } from "@/lib/saju/ridge-shape";
 import type { FourPillars } from "@/lib/saju/engine";
 import { STEM_DATA, BRANCH_DATA, ELEMENTS, GENERATES, type Element, type Sipshin, type Stem, type Branch } from "@/lib/saju/constants";
 
@@ -585,23 +586,10 @@ export function HanjiRidge({ points, nowYear, peakYear, peakText = "가장 높�
   label?: (p: { year: number; score: number }) => string;
   ariaLabel?: string;
 }) {
-  const W = 680, H = 300, padX = 34, top = 78, base = 236;
-  if (points.length < 2) return null;
-  const lo = Math.min(...points.map((p) => p.score)), hi = Math.max(...points.map((p) => p.score));
-  const X = (i: number) => padX + (i * (W - padX * 2)) / (points.length - 1);
-  const Y = (v: number) => top + (1 - (v - lo) / Math.max(1, hi - lo)) * (base - top - 46);
-  const pts = points.map((p, i) => [X(i), Y(p.score)] as [number, number]);
-  // 부드러운 곡선 (Catmull-Rom → 베지어)
-  const curve = (q: [number, number][]) => q.map((p, i) => {
-    if (i === 0) return `M${p[0]},${p[1]}`;
-    const p0 = q[i - 2] ?? q[i - 1], p1 = q[i - 1], p3 = q[i + 1] ?? p;
-    return `C${p1[0] + (p[0] - p0[0]) / 6},${p1[1] + (p[1] - p0[1]) / 6} ${p[0] - (p3[0] - p1[0]) / 6},${p[1] - (p3[1] - p1[1]) / 6} ${p[0]},${p[1]}`;
-  }).join(" ");
-  const area = (q: [number, number][]) => `${curve(q)} L${q[q.length - 1][0] + 40},${H} L${q[0][0] - 40},${H} Z`;
-  const wide = (q: [number, number][]): [number, number][] => [[-30, q[0][1] + 8], ...q, [W + 30, q[q.length - 1][1] + 10]];
-  const front = wide(pts);
-  const mid = wide(pts.map(([x, y], i) => [x - 26, y * 0.55 + 62 + Math.sin(i * 1.9) * 12] as [number, number]));
-  const far = wide(pts.map(([x, y], i) => [x + 34, y * 0.32 + 70 + Math.cos(i * 1.3) * 9] as [number, number]));
+  const { W, H } = RIDGE;
+  const shape = ridgeShape(points.map((p) => p.score));
+  if (!shape) return null;
+  const pts = shape.pts;
   const hasNow = nowYear !== null;
   const ni = Math.max(0, points.findIndex((p) => p.year === nowYear)), pi = points.findIndex((p) => p.year === peakYear);
   const nowX = pts[ni][0], cut = hasNow ? (nowX / W) * 100 : 100;
@@ -632,11 +620,11 @@ export function HanjiRidge({ points, nowYear, peakYear, peakText = "가장 높�
         <mask id="hj-mask"><rect width={W} height={H} fill="url(#hj-time)" /></mask>
       </defs>
 
-      <path d={area(far)} fill="url(#hj-back)" opacity="0.13" filter="url(#hj-wash)" />
-      <path d={area(mid)} fill="url(#hj-back)" opacity="0.24" filter="url(#hj-wash)" />
+      <path d={shape.farArea} fill="url(#hj-back)" opacity="0.13" filter="url(#hj-wash)" />
+      <path d={shape.midArea} fill="url(#hj-back)" opacity="0.24" filter="url(#hj-wash)" />
       <g mask="url(#hj-mask)">
-        <path d={area(front)} fill="url(#hj-front)" filter="url(#hj-brush)" />
-        <path d={curve(front)} fill="none" stroke={T.ink} strokeWidth="3.2" strokeLinecap="round" filter="url(#hj-brush)" opacity="0.9" />
+        <path d={shape.frontArea} fill="url(#hj-front)" filter="url(#hj-brush)" />
+        <path d={shape.frontLine} fill="none" stroke={T.ink} strokeWidth="3.2" strokeLinecap="round" filter="url(#hj-brush)" opacity="0.9" />
       </g>
 
       {/* 지금 — 붉은 해 */}

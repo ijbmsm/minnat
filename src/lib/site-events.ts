@@ -65,6 +65,7 @@ export const SITE_EVENTS = [
   'saju_lock_view',
   'saju_unlock_click',
   'saju_report_sample_click',
+  'saju_graph_card_save',
   'saju_report_together_click',
   'saju_legacy_fresh',
   'saju_checkout_view',
