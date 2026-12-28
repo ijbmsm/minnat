@@ -12,6 +12,7 @@
  *
  * 이 파일의 SYSTEM 문구를 바꾸면 REPORT_PROMPT_VERSION 을 올린다 (저장된 풀이와 구분).
  */
+import { plainMonthTitle } from './report2027-title';
 import { findJargon, judgeReading } from './barnum';
 import { findBannedCopy, COPY_PROMPT_RULES, HUMANIZE_PROMPT_RULES } from './copy-rules';
 import { JARGON_LIST } from './voice';
@@ -492,7 +493,7 @@ export function validateReport(raw: unknown, r: Report2027Data): { text: Report2
         if (!sharesPhrase(x.t, said)) { said.push(x.t); return true; }
         dropped.push({ where: `month.${month}.deep.${i}`, text: x.t, why: '앞 문장 되풀이' }); return false;
       });
-    const title = typeof s.title === 'string' && s.title.trim() && !superlative && !findJargon(s.title).length && !/\d+\s*월/.test(s.title) && !ELEMENT_TITLE_RE.test(s.title) && !titleProblem(s.title) ? s.title.trim() : fb.title;
+    const title = typeof s.title === 'string' && s.title.trim() && !superlative && !findJargon(s.title).length && !/\d+\s*월/.test(s.title) && !ELEMENT_TITLE_RE.test(s.title) && !titleProblem(s.title) ? plainMonthTitle(s.title.trim()) : fb.title;
     return { month, title, line, ...(more ? { more } : {}), ...(deep.length ? { deep } : {}), todo };
   });
 

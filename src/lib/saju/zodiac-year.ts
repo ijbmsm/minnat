@@ -151,4 +151,15 @@ export function samjaeOf(tti: Branch, year: number): Samjae | null {
   return i < 0 ? null : SAMJAE_ORDER[i];
 }
 
+/**
+ * 그해가 삼재인지와 삼재 세 해 — 그해가 삼재면 그 세 해, 아니면 다음에 오는 세 해.
+ * 새해 운세의 삼재 편이 쓴다 (계산만).
+ */
+export function samjaeSpan(tti: Branch, year: number): { now: Samjae | null; from: number; to: number } {
+  const now = samjaeOf(tti, year);
+  if (now) { const from = year - SAMJAE_ORDER.indexOf(now); return { now, from, to: from + 2 }; }
+  for (let y = year + 1; y <= year + 12; y++) if (samjaeOf(tti, y) === '들삼재') return { now: null, from: y, to: y + 2 };
+  return { now: null, from: year + 1, to: year + 3 }; // 열두 해 안에 반드시 온다 — 여기까지 오지 않는다
+}
+
 export const SAMJAE_PATH = (year: number) => `/saju/${year}/samjae`;

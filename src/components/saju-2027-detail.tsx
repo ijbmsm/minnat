@@ -253,7 +253,8 @@ export function MonthTable({ rows, calendar, dayStem, best, worst }: { rows: Mon
   const td: React.CSSProperties = { padding: "10px 6px", fontFamily: SANS, fontSize: 13.5, color: INK.ink, textAlign: "center", verticalAlign: "middle" };
   return (
     <div style={{ ...card, padding: 0, overflowX: "auto" }}>
-      <div style={{ padding: "0 0 10px" }}><BandLegend /></div>
+      {/* 범례가 표 칸의 왼쪽 위 모서리에 붙어 있었다 — 표 머리와 같은 안쪽 여백을 준다 (2026-12-28 사용자) */}
+      <div style={{ padding: "12px 10px 10px" }}><BandLegend /></div>
       {/* 폰 폭에서는 '한 줄' 칸을 접는다 — 옆으로 밀어야 보여서 연애 칸이 잘린 채로 읽혔다 (2026-12-24 사용자 비평). 한 줄은 바로 아래 열두 달 계획표에 있다 */}
       {/* 종합의 명식 표와 같은 괘선 — 위아래 겹선, 줄 사이 가는 선. 줄에 색 면을 깔지 않는다 */}
       <table style={{ width: "100%", borderCollapse: "collapse", borderTop: `3px double ${HANJI.ruleStrong}`, borderBottom: `3px double ${HANJI.ruleStrong}` }}>

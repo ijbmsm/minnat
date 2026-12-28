@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { TTI, relationsOf, ttiBySlug, ttiYear } from '../zodiac-year';
+import { samjaeSpan, TTI, relationsOf, ttiBySlug, ttiYear } from '../zodiac-year';
 
 describe('띠별 한 해 (2027 정미년)', () => {
   it('2027 은 정미년', () => {
@@ -48,5 +48,20 @@ describe('삼재', () => {
     expect(samjaeOf('해', 2025)).toBe('들삼재');
     expect(samjaeOf('해', 2026)).toBe('눌삼재');
     expect(TTI.filter((t) => samjaeOf(t.branch, 2028) === '들삼재').map((t) => t.name)).toEqual(['호랑이띠', '말띠', '개띠']);
+  });
+});
+
+describe('삼재 세 해 (새해 운세의 삼재 편)', () => {
+  it('2027년(미년)은 돼지·토끼·양띠의 날삼재 — 2025~2027', () => {
+    for (const b of ['해', '묘', '미'] as const) expect(samjaeSpan(b, 2027)).toEqual({ now: '날삼재', from: 2025, to: 2027 });
+  });
+  it('삼재가 아닌 띠는 다음 삼재 세 해를 준다', () => {
+    expect(samjaeSpan('신', 2027)).toEqual({ now: null, from: 2034, to: 2036 }); // 원숭이·쥐·용띠는 인묘진년
+    expect(samjaeSpan('오', 2027)).toEqual({ now: null, from: 2028, to: 2030 }); // 호랑이·말·개띠는 신유술년
+    expect(samjaeSpan('유', 2027)).toEqual({ now: null, from: 2031, to: 2033 }); // 뱀·닭·소띠는 해자축년
+  });
+  it('들삼재·눌삼재 해에는 그 세 해의 첫 해를 맞게 준다', () => {
+    expect(samjaeSpan('미', 2025)).toEqual({ now: '들삼재', from: 2025, to: 2027 });
+    expect(samjaeSpan('미', 2026)).toEqual({ now: '눌삼재', from: 2025, to: 2027 });
   });
 });
