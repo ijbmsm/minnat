@@ -63,7 +63,6 @@ const COPY = {
   loginFirst: "결제한 풀이는 다시 열 수 있게 계정에 남겨 둬요. 그래서 버튼을 누르면 카카오 로그인이 먼저 나와요.",
   // 버튼 글자는 폰 폭에서 한 줄에 들어가야 한다 — "로그인하고 2027 새해 운세 보기 · 1,000원" 은 값이 잘려 보였다 (2026-12-28)
   payButton: (price: string) => `새해 운세 보기 · ${price}`,
-  reopen: "이 계정으로 로그인해 같은 생일을 넣으면 다른 기기에서도 다시 열려요.",
   // 취소·실패로 확정된 주문에만 쓴다 — 통보를 기다리는 주문(pending)에 쓰면 돈이 나갔는데 안 나갔다고 말하게 된다
   notPaid: "결제가 끝나지 않아서 돈은 나가지 않았어요. 다시 하려면 아래 결제 버튼을 눌러 주세요.",
   refunded: "환불된 주문이에요. 다시 보려면 아래 결제 버튼을 눌러 주세요.",
@@ -401,7 +400,7 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
 
       {sheet && teaser && (
         <CheckoutSheet product="report2027" pw={pw} reading="page" lockedTitles={teaser.lockedTitles}
-          subjectNote={COPY.reopen}
+          subjectNote={null}
           payWith={() => payWithPayApp()}
           onClose={() => setSheet(false)}
           onUnlocked={() => setSheet(false)} />

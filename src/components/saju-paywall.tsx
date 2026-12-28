@@ -500,7 +500,7 @@ export function CheckoutSheet({ product, pw, reading, lockedTitles, onClose, onU
   /** 실제 결제 — 상품 화면이 페이앱으로 넘긴다. 없으면 결제를 열 수 없다고 알린다 */
   payWith?: (req: PayRequest) => Promise<PayResult>;
   /** "이 생일로 계속 다시 볼 수 있어요" 자리 */
-  subjectNote?: string;
+  subjectNote?: string | null;
 }) {
   const p = PRODUCTS[product];
   const price = priceOf(product);
@@ -645,13 +645,12 @@ export function CheckoutSheet({ product, pw, reading, lockedTitles, onClose, onU
                   )}
                 </>
               )}
-              {/* 무엇을 사는지 사기 전에 — AI 가 쓴 글이라는 걸 산 뒤에 알면 속았다고 느낀다 (2026-12-24 사용자 비평) */}
-              <HanjiNote style={{ marginTop: 8 }}>
-                글은 내 생일로 계산한 값을 받아 AI가 써요. 편마다 왜 그렇게 봤는지 근거를 같이 적어요.
-              </HanjiNote>
-              <HanjiNote style={{ marginTop: 4 }}>
-                {subjectNote ?? (reading === "compat" ? "내 생일로 한 번 사면 누구와의 궁합이든 계속 볼 수 있어요." : "이 생일로 계속 다시 볼 수 있어요.")}
-              </HanjiNote>
+              {/* "AI가 써요" 와 "다른 기기에서도 다시 열려요" 두 줄은 뺐다 (2026-12-28 사용자). subjectNote 가 null 이면 이 줄도 없다 */}
+              {subjectNote !== null && (
+                <HanjiNote style={{ marginTop: 8 }}>
+                  {subjectNote ?? (reading === "compat" ? "내 생일로 한 번 사면 누구와의 궁합이든 계속 볼 수 있어요." : "이 생일로 계속 다시 볼 수 있어요.")}
+                </HanjiNote>
+              )}
               {/* 12월에 "올해" 편을 판다 — 해가 바뀌면 돈을 또 내는지부터 궁금해한다 (2026-12-24 사용자 비평) */}
               {p.yearNote && <HanjiNote style={{ marginTop: 4 }}>{p.yearNote}</HanjiNote>}
             </div>
