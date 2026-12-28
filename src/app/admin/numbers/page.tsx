@@ -10,7 +10,8 @@ import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { isAdmin } from "@/lib/saju/credits";
 import { PRODUCTS, type ProductId } from "@/lib/saju/paywall/catalog";
-import { GOAL_ORDERS, weekStartMs, weeklyNumbers, type EventRow, type PurchaseRow } from "@/lib/admin/weekly-numbers";
+import { GOAL_ORDERS, weekStartMs, weeklyNumbers } from "@/lib/admin/weekly-numbers";
+import { FUNNEL_EVENTS, FUNNEL_STEPS, sourceFunnels, type FunnelEvent, type FunnelPurchase } from "@/lib/admin/source-funnel";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "주간 숫자", robots: { index: false, follow: false } };
@@ -19,28 +20,28 @@ const WEEKS = 8;
 const PAGE = 1000;
 const MAX_PAGES = 60;
 /** 퍼널에 쓰는 이벤트만 읽는다 */
-const EVENTS = ["page_view", "saju_form_submit", "saju_result_view", "saju_lock_view", "saju_checkout_view"];
+const EVENTS = [...new Set(["page_view", "saju_form_submit", "saju_result_view", "saju_lock_view", "saju_checkout_view", ...FUNNEL_EVENTS])];
 
-async function loadEvents(sinceIso: string): Promise<{ rows: EventRow[]; cut: boolean }> {
+async function loadEvents(sinceIso: string): Promise<{ rows: FunnelEvent[]; cut: boolean }> {
   const db = createServiceClient();
-  const rows: EventRow[] = [];
+  const rows: FunnelEvent[] = [];
   for (let i = 0; i < MAX_PAGES; i++) {
     const { data, error } = await db.from("site_events")
-      .select("event, path, visitor_id, source, referrer, country, created_at")
+      .select("event, path, visitor_id, source, referrer, country, device, props, created_at")
       .gte("created_at", sinceIso).in("event", EVENTS)
       .order("id", { ascending: true }).range(i * PAGE, i * PAGE + PAGE - 1);
     if (error) throw new Error(error.message);
-    rows.push(...((data ?? []) as EventRow[]));
+    rows.push(...((data ?? []) as FunnelEvent[]));
     if (!data || data.length < PAGE) return { rows, cut: false };
   }
   return { rows, cut: true };
 }
 
-async function loadPurchases(): Promise<PurchaseRow[]> {
+async function loadPurchases(): Promise<FunnelPurchase[]> {
   const { data, error } = await createServiceClient().from("saju_purchases")
-    .select("provider, product, amount, status, paid_at, user_id").eq("status", "paid").limit(5000);
+    .select("provider, product, amount, status, paid_at, user_id, visitor_id").eq("status", "paid").limit(5000);
   if (error) throw new Error(error.message);
-  return (data ?? []) as PurchaseRow[];
+  return (data ?? []) as FunnelPurchase[];
 }
 
 const won = (n: number) => `${n.toLocaleString("ko-KR")}원`;
@@ -56,6 +57,8 @@ export default async function NumbersPage() {
   const [{ rows, cut }, purchases] = await Promise.all([loadEvents(since), loadPurchases()]);
   const adminIds = (process.env.SAJU_ADMIN_USER_ID ?? "").split(",").map(s => s.trim()).filter(Boolean);
   const r = weeklyNumbers(rows, purchases, now, { weeks: WEEKS, adminIds });
+  // 표식을 달고 온 길(광고·게시물)마다의 흐름 — 최근 4주
+  const funnels = sourceFunnels(rows, purchases, { sinceMs: weekStartMs(now) - 3 * 7 * 86_400_000 });
 
   const cols: Array<[string, (w: (typeof r.weeks)[number]) => string]> = [
     ["방문자", w => String(w.visitors)],
@@ -118,6 +121,58 @@ export default async function NumbersPage() {
               {r.autoVisitors > 0 ? ` 스레드·광고에 링크를 올리면 메타가 확인하려고 여는 자동 접속 ${r.autoVisitors}건은 사람이 아니라서 뺐어요.` : ""}
               {cut ? " 기록이 많아 앞쪽 일부만 읽었어요. 오래된 주의 숫자가 실제보다 적을 수 있어요." : ""}
             </p>
+          </section>
+
+          <section aria-label="광고·게시물로 온 사람의 흐름">
+            <h2 className="text-sm font-medium text-white">광고·게시물로 온 사람의 흐름 · 최근 4주</h2>
+            <p className="mt-2 text-xs leading-relaxed text-fg-3">
+              주소에 표식(?from=)을 달고 들어온 사람만 길마다 따로 셌어요. 각 칸은 그 일을 한 번이라도 한 사람 수이고, 앞 단계를 거친 사람만 뒤 단계에 들어가요.
+              입력 시작과 보기 누름은 2026년 12월 28일부터 기록해요.
+            </p>
+            {funnels.length === 0 ? <p className="mt-3 text-sm text-fg-3">아직 표식을 달고 온 사람이 없어요.</p> : (
+              <>
+                <div className="mt-3 overflow-x-auto">
+                  <table className="w-full min-w-[760px] border-collapse text-sm tabular-nums">
+                    <thead>
+                      <tr className="border-b border-line text-left text-fg-3">
+                        <th className="py-2 pr-3 font-normal">들어온 길</th>
+                        {FUNNEL_STEPS.map(st => <th key={st.key} className="px-2 py-2 text-right font-normal whitespace-nowrap">{st.label}</th>)}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {funnels.map(f => (
+                        <tr key={f.source} className="border-b border-line text-fg">
+                          <th scope="row" className="py-2.5 pr-3 text-left font-normal whitespace-nowrap">{f.source}</th>
+                          {f.steps.map((n, i) => (
+                            <td key={FUNNEL_STEPS[i].key} className="px-2 py-2.5 text-right">
+                              {n}
+                              {i > 0 && f.steps[0] > 0 && n > 0 ? <span className="ml-1 text-xs text-fg-3">{Math.round((n / f.steps[0]) * 100)}%</span> : null}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <ul className="mt-3 space-y-1 text-xs leading-relaxed text-fg-3">
+                  {funnels.map(f => (
+                    <li key={f.source}>
+                      <span className="text-fg">{f.source}</span>
+                      {" — "}
+                      {f.worst
+                        ? `가장 많이 빠진 곳은 ${f.worst.from} → ${f.worst.to} (${f.worst.of}명 중 ${f.worst.lost}명).`
+                        : "아직 사람이 적어서 어디서 빠지는지 말하기 일러요 (앞 단계 10명부터 말해요)."}
+                      {` 폰 ${f.mobile}명 · PC ${f.steps[0] - f.mobile}명.`}
+                      {f.loginPrompt > 0 ? ` 결제 버튼을 누르고 로그인으로 넘어간 사람 ${f.loginPrompt}명.` : ""}
+                      {f.stuck.birth + f.stuck.sex > 0 ? ` 보기를 눌렀는데 못 넘어간 사람: 생일 칸 ${f.stuck.birth}명, 성별 칸 ${f.stuck.sex}명.` : ""}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-2 text-xs leading-relaxed text-fg-3">
+                  %는 들어온 사람 가운데 그 단계까지 간 비율이에요. 광고 관리자의 링크 클릭 수와 여기 "들어옴" 을 견주면 누르고도 화면이 뜨기 전에 나간 사람을 알 수 있어요.
+                </p>
+              </>
+            )}
           </section>
 
           <section aria-label="들어온 길" className="grid gap-10 sm:grid-cols-2">
