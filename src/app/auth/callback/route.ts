@@ -34,7 +34,8 @@ export async function GET(request: Request) {
     }
   }
 
-  return NextResponse.redirect(`${origin}/auth/login?error=true`);
+  // 실패해도 가려던 곳을 들고 간다 — 없으면 사주에서 온 사람이 회색 일반 로그인 화면에 떨어지고, 다시 로그인해도 첫 화면으로 간다 (2026-12-28)
+  return NextResponse.redirect(`${origin}/auth/login?error=true${next !== "/" ? `&next=${encodeURIComponent(next)}` : ""}`);
 }
 
 async function ensureCreditsAndReferral(userId: string, request: Request): Promise<void> {

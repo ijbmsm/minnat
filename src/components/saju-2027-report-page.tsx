@@ -60,7 +60,7 @@ async function loadPayApp(): Promise<PayAppLite | null> {
 
 /** 결제 앞뒤에 보이는 안내 — 문구는 에이전트 + agy 검토를 거친다 */
 const COPY = {
-  loginFirst: "결제 전에 카카오로 로그인해요. 결제한 풀이를 다시 열 수 있도록 계정에 남겨 둬요.",
+  loginFirst: "결제한 풀이는 다시 열 수 있게 계정에 남겨 둬요. 그래서 버튼을 누르면 카카오 로그인이 먼저 나와요.",
   // 버튼 글자는 폰 폭에서 한 줄에 들어가야 한다 — "로그인하고 2027 새해 운세 보기 · 1,000원" 은 값이 잘려 보였다 (2026-12-28)
   payButton: (price: string) => `새해 운세 보기 · ${price}`,
   reopen: "이 계정으로 로그인해 같은 생일을 넣으면 다른 기기에서도 다시 열려요.",
@@ -296,7 +296,7 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
         </p>
         <SijinChart picked={pickedSi !== null && pickedSi >= 0 ? pickedSi : null} unknown={f.hour === "x"} labelledBy="r-time-label" unknownNote="시간 없이 보기"
           onPick={(h, m) => { exact.current = null; setF(prev => ({ ...prev, hour: `${h}:${m}` })); }} onUnknown={() => { exact.current = null; setF(prev => ({ ...prev, hour: "x" })); }} />
-        <HanjiNote style={{ marginTop: 8 }}>아는 사람은 해당하는 때를 눌러 주세요. 시간을 넣으면 달마다 점수가 더 정확해요.</HanjiNote>
+        <HanjiNote style={{ marginTop: 8 }}>태어난 시간까지 넣으면 달마다 점수가 더 정확해져요. 시간을 안다면 태어난 때를 눌러 주세요.</HanjiNote>
         <p style={{ ...hanjiFieldLabel(), margin: "22px 0 8px" }}>성별</p>
         <div role="radiogroup" aria-label="성별" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
           {([["female", "여자"], ["male", "남자"]] as const).map(([v, text]) => (
