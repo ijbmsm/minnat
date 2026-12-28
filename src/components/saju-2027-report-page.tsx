@@ -23,7 +23,7 @@ import { HanjiCtx, HanjiPanel } from "./saju-hanji-panel";
 import { SIJIN, SijinChart, sijinTime, sijinValueOf } from "./saju-sijin";
 import {
   HANJI, HANJI_TYPE, SUMUK,
-  HanjiChapter, HanjiLead, HanjiMeter, HanjiNote, HanjiRows, hanjiButton, hanjiCell, hanjiChoice, hanjiField, hanjiFieldLabel,
+  HanjiChapter, HanjiLead, HanjiMeter, HanjiNote, HanjiRows, HanjiWaiting, hanjiButton, hanjiCell, hanjiChoice, hanjiField, hanjiFieldLabel,
 } from "./saju-hanji";
 import type { Stem } from "@/lib/saju/constants";
 import { priceOf, won } from "@/lib/saju/paywall/catalog";
@@ -276,7 +276,15 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
       <div className={teaser ? "lg:grid lg:grid-cols-[400px_minmax(0,1fr)] lg:items-start lg:gap-14" : "mx-auto max-w-[560px]"}>
       <div className={teaser ? "lg:sticky lg:top-20" : undefined}>
 
-      {waiting ? (
+      {waiting && waiting.includes("쓰는 중") ? (
+        // 쓰는 동안(30초~1분)은 종합과 같은 먹 가는 그림 — 글자만 있는 칸은 멈춘 것처럼 보였다 (2026-12-28 사용자, 첫 실결제)
+        <div role="status">
+          <HanjiWaiting title={waiting.startsWith("결제가 확인됐어요") ? "결제가 확인됐어요" : "새해 운세를 쓰고 있어요"}
+            lines={["내 계산값을 하나씩 읽고 있어요", "열두 달의 일·돈·연애 점수를 보고 있어요", "달마다 할 것을 적고 있어요"]}>
+            <HanjiNote style={{ marginTop: 14 }}>1분쯤 걸려요. 이 화면을 닫지 말고 기다려 주세요. 닫았다면 같은 주소를 다시 열면 이어서 열려요.</HanjiNote>
+          </HanjiWaiting>
+        </div>
+      ) : waiting ? (
         <div role="status" style={{ background: HANJI.paperLight, padding: "26px 22px", textAlign: "center" }}>
           <p style={{ ...HANJI_TYPE.head, margin: 0, lineHeight: 1.5, wordBreak: "keep-all" }}>{waiting}</p>
           <HanjiNote style={{ marginTop: 10 }}>이 화면을 닫지 말고 기다려 주세요. 닫았다면 같은 주소를 다시 열면 이어서 열려요.</HanjiNote>
