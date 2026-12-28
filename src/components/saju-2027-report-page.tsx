@@ -323,8 +323,8 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
             <HanjiChapter mark="總運" title="내 2027" />
             <HanjiLead sub={<>
               {teaser.topPercent !== null
-                ? <>같은 계산 1만 건 중 <b style={{ color: HANJI.ink }}>상위 {teaser.topPercent}%</b>예요. 50점이 보통이에요.</>
-                : teaser.score >= 50 ? <>50점이 보통이에요.</> : <>50점이 보통이라 조금 아래예요. 벌이기보다 지키는 쪽이 맞는 해예요.</>}
+                ? <>같은 계산 1만 건 중 <b style={{ color: HANJI.ink }}>상위 {teaser.topPercent}%</b>예요.</>
+                : teaser.score >= 50 ? null : <>보통보다 조금 낮은 해예요. 벌이기보다 지키는 쪽이 맞아요.</>}
               {" "}가장 높은 달은 <b style={{ color: ACCENT }}>{teaser.best.join("월·")}월</b>, 가장 낮은 달은 <b style={{ color: HANJI.ink }}>{teaser.worst}월</b>이에요.
             </>}>
               {teaser.score}점, {teaser.phrase}
@@ -336,7 +336,7 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
                   peakYear={teaser.totals.indexOf(Math.max(...teaser.totals)) + 1}
                   points={teaser.totals.map((v, i) => ({ year: i + 1, score: v }))} label={p => (p.year === 1 ? "1월" : String(p.year))} />
               </div>
-              <HanjiNote style={{ marginTop: 8 }}>산이 높을수록 운이 좋은 달이에요. 50점이 보통이에요.</HanjiNote>
+              <HanjiNote style={{ marginTop: 8 }}>산이 높을수록 운이 좋은 달이에요.</HanjiNote>
             </div>
             {!teaser.hourKnown && (
               <HanjiNote style={{ marginTop: 14 }}>태어난 시간 없이 계산했어요. 시간을 알면 다시 넣어 보세요. 열 명 중 네 명쯤은 가장 높은 달이 바뀌어요.</HanjiNote>
