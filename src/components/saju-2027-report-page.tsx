@@ -33,6 +33,8 @@ import type { PayResult } from "@/lib/saju/paywall/adapter";
 import { REMEMBER_KEY, parseRemembered, type RememberedBirth } from "@/lib/saju/remember";
 import type { Report2027Chart, Report2027Data, Report2027Teaser } from "@/lib/saju/report2027";
 import { SITUATIONS, SITUATION_LABEL, type Report2027Text, type Situation } from "@/lib/saju/report2027-prompt";
+import { graphCardCode, graphCardPath } from "@/lib/saju/report2027-card";
+import { fetchBlob, isInAppBrowser, shareBlob } from "@/lib/share-image";
 import { LOVE_STATUSES, LOVE_STATUS_LABEL, isLoveStatus, type LoveStatus } from "@/lib/saju/features/love-status";
 
 // 좋은 달·센 분야 강조는 이 사람 일간 오행 색 하나 (SajuAccent 가 정한다). 붉은색은 표식·꼬리표·결제에만
@@ -45,6 +47,68 @@ const PAID_WAIT_TRIES = 150; // 4초 x 150 = 10분
 const PENDING_SIT_KEY = "saju:report2027:situation";
 const PENDING_LOVE_KEY = "saju:report2027:love";
 const DOMAIN_ROWS = [["career", "일"], ["money", "돈"], ["love", "연애"]] as const;
+
+/**
+ * 내 2027 그래프 카드 저장 (2026-12-28) — 무료 결과에서 결제 말고 할 수 있는 일 하나.
+ * 광고로 온 사람 넷이 결과를 보고 그냥 나갔다. 카드에는 화면의 "내 2027" 칸에 보이는 것(총점·해의 한 줄·상위 %·높은 달과 낮은 달·열두 달 능선)이 있고 생일은 없다 (lib/saju/report2027-card).
+ * 휴대폰은 누른 직후에만 공유 창을 열어 줘서 그림을 미리 받아 둔다. 앱 안 브라우저(인스타·카톡)는 저장도 공유 창도 막혀 있어
+ * 그림을 화면에 펴고 길게 눌러 저장하게 한다 — 광고로 온 사람은 전부 이 길이다.
+ */
+function GraphCardSave({ teaser }: { teaser: Report2027Teaser }) {
+  const code = graphCardCode(teaser);
+  const path = code ? graphCardPath(code) : null;
+  const blob = useRef<Blob | null>(null);
+  const shown = useRef<HTMLDivElement | null>(null);
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  useEffect(() => {
+    blob.current = null; setOpen(false); setNote(null);
+    if (!path) return;
+    let live = true;
+    fetchBlob(path).then(b => { if (live) blob.current = b; });
+    return () => { live = false; };
+  }, [path]);
+  if (!path) return null;
+
+  async function save() {
+    if (!path || busy) return;
+    setNote(null);
+    if (isInAppBrowser()) {
+      // 이미 펴져 있으면 그림으로 데려간다 (다시 눌러도 아무 일도 없던 것 — 검토 지적)
+      if (open) { shown.current?.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+      setOpen(true); track("saju_graph_card_save", { result: "shown" }); return;
+    }
+    setBusy(true);
+    const b = blob.current ?? await fetchBlob(path);
+    setBusy(false);
+    if (!b) { setNote("카드를 만들지 못했어요. 잠시 뒤에 다시 눌러 주세요."); track("saju_graph_card_save", { result: "failed" }); return; }
+    blob.current = b;
+    const r = await shareBlob(b, "2027-graph.png", "내 2027 열두 달 그래프", "image/png");
+    track("saju_graph_card_save", { result: r });
+    if (r === "saved") setNote("그래프 카드를 저장했어요.");
+  }
+
+  return (
+    <div style={{ marginTop: 18 }}>
+      <button type="button" onClick={save} disabled={busy} style={{ ...hanjiButton(false), width: "100%" }}>{busy ? "카드를 만드는 중이에요" : "그래프 카드 저장"}</button>
+      {note && <p role="status" style={{ ...HANJI_TYPE.sub, margin: "10px 0 0", textAlign: "center" }}>{note}</p>}
+      <HanjiNote style={{ marginTop: 10, textAlign: "center" }}>위에 보이는 총점과 그래프가 그림 한 장에 담겨요. 생일은 들어가지 않아요.</HanjiNote>
+      {open && (
+        <div ref={shown} style={{ marginTop: 14, scrollMarginTop: 72 }}>
+          <HanjiNote style={{ marginBottom: 10, textAlign: "center" }}>이 앱 안에서는 파일을 바로 저장할 수 없어요. 아래 그림을 길게 눌러 저장해 주세요.</HanjiNote>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={path} alt={`내 2027 그래프 카드. ${teaser.score}점, ${teaser.phrase}`} width={1080} height={1350}
+            style={{ display: "block", width: "100%", height: "auto", border: `1px solid ${HANJI.rule}` }} />
+          <p style={{ margin: "10px 0 0", textAlign: "center" }}>
+            <a href={path} target="_blank" rel="noopener" onClick={() => track("saju_graph_card_save", { result: "opened" })}
+              style={{ ...HANJI_TYPE.sub, textDecoration: "underline", textUnderlineOffset: 3 }}>그림만 따로 열기</a>
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
 
 type PayAppLite = { setDefault(k: string, v: string): void; setParam(k: string, v: string): void; setTarget(t: string): void; call(): void };
 
@@ -358,6 +422,7 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
             {!teaser.hourKnown && (
               <HanjiNote style={{ marginTop: 14 }}>태어난 시간 없이 계산했어요. 시간을 알면 다시 넣어 보세요. 열 명 중 네 명쯤은 가장 높은 달이 바뀌어요.</HanjiNote>
             )}
+            <GraphCardSave teaser={teaser} />
           </HanjiPanel>
 
           <Taste taste={teaser.taste} />
