@@ -26,7 +26,7 @@ async function loadEvents(sinceIso: string): Promise<{ rows: EventRow[]; cut: bo
   const rows: EventRow[] = [];
   for (let i = 0; i < MAX_PAGES; i++) {
     const { data, error } = await db.from("site_events")
-      .select("event, path, visitor_id, source, referrer, created_at")
+      .select("event, path, visitor_id, source, referrer, country, created_at")
       .gte("created_at", sinceIso).in("event", EVENTS)
       .order("id", { ascending: true }).range(i * PAGE, i * PAGE + PAGE - 1);
     if (error) throw new Error(error.message);
@@ -115,6 +115,7 @@ export default async function NumbersPage() {
             <p className="mt-3 text-xs leading-relaxed text-fg-3">
               사람 수는 브라우저마다 한 명으로 세요. 방문자는 사이트 전체, 사주 방문자부터 결제 창까지는 사주 화면만 본 숫자예요.
               내 방문이 섞이지 않게 하려면 쓰는 브라우저에서 주소 끝에 ?notrack=1 을 붙여 한 번 열어 주세요.
+              {r.autoVisitors > 0 ? ` 스레드·광고에 링크를 올리면 메타가 확인하려고 여는 자동 접속 ${r.autoVisitors}건은 사람이 아니라서 뺐어요.` : ""}
               {cut ? " 기록이 많아 앞쪽 일부만 읽었어요. 오래된 주의 숫자가 실제보다 적을 수 있어요." : ""}
             </p>
           </section>
@@ -126,7 +127,8 @@ export default async function NumbersPage() {
                 <ul className="mt-3 space-y-1.5 text-sm">
                   {r.sources.map(s => (
                     <li key={s.name} className="flex justify-between gap-4 border-b border-line py-1.5 text-fg">
-                      <span className="truncate">{s.name}</span><span className="tabular-nums">{s.visitors}명</span>
+                      <span className="truncate">{s.name}</span>
+                      <span className="tabular-nums whitespace-nowrap">{s.visitors}명{s.formSubmit > 0 ? ` · 생일 입력 ${s.formSubmit}명` : ""}</span>
                     </li>
                   ))}
                 </ul>
