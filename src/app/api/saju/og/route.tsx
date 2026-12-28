@@ -25,8 +25,8 @@ import { renderMeCard, meCardText, type MeFmt, type MeStyle } from './me-card';
 import { renderArtCard, artSerifText, artPath, artSize, type ArtStyle, type ArtFmt } from './art-card';
 import { renderSumukCard, sumukAnimalPath, sumukBodyText, sumukLogoPath, sumukPaperPath, sumukSerifText, sumukSize, type SumukFmt } from './sumuk-card';
 import { renderVsCard, vsCardText, vsSerifText } from './vs-card';
-import { renderTtiCard, ttiArtPath, ttiBodyText, ttiSerifText } from './tti-card';
-import { ttiBySlug } from '@/lib/saju/zodiac-year';
+import { renderTtiAllCard, renderTtiCard, ttiAllText, ttiArtPath, ttiBodyText, ttiSerifText } from './tti-card';
+import { TTI, ttiBySlug, ttiYear } from '@/lib/saju/zodiac-year';
 import { ttiCardLines } from '@/lib/saju/threads-post';
 import { renderGroupCard, groupCardText, groupSerifText } from './group-card';
 import { renderWrappedCard, wrappedCardText, wrappedSerifText } from './wrapped-card';
@@ -146,6 +146,35 @@ export async function GET(req: NextRequest) {
     return new ImageResponse(
       renderTtiCard({
         name: tti.name, year: lines.year, good: lines.good, rough: lines.rough, art, logo,
+        body: body ? 'NotoSansKR, NotoSerifKR, sans-serif' : 'NotoSerifKR, ShillaKR, sans-serif',
+        serif: serif ? 'NotoSerifKR, NotoSansKR, serif' : 'NotoSansKR, ShillaKR, serif',
+        display: fontData ? 'ShillaKR, NotoSerifKR, serif' : 'NotoSerifKR, NotoSansKR, serif',
+      }),
+      { width: 1080, height: 1350, fonts, headers: { 'Cache-Control': 'public, max-age=86400, s-maxage=31536000, immutable' } },
+    );
+  }
+
+  // 열두 띠 한 장 — 광고·게시물용 (2026-12-28)
+  if (variant === 'tti-all') {
+    const year = 2027;
+    // 띠와 달의 짝(육합·삼합)은 해마다 같다 — 연도 없이 달 숫자만, 1월부터 차례로 적는다
+    const rows0 = TTI.map(t => ({ name: t.name, slug: t.slug, good: ttiYear(t, year).goodMonths.map(m => m.month).sort((x, y) => x - y).map(m => `${m}월`).join(' · ') }));
+    const text = ttiAllText({ year, rows: rows0.map(r => ({ ...r, art: null })) });
+    const [body, serif, paper, logo, ...arts] = await Promise.all([
+      loadGoogleFont('Noto Sans KR', text, 500),
+      loadGoogleFont('Noto Serif KR', text, 700),
+      loadArt(req, sumukPaperPath),
+      loadArt(req, sumukLogoPath),
+      ...rows0.map(r => loadArt(req, `/saju/sumuk/card/water-${r.slug}.png`)),
+    ]);
+    const fonts = [
+      ...(body ? [{ name: 'NotoSansKR', data: body, weight: 500 as const, style: 'normal' as const }] : []),
+      ...(serif ? [{ name: 'NotoSerifKR', data: serif, weight: 700 as const, style: 'normal' as const }] : []),
+      ...fontConfig,
+    ];
+    return new ImageResponse(
+      renderTtiAllCard({
+        year, rows: rows0.map((r, i) => ({ name: r.name, good: r.good, art: arts[i] })), paper, logo,
         body: body ? 'NotoSansKR, NotoSerifKR, sans-serif' : 'NotoSerifKR, ShillaKR, sans-serif',
         serif: serif ? 'NotoSerifKR, NotoSansKR, serif' : 'NotoSansKR, ShillaKR, serif',
         display: fontData ? 'ShillaKR, NotoSerifKR, serif' : 'NotoSerifKR, NotoSansKR, serif',

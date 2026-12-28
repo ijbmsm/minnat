@@ -56,3 +56,56 @@ export function renderTtiCard(p: TtiCardInput) {
     </div>
   );
 }
+
+/** 열두 띠 한 장 (1080×1350) — 광고·게시물용. 누구나 자기 띠를 찾아보게 한 장에 모은다 (2026-12-28) */
+export interface TtiAllInput {
+  year: number;
+  rows: Array<{ name: string; good: string; art: string | null }>;
+  paper: string | null;
+  logo: string | null;
+  body: string; serif: string; display: string;
+}
+
+export const TTI_ALL_HEAD = '띠로 보는 열두 달';
+export const TTI_ALL_TITLE = ['열두 띠', '잘 풀리는 달'];
+// 띠와 달의 짝은 해마다 같다 — 그 사실을 그대로 말하고, 그해의 달은 생일로 본다는 데서 누를 이유를 만든다
+export const TTI_ALL_FOOT = ['띠로 보면 해마다 같은 달이에요', '2027년 내 좋은 달은 생일을 넣어야 나와요'];
+
+export function ttiAllText(p: Pick<TtiAllInput, 'year' | 'rows'>): string {
+  return `${p.year}년월${TTI_ALL_HEAD}${TTI_ALL_TITLE.join('')}${TTI_ALL_FOOT.join('')}${p.rows.map(r => r.name + r.good).join('')} ·0123456789`;
+}
+
+export function renderTtiAllCard(p: TtiAllInput) {
+  const W = 1080, PAD = 72, COLS = 3;
+  const cellW = (W - PAD * 2) / COLS;
+  return (
+    <div style={{ display: 'flex', position: 'relative', width: W, height: 1350, background: SUMUK.paper, fontFamily: p.body, color: SUMUK.ink }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {p.paper && <img src={p.paper} width={W} height={1350} style={{ position: 'absolute', left: 0, top: 0, width: W, height: 1350, opacity: 0.6 }} />}
+      <div style={{ position: 'absolute', left: PAD, right: PAD, top: 64, display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+        <div style={{ display: 'flex', flexDirection: 'column' }}>
+          <span style={{ fontFamily: p.serif, fontSize: 32, color: SUMUK.seal }}>{TTI_ALL_HEAD}</span>
+          <span style={{ fontFamily: p.display, fontSize: 92, lineHeight: 1.12, marginTop: 14 }}>{TTI_ALL_TITLE[0]}</span>
+          <span style={{ fontFamily: p.display, fontSize: 92, lineHeight: 1.12 }}>{TTI_ALL_TITLE[1]}</span>
+        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {p.logo && <img src={p.logo} width={88} height={90} style={{ width: 88, height: 90 }} />}
+      </div>
+      <div style={{ position: 'absolute', left: PAD, top: 348, width: W - PAD * 2, display: 'flex', flexWrap: 'wrap', borderTop: `2px solid ${SUMUK.ink}` }}>
+        {p.rows.map((r, i) => (
+          <div key={r.name} style={{ width: cellW, height: 196, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', borderBottom: i >= p.rows.length - COLS ? `2px solid ${SUMUK.ink}` : `1px solid ${SUMUK.rule}`, borderRight: i % COLS < COLS - 1 ? `1px solid ${SUMUK.rule}` : 'none' }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {r.art && <img src={r.art} width={98} height={98} style={{ width: 98, height: 98 }} />}
+            <span style={{ fontFamily: p.serif, fontSize: 30, fontWeight: 700, marginTop: 2 }}>{r.name}</span>
+            <span style={{ fontFamily: p.serif, fontSize: 29, color: SUMUK.ink, marginTop: 0 }}>{r.good}</span>
+          </div>
+        ))}
+      </div>
+      <div style={{ position: 'absolute', left: PAD, right: PAD, bottom: 52, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+        <span style={{ fontFamily: p.serif, fontSize: 32, color: SUMUK.ink2 }}>{TTI_ALL_FOOT[0]}</span>
+        <span style={{ fontFamily: p.serif, fontSize: 44, fontWeight: 700, marginTop: 8 }}>{TTI_ALL_FOOT[1]}</span>
+      </div>
+    </div>
+  );
+}
+
