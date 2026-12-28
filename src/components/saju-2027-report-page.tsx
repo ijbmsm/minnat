@@ -324,7 +324,7 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
             <HanjiLead sub={<>
               {teaser.topPercent !== null
                 ? <>같은 계산 1만 건 중 <b style={{ color: HANJI.ink }}>상위 {teaser.topPercent}%</b>예요.</>
-                : teaser.score >= 50 ? null : <>보통보다 조금 낮은 해예요. 벌이기보다 지키는 쪽이 맞아요.</>}
+                : teaser.score >= 50 ? null : <>평균보다 낮은 해예요. 벌이기보다 지키는 쪽이 맞아요.</>}
               {" "}가장 높은 달은 <b style={{ color: ACCENT }}>{teaser.best.join("월·")}월</b>, 가장 낮은 달은 <b style={{ color: HANJI.ink }}>{teaser.worst}월</b>이에요.
             </>}>
               {teaser.score}점, {teaser.phrase}
