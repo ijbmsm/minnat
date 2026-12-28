@@ -174,9 +174,19 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
     return waitForPaid(p, order, sit, lv);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  /** 생일 칸에 처음 손댄 순간 — 들어왔다가 입력도 안 하고 나간 사람과 가르려고 (주간 숫자의 들어온 길별 흐름) */
+  const startedRef = useRef(false);
+  function started() {
+    if (startedRef.current) return;
+    startedRef.current = true;
+    track("saju_form_start", { type: "report2027" });
+  }
+
   async function preview() {
     setTried(true);
     const y = parseInt(f.year, 10), m = parseInt(f.month, 10), d = parseInt(f.day, 10);
+    // 눌렀는데 빠진 칸이 있어 못 넘어간 것도 센다 — 어느 칸에서 막히는지 본다
+    track("saju_form_submit", { type: "report2027", ok: !!(y && m && d && f.sex), missing: !(y && m && d) ? "birth" : !f.sex ? "sex" : "none", hour: f.hour !== "" && f.hour !== "x" });
     if (!y || !m || !d || !f.sex) return; // 시간은 안 골라도 된다 — "모름" 과 같이 계산한다 (2026-12-28, 광고로 온 사람이 열네 칸에서 막혔다)
     const e = exact.current;
     const t = sijinTime(f.hour);
@@ -300,7 +310,7 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
         )}
         <label htmlFor="r-birth" style={hanjiFieldLabel()}>생년월일</label>
         <BirthDateInput id="r-birth" year={f.year} month={f.month} day={f.day} minYear={1900} forceShowError={tried}
-          inputStyle={hanjiField()} onChange={p => { exact.current = null; setF(prev => ({ ...prev, ...p })); }} />
+          inputStyle={hanjiField()} onChange={p => { started(); exact.current = null; setF(prev => ({ ...prev, ...p })); }} />
         <p id="r-time-label" style={{ ...hanjiFieldLabel(), margin: "22px 0 8px" }}>
           태어난 시간 <span style={{ fontWeight: 400, color: HANJI.ink3 }}>· 몰라도 그래프는 나와요</span>
         </p>
