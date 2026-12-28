@@ -8,6 +8,7 @@
  * 결제는 페이앱: 주문(api/pay/payapp/order) → 이 탭에서 결제창 → 돌아오면(?order=) 결제 확인(api/pay/payapp/status)을 기다린다.
  * 단계마다 site_events 에 기록해 어디서 멈추는지 본다. 가격·잠금 구간은 lib/saju/paywall/catalog.ts.
  */
+import { aimPayApp, closePayWindow, openPayWindowEarly } from "@/lib/saju/paywall/payapp-window";
 import { BIZ_CONTACT_DEFAULT } from "@/lib/saju/paywall/contact";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -102,6 +103,9 @@ function dropOrderParam() {
  * 돌아오면(redirecturl = 보던 화면 + ?order=) GatedSections 가 결제 확인을 기다렸다가 풀이를 다시 받는다.
  */
 async function payForReading(req: PayRequest, person: PayPerson, onLeave?: () => void): Promise<PayResult> {
+  // PC 는 작은 새 창 — 누른 이 순간에 먼저 열어 둔다 (lib/saju/paywall/payapp-window.ts)
+  const win = openPayWindowEarly();
+  const stop = (r: PayResult): PayResult => { closePayWindow(win); return r; };
   let vid: string | null = null;
   try { vid = window.localStorage.getItem("mn_vid"); } catch { /* ignore */ }
   const u = new URL(window.location.href);
@@ -110,21 +114,21 @@ async function payForReading(req: PayRequest, person: PayPerson, onLeave?: () =>
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ product: req.product, person, visitorId: vid ?? undefined, back: u.pathname + u.search }),
   });
-  if (res.status === 503) return { kind: "failed", reason: "not_configured" };
-  if (res.status === 401) return { kind: "failed", reason: "login" };
-  if (!res.ok) return { kind: "failed", reason: "order" };
+  if (res.status === 503) return stop({ kind: "failed", reason: "not_configured" });
+  if (res.status === 401) return stop({ kind: "failed", reason: "login" });
+  if (!res.ok) return stop({ kind: "failed", reason: "order" });
   const made = await res.json() as { already?: boolean; orderId?: string; params?: Record<string, string> };
   // 이미 이 생일로 산 상품 — 결제창을 열지 않고 바로 풀이를 다시 받는다 (서버가 나머지를 이어 쓴다)
-  if (made.already) return { kind: "paid", paymentId: "already" };
+  if (made.already) return stop({ kind: "paid", paymentId: "already" });
   const params = made.params;
-  if (!params) return { kind: "failed", reason: "order" };
+  if (!params) return stop({ kind: "failed", reason: "order" });
   const sdk = await loadPayApp().catch(() => null);
-  if (!sdk) return { kind: "failed", reason: "sdk_load" };
+  if (!sdk) return stop({ kind: "failed", reason: "sdk_load" });
   onLeave?.();
   sdk.setDefault("userid", params.userid);
   sdk.setDefault("shopname", params.shopname);
   for (const k of ["goodname", "price", "var1", "feedbackurl", "returnurl", "redirect", "redirecturl", "smsuse", "checkretry"]) if (params[k]) sdk.setParam(k, params[k]);
-  sdk.setTarget("_self");
+  aimPayApp(sdk, win);
   sdk.call();
   return { kind: "cancelled" }; // 결제창이 떠 있는 동안 시트는 다시 누를 수 있게 둔다
 }

@@ -3,7 +3,7 @@ import { findAiTells, avoidWordsLine } from '../humanize/ai-tells';
 import { SAMPLE_BIRTH as B, SAMPLE_TEXT } from '../report2027-sample';
 import { reportDataFor } from '../report2027-server';
 import { factIndex } from '../report2027';
-import { validateReport, reportQuality, lineProblem, firstSentence, REPORT_SYSTEM } from '../report2027-prompt';
+import { validateReport, reportQuality, lineProblem, firstSentence, stripTermParens, REPORT_SYSTEM } from '../report2027-prompt';
 
 
 describe('im-not-ai 검사 (공용 humanize-ko + 구조 규칙)', () => {
@@ -154,5 +154,16 @@ describe('할 것 뒤에 까닭 문장이 붙어 오면 첫 문장만 살린다 
     expect(firstSentence('돈 부탁을 받으면 한 번 미뤄 두는 게 좋아요. 마음이 앞서는 달이라 후회하기 쉬워서예요.')).toBe('돈 부탁을 받으면 한 번 미뤄 두는 게 좋아요.');
     expect(firstSentence('미뤄 둔 연락 하나를 먼저 해 보세요.')).toBe('미뤄 둔 연락 하나를 먼저 해 보세요.');
     expect(firstSentence('  한 장으로 정리해 두는 게 좋아요  ')).toBe('한 장으로 정리해 두는 게 좋아요');
+  });
+});
+
+describe('용어 상한을 넘으면 문장을 버리지 않고 괄호 속 용어만 뗀다 (2026-12-28)', () => {
+  it('괄호에 용어만 있으면 뗀다', () => {
+    expect(stripTermParens('꾸준한 수입·살림을 챙기는 힘(정재)이 들어와서 좋아요.')).toBe('꾸준한 수입·살림을 챙기는 힘이 들어와서 좋아요.');
+    expect(stripTermParens('독특한 생각·직감(편인)이 앞서요.')).toBe('독특한 생각·직감이 앞서요.');
+  });
+  it('용어가 아닌 괄호는 그대로 둔다', () => {
+    expect(stripTermParens('큰 달(4월, 7월)이에요')).toBe('큰 달(4월, 7월)이에요');
+    expect(stripTermParens('괄호가 없는 문장이에요.')).toBe('괄호가 없는 문장이에요.');
   });
 });

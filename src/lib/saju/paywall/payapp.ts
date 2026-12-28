@@ -7,7 +7,7 @@
  *      검증: userid·linkkey·linkval 이 우리 설정과 같은지, price 가 주문 금액과 같은지. 응답은 본문 SUCCESS.
  *      같은 통보가 여러 번 올 수 있어 주문번호(var1)·mul_no 로 한 번만 처리한다.
  *   3) pay_state: 1 요청 · 4 결제완료 · 8/32 요청취소(예제 주석엔 16/31도 있어 같이 받는다) · 9/64 승인취소 · 10 결제대기 · 70/71 부분취소.
- *   4) 결제창: 이 탭(setTarget _self)에서 연다. 통보 재전송은 checkretry=y (5분 간격 최대 10번). 2026-12-23 문서 대조.
+ *   4) 결제창: 폰은 이 탭(setTarget _self), PC 는 작은 새 창(payapp-window.ts, 2026-12-28)에서 연다. 통보 재전송은 checkretry=y (5분 간격 최대 10번). 2026-12-23 문서 대조.
  *
  * 계정 정보는 환경변수로만 받는다 (서버: PAYAPP_USERID·PAYAPP_LINKKEY·PAYAPP_LINKVAL, 브라우저: NEXT_PUBLIC_PAYAPP_USERID).
  * 값이 없으면 configured() 가 false 라 결제 버튼은 fake door 로 남는다.
