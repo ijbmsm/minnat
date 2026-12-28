@@ -19,6 +19,7 @@ import {
   HANJI, HANJI_EL, HANJI_TYPE,
   HanjiChapter, HanjiDivider, HanjiLead, HanjiMeter, HanjiNote, HanjiPrice, HanjiRows, HanjiTable, HanjiTag,
   hanjiButton, hanjiCell, hanjiChoice, hanjiField, hanjiFieldLabel, hanjiFold, tintedAnimal,
+  HanjiFiveElements,
 } from "./saju-hanji";
 import { unsungByDayStem, UNSUNG_PLAIN } from "@/lib/saju/unsung";
 import { buildSeolgiIndex, type SeolgiIndex, type SeolgiRow } from "@/lib/saju/seolgi-loader";
@@ -389,16 +390,7 @@ function ManseResult({ res, onReading }: { res: Result; onReading: () => void })
         <HanjiLead sub={`나무(목)·불(화)·흙(토)·쇠(금)·물(수) 다섯 기운이 글자 ${elementTotal}개에 몇 개씩 있는지 센 거예요.`}>
           {tops.map(e => OH_WORD[e]).join("·")} 기운이 가장 많은 사주
         </HanjiLead>
-        <div role="list" aria-label="오행 개수" style={{ marginTop: 24, display: "grid", gap: 12 }}>
-          {ELEMENTS.map(e => (
-            <div role="listitem" key={e} style={{ display: "grid", gridTemplateColumns: "76px minmax(0, 1fr)", gap: 10, alignItems: "center" }}>
-              <span style={{ ...HANJI_TYPE.strong, fontWeight: 700 }}>
-                <span aria-hidden style={{ color: HANJI_EL[e].ink, marginRight: 6 }}>{HANJI_EL[e].hanja}</span>{OH_WORD[e]}<span style={{ ...HANJI_TYPE.tail, marginLeft: 4, fontWeight: 400 }}>{e}</span>
-              </span>
-              <HanjiMeter value={elementTotal > 0 ? (elements[e] / elementTotal) * 100 : 0} color={HANJI_EL[e].ink} label={`${elements[e]}개`} />
-            </div>
-          ))}
-        </div>
+        <div style={{ marginTop: 24 }}><HanjiFiveElements counts={elements} unit="개" /></div>
         {zeros.length > 0 && (
           <p style={{ ...HANJI_TYPE.desc, margin: "14px 0 0" }}>
             {zeros.map(e => OH_WORD[e]).join("·")} 기운은 여덟 글자 겉에는 하나도 없어요.

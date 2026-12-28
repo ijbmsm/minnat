@@ -1776,8 +1776,10 @@ function OhaengTab({ result }: { result: SajuUIResult }) {
           return (
             <div key={oh} style={{ display: 'grid', gridTemplateColumns: '52px minmax(0, 1fr)', gap: 14, alignItems: 'start', padding: '13px 0' }}>
               <div style={{ textAlign: 'center' }}>
-                <div style={{ fontFamily: HANJI.serif, fontSize: 30, fontWeight: 700, lineHeight: 1.1, color: HANJI_EL[oh].ink }}>{HANJI_EL[oh].hanja}</div>
-                <div style={{ ...HANJI_TYPE.tail, marginTop: 2 }}>{HANJI_EL[oh].plain} · {oh}</div>
+                {/* 다섯 기운 그림 — HanjiFiveElements 와 같은 그림 (없는 기운은 옅게) */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={`${SUMUK}/el-${HANJI_EL[oh].file}.webp`} alt="" width={52} height={52} style={{ display: 'block', width: 52, height: 52, objectFit: 'contain', margin: '0 auto', opacity: (e?.count ?? 0) > 0 ? 1 : 0.26, filter: (e?.count ?? 0) > 0 ? undefined : 'grayscale(1)' }} />
+                <div style={{ ...HANJI_TYPE.tail, marginTop: 4 }}><span style={{ color: HANJI_EL[oh].ink, fontFamily: HANJI.serif, fontWeight: 700 }}>{HANJI_EL[oh].hanja}</span> {HANJI_EL[oh].plain}</div>
               </div>
               <div style={{ minWidth: 0, paddingTop: 6 }}>
                 <HanjiMeter value={pct} color={HANJI_EL[oh].ink} label={`${pct}%`} />
