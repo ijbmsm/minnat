@@ -269,11 +269,15 @@ function SamjaeSection({ yearBranch }: { yearBranch: Report2027Chart["pillars"][
       <div style={card}>
         <P>
           {s.now
-            ? `${tti.name}는 ${s.from}년부터 ${s.to}년까지 세 해가 삼재예요. ${SAMJAE_YEAR}년은 그중 ${SAMJAE_NTH[s.now]}인 ${s.now}예요.${s.to === SAMJAE_YEAR ? ` ${s.to + 1}년부터는 삼재에서 벗어나요.` : ""}`
+            ? `${tti.name}는 ${s.from}년부터 ${s.to}년까지 세 해가 삼재예요. ${SAMJAE_YEAR}년은 그 ${SAMJAE_NTH[s.now]}인 ${s.now}예요.${s.to === SAMJAE_YEAR ? ` ${s.to + 1}년부터는 삼재에서 벗어나요.` : ""}`
             : `${tti.name}는 ${SAMJAE_YEAR}년에 삼재가 아니에요. 다음 삼재는 ${s.from}년부터 ${s.to}년까지예요.`}
         </P>
-        <p style={{ margin: "10px 0 0", fontFamily: SANS, fontSize: 12, lineHeight: 1.6, color: INK.ink45, wordBreak: "keep-all" }}>
-          삼재는 태어난 해의 띠 하나로 보는 옛 풍속이에요. 이 풀이의 점수는 여덟 글자 전부로 계산해서 삼재는 넣지 않았어요. 띠는 입춘을 기준으로 봤어요.{" "}
+        <div style={{ marginTop: 8 }}>
+          <P>삼재는 띠마다 열두 해에 한 번, 세 해씩 이어지는 때를 말해요. 첫해를 들삼재, 둘째 해를 눌삼재, 마지막 해를 날삼재라고 불러요.</P>
+        </div>
+        <p style={{ margin: "12px 0 0", fontFamily: SANS, fontSize: 12, lineHeight: 1.6, color: INK.ink45, wordBreak: "keep-all" }}>
+          삼재는 태어난 해의 띠로 보고, 이 풀이의 점수는 여덟 글자 전체로 계산해요. 그래서 삼재는 점수에 넣지 않고 따로 적었어요. {SAMJAE_YEAR}년이 어떤 해인지는 위의 총운과 달마다 점수로 봐 주세요.
+          띠는 입춘(양력 2월 4일쯤)을 기준으로 해서, 1월이나 2월 초에 태어났다면 알고 있던 띠와 다를 수 있어요.{" "}
           <Link href={SAMJAE_PATH(SAMJAE_YEAR)} style={{ color: "inherit", textDecoration: "underline", textUnderlineOffset: 3 }}>띠별 삼재 보기</Link>
         </p>
       </div>
