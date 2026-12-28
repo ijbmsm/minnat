@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { weeklyNumbers, weekStartMs, isSale, sourceName, type EventRow, type PurchaseRow } from '../weekly-numbers';
+import { weeklyNumbers, weekStartMs, isSale, sourceName, isAutoVisit, type EventRow, type PurchaseRow } from '../weekly-numbers';
 
 const ev = (event: string, at: string, visitor: string | null, path = '/saju', extra: Partial<EventRow> = {}): EventRow =>
   ({ event, path, visitor_id: visitor, source: null, referrer: null, created_at: at, ...extra });
@@ -74,6 +74,37 @@ describe('주간 숫자', () => {
       ev('page_view', '2026-12-22T02:00:00Z', 'd', '/politics', { source: 'kakao' }),
       ev('page_view', '2026-11-10T02:00:00Z', 'e', '/saju', { source: 'old' }),
     ], [], NOW);
-    expect(r.sources).toEqual([{ name: 'threads', visitors: 2 }, { name: 'google.com', visitors: 1 }]);
+    expect(r.sources).toEqual([{ name: 'threads', visitors: 2, formSubmit: 0 }, { name: 'google.com', visitors: 1, formSubmit: 0 }]);
+  });
+});
+
+describe('메타의 자동 접속 (스레드에 글을 올리면 몇 초 안에 미국에서 열고 끝나는 방문)', () => {
+  const row = (source: string | null, country: string | null, at: string) => ({ source, country, created_at: at });
+
+  it('메타 표식 · 한국 밖 · 10초 안에 끝 — 셋이 다 맞을 때만 자동 접속이다', () => {
+    expect(isAutoVisit([row('threads_ilju', 'US', '2026-12-27T11:01:12Z')])).toBe(true);
+    expect(isAutoVisit([row('threads_tti', 'US', '2026-12-28T03:31:17Z'), row('threads_tti', 'US', '2026-12-28T03:31:17.400Z')])).toBe(true);
+    expect(isAutoVisit([row('meta_graph', 'IE', '2026-12-30T03:00:00Z')])).toBe(true);
+    expect(isAutoVisit([row('threads_ilju', 'KR', '2026-12-27T11:01:12Z')])).toBe(false); // 한국에서 누른 사람
+    expect(isAutoVisit([row('threads_ilju', null, '2026-12-27T11:01:12Z')])).toBe(false); // 나라를 모르면 사람으로 둔다
+    expect(isAutoVisit([row(null, 'US', '2026-12-27T11:01:12Z')])).toBe(false); // 표식이 없다
+    expect(isAutoVisit([row('kakao', 'US', '2026-12-27T11:01:12Z')])).toBe(false); // 메타가 아니다
+    expect(isAutoVisit([row('metaverse', 'US', '2026-12-27T11:01:12Z')])).toBe(false); // 앞 글자만 같은 표식
+    expect(isAutoVisit([row('threads_ilju', 'US', '2026-12-27T11:01:12Z'), row('threads_ilju', 'US', '2026-12-27T11:01:40Z')])).toBe(false); // 머문 사람
+    expect(isAutoVisit([])).toBe(false);
+  });
+
+  it('주간 숫자·들어온 길에서 빠지고, 뺀 수를 따로 돌려준다', () => {
+    const r = weeklyNumbers([
+      ev('page_view', '2026-12-22T01:00:00Z', 'bot1', '/saju/2027', { source: 'threads_tti', country: 'US' }),
+      ev('saju_lock_view', '2026-12-22T01:00:00.300Z', 'bot1', '/saju/2027', { source: 'threads_tti', country: 'US' }),
+      ev('page_view', '2026-12-22T01:00:12Z', 'bot2', '/saju/2027', { source: 'threads_tti', country: 'US' }),
+      ev('page_view', '2026-12-22T05:00:00Z', 'kim', '/saju/2027', { source: 'threads_tti', country: 'KR' }),
+      ev('saju_form_submit', '2026-12-22T05:01:00Z', 'kim', '/saju/2027', { source: 'threads_tti', country: 'KR' }),
+      ev('page_view', '2026-12-22T06:00:00Z', 'lee', '/saju', { source: 'threads_ilju', country: 'KR' }),
+    ], [], NOW);
+    expect(r.autoVisitors).toBe(2);
+    expect(r.weeks[0]).toMatchObject({ visitors: 2, sajuVisitors: 2, lockView: 0, formSubmit: 1 });
+    expect(r.sources).toEqual([{ name: 'threads_ilju', visitors: 1, formSubmit: 0 }, { name: 'threads_tti', visitors: 1, formSubmit: 1 }]);
   });
 });
