@@ -9,6 +9,7 @@
  * 결제는 페이앱 실결제다 (상품표 paywall/catalog.ts).
  * 화면은 한지 디자인 (2026-12-24, docs/saju-hanji-spec.md): 먹색 머리 → 입력 → 내 2027(계산 편들) → 새해 운세 칸(겹테두리, 결제).
  */
+import { aimPayApp, closePayWindow, openPayWindowEarly } from "@/lib/saju/paywall/payapp-window";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -232,16 +233,19 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
   /** 페이앱 결제 — 계정 값이 있을 때만. 결제창이 열리면 페이지가 페이앱으로 넘어가서 돌아올 때 위의 효과가 이어 받는다 */
   async function payWithPayApp(): Promise<PayResult> {
     if (!person) return { kind: "failed", reason: "no_person" };
+    // PC 는 작은 새 창 — 누른 이 순간에 먼저 열어 둔다 (lib/saju/paywall/payapp-window.ts)
+    const win = openPayWindowEarly();
+    const stop = (r: PayResult): PayResult => { closePayWindow(win); return r; };
     let vid: string | null = null;
     try { vid = window.localStorage.getItem("mn_vid"); } catch { /* ignore */ }
     const res = await fetch("/api/pay/payapp/order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ person, visitorId: vid ?? undefined }) });
-    if (res.status === 503) return { kind: "failed", reason: "not_configured" };
+    if (res.status === 503) return stop({ kind: "failed", reason: "not_configured" });
     // 로그인이 풀렸으면 로그인으로 보낸다 (주문은 계정에 붙는다)
-    if (res.status === 401) { goLogin(); return { kind: "cancelled" }; }
-    if (!res.ok) return { kind: "failed", reason: "order" };
+    if (res.status === 401) { closePayWindow(win); goLogin(); return { kind: "cancelled" }; }
+    if (!res.ok) return stop({ kind: "failed", reason: "order" });
     const made = await res.json() as { already?: boolean; orderId: string; params: Record<string, string> };
     // 이 계정이 이 생일로 이미 샀다 — 결제창을 열지 않고 그 주문으로 연다
-    if (made.already) { setSheet(false); waitForPaid(person, made.orderId, situation, love); return { kind: "cancelled" }; }
+    if (made.already) { closePayWindow(win); setSheet(false); waitForPaid(person, made.orderId, situation, love); return { kind: "cancelled" }; }
     const { params } = made;
     try {
       window.sessionStorage.setItem(PENDING_KEY, JSON.stringify(person));
@@ -249,13 +253,12 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
       if (love) window.sessionStorage.setItem(PENDING_LOVE_KEY, love); else window.sessionStorage.removeItem(PENDING_LOVE_KEY);
     } catch { /* ignore */ }
     const sdk = await loadPayApp().catch(() => null);
-    if (!sdk) return { kind: "failed", reason: "sdk_load" };
+    if (!sdk) return stop({ kind: "failed", reason: "sdk_load" });
     sdk.setDefault("userid", params.userid);
     sdk.setDefault("shopname", params.shopname);
     for (const k of ["goodname", "price", "var1", "feedbackurl", "returnurl", "redirect", "redirecturl", "smsuse", "checkretry"]) if (params[k]) sdk.setParam(k, params[k]);
-    // 새 창(PayAppWindow) 대신 이 탭에서 결제창을 연다. 주문을 만든 뒤라 클릭과 떨어져 있어서 새 창은 팝업 차단에 걸리고,
-    // 폰에선 이 탭이 더 자연스럽다. 문자를 보낸 뒤엔 redirecturl(이 화면 ?order=)로 돌아와 위의 효과가 결제를 기다린다.
-    sdk.setTarget("_self");
+    // 폰은 이 탭에서, PC 는 먼저 열어 둔 작은 창에서 결제창을 연다. 어느 쪽이든 문자를 보낸 뒤엔 이 화면이 redirecturl(?order=)로 돌아와 위의 효과가 결제를 기다린다.
+    aimPayApp(sdk, win);
     sdk.call();
     return { kind: "cancelled" }; // 결제창이 떠 있는 동안 시트는 다시 누를 수 있게 둔다
   }

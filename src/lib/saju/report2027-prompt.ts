@@ -393,6 +393,11 @@ export function deferWithoutMonth(t: string): string {
     .replace(/\d{1,2}\s*월(로|부터)(?=\s*(미루|미뤄|늦추|늦춰|넘기|넘겨))/g, (_m, j: string) => `그 뒤${j}`);
 }
 
+/** 괄호 속에 용어만 든 자리를 뗀다 — "(정재)", "(편인)". 괄호 안에 다른 말이 섞여 있으면 그대로 둔다 */
+export function stripTermParens(t: string): string {
+  return t.replace(/\s*\(([^()]{1,8})\)/g, (all, inner: string) => (termsIn(`(${inner})`).length && !/[\s·,]/.test(inner.trim()) ? '' : all));
+}
+
 /** 첫 문장만 — 마침표·물음표·느낌표 뒤에 글이 더 있을 때. 한 문장이면 그대로 */
 export function firstSentence(t: string): string {
   const m = /^(.+?[.!?])\s+\S/.exec(t.trim());
@@ -432,9 +437,13 @@ export function validateReport(raw: unknown, r: Report2027Data): { text: Report2
     }
     if (!why) {
       const n = termsIn(l.t).length;
-      if (n > TERMS_PER_REASON) why = '용어 너무 많음';
-      else if (n && termCount + n > TERM_CAP) why = '용어 너무 많음';
-      else termCount += n;
+      if (n > TERMS_PER_REASON || (n && termCount + n > TERM_CAP)) {
+        // 상한을 넘으면 문장을 버리지 않고 괄호 속 용어만 뗀다 — "꾸준한 수입·살림(정재)이 들어와서" → "꾸준한 수입·살림이 들어와서".
+        // 예전엔 통째로 지워서 달마다 둘째 문장 12개 중 10~11개가 기본 문장으로 바뀌었다 (2026-12-28 시험 생성 두 번, 사용자 결정)
+        const bare = stripTermParens(l.t);
+        if (bare !== l.t && !termsIn(bare).length) l = { t: bare, b: l.b };
+        else why = '용어 너무 많음';
+      } else termCount += n;
     }
     // 1.5.0 용어 자리: 제목·요약·분야 첫 문장·달 line·할 것엔 용어를 넣지 않는다 (근거 자리에서만)
     if (!why && termsIn(l.t.replace(r.terms ? `${r.terms.year.stem}${r.terms.year.branch}` : '\u0000', '')).length) {
