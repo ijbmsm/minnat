@@ -92,7 +92,6 @@ export function BandLegend() {
           <span aria-hidden style={{ fontFamily: SERIF, fontSize: 14.5, ...bandStyle(b) }}>00</span>{BAND_WORD[b]}
         </span>
       ))}
-      <span style={{ color: INK.ink45 }}>· 50이 보통</span>
     </div>
   );
 }
