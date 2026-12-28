@@ -18,7 +18,7 @@ import { luckyFor, type LuckyCard } from "@/lib/saju/lucky";
 import { cycleNo, iljuCard } from "@/lib/saju/ilju";
 import { kstDate } from "@/lib/saju/time";
 import { relationSinsal } from "@/lib/saju/plain-flow";
-import { lowLabel } from "@/lib/saju/verdict";
+import { lowLabel, roundShares } from "@/lib/saju/verdict";
 import type { FourPillars } from "@/lib/saju/engine";
 import { STEM_DATA, BRANCH_DATA, ELEMENTS, GENERATES, type Element, type Sipshin, type Stem, type Branch } from "@/lib/saju/constants";
 
@@ -735,38 +735,38 @@ function Balance({ ratio, body, geok }: { ratio: number; body: "strong" | "neutr
   );
 }
 
-/** 오행 — 다섯 기운이 서로 낳는 순서로 둘러앉은 담채 원. 원 크기 = 글자 수, 없는 기운은 빈 붓 원 */
-function FiveCycle({ counts }: { counts: Record<Element, number> }) {
+/**
+ * 다섯 기운 한 줄 — 오행 분포를 보여 주는 모든 화면이 같이 쓴다 (2026-12-28 사용자: "오행은 이미지도 같이 보여 주는 게 좋아 보여 … 통일시키게").
+ * 기운마다 수묵 그림(소나무·불꽃·흙산·종·파도, Higgsfield) · 이름 · 글자 수 · 비율. 없는 기운은 그림을 옅게 두고 "없음" 이라고 적는다.
+ * 비율은 verdict.roundShares (합 100). 그림은 계산값(글자 수)만 따른다.
+ */
+export function HanjiFiveElements({ counts, nameOf, unit = "글자" }: { counts: Record<Element, number>; nameOf?: (e: Element) => string; unit?: string }) {
+  const shares = roundShares(ELEMENTS.map((e) => counts[e]));
   const max = Math.max(1, ...ELEMENTS.map((e) => counts[e]));
-  const pt = (i: number) => { const a = (-90 + i * 72) * (Math.PI / 180); return { left: 50 + 34 * Math.cos(a), top: 50 + 34 * Math.sin(a) }; };
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.2fr) minmax(0, 1fr)", gap: 14, alignItems: "center" }}>
-      <div role="img" aria-label="오행 분포" style={{ position: "relative", aspectRatio: "1 / 1" }}>
-        {ELEMENTS.map((e, i) => {
-          const n = counts[e], size = n ? 24 + (n / max) * 22 : 24, { left, top } = pt(i);
-          return (
-            <div key={e} style={{ position: "absolute", left: `${left}%`, top: `${top}%`, width: `${size}%`, aspectRatio: "1 / 1", transform: "translate(-50%, -50%)", display: "grid", placeItems: "center", background: `url(${SUMUK}/${n ? `disc-${EL[e].file}` : "enso"}.png) center / ${n ? "122%" : "100%"} no-repeat` }}>
-              <span style={{ fontFamily: T.serif, fontWeight: 700, fontSize: `clamp(15px, ${n ? 4.2 + n * 0.5 : 3.6}vw, ${n ? 22 + n * 3 : 18}px)`, color: n ? "#F7F1E3" : T.ink3, textShadow: n ? "0 1px 2px rgba(0,0,0,0.25)" : undefined }}>{EL[e].hanja}</span>
+    <div role="list" aria-label="오행 분포" style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 2, textAlign: "center" }}>
+      {ELEMENTS.map((e, i) => {
+        const n = counts[e];
+        return (
+          <div role="listitem" key={e} aria-label={`${EL[e].plain} ${n ? `${n}${unit}, ${shares[i]}%` : "없음"}`} style={{ padding: "2px 0" }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`${SUMUK}/el-${EL[e].file}.webp`} alt="" width={72} height={72}
+              style={{ display: "block", width: "min(92%, 76px)", height: "auto", aspectRatio: "1 / 1", objectFit: "contain", margin: "0 auto", opacity: n ? 1 : 0.26, filter: n ? undefined : "grayscale(1)" }} />
+            <div aria-hidden style={{ fontFamily: T.serif, fontSize: 16, fontWeight: n === max ? 700 : 500, marginTop: 6, color: n ? T.ink : T.ink3 }}>{nameOf ? nameOf(e) : EL[e].plain}</div>
+            <div aria-hidden style={{ fontFamily: T.serif, fontSize: n ? 22 : 14.5, fontWeight: 700, lineHeight: "28px", color: n ? T.ink : T.ink4 }}>
+              {n ? <>{n}<span style={{ ...Y.tail, marginLeft: 2, fontWeight: 400 }}>{unit}</span></> : "없음"}
             </div>
-          );
-        })}
-      </div>
-      <div>
-        {ELEMENTS.map((e) => {
-          const n = counts[e];
-          return (
-            <div key={e} style={{ display: "grid", gridTemplateColumns: "20px 38px 1fr auto", alignItems: "center", gap: 6, padding: "7px 0" }}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`${SUMUK}/${n ? `disc-${EL[e].file}` : "enso"}.png`} alt="" width={20} height={20} />
-              <span style={{ fontFamily: T.sans, fontSize: 14.5, fontWeight: n === max ? 700 : 400, color: n ? T.ink : T.ink3 }}>{EL[e].plain}</span>
-              <span style={{ height: 9, width: `${(n / max) * 100}%`, background: n ? `url(${SUMUK}/stroke-short.png) left center / 100% 100% no-repeat` : undefined, opacity: 0.8 }} />
-              <span style={{ fontFamily: T.serif, fontSize: 13.5, color: n ? T.ink : T.seal, fontWeight: n ? 400 : 700 }}>{n ? `${n}글자` : "없음"}</span>
-            </div>
-          );
-        })}
-      </div>
+            <div aria-hidden style={{ ...Y.tail, color: n ? T.ink3 : T.ink4 }}>{shares[i]}%</div>
+          </div>
+        );
+      })}
     </div>
   );
+}
+
+/** 종합 풀이 오행 편의 그림 — 공용 다섯 기운 한 줄 */
+function FiveCycle({ counts }: { counts: Record<Element, number> }) {
+  return <HanjiFiveElements counts={counts} />;
 }
 
 function SinsalList({ items }: { items: { name: string; line: string }[] }) {

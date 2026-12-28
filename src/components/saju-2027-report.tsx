@@ -10,13 +10,13 @@ import { SajuAccent } from "./saju-ui";
 import {
   HANJI, HANJI_BLOCK, HANJI_EL, HANJI_NUMERAL, HANJI_PAPER, HANJI_TYPE, HANJI_VARS, HanjiPage,
   HanjiAction, HanjiChapter, HanjiCoverBase, HanjiDivider, HanjiMeter, HanjiRidge, HanjiTable, hanjiCell, hanjiFold, tintedAnimal,
+  HanjiFiveElements,
 } from "./saju-hanji";
 import { INK, mix } from "@/lib/saju-ink";
 import { REPORT_DOMAINS, REPORT_DOMAIN_LABEL, factIndex, type Report2027Chart, type Report2027Data, type ReportDomain } from "@/lib/saju/report2027";
 import { STEM_DATA, BRANCH_DATA, type Element } from "@/lib/saju/constants";
 import { seyunPillar } from "@/lib/saju/chart";
 import { cycleNo } from "@/lib/saju/ilju";
-import { OhaengStackBar } from "./saju-rich";
 import type { Line, Report2027Text } from "@/lib/saju/report2027-prompt";
 import { BodyPanel, Calendar2027, DaeunTable, MonthTable, PillarTable } from "./saju-2027-detail";
 import { TONE_GRADE } from "@/lib/saju/writing-standard";
@@ -221,7 +221,7 @@ function ChartSection({ chart, incoming, part }: { chart: Report2027Chart; incom
         <div style={{ ...card, display: "flex", flexDirection: "column", gap: 18 }}>
           <div>
             <p style={{ ...HANJI_TYPE.strong, margin: "0 0 10px", fontWeight: 700 }}>여덟 글자 속 다섯 기운</p>
-            <OhaengStackBar elements={chart.elements} m={false} height={10} />
+            <HanjiFiveElements counts={Object.fromEntries(chart.elements.map(e => [e.el, e.count])) as Record<Element, number>} />
             <p style={{ ...HANJI_TYPE.desc, margin: "10px 0 0" }}>
               <b style={{ color: HANJI.ink }}>{OH_WORD[top.el]}</b> 기운이 가장 많{zero.length > 0 ? <>고, {zero.map(el => OH_WORD[el]).join("과 ")} 기운은 하나도 없어요</> : "아요"}.
             </p>

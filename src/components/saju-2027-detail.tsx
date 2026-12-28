@@ -16,7 +16,7 @@ import { SIPSHIN_PLAIN } from "@/lib/saju/plain-flow";
 import { BRANCH_DATA, STEM_DATA } from "@/lib/saju/constants";
 import { PillarColumns } from "./saju-visual";
 import { SAJU_STAT, SajuKicker } from "./saju-ui";
-import { HANJI, HANJI_BOX } from "./saju-hanji";
+import { HANJI, HANJI_BOX, HanjiFiveElements } from "./saju-hanji";
 import {
   STAGE_PLAIN, TEN_GOD_GROUP_PLAIN,
   type CalendarDay, type CalendarMonth, type DaeunRow, type PillarDetail, type Report2027Detail,
@@ -187,15 +187,7 @@ export function BodyPanel({ detail, elements }: { detail: Report2027Detail; elem
 
       <div style={card}>
         <Kicker>다섯 기운과 내가 잘 쓰는 힘</Kicker>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 6, textAlign: "center" }}>
-          {elements.map((e, ei) => (
-            <div key={e.el} style={{ background: e.count === 0 ? "transparent" : INK.panel, border: e.count === 0 ? `1px dashed ${INK.cardLine}` : "none", borderRadius: 2, padding: "10px 4px" }}>
-              <p style={{ margin: 0, fontFamily: SANS, fontSize: 12, color: INK.ink45 }}>{OH[e.el]}</p>
-              <p style={{ margin: "2px 0 0", fontFamily: SERIF, fontSize: 22, fontWeight: 700, color: e.count === 0 ? INK.ink28 : INK.ink }}>{e.count}</p>
-              <p style={{ margin: 0, fontFamily: SANS, fontSize: 12, color: INK.ink45 }}>{roundShares(elements.map(x => x.count))[ei]}%</p>
-            </div>
-          ))}
-        </div>
+        <HanjiFiveElements counts={Object.fromEntries(elements.map(e => [e.el, e.count])) as Record<Element, number>} />
         <div style={{ display: "flex", flexDirection: "column", gap: 7, marginTop: 14 }}>
           {detail.tenGods.map(t => (
             <div key={t.group} style={{ display: "grid", gridTemplateColumns: "108px 1fr 18px", gap: 8, alignItems: "center", fontFamily: SANS }}>
