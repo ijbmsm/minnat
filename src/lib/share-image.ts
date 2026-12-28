@@ -74,6 +74,23 @@ export async function shareBlob(blob: Blob, filename: string, title: string, typ
   return 'saved';
 }
 
+/**
+ * 공유 창만 시도한다 — 안 되면 내려받지 않고 'unsupported' 를 돌려준다 (2026-12-28).
+ * 앱 안 브라우저(인스타·카톡)는 내려받기가 조용히 실패해서 shareBlob 의 내려받기 대안을 쓸 수 없다.
+ * 기기에 따라 공유 창은 열리는 곳이 있어, 먼저 이걸 해 보고 안 되면 부르는 쪽이 다른 길(그림 펴기)로 간다.
+ */
+export async function tryShareBlob(blob: Blob, filename: string, title: string, type: string): Promise<'shared' | 'cancelled' | 'unsupported'> {
+  if (typeof navigator === 'undefined' || typeof navigator.canShare !== 'function' || typeof navigator.share !== 'function') return 'unsupported';
+  try {
+    const file = new File([blob], filename, { type: blob.type || type });
+    if (!navigator.canShare({ files: [file] })) return 'unsupported';
+    await navigator.share({ files: [file], title });
+    return 'shared';
+  } catch (e) {
+    return e instanceof DOMException && e.name === 'AbortError' ? 'cancelled' : 'unsupported';
+  }
+}
+
 /** 파일 공유도 내려받기도 막힌 앱 안 브라우저(카톡·인스타 등) — 주소를 새 창으로 여는 수밖에 없다 */
 export function isInAppBrowser(): boolean {
   return typeof navigator !== 'undefined' && /KAKAOTALK|Instagram|FBAN|FBAV|Line\//i.test(navigator.userAgent);

@@ -34,7 +34,7 @@ import { REMEMBER_KEY, parseRemembered, type RememberedBirth } from "@/lib/saju/
 import type { Report2027Chart, Report2027Data, Report2027Teaser } from "@/lib/saju/report2027";
 import { SITUATIONS, SITUATION_LABEL, type Report2027Text, type Situation } from "@/lib/saju/report2027-prompt";
 import { graphCardCode, graphCardPath } from "@/lib/saju/report2027-card";
-import { fetchBlob, isInAppBrowser, shareBlob } from "@/lib/share-image";
+import { fetchBlob, isInAppBrowser, shareBlob, tryShareBlob } from "@/lib/share-image";
 import { LOVE_STATUSES, LOVE_STATUS_LABEL, isLoveStatus, type LoveStatus } from "@/lib/saju/features/love-status";
 
 // 좋은 달·센 분야 강조는 이 사람 일간 오행 색 하나 (SajuAccent 가 정한다). 붉은색은 표식·꼬리표·결제에만
@@ -51,8 +51,8 @@ const DOMAIN_ROWS = [["career", "일"], ["money", "돈"], ["love", "연애"]] as
 /**
  * 내 2027 그래프 카드 저장 (2026-12-28) — 무료 결과에서 결제 말고 할 수 있는 일 하나.
  * 광고로 온 사람 넷이 결과를 보고 그냥 나갔다. 카드에는 화면의 "내 2027" 칸에 보이는 것(총점·해의 한 줄·상위 %·높은 달과 낮은 달·열두 달 능선)이 있고 생일은 없다 (lib/saju/report2027-card).
- * 휴대폰은 누른 직후에만 공유 창을 열어 줘서 그림을 미리 받아 둔다. 앱 안 브라우저(인스타·카톡)는 저장도 공유 창도 막혀 있어
- * 그림을 화면에 펴고 길게 눌러 저장하게 한다 — 광고로 온 사람은 전부 이 길이다.
+ * 휴대폰은 누른 직후에만 공유 창을 열어 줘서 그림을 미리 받아 둔다. 앱 안 브라우저(인스타·카톡)는 내려받기가 막혀 있어
+ * 공유 창을 먼저 해 보고, 안 열리면 그림을 화면에 펴고 길게 눌러 저장하게 한다 — 광고로 온 사람은 전부 이 길이다.
  */
 function GraphCardSave({ teaser }: { teaser: Report2027Teaser }) {
   const code = graphCardCode(teaser);
@@ -77,6 +77,12 @@ function GraphCardSave({ teaser }: { teaser: Report2027Teaser }) {
     if (isInAppBrowser()) {
       // 이미 펴져 있으면 그림으로 데려간다 (다시 눌러도 아무 일도 없던 것 — 검토 지적)
       if (open) { shown.current?.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+      // 먼저 공유 창을 해 본다 — 열리는 기기에서는 한 번 눌러 저장·스토리까지 간다 (2026-12-28 사용자: 길게 누르기는 불편하다).
+      // 미리 받아 둔 그림이 있을 때만: 누른 뒤에 받으면 공유 창이 거절된다. 안 열리면 그림을 펴서 길게 눌러 저장하게 한다
+      if (blob.current) {
+        const r = await tryShareBlob(blob.current, "2027-graph.png", "내 2027 열두 달 그래프", "image/png");
+        if (r !== "unsupported") { track("saju_graph_card_save", { result: r, via: "inapp" }); return; }
+      }
       setOpen(true); track("saju_graph_card_save", { result: "shown" }); return;
     }
     setBusy(true);
