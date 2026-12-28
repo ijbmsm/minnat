@@ -237,7 +237,7 @@ export function CompatPersonInput({ label, form, onChange, idPrefix, showName = 
 export function GoldButton({ children, onClick, disabled, pay = false }: { children: React.ReactNode; onClick: () => void; disabled?: boolean; pay?: boolean }) {
   const hj = useContext(HanjiCtx);
   // 한지 화면: 주 버튼은 먹색 면, 돈 내는 버튼만 인주색 (docs/saju-hanji-spec.md §3)
-  if (hj) return <button onClick={onClick} disabled={disabled} style={{ ...hanjiButton(pay ? 'pay' : true), width: '100%', cursor: disabled ? 'default' : 'pointer', opacity: disabled ? 0.6 : 1 }}>{children}</button>;
+  if (hj) return <button onClick={onClick} disabled={disabled} style={{ ...hanjiButton(pay ? 'pay' : true), width: '100%', whiteSpace: 'normal', wordBreak: 'keep-all', lineHeight: 1.4, padding: '10px 20px', cursor: disabled ? 'default' : 'pointer', opacity: disabled ? 0.6 : 1 }}>{children}</button>;
   return (
     <button onClick={onClick} disabled={disabled}
       style={{ width: '100%', minHeight: 52, borderRadius: 2, border: 'none', cursor: disabled ? 'default' : 'pointer',
