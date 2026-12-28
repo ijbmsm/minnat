@@ -109,3 +109,43 @@ export function renderTtiAllCard(p: TtiAllInput) {
   );
 }
 
+/** 2027 새해 운세 광고 그림 (1080×1350) — 붉은 양의 해 그림 위에 상품 이름과 무엇이 나오는지를 얹는다 (2026-12-28) */
+export interface NewYearAdInput { art: string | null; logo: string | null; body: string; serif: string; display: string }
+export const NY_AD = {
+  kicker: '丁未年 · 붉은 양의 해',
+  title: '2027 새해 운세',
+  lead: '생일을 넣으면 카드 석 장이 나와요',
+  items: [['첫째 장', '키워드 · 총운'], ['둘째 장', '좋은 달 · 조심할 달'], ['셋째 장', '일 · 돈 · 연애']] as const,
+};
+export function nyAdText(): string {
+  return `${NY_AD.kicker}${NY_AD.title}${NY_AD.lead}${NY_AD.items.flat().join('')} ·0123456789`;
+}
+export function renderNewYearAd(p: NewYearAdInput) {
+  const W = 1080, PAD = 76;
+  return (
+    <div style={{ display: 'flex', position: 'relative', width: W, height: 1350, background: SUMUK.paper, fontFamily: p.body, color: SUMUK.ink }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {p.art && <img src={p.art} width={W} height={1350} style={{ position: 'absolute', left: 0, top: 0, width: W, height: 1350 }} />}
+      <div style={{ position: 'absolute', left: PAD, right: PAD, top: 66, display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+        <div style={{ display: 'flex', flexDirection: 'column' }}>
+          <span style={{ fontFamily: p.serif, fontSize: 34, color: SUMUK.seal, letterSpacing: 2 }}>{NY_AD.kicker}</span>
+          <span style={{ fontFamily: p.display, fontSize: 124, lineHeight: 1.05, marginTop: 14 }}>{NY_AD.title}</span>
+        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {p.logo && <img src={p.logo} width={88} height={90} style={{ width: 88, height: 90 }} />}
+      </div>
+      <div style={{ position: 'absolute', left: PAD, right: PAD, bottom: 70, display: 'flex', flexDirection: 'column' }}>
+        <span style={{ fontFamily: p.serif, fontSize: 42, fontWeight: 700, color: SUMUK.ink }}>{NY_AD.lead}</span>
+        <div style={{ display: 'flex', marginTop: 18, borderTop: `2px solid ${SUMUK.ink}`, borderBottom: `2px solid ${SUMUK.ink}` }}>
+          {NY_AD.items.map(([a, b], i) => (
+            <div key={a} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '22px 0 24px', borderRight: i < 2 ? `1px solid ${SUMUK.rule}` : 'none' }}>
+              <span style={{ fontFamily: p.serif, fontSize: 26, color: SUMUK.seal }}>{a}</span>
+              <span style={{ fontFamily: p.serif, fontSize: 32, fontWeight: 700, marginTop: 8 }}>{b}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+

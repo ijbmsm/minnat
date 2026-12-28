@@ -25,7 +25,7 @@ import { renderMeCard, meCardText, type MeFmt, type MeStyle } from './me-card';
 import { renderArtCard, artSerifText, artPath, artSize, type ArtStyle, type ArtFmt } from './art-card';
 import { renderSumukCard, sumukAnimalPath, sumukBodyText, sumukLogoPath, sumukPaperPath, sumukSerifText, sumukSize, type SumukFmt } from './sumuk-card';
 import { renderVsCard, vsCardText, vsSerifText } from './vs-card';
-import { renderTtiAllCard, renderTtiCard, ttiAllText, ttiArtPath, ttiBodyText, ttiSerifText } from './tti-card';
+import { nyAdText, renderNewYearAd, renderTtiAllCard, renderTtiCard, ttiAllText, ttiArtPath, ttiBodyText, ttiSerifText } from './tti-card';
 import { TTI, ttiBySlug, ttiYear } from '@/lib/saju/zodiac-year';
 import { ttiCardLines } from '@/lib/saju/threads-post';
 import { renderGroupCard, groupCardText, groupSerifText } from './group-card';
@@ -175,6 +175,31 @@ export async function GET(req: NextRequest) {
     return new ImageResponse(
       renderTtiAllCard({
         year, rows: rows0.map((r, i) => ({ name: r.name, good: r.good, art: arts[i] })), paper, logo,
+        body: body ? 'NotoSansKR, NotoSerifKR, sans-serif' : 'NotoSerifKR, ShillaKR, sans-serif',
+        serif: serif ? 'NotoSerifKR, NotoSansKR, serif' : 'NotoSansKR, ShillaKR, serif',
+        display: fontData ? 'ShillaKR, NotoSerifKR, serif' : 'NotoSerifKR, NotoSansKR, serif',
+      }),
+      { width: 1080, height: 1350, fonts, headers: { 'Cache-Control': 'public, max-age=86400, s-maxage=31536000, immutable' } },
+    );
+  }
+
+  // 2027 새해 운세 광고 그림 (2026-12-28)
+  if (variant === 'ny-ad') {
+    const text = nyAdText();
+    const [body, serif, art, logo] = await Promise.all([
+      loadGoogleFont('Noto Sans KR', text, 500),
+      loadGoogleFont('Noto Serif KR', text, 700),
+      loadArt(req, ttiArtPath('sheep', 2027)),
+      loadArt(req, sumukLogoPath),
+    ]);
+    const fonts = [
+      ...(body ? [{ name: 'NotoSansKR', data: body, weight: 500 as const, style: 'normal' as const }] : []),
+      ...(serif ? [{ name: 'NotoSerifKR', data: serif, weight: 700 as const, style: 'normal' as const }] : []),
+      ...fontConfig,
+    ];
+    return new ImageResponse(
+      renderNewYearAd({
+        art, logo,
         body: body ? 'NotoSansKR, NotoSerifKR, sans-serif' : 'NotoSerifKR, ShillaKR, sans-serif',
         serif: serif ? 'NotoSerifKR, NotoSansKR, serif' : 'NotoSansKR, ShillaKR, serif',
         display: fontData ? 'ShillaKR, NotoSerifKR, serif' : 'NotoSerifKR, NotoSansKR, serif',
