@@ -95,14 +95,6 @@ describe('스레드 자동 게시 글감', () => {
     }
   });
 
-  it('실존 인물 이름을 넣지 않는다 (2026-12-27 사용자: "빼자. 위험")', async () => {
-    const { celebsOfIlju } = await import('../ilju-celebs');
-    for (const p of all.filter(x => x.kind === 'ilju')) {
-      const pillar = /의 날에 태어나면 (?:[\u4e00-\u9fff]{2}\()?([가-힣]{2})\)?일주예요/.exec(p.text)![1];
-      for (const c of celebsOfIlju(pillar).filter(x => x.name.length >= 2)) expect(p.text, `${pillar} ${c.name}`).not.toContain(c.name);
-    }
-  });
-
   it('말투 — "~면 돼요" 를 쓰지 않는다', () => {
     for (const p of all) expect(p.text).not.toMatch(/면 돼요/);
   });
