@@ -65,3 +65,13 @@ describe('삼재 세 해 (새해 운세의 삼재 편)', () => {
     expect(samjaeSpan('미', 2026)).toEqual({ now: '눌삼재', from: 2025, to: 2027 });
   });
 });
+
+describe('삼재와 한 해 등급을 잇는 문장', () => {
+  it('등급마다 다른 문장 — 좋은 해는 여덟 글자를 더 크게 본다고, 나머지는 가장 낮은 달을 말한다', async () => {
+    const { samjaeVerdict } = await import('@/components/saju-2027-report');
+    expect(samjaeVerdict('마지막 해', '길', 6)).toBe("띠로는 삼재의 마지막 해지만, 여덟 글자로 본 2027년은 '좋음' 등급이에요. 사주에서는 띠 한 글자보다 여덟 글자 전체를 더 크게 봐요.");
+    expect(samjaeVerdict('첫해', '평', 6)).toContain("'보통' 등급이에요");
+    expect(samjaeVerdict('첫해', '평', 6)).toContain('6월을 먼저 챙겨 보세요');
+    expect(samjaeVerdict('둘째 해', '주의', 3)).toBe("띠로도 삼재의 둘째 해이고, 여덟 글자로 본 2027년은 '조심' 등급이에요. 점수가 가장 낮은 3월을 미리 챙겨 보세요.");
+  });
+});

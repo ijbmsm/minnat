@@ -252,13 +252,26 @@ function ChartSection({ chart, incoming, part }: { chart: Report2027Chart; incom
 }
 
 const SAMJAE_YEAR = 2027;
-const SAMJAE_NTH: Record<string, string> = { 들삼재: "첫 해", 눌삼재: "가운데 해", 날삼재: "마지막 해" };
+const SAMJAE_NTH: Record<string, string> = { 들삼재: "첫해", 눌삼재: "둘째 해", 날삼재: "마지막 해" };
 
 /**
  * 삼재 — 태어난 해의 띠로 2027년이 삼재인지 (2026-12-28 사용자: "삼재 관련된 내용도 넣어줬음 좋겠다").
  * 계산만 한다 (AI 없음). 띠는 명식의 연지라 이미 저장된 풀이에도 나온다. 점수에는 들어가지 않는다는 것을 같이 적는다.
  */
-function SamjaeSection({ yearBranch }: { yearBranch: Report2027Chart["pillars"]["year"]["branch"] }) {
+/**
+ * 삼재와 여덟 글자 점수를 이어 말하는 한 문단 — "너 삼재임" 에서 끝나지 않게 (2026-12-28 사용자: "삼재도 포함해서 전체적으로 봐줘야 하는 거 아냐?").
+ * 삼재는 점수에 넣지 않는다 (몇 점으로 칠지 기준이 없다). 대신 띠로 본 것과 여덟 글자로 본 것을 나란히 놓고 결론을 말한다. 계산값으로 고르는 고정 문장.
+ */
+export function samjaeVerdict(nth: string, tone: string, worstMonth: number, year = 2027): string {
+  const grade = TONE_WORD[tone] ?? "보통";
+  if (tone === "대길" || tone === "길")
+    return `띠로는 삼재의 ${nth}지만, 여덟 글자로 본 ${year}년은 '${grade}' 등급이에요. 사주에서는 띠 한 글자보다 여덟 글자 전체를 더 크게 봐요.`;
+  if (tone === "주의")
+    return `띠로도 삼재의 ${nth}이고, 여덟 글자로 본 ${year}년은 '${grade}' 등급이에요. 점수가 가장 낮은 ${worstMonth}월을 미리 챙겨 보세요.`;
+  return `띠로는 삼재의 ${nth}이고, 여덟 글자로 본 ${year}년은 '${grade}' 등급이에요. 사주에서는 여덟 글자 전체를 함께 보니, 점수가 가장 낮은 ${worstMonth}월을 먼저 챙겨 보세요.`;
+}
+
+function SamjaeSection({ yearBranch, tone, worstMonth }: { yearBranch: Report2027Chart["pillars"]["year"]["branch"]; tone: string; worstMonth: number }) {
   const tti = TTI.find(t => t.branch === yearBranch);
   if (!tti) return null;
   const s = samjaeSpan(yearBranch, SAMJAE_YEAR);
@@ -272,6 +285,11 @@ function SamjaeSection({ yearBranch }: { yearBranch: Report2027Chart["pillars"][
             ? `${tti.name}는 ${s.from}년부터 ${s.to}년까지 세 해가 삼재예요. ${SAMJAE_YEAR}년은 그 ${SAMJAE_NTH[s.now]}인 ${s.now}예요.${s.to === SAMJAE_YEAR ? ` ${s.to + 1}년부터는 삼재에서 벗어나요.` : ""}`
             : `${tti.name}는 ${SAMJAE_YEAR}년에 삼재가 아니에요. 다음 삼재는 ${s.from}년부터 ${s.to}년까지예요.`}
         </P>
+        {s.now && (
+          <div style={{ marginTop: 8 }}>
+            <P color={HANJI.ink}>{samjaeVerdict(SAMJAE_NTH[s.now], tone, worstMonth, SAMJAE_YEAR)}</P>
+          </div>
+        )}
         <div style={{ marginTop: 8 }}>
           <P>삼재는 띠마다 열두 해에 한 번, 세 해씩 이어지는 때를 말해요. 첫해를 들삼재, 둘째 해를 눌삼재, 마지막 해를 날삼재라고 불러요.</P>
         </div>
@@ -485,7 +503,7 @@ export function Report2027Full({ data, text, note, chart }: { data: Report2027Da
         </section>
       )}
 
-      {chart && <SamjaeSection yearBranch={chart.pillars.year.branch} />}
+      {chart && <SamjaeSection yearBranch={chart.pillars.year.branch} tone={data.year1.tone} worstMonth={data.total.worst} />}
 
       {chart && <ChartSection chart={chart} incoming={data.year1.incoming} part="basis" />}
 
