@@ -485,10 +485,11 @@ const EXIT_REASONS = [
 
 const ASKED_KEY = "saju:exit-asked:v1";
 
-function alreadyAsked(product: ProductId): boolean {
+/** 이 기기에서 이 상품을 안 여는 이유를 이미 물었는지 (결제 창과 새해 운세 무료 결과가 같이 쓴다) */
+export function alreadyAsked(product: ProductId): boolean {
   try { return (window.localStorage.getItem(ASKED_KEY) ?? "").split(",").includes(product); } catch { return true; }
 }
-function markAsked(product: ProductId) {
+export function markAsked(product: ProductId) {
   try {
     const cur = (window.localStorage.getItem(ASKED_KEY) ?? "").split(",").filter(Boolean);
     if (!cur.includes(product)) window.localStorage.setItem(ASKED_KEY, [...cur, product].join(","));

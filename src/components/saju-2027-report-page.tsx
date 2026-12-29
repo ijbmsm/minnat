@@ -16,7 +16,7 @@ import Link from "next/link";
 import { track } from "@/lib/analytics";
 import { BirthDateInput } from "./saju-birth-input";
 import { GoldButton } from "./saju-compat-ui";
-import { CheckoutSheet, ev, usePaywall } from "./saju-paywall";
+import { CheckoutSheet, alreadyAsked, ev, markAsked, usePaywall } from "./saju-paywall";
 import { Report2027Book, Report2027Frame, Report2027Together } from "./saju-2027-report";
 import { HanjiRidge } from "./saju-hanji";
 import { SajuAccent } from "./saju-ui";
@@ -112,6 +112,40 @@ function GraphCardSave({ teaser }: { teaser: Report2027Teaser }) {
           </p>
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * 안 여는 이유 한 번 (2026-12-29) — 광고로 온 32명이 무료 결과를 보고 결제 버튼을 0번 눌렀다. 이유를 추측하지 않고 묻는다.
+ * 결제 칸 바로 밑, 테두리 없는 작은 칸. 하나 누르면 기록하고 사라진다. 답하지 않아도 되고, 이 기기에서 한 번만 묻는다
+ * (결제 창의 같은 질문과 표식을 같이 쓴다 — saju-paywall alreadyAsked). 기록은 saju_exit_reason, place: "report_free".
+ */
+const WHY_NOT = [
+  { key: "price", text: "비싸서" },
+  { key: "trust", text: "믿음이 안 가서" },
+  { key: "enough", text: "무료 결과로 충분해서" },
+  { key: "login", text: "로그인이 번거로워서" },
+  { key: "unclear", text: "뭐가 더 나오는지 몰라서" },
+  { key: "later", text: "나중에 볼래요" },
+] as const;
+
+function WhyNot({ onAnswer }: { onAnswer: (key: string) => void }) {
+  // 처음 그릴 때는 숨긴다 — localStorage 는 브라우저에서만 읽을 수 있다
+  const [state, setState] = useState<"hidden" | "ask" | "thanks">("hidden");
+  useEffect(() => { if (!alreadyAsked("report2027")) setState("ask"); }, []);
+  if (state === "hidden") return null;
+  if (state === "thanks") return <p role="status" style={{ ...HANJI_TYPE.sub, margin: "26px 0 0", textAlign: "center" }}>알려 주셔서 고마워요.</p>;
+  return (
+    <div style={{ marginTop: 26 }}>
+      <p style={{ ...HANJI_TYPE.head, margin: 0, textAlign: "center" }}>유료 풀이를 지금 안 본다면, 이유가 뭐예요?</p>
+      <HanjiNote style={{ marginTop: 6, textAlign: "center" }}>다음 가격과 무료로 보여 줄 범위를 정하는 데만 써요. 하나만 눌러 주세요.</HanjiNote>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 12 }}>
+        {WHY_NOT.map(r => (
+          <button key={r.key} type="button" onClick={() => { onAnswer(r.key); markAsked("report2027"); setState("thanks"); }}
+            style={{ ...hanjiChoice(false), minHeight: 48, whiteSpace: "normal", wordBreak: "keep-all" }}>{r.text}</button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -500,6 +534,7 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
               </Link>
             </p>
           </div>
+          <WhyNot onAnswer={key => track("saju_exit_reason", ev(pw, "report2027", { reading: "page", place: "report_free", reason: key }))} />
         </div>
       )}
 
