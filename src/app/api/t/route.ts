@@ -33,7 +33,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   const src = typeof body.src === 'string' ? body.src.toLowerCase().replace(/[^a-z0-9_.-]/g, '').slice(0, 40) || null : null;
 
   try {
-    await createServiceClient().from('site_events').insert({
+    const row = {
       event: body.e,
       path: cleanPath(body.p),
       visitor_id: cleanId(body.v),
@@ -44,7 +44,15 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       in_app: inAppOf(ua),
       country: req.headers.get('x-vercel-ip-country')?.slice(0, 2) ?? null,
       props: cleanProps(body.props),
-    });
+    };
+    const db = createServiceClient();
+    const { error } = await db.from('site_events').insert(row);
+    // 068 전 DB(in_app 칸 없음)에서도 기록이 끊기지 않게 칸을 빼고 한 번 더 넣는다
+    if (error && /in_app/.test(error.message)) {
+      const { in_app: _drop, ...rest } = row;
+      void _drop;
+      await db.from('site_events').insert(rest);
+    }
   } catch (err) {
     console.warn('[api/t] insert 실패', err instanceof Error ? err.message : err);
   }
