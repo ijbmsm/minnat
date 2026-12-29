@@ -6,7 +6,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/service';
 import { rateTake } from '@/lib/pg-kv';
 import { ipHashFrom } from '@/lib/saju/credits';
-import { cleanId, cleanPath, cleanProps, deviceOf, isBotUA, isSiteEvent, referrerHost } from '@/lib/site-events';
+import { cleanId, cleanPath, cleanProps, deviceOf, inAppOf, isBotUA, isSiteEvent, referrerHost } from '@/lib/site-events';
 
 const NO_CONTENT = () => new NextResponse(null, { status: 204 });
 
@@ -41,6 +41,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       referrer: referrerHost(typeof body.r === 'string' ? body.r : null, req.nextUrl.hostname),
       source: src,
       device: deviceOf(ua),
+      in_app: inAppOf(ua),
       country: req.headers.get('x-vercel-ip-country')?.slice(0, 2) ?? null,
       props: cleanProps(body.props),
     });
