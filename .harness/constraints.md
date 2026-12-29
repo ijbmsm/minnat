@@ -18,7 +18,7 @@
 
 ```
 저장 (크롤러) = min(base × diversity × position_weight × 100, 100)
-화면 (웹)     = 저장값 × viewDecay(view)
+화면 (웹)     = min(base × diversity × position_weight × viewDecay(view) × 100, 100)
 ```
 
 `decay` 는 저장하지 않는다. 뷰별 곡선이 4개(`hot`·`recent`·`midterm`·`alltime`)고
@@ -124,6 +124,18 @@ RSS·네이버 요약이다 (2026-10-01 실측: 1,739건 중앙 125자, 연합�
 기사 본문 수집을 하기로 결정하면 그때 붙인다. `raw_articles.content` 에 긴
 글이 들어오면 지금 구조 그대로 작동한다. 그 전에는 **이 값이 낙관적이라는 걸
 알고 쓴다.**
+
+---
+
+## M-04 — AI 가 늘 읽는 문서는 짧고, 적힌 것이 실제로 있어야 한다
+
+**검사**: `doc-health` · **상태**: 켜짐 (위반 0)
+
+- `CLAUDE.md` 120줄 · 10KB 이하
+- `CLAUDE.md` · `.claude/rules/` · `docs/known-issues.md` 에 적힌 경로가 있고, 제목에 날짜가 없고, 프레임워크 버전이 `package.json` 과 같다
+- `.claude/rules/` 의 `paths` 패턴마다 맞는 파일이 있다. 없으면 그 규칙은 오류 없이 안 읽힌다
+
+한도를 넘으면 baseline 에 넣지 말고 내용을 옮긴다. **설명이 사실인지는 못 본다** — 사람과 리뷰가 본다.
 
 ---
 
