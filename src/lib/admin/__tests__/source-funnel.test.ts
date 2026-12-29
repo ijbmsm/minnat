@@ -12,7 +12,7 @@ describe('들어온 길마다의 흐름', () => {
   it('단계마다 한 번이라도 한 사람을 센다 — 뒤로 갈수록 줄어든다', () => {
     const events = [
       ev('page_view', 'a'), ev('saju_form_start', 'a'), ev('saju_form_submit', 'a', { props: { ok: true } }), ev('saju_lock_view', 'a'),
-      ev('saju_unlock_click', 'a'), ev('saju_login_prompt', 'a'), ev('saju_checkout_view', 'a'), ev('saju_pay_click', 'a'), ev('saju_graph_card_save', 'a'),
+      ev('saju_unlock_click', 'a'), ev('saju_login_prompt', 'a'), ev('saju_checkout_view', 'a'), ev('saju_pay_click', 'a'), ev('saju_graph_card_save', 'a'), ev('saju_paybox_view', 'a'), ev('saju_paybox_view', 'b'),
       ev('page_view', 'b'), ev('saju_form_start', 'b'), ev('saju_form_submit', 'b', { props: { ok: false, missing: 'sex' } }),
       ev('page_view', 'c', { device: 'desktop' }),
     ];
@@ -21,6 +21,7 @@ describe('들어온 길마다의 흐름', () => {
     expect(f.steps).toEqual([3, 2, 2, 1, 1, 1, 1, 1]);
     expect(f.loginPrompt).toBe(1);
     expect(f.cardSave).toBe(1);
+    expect(f.payboxView).toBe(2);
     expect(f.mobile).toBe(2);
     expect(f.stuck).toEqual({ birth: 0, sex: 1 });
   });

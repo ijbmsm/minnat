@@ -164,6 +164,7 @@ export default async function NumbersPage() {
                         : "아직 사람이 적어서 어디서 빠지는지 말하기 일러요 (앞 단계 10명부터 말해요)."}
                       {` 폰 ${f.mobile}명 · PC ${f.steps[0] - f.mobile}명.`}
                       {f.loginPrompt > 0 ? ` 결제 버튼을 누르고 로그인으로 넘어간 사람 ${f.loginPrompt}명.` : ""}
+                      {f.payboxView > 0 ? ` 결제 칸까지 내려가 본 사람 ${f.payboxView}명.` : ""}
                       {f.cardSave > 0 ? ` 그래프 카드를 저장한 사람 ${f.cardSave}명.` : ""}
                       {f.stuck.birth + f.stuck.sex > 0 ? ` 보기를 눌렀는데 못 넘어간 사람: 생일 칸 ${f.stuck.birth}명, 성별 칸 ${f.stuck.sex}명.` : ""}
                     </li>
