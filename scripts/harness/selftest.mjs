@@ -19,6 +19,8 @@
 //   node scripts/harness/selftest.mjs
 
 import { execFile } from 'node:child_process';
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { homedir, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -38,7 +40,47 @@ const EXPECTED_DIRTY = [
   'minnat-crawler:formula#cap',
   'minnat-crawler:formula#duplicate-impl',
   'minnat-crawler:formula#duplicate-impl-issue',
+  'minnat:CLAUDE.md#lines',
+  'minnat:CLAUDE.md#bytes',
+  'minnat:CLAUDE.md#path:src/lib/gone.ts',
+  'minnat:CLAUDE.md#dated:고친 것 (2026-01-02)',
+  'minnat:CLAUDE.md#version:next',
+  'minnat:.claude/rules/a.md#glob:src/gone/**',
+  'minnat:.claude/rules/b.md#bracket:src/app/[id]/**',
+  'minnat:.claude/rules/c.md#frontmatter',
 ];
+
+/**
+ * 문서 표본은 파일로 두지 않고 임시 폴더에 만든다.
+ * fixtures 에 CLAUDE.md 를 두면 AI 가 그 폴더를 열 때 진짜 지침으로 읽는다.
+ */
+const rule = (glob) => `---\npaths:\n  - ${glob}\n---\n\n# 규칙\n`;
+const DOCS = {
+  clean: {
+    'package.json': '{"dependencies":{"next":"16.2.6"}}',
+    'CLAUDE.md': '# 표본\n\nNext.js 16 · `src/lib/score.ts`\n',
+    '.claude/rules/a.md': rule("'src/lib/*.{ts,tsx}'"),
+  },
+  dirty: {
+    'package.json': '{"dependencies":{"next":"16.2.6"}}',
+    'CLAUDE.md': `# 표본\n\nNext.js 15 · \`src/lib/gone.ts\`\n\n## 고친 것 (2026-01-02)\n${`${'가'.repeat(40)}\n`.repeat(121)}`,
+    '.claude/rules/a.md': rule("'src/{lib,gone}/**'"),
+    '.claude/rules/b.md': rule("'src/app/[id]/**'"),
+    '.claude/rules/c.md': rule('**/*.ts'),
+  },
+};
+
+/** 표본을 임시 폴더로 옮기고 문서를 더한다 */
+async function prepare(kind) {
+  const root = await mkdtemp(join(tmpdir(), `harness-${kind}-`));
+  await cp(resolve(HERE, 'fixtures', kind), root, { recursive: true });
+  for (const [rel, body] of Object.entries(DOCS[kind])) {
+    const p = join(root, 'web', rel);
+    await mkdir(dirname(p), { recursive: true });
+    await writeFile(p, body);
+  }
+  return root;
+}
 
 function run(fixtureRoot) {
   return new Promise((ok, fail) => {
@@ -96,8 +138,13 @@ const ok = (cond, label) => {
   else { bad++; console.log(`not ok ${n} - ${label}`); }
 };
 
-const dirty = await run(resolve(HERE, 'fixtures/dirty'));
-const clean = await run(resolve(HERE, 'fixtures/clean'));
+const [dirtyRoot, cleanRoot] = await Promise.all([prepare('dirty'), prepare('clean')]);
+let dirty, clean;
+try {
+  [dirty, clean] = await Promise.all([run(dirtyRoot), run(cleanRoot)]);
+} finally {
+  await Promise.all([dirtyRoot, cleanRoot].map((d) => rm(d, { recursive: true, force: true })));
+}
 
 ok(crashed(dirty).length === 0, `dirty 표본에서 검사가 터지지 않는다 ${crashed(dirty).join('; ')}`);
 ok(crashed(clean).length === 0, `clean 표본에서 검사가 터지지 않는다 ${crashed(clean).join('; ')}`);
@@ -113,6 +160,14 @@ ok(cleanIds.size === 0, `clean 에서는 아무것도 안 잡는다 (잡힌 것:
 // 심지 않은 것까지 잡으면 오탐이다
 const extra = [...got].filter((id) => !EXPECTED_DIRTY.includes(id));
 ok(extra.length === 0, `dirty 에서 심지 않은 것을 잡지 않는다 (추가: ${extra.join(', ') || '없음'})`);
+
+// 문서 검사 사본이 원본과 같은가. 원본은 이 컴퓨터에만 있어 CI 에서는 견줄 수 없다
+const original = await readFile(join(homedir(), 'harness/shared/doc-health.mjs'), 'utf8').catch(() => null);
+if (original === null) console.log('# 원본(~/harness)이 없어 문서 검사 사본은 견주지 않았다');
+else {
+  const copy = await readFile(join(HERE, 'shared/doc-health.mjs'), 'utf8');
+  ok(copy === original, '문서 검사 사본이 원본과 같다 (다르면: cp ~/harness/shared/doc-health.mjs scripts/harness/shared/)');
+}
 
 console.log(`\n1..${n}`);
 if (bad) console.error(`\n${bad}건 실패 — 검사가 망가졌거나 표본이 낡았다`);
