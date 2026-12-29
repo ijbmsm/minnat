@@ -1,7 +1,6 @@
 # 술자리 (drinkplace) — 프로젝트 가이드
 
-> 📍 **현재 진행 상태는 [`STATUS.md`](./STATUS.md) 가 기준입니다.**
-> `plan.md` · `plan-v1.1.md` · `SAJU_BUILD_PLAN.md` 는 실제 코드보다 뒤처져 있습니다.
+> 끝난 계획과 지난 이력은 [`docs/archive/`](./docs/archive/README.md) 에 있다. 지금 규칙이 아니다.
 > DB 복구가 필요하면 [`supabase/README.md`](./supabase/README.md) 의 런북을 따르세요.
 
 > "우리는 점수 매기지 않는다. 사회·제도의 반응을 측정만 한다."
@@ -46,7 +45,7 @@ minnat-crawler/          ← Python 크롤러 (별도 repo: ijbmsm/minnat-crawle
 
 ```
 base = 보도량(×0.40) + 공식처리단계(×0.35) + 지속일수(×0.25)
-score = base × 진영다양도(0.7~1.3) × 직책가중치(0.5~1.2) × 시간감쇠
+score = base × 출처독립성(0.7~1.3) × 직책가중치(0.5~1.2) × 시간감쇠
 ```
 
 형사 단계 가중치: 수사(0) → 기소(2) → 기소유예(1.5) → 1심(4) → 2심(6) → 대법(10) → 사면(10유지)
@@ -64,11 +63,11 @@ score = base × 진영다양도(0.7~1.3) × 직책가중치(0.5~1.2) × 시간�
 
 ## 기술 스택
 
-- **프론트**: Next.js 15 (App Router), TypeScript, Tailwind v4, Framer Motion
+- **프론트**: Next.js 16 (App Router), TypeScript, Tailwind v4, Framer Motion
 - **DB**: Supabase (PostgreSQL + RLS)
 - **배포**: Vercel
 - **크롤러**: Python + GitHub Actions cron
-- **AI**: Claude Haiku 4.5
+- **AI**: 정치 크롤러 분류는 Claude Haiku 5.5, 사주 풀이는 Sonnet 5.5 (거절하면 Sonnet 5 로 한 번 더, `lib/saju/llm.ts`)
 
 ## 주요 파일
 
@@ -77,8 +76,7 @@ score = base × 진영다양도(0.7~1.3) × 직책가중치(0.5~1.2) × 시간�
 - `src/lib/constants.ts` — 카테고리, 형사 단계, 직책 가중치, 매체 매핑
 - `src/lib/score.ts` — 점수 계산 + 시간 감쇠 4개 뷰
 - `src/lib/data.ts` — Supabase 데이터 fetch
-- `src/components/split-screen.tsx` — 메인 스코어보드
-- `src/components/fluid-background.tsx` — 먹물 배경
+- `src/components/camp-board.tsx`, `src/lib/camp-board.ts` — 첫 화면 진영별 처분 판 (DB 뷰 `board_cases`, 사건 단위)
 - `src/components/issue-card.tsx` — 이슈 카드
 - `src/components/issue-detail-page.tsx` — 이슈 상세
 
@@ -115,47 +113,15 @@ score = base × 진영다양도(0.7~1.3) × 직책가중치(0.5~1.2) × 시간�
 ## 알려진 이슈 (해결 필요)
 
 ### 정치 플랫폼
-1. **dedup 미흡** — 같은 사건이 3건씩 중복 저장됨.
-   **원인 규명(2026-09-17)**: OpenAI 크레딧 소진으로 임베딩이 전부 NULL 이라
-   Stage 2(임베딩 비교) 매칭이 몇 달간 꺼져 있었다.
-   **임베딩 재생성 완료(2026-09-19)** — `backfill_embeddings.py --apply` 로 클러스터
-   67건 전부 채웠다(NULL 67 → 0, 실패 0). Stage 2 가 다시 돈다.
-   **남은 일**: 크롤러를 한 번 돌려 중복이 실제로 줄었는지 재평가. 그래도 남으면
-   actor + category + 7일 이내 병합 규칙을 손봐야 한다.
-1-b. **Stage 3(LLM 판정) 전량 실패 — 해결 (2026-09-19)**. 모델이 `"주어진 정보를
-   분석하겠습니다."` 같은 서두를 먼저 쓰고 `max_tokens=50` 에서 잘려 JSON 이 아예
-   나오지 않았다. 2026-09-19 실행에서 24번 호출돼 24번 전부 파싱 실패했고, 그 기사들이
-   모두 "새 사건"으로 떨어져 중복이 됐다. assistant 턴을 `{"match":` 로 prefill 해서
-   고쳤다 — 같은 실행 조건에서 19/19 매칭 성공, 실패 0.
-   **NEW 비율 67% → 42%.** 다만 그 전에 이미 만들어진 중복은 그대로 남아 있다.
-10. **score_snapshots 스키마 드리프트 — 마이그레이션 025 적용 필요**.
-   테이블이 v1.0 구조(`blue_negative`/`blue_net`)인데 크롤러와 앱은 `blue_score`/`blue_count`
-   를 쓴다. 그래서 크롤러가 매 실행 끝에 PGRST204 로 죽었고 **`score_snapshots` 행이 0개**다.
-   일별 추이가 한 번도 쌓이지 않았다. `supabase/025-score-snapshots-v11.sql` 실행하면 된다.
-11. ~~**EVENT_MATCH_THRESHOLD(0.85)가 높다**~~ — **2026-09-19 해결: 0.78 로 인하**.
-   2026-09-19 실측: 거의 같은 문장인 `"김승원 법무장관 후보자 자진 사퇴"` 와
-   `"김승원 법무부 장관 후보자 자진 사퇴"` 가 **0.774** 다. 같은 인물·범주·7일 이내
-   쌍 73건 중 0.85 를 넘는 건 4건뿐이었고, 0.70~0.85 대역에 명백한 중복이 다수 있다.
-   임계가 높으면 Stage 2 가 회색지대로 떠넘기고 Stage 3(LLM) 비용이 는다.
-   낮추면 1심/항소심처럼 "같은 사건의 다른 국면"까지 합쳐질 수 있어 제품 판단이 필요하다.
-   국면을 잇는 건 사안(storyline) 계층의 일이므로 사건 단위는 과감히 합친다.
-   사안 발견 품질이 사건 중복에 직접 영향을 받는 것도 확인됐다(2건짜리 사안 상당수가
-   서로 중복이었다).
+1. **중복 저장** — 같은 사건 판정은 크롤러가 무료 로컬 임베딩(`issue_clusters.embedding_local`, 768차원)으로 한다.
+   옛 `embedding`(OpenAI) 칸은 비어 있는 것이 정상이다. 임계값은 크롤러 `config.py` `EVENT_MATCH_THRESHOLD` 에만 적는다.
 2. **criminal_conviction 오분류** — 기사 주제가 선거인데 과거 전과 "언급만" → media_coverage여야 함.
    프롬프트에 엄격 규칙 6개가 들어가 있다. 그래도 남으면 그때가 모델 문제.
-3. **배경 깜빡임** — 뷰 탭 전환 시 width 변화 + blur 레이어 reflow. CSS transition으로 변경함, 확인 필요
 4. **시드 데이터 부족** — 네이버 날짜 필터(ds/de) 추가했으나 재실행 필요
-5. **경계선 직선 2개** — 파랑/빨강 gradient 끝이 겹치는 부분. overlap 조정 필요
-6. ~~**유사 사례 무작위**~~ — **해결 (2026-09-19)**. `match_similar_events` 가 유사도로
-   `NaN` 을 돌려주던 버그였다(영벡터 → pgvector `<=>` 가 NaN → Postgres 가 NaN 을 최댓값으로
-   취급 → 임계값 통과·정렬 1위). `supabase/022-embedding-nan-guard.sql` 로 증상을 막고,
-   `backfill_embeddings.py` 로 임베딩 67건을 다시 채워 실제로 복구했다.
-   검증: 탄핵 인용 → 12·3 계엄 탄핵(0.848) 1위, 특별사면 사건끼리 0.77~0.82 로 묶인다.
 
 ### 사주 서비스
 > 구조에서 약한 곳 일곱 가지와 글 쪽 문제는 아래 **"구조의 약한 곳 (2026-12-24 점검)"** 에 따로 정리했다.
 
-7. **profile PATCH 500** — `/api/user/profile` PATCH 시 Supabase 400 반환. 원인: migration 012 (`supabase/012-profile-birth.sql`) 프로덕션 미적용 가능성. 해결: Supabase SQL Editor에서 012 실행. 에러 로그는 Vercel 함수 로그 `[profile PATCH] supabase error:` 로 확인.
 8. ~~SAJU_ADMIN_USER_ID 미설정~~ — Vercel 운영 환경에 들어 있다 (2026-12-25 확인). **운영자 계정은 돈을 받지 않는다 (2026-12-25 사용자)**: **입구는 둘이다 (2026-12-25 사용자)**: 그 계정도 손님과 같은 잠금 화면을 보고(결제 버튼은 진짜 결제), 그 자리에 "운영자 계정으로 열기" 버튼이 하나 더 보인다. 종합·연애·직업·궁합은 그 버튼이 0원 주문(`saju_purchases.provider = 'admin'`)을 남겨 산 사람과 같은 길로 열린다(`api/pay/admin-open`) — 저절로 열리지 않는다. 새해 운세는 `api/saju/2027-report`(같은 생일·상황이면 30일 동안 다시 쓰지 않음). **결제 건수·매출을 셀 때는 `provider = 'admin'` 을 뺀다. 사업자등록 기준 50건에서는 운영자·지인 결제를 빼고, 지인은 사용자가 이름을 보고 가른다.** 계정 값은 코드에 적지 않고 환경변수로만 둔다. 쉼표로 여러 계정을 넣을 수 있다.
 9. ~~월 호출 상한 재검토~~ — **2026-09-18 결정: 기본값 3000 → 800 (목표 DAU 20)**.
    하루 크레딧 1개 × DAU 20 × 30일 = 600 이 이론 천장, 연속 보너스까지 700~750,
@@ -183,13 +149,6 @@ NAVER_CLIENT_SECRET=
 DATA_GO_KR_API_KEY=
 ```
 
-## 참고 문서
-
-- `plan-v1.1.md` — 구현 계획서
-- `docs/research.md` — 외부 AI 리서치 (검증/편향/학술)
-- `docs/direction-research.md` — v1.1 갭 분석
-- `supabase/migration-v1.1.sql` — DB 스키마
-
 ## 명시적으로 안 하는 것
 
 - 정치인 개인 종합 점수
@@ -204,8 +163,6 @@ DATA_GO_KR_API_KEY=
 ---
 
 # 술자리 사주 — 엔진 아키텍처 가이드
-
-> **참고 문서**: `SAJU_BUILD_PLAN.md` — M0/M1/M2 빌드 플랜 + 완료 이력
 
 ## 서비스 개요
 
@@ -461,14 +418,14 @@ DEFAULT_SCHOOL = {
 
 ```
 (Redis 없음 — 캐시와 횟수 제한은 Postgres 에 있다: lib/pg-kv.ts, supabase/062. 2026-12-24 무료 Upstash DB 가 두 번째로 지워진 뒤 옮겼다)
-ANTHROPIC_API_KEY=           ← LLM 호출 (Sonnet 5 단일)
+ANTHROPIC_API_KEY=           ← LLM 호출 (Sonnet 5.5)
 SAJU_ADMIN_USER_ID=          ← 어드민 UUID (크레딧·킬스위치 면제)
 SUPABASE_SERVICE_KEY=        ← 공개 공유 조회·초대·크레딧 지급 (서버 전용)
 SAJU_MONTHLY_CALL_LIMIT=     ← 월 LLM 호출 상한 (기본 800 ≈ $42, 목표 DAU 20 기준. 미설정이면 기본값)
 DATA_GO_KR_API_KEY=          ← scripts/verify-*-kasi.ts 전용 (공공데이터포털)
 ```
 
-## v2 (2026-09-16) 주요 모듈 — 자세한 것은 `SAJU_PLAN_V2.md`
+## v2 (2026-09-16) 주요 모듈 — 계획은 `docs/archive/SAJU_PLAN_V2.md`
 
 | 파일 | 역할 |
 |---|---|
@@ -480,7 +437,7 @@ DATA_GO_KR_API_KEY=          ← scripts/verify-*-kasi.ts 전용 (공공데이�
 | `lib/saju/compat-server.ts`, `invite-server.ts`, `hooks.ts` | 궁합 계산·저장, 초대 로드, 후킹 템플릿 50개 |
 | `lib/saju/reading-public.ts` | 공개 공유 로더 (출생정보 미노출) |
 | `supabase/016~020` | chart 스냅샷·anon 컬럼 제한 / 크레딧 원장·RPC / 초대·compat 리딩 / 하루 한 편(`saju_use_daily`) / 월 호출 카운터(`saju_spend`) |
-| `supabase/021~023` | **프로덕션 적용 완료 (2026-09-18).** 이슈 팔로우·댓글·`next_branch` / 임베딩 영벡터 정리·RPC NaN 가드 / 크레딧 통일(`saju_refill_daily`). 전부 로컬 Postgres 로 검증했다 — `STATUS.md` §F |
+| `supabase/021~023` | **프로덕션 적용 완료 (2026-09-18).** 이슈 팔로우·댓글·`next_branch` / 임베딩 영벡터 정리·RPC NaN 가드 / 크레딧 통일(`saju_refill_daily`). 전부 로컬 Postgres 로 검증했다 |
 | `lib/saju/json-repair.ts` | LLM JSON 복구. 본문이 여러 문단이 되자 모델이 문자열 안에 날 줄바꿈을 넣어 `JSON.parse` 가 죽었다(502) |
 | `lib/actor-name.ts`, `lib/paragraphs.ts`, `lib/headline.ts` | 정치 카드·상세 표기 헬퍼 (이름 중복 제거 / 요약 문단화 / 헤드라인·보조요약 중복 제거) |
 | `scripts/verify-*-kasi.ts`, `saju-qa.ts` | KASI 전수 대조, 통변 QA (`npm run verify:kasi:*`, `qa:saju`) |
@@ -497,7 +454,7 @@ DATA_GO_KR_API_KEY=          ← scripts/verify-*-kasi.ts 전용 (공공데이�
    - 1999-04-04 = 丙戌(gz=22)
    - 2024-01-01 = 甲子(gz=0)
 
-4. **연·월주는 UTC 절기 기준**: 진태양시 보정 없음. 일·시주만 경도+EOT 적용. 혼용 금지.
+4. **연·월주는 UTC 절기 기준**: 진태양시 보정 없음. 일·시주는 출생지 경도만 보정한다(`local_mean`). 균시차(EOT)는 `true_solar` 를 고를 때만. 혼용 금지.
 
 5. **종격 임계값 0.70**: 단 하나의 오행이 70% 이상이면 억부법 부적용. 극단 차트 구성 시 용신 테스트 작성 시 주의.
 
@@ -542,7 +499,7 @@ DATA_GO_KR_API_KEY=          ← scripts/verify-*-kasi.ts 전용 (공공데이�
 
 - **풀이를 여는 라우트의 순서**: `savedKeyFor` → `readingOpenFor` → (받아 둔 글이면 바로) → 쓰기 → `continueIfOwned` → `veilSections`. 새 풀이를 만들면 이 순서를 지킨다.
 - **화면이 말한 것은 코드가 한다.** "다시 열 수 있어요", "취소돼요" 같은 문장은 그 일을 하는 코드가 있을 때만 쓴다 (12-27 에 없는 기능을 약속하던 문구 넷을 고쳤다).
-- **스레드 자동 게시** (2026-12-27 시작): 계정 `drinkplace.saju`, 하루 한 건(20:00 KST), 60일주 + 12띠 72종, AI 없음. `lib/saju/threads-post.ts`, `api/cron/threads`, 띠 카드 `api/saju/og?variant=tti`. 켜는 값은 운영 환경변수 `THREADS_POSTING=on`. 점검: `npx tsx --env-file=.env.local scripts/threads-check.ts --api` (게시하지 않는다).
+- **스레드 자동 게시** (2026-12-27 시작): 계정 `drinkplace.saju`, 하루 두 칸(12:30·20:00 KST, 낮 칸은 글이 있는 날만), 60일주 + 12띠 72종, AI 없음. `lib/saju/threads-post.ts`, `api/cron/threads`, 띠 카드 `api/saju/og?variant=tti`. 켜는 값은 운영 환경변수 `THREADS_POSTING=on`. 점검: `npx tsx --env-file=.env.local scripts/threads-check.ts --api` (게시하지 않는다).
 - **밖으로 나가는 글은 에이전트 하나 + agy 검토를 거친다**, 작업은 **채점표 루프**(통과/탈락, 증거는 돌려서 나온 값)로 마무리한다 (사용자 지시). 배포 직후 채점은 배포가 끝났는지부터 본다.
 - **지지의 십신은 본기 기준이다 (2026-12-27, 플랜 7)**: `sipshin.getBranchSipshin` 은 지지의 본기(`constants.BRANCH_MAIN_STEM`)를 천간처럼 놓고 본다. 그 전에는 지지의 겉 음양으로 계산해 자·오·사·해에서 정·편이 뒤집혀 있었다(임오일주의 일지가 정재가 아니라 편재). 이 함수 하나를 여덟 글자 표·대운·세운·점수(`flow.ts`)·AI 재료·일주 페이지·공개 API 가 같이 쓴다 — **지지의 십신을 다른 곳에서 따로 계산하지 않는다.** 점수가 바뀌어 상위 % 표를 다시 만들었고 FACTSHEET 3.1.0 · 궁합 3.1 · 새해 운세 1.11.0 · 공개 API 1.1 로 올렸다. 일주 페이지의 "깔고 앉아" 열 줄도 같은 날 다시 썼다(`ilju.ts SEAT_LINE`). 플랜·채점표: `review-kit/plan7/`.
 - **실결제는 아직 한 번도 끝까지 돌려 보지 않았다** (새 구조 기준). 종합·묶음·궁합·새해 운세를 한 번씩, 특히 PC 에서 문자를 받아 폰으로 결제하는 길과 결제 뒤 탭을 닫고 다시 들어오는 길.
@@ -586,36 +543,6 @@ DATA_GO_KR_API_KEY=          ← scripts/verify-*-kasi.ts 전용 (공공데이�
 - **연애운의 지금 상황** (2026-12-24): 입력에서 솔로·썸·연애 중을 고를 수 있다 (`features/love-status.ts`). 상황은 어느 질문에 먼저 답할지만 정한다 — 무엇을 말하지 말라고 막지 않는다 (사용자 결정). DB 칸 없이 풀이 키 끝에 `:s{값}` 으로 붙는다.
 - ~~**머지 전**: 문의 메일 받는 설정~~ — **해결 (2026-12-24)**. `help@drinkplace.kr` 로 온 메일은 ImprovMX 가 운영자 메일함으로 넘긴다 (가비아 DNS 의 MX, 코드 없음).
 - 사용자 역할 비평을 두 번 받았다 (28세 여성·44세 남성). 원문과 1차 → 2차 비교는 검토 페이지에, 다시 돌리는 법은 인계 메모에 있다.
-- **분량** (2026-12-24 밤): 인기 서비스 조사(`review-kit/saju-market.md`)에서 유료 편 하한이 300~500자였다. 연애·직업·궁합도 종합과 같은 4문단(더 들여다보기)으로 편당 440~480자, 결론 첫 문장은 판정. 원가: 종합 약 155원, 연애·직업·궁합 각 약 100원, 새해 운세 약 230원 (토큰 한도 16,000 — 10,000 에서는 글이 끊겼다).
+- **분량** (2026-12-24 밤): 인기 서비스 조사(`review-kit/saju-market.md`)에서 유료 편 하한이 300~500자였다. 연애·직업·궁합도 종합과 같은 4문단(더 들여다보기)으로 편당 440~480자, 결론 첫 문장은 판정. 원가: 종합 약 155원, 연애·직업·궁합 각 약 100원, 새해 운세 약 230원 (토큰 한도는 21,000).
 - ~~**직업**: 시기 표의 "승진·이직" 표시가 대운의 84% 에 붙어 구분하는 힘이 없다~~ — 표시는 10년 평균 점수가 높은 칸 둘에만 붙인다 (2026-12-24 밤). "직장 vs 사업" 편은 첫 문장에 판정을 말하게 했다 (2026-12-24).
 - **사지 않은 사람의 원가**: 두 단계로 써도 종합 맛보기가 약 97원이다 (지시문을 읽는 값이 바닥에 깔린다). 본 사람 열 명 중 한 명이 사야 본전이다.
-
----
-
-## 빌드 플랜 진행 현황
-
-> **다음 단계 플랜: `SAJU_PLAN_V2.md`** (2026-09-16 — 크레딧·초대 링크·표준시 보정·검증). 리서치 근거: `docs/saju-product-research.md`
-
-자세한 내용: `SAJU_BUILD_PLAN.md`
-
-```
-M0 (완료) — 코어 락다운
-  ✅ M0.1 seyun KST 수정
-  ✅ M0.2 advanced.ts 단위 테스트 44케이스
-  ✅ M0.3 골든 테스트 43케이스 (+18 추가)
-  ✅ M0.4 @deprecated 레거시 정리
-
-M1 (완료) — 무료 출시
-  ✅ 무료 차트 일일 캡 (Upstash Redis, 3회/일, 어드민 면제)
-  ✅ 일주(日柱) 기반 핵심 카드 개인화 — buildCoreDesc() (일지+신강약+격국 합성)
-  ✅ OG 공유 이미지 — @vercel/og edge runtime, 로컬 폰트 (일주 표시)
-  ✅ URL 직접진입/새로고침/히스토리 클릭 플리커 3건 수정
-  ✅ LLM 응답 파싱 robustness — JSON 배열 regex 추출 (502 방지)
-  [ ] 통변 모순/몰개성 차단 + 블라인드 QA
-  [ ] 오늘의 운세 개인화 (대운+세운 프롬프트 강화)
-  [ ] 궁합 엔진 (두 FourPillars 합충+오행보완+십신역학)
-  [ ] 도메인 렌즈 분기 (love/career/today buildFactSheet 분기)
-
-M2 (출시 후) — 트래픽 기반 확장
-  방합·암합·12신살·월운일운·용신확장·SchoolProfile UI 등
-```
