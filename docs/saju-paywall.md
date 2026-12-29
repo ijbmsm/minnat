@@ -1,5 +1,8 @@
 # 사주 유료·무료 구조
 
+> **지금 규칙은 `.claude/rules/saju-pay.md` 가 기준이다.** 이 문서는 왜 그렇게 정했는지의 기록이다.
+> 앞부분의 "연애·직업·궁합 묶음(`trio`)", "로그인 없이 산다"는 2026-12-27 에 바뀌었다(아래 12-27 절).
+
 2026-12-24 사용자 결정: "코드가 무료로 짜여 있으면 무료, 유료로 짜여 있으면 유료."
 환경변수 스위치(`NEXT_PUBLIC_SAJU_PAYWALL`·`SAJU_FREE_MODE`·`NEXT_PUBLIC_SAJU_PRICE_AB`·`NEXT_PUBLIC_REPORT2027_DOOR`),
 주소 덧붙임(`?paywall=`·`?price=`), 가짜 결제 문, 포트원 테스트 결제, 가격 A/B 는 없앴다.

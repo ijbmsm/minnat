@@ -9,12 +9,12 @@
 
 ## M-01 — 점수 규칙은 두 리포에서 같아야 한다
 
-**검사**: `score-parity` · **상태**: 켜짐 (baseline 3건, 기한 2026-10-09)
+**검사**: `score-parity` · **상태**: 켜짐 (위반 0)
 
 크롤러(`minnat-crawler`)가 계산해 DB `weighted_score` 에 넣는 점수와, 웹(`minnat`)이
 화면에서 다시 계산하는 점수가 같은 규칙을 따라야 한다.
 
-**정본은 웹이다** (2026-09-25 결정). `CLAUDE.md` 의 점수 공식도 웹과 같다.
+**정본은 웹이다** (2026-09-25 결정). `.claude/rules/politics.md` 의 점수 공식도 웹과 같다.
 
 ```
 저장 (크롤러) = min(base × diversity × position_weight × 100, 100)
@@ -133,7 +133,7 @@ RSS·네이버 요약이다 (2026-10-01 실측: 1,739건 중앙 125자, 연합�
 
 | 후보 | 근거 | 왜 아직 안 만들었나 |
 | --- | --- | --- |
-| 사안 등급 규칙 일치 | `CLAUDE.md`: 등급 규칙이 `storyline_shape.event_grade`(Py)와 `lib/story-format.deriveGrade`(TS) 양쪽에 있다 | M-01 과 같은 모양이다 |
+| 사안 등급 규칙 일치 | `.claude/rules/politics.md`: 등급 규칙이 `storyline_shape.event_grade`(Py)와 `lib/story-format.deriveGrade`(TS) 양쪽에 있다 | M-01 과 같은 모양이다 |
 | 표본이 적을 때 비율을 내보내지 않기 | 2026-09-29: 사건 338건 중 점수 카테고리는 5건. 그 5건으로 95:5 가 나왔고 그중 하나는 중복 사건이었다 | **제품 결정이 먼저다** — 몇 건부터 비율을 말할 것인가 |
 | 화면 라벨이 계산과 맞는가 | `split-screen.tsx` 가 `1인당` 이라 적는데 `score.ts:136` 은 이슈 수로 나눈다. `/about` 은 "의석수 보정" 을 약속하는데 구현이 없다 | 라벨↔계산 대조를 어떻게 기계로 볼지 미정 |
 | LLM 호출 규율 | `analyzer.py` 가 `stop_reason` 을 안 본다 — 응답이 잘리면 "JSON 파싱 실패" 로 뭉개져 기사가 통째로 버려진다 (2026-09-25 실측 130건 중 3건) | 개편 4단계에서 호출부를 쪼갤 예정이라, 그 구조가 정해진 뒤에 만든다 |
