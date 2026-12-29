@@ -2082,7 +2082,7 @@ function FullResultView({ result, cachedSections, cachedOldVoice = false, onRead
     <SajuUICtx.Provider value={ctx}><HanjiCtx.Provider value={true}>
       <div data-theme="light" style={{ background: HANJI.paperDeep, color: HANJI.ink, minHeight: '100vh', paddingTop: m ? 56 : 64,
         ...HANJI_VARS, ['--sj-accent' as string]: EL_VAR[STEM_DATA[result.dayMaster.stem as Stem].element] } as React.CSSProperties}>
-        <style>{HANJI_TAB_CSS}</style>
+        <style>{HANJI_TAB_CSS + GUIDE_AS_COLUMN_CSS}</style>
         <div style={{ maxWidth: HANJI.pageMax, margin: '0 auto', background: HANJI_PAPER, boxShadow: '0 0 60px rgba(31,27,23,0.10)', minHeight: '100vh', paddingBottom: 56 }}>
 
           <HanjiCover data={data}
@@ -2177,6 +2177,13 @@ function FullResultView({ result, cachedSections, cachedOldVoice = false, onRead
     </HanjiCtx.Provider></SajuUICtx.Provider>
   );
 }
+
+/**
+ * 결과 화면이 서 있는 동안 아래 안내 칸(SajuGuide — 입력 화면에 맞춘 1152 폭)을 결과와 같은 720 기둥으로 좁힌다.
+ * 안내는 서버가 그려서 결과가 떴는지 모른다. 넓은 채로 두면 본문보다 양옆으로 튀어나왔다 (2026-12-29 사용자: "배치가 서로 안 맞는다")
+ */
+// 안쪽 여백은 Tailwind 의 !px-10(40)이 이겨서(레이어 안의 important 가 더 세다) 글을 그 차이만큼 바깥으로 당겨 본문 시작선에 맞춘다
+const GUIDE_AS_COLUMN_CSS = `div.hj-paper-col{max-width:${HANJI.pageMax}px!important}@media(min-width:761px){div.hj-paper-col>*{margin-left:-${40 - HANJI.gutter}px!important;margin-right:-${40 - HANJI.gutter}px!important}}`;
 
 /** 표지 왼쪽 위 작은 한자 — 무슨 풀이인지. 곁에 한글 이름(표지 부제)을 같이 둔다 */
 const TOPIC_KICKER: Record<ReadingType, string> = { full: '綜合四柱', today: '今日四柱', love: '戀愛運', career: '職業財物' };
@@ -2326,18 +2333,17 @@ function ClassicResultView({ result, defaultType = 'full', cachedSections, cache
   const [tailSlot, setTailSlot] = useState<HTMLElement | null>(null);
   const [detail, setDetail] = useState<DetailPayload | null>(null);
   // 오늘의 사주 — 가벼운 오늘의 운 카드를 먼저, 자세한 풀이는 '오늘의 사주 풀이 보기'를 누르면 (2026-12-22 사용자 의견).
-  // 카드를 뒤집으면 풀이를 뒤에서 미리 받아 둔다(예전엔 화면을 열자마자 받았다). 출생정보가 없는 공유 화면은 예전처럼 바로 풀이.
+  // 풀이는 버튼을 눌러야만 쓴다. 예전에는 카드를 뒤집으면 뒤에서 미리 받았는데, 다 받는 순간 주소가 바뀌며 화면이 새로 떠서
+  // "누르지도 않았는데 새로고침되더니 풀이가 됐다" 가 됐다 (2026-12-29 사용자). 출생정보가 없는 공유 화면은 바로 풀이.
   const todayFirst = defaultType === 'today' && !!result.birth;
   // 오늘 풀이를 이미 받아 둔 사람(저장된 풀이로 들어옴)은 버튼 없이 바로 본다 — 다시 쓰는 비용이 없다
   const [todayOpen, setTodayOpen] = useState(() => !!cachedSections?.length);
-  const [todayPrefetch, setTodayPrefetch] = useState(false);
   const showReading = !todayFirst || todayOpen;
   const openToday = (via: 'card' | 'tab') => {
     setTodayOpen(true);
-    track('saju_today_reading_open', { prefetched: todayPrefetch, via });
+    track('saju_today_reading_open', { via });
     setTimeout(() => document.getElementById('saju-today-reading')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
   };
-  const mountReading = showReading || todayPrefetch;
   // 로그인 없는 오늘의 사주가 막혔다 — 'used': 오늘 몫을 이미 봄, 'closed': 지금은 로그인해야 열림
   const [needLogin, setNeedLogin] = useState<false | 'used' | 'closed'>(false);
   // 운 도감(/saju/dogam)이 기준으로 삼을 사주 — 출생정보가 있는 결과(공개 공유 화면 제외)만 이 기기에 남긴다
@@ -2393,7 +2399,7 @@ function ClassicResultView({ result, defaultType = 'full', cachedSections, cache
     <SajuUICtx.Provider value={ctx}><HanjiCtx.Provider value={true}>
       <div data-theme="light" style={{ background: HANJI.paperDeep, color: HANJI.ink, minHeight: '100vh', paddingTop: m ? 56 : 64,
         ...HANJI_VARS, ['--sj-accent' as string]: EL_VAR[STEM_DATA[result.dayMaster.stem as Stem].element] } as React.CSSProperties}>
-        <style>{HANJI_TAB_CSS}</style>
+        <style>{HANJI_TAB_CSS + GUIDE_AS_COLUMN_CSS}</style>
         <div style={{ maxWidth: HANJI.pageMax, margin: '0 auto', background: HANJI_PAPER, boxShadow: '0 0 60px rgba(31,27,23,0.10)', minHeight: '100vh', paddingBottom: 56 }}>
 
           <HanjiCover data={data} kicker={TOPIC_KICKER[defaultType]}
@@ -2432,7 +2438,7 @@ function ClassicResultView({ result, defaultType = 'full', cachedSections, cache
           )}
 
           {/* 여덟 글자는 접어 둔다 — 오늘·연애·직업 화면마다 같은 표를 또 봤다. 종합 풀이에는 펼쳐진 채로 있다 */}
-          <HanjiSection first style={{ paddingBottom: 0 }}>
+          <HanjiSection first style={{ paddingBottom: 28 }}>
             <details className="group">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden" style={{ minHeight: 48 }}>
                 <span style={{ ...HANJI_TYPE.strong }}>타고난 여덟 글자 · {result.dayMaster.stem}{result.pillars.day.branch}일주</span>
@@ -2446,7 +2452,7 @@ function ClassicResultView({ result, defaultType = 'full', cachedSections, cache
           {defaultType === 'today' && (
             <TodayDaySection data={data} me={birth ? { sex: birth.sex, applyHapHwa: birth.applyHapHwa } : null}
               todayOpen={todayOpen} onOpen={() => openToday('card')}
-              onFlip={() => { setTodayPrefetch(true); track('saju_today_card_flip', { via: 'today' }); }} />
+              onFlip={() => { track('saju_today_card_flip', { via: 'today' }); }} />
           )}
           {defaultType === 'love' && <LoveSeatSection data={data} sex={birth?.sex ?? null} />}
           {defaultType === 'career' && <CareerGroupSection data={data} />}
@@ -2470,8 +2476,8 @@ function ClassicResultView({ result, defaultType = 'full', cachedSections, cache
                 <button type="button" onClick={() => openToday('tab')} style={{ ...hanjiButton(false), width: '100%', marginTop: 16 }}>오늘의 사주 풀이 보기</button>
               </div>
             )}
-            {mountReading && (
-              <div id="saju-today-reading" style={{ display: showReading ? 'block' : 'none', scrollMarginTop: 96 }}>
+            {showReading && (
+              <div id="saju-today-reading" style={{ scrollMarginTop: 96 }}>
                 {/* 오늘의 사주는 로그인 없이 하루 한 번 열린다. 오늘 몫을 이미 썼으면 서버가 401 을 주고, 그때 로그인 안내로 바꾼다 */}
                 {!loggedIn && birth && (defaultType !== 'today' || needLogin)
                   ? <PreviewGate type={defaultType} onLogin={() => onLogin?.()} used={needLogin === 'used'} />
@@ -2501,7 +2507,7 @@ function ClassicResultView({ result, defaultType = 'full', cachedSections, cache
           )}
 
           <div style={{ padding: `0 ${G}px` }}>
-            <div ref={setTailSlot} />
+            <div ref={setTailSlot} style={{ paddingTop: 36 }} />
             {loggedIn && birth && showReading && <NextReadings type={defaultType} opened={allOpen} />}
           </div>
 
@@ -2756,6 +2762,9 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
 
   useEffect(() => {
     if (initialReadingId) return; // readingId 있으면 폼 복원 불필요
+    // 다른 화면에서 생일을 넘겨받았으면(로그인하고 돌아옴) 프로필·기억해 둔 생일로 여는 길은 쓰지 않는다 — 늦게 온 프로필이 넘겨받은 결과를 덮는다
+    let handedOver = false;
+    try { handedOver = !!sessionStorage.getItem('saju:pending-compute'); } catch { /* ignore */ }
     let pending: { year:number; month:number; day:number; hour:number|null; minute:number; sex:'male'|'female'; longitudeE:number; dayBoundaryRule:'midnight'|'zi_hour'; applyHapHwa:boolean; name?:string; concern?:string } | null = null;
     try {
       const saved = sessionStorage.getItem('saju:form');
@@ -2768,7 +2777,7 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
           setRemembered(r);
           setForm(f => fillFromRemembered(f, r));
           track('saju_remembered_prefill', { type: fixedType ?? 'full', auto: fixedType === 'today' });
-          if (fixedType === 'today') void openRemembered(r);
+          if (fixedType === 'today' && !handedOver) void openRemembered(r);
         }
       } else {
         // 세션 폼 없으면 저장된 프로필로 pre-fill. 프로필에 생일이 없으면 이 기기에 기억해 둔 생일로
@@ -2777,12 +2786,16 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
           .then(async (d: ProfileBirthLike | null) => {
             if (!(d?.birth_year && d.birth_month && d.birth_day)) {
               const r = loadRemembered();
-              if (r) { setRemembered(r); setForm(f => (canPrefill(f) ? fillFromRemembered(f, r) : f)); }
+              if (r) {
+                setRemembered(r); setForm(f => (canPrefill(f) ? fillFromRemembered(f, r) : f));
+                // 갓 가입해 프로필에 생일이 없는 사람도 이 기기의 생일로 바로 연다 (로그인 안 한 사람과 같게)
+                if (fixedType === 'today' && !handedOver) void openRemembered(r);
+              }
               return;
             }
             if (d?.birth_year && d.birth_month && d.birth_day) {
               // 오늘의 사주: 프로필이 있으면 바로 계산 (랜딩 → 결과 2탭, P3-1)
-              if (fixedType === 'today' && loggedIn) {
+              if (fixedType === 'today' && loggedIn && !handedOver) {
                 try {
                   const lon = d.birth_longitude ?? 127.0;
                   const bp: BirthParams = {
@@ -3010,6 +3023,13 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
     // URL에 이미 ID가 있으면(직접 URL 진입) replace 불필요 — 재마운트로 폼 깜빡임 유발
     // 폼 제출 후(initialReadingId 없음)일 때만 URL에 ID 추가
     if (!publicApi && fixedType && !initialReadingId) {
+      if (fixedType === 'today') {
+        // 읽는 자리에서 글만 채운다 — router.replace 는 다른 라우트라 화면이 통째로 새로 뜨고 맨 위로 올라간다 (2026-12-29 사용자).
+        // r=1 과 세션의 생일을 같이 남겨서, 다른 페이지에 갔다 뒤로 와도 결과가 그대로 선다. 새로고침하면 저장된 풀이 주소로 열린다.
+        try { if (result?.birth) sessionStorage.setItem(RESULT_KEY, JSON.stringify(result.birth)); } catch { /* ignore */ }
+        window.history.replaceState(null, '', `/saju/today/${id}?r=1`);
+        return;
+      }
       router.replace(`/saju/${fixedType}/${id}`);
     }
   }

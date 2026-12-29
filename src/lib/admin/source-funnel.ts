@@ -34,7 +34,7 @@ export const FUNNEL_STEPS: ReadonlyArray<{ key: StepKey; label: string; events: 
 ];
 
 /** 화면이 읽어 와야 하는 이벤트 이름 전부 */
-export const FUNNEL_EVENTS: string[] = [...new Set([...FUNNEL_STEPS.flatMap(s => s.events), 'saju_login_prompt', 'saju_graph_card_save', 'saju_paybox_view'])];
+export const FUNNEL_EVENTS: string[] = [...new Set([...FUNNEL_STEPS.flatMap(s => s.events), 'saju_login_prompt', 'saju_graph_card_save', 'saju_paybox_view', 'saju_today_from_report'])];
 
 export interface SourceFunnel {
   source: string;
@@ -46,6 +46,8 @@ export interface SourceFunnel {
   cardSave: number;
   /** 새해 운세 무료 결과에서 맨 아래 결제 칸까지 내려가 본 사람 (2026-12-29 부터 찍힌다) */
   payboxView: number;
+  /** 새해 운세 무료 결과에서 오늘의 사주로 넘어간 사람 (2026-12-29 부터) */
+  todayGo: number;
   /** 폰으로 온 사람 수 */
   mobile: number;
   /** "보기" 를 눌렀는데 빠진 칸이 있어 못 넘어간 사람 — 무엇이 빠졌나 */
@@ -114,7 +116,7 @@ export function sourceFunnels(events: FunnelEvent[], purchases: FunnelPurchase[]
       if (!worst || lost / of > worst.lost / worst.of) worst = { from: FUNNEL_STEPS[i - 1].label, to: FUNNEL_STEPS[i].label, lost, of };
     }
     out.push({
-      source, steps, loginPrompt: m.get('saju_login_prompt')?.size ?? 0, cardSave: m.get('saju_graph_card_save')?.size ?? 0, payboxView: m.get('saju_paybox_view')?.size ?? 0, mobile: mobile.get(source)?.size ?? 0,
+      source, steps, loginPrompt: m.get('saju_login_prompt')?.size ?? 0, cardSave: m.get('saju_graph_card_save')?.size ?? 0, payboxView: m.get('saju_paybox_view')?.size ?? 0, todayGo: m.get('saju_today_from_report')?.size ?? 0, mobile: mobile.get(source)?.size ?? 0,
       stuck: { birth: stuck.get(source)?.birth.size ?? 0, sex: stuck.get(source)?.sex.size ?? 0 }, worst,
     });
   }
