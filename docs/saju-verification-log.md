@@ -1,6 +1,6 @@
 # 사주 엔진·통변 검증 로그
 
-> 플랜: `SAJU_PLAN_V2.md` P4. 스크립트: `scripts/verify-*.ts`, `scripts/saju-qa.ts` (`npx tsx scripts/<파일>`).
+> 플랜: `docs/archive/SAJU_PLAN_V2.md` P4. 스크립트: `scripts/verify-*.ts`, `scripts/saju-qa.ts` (`npx tsx scripts/<파일>`).
 > 실행에 `DATA_GO_KR_API_KEY`(공공데이터포털, 한국천문연구원 음양력·특일 API) 가 필요하다. 로컬 `.env.local` 에 넣는다.
 
 ## 1. 자동 대조 (KASI)
