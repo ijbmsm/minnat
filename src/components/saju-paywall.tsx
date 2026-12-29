@@ -12,6 +12,7 @@ import { aimPayApp, closePayWindow, openPayWindowEarly } from "@/lib/saju/paywal
 import { BIZ_CONTACT_DEFAULT } from "@/lib/saju/paywall/contact";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { track } from "@/lib/analytics";
 import {
   HANJI, HANJI_BOX, HANJI_NUMERAL, HANJI_PAPER, HANJI_TYPE, HANJI_VARS, SUMUK,
@@ -209,6 +210,7 @@ export function LimitOffer({ reading, person, onPaid, onLeave }: { reading: Gate
   useEffect(() => { track("saju_lock_view", ev(pw, product, { reading, place: "limit" })); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div style={{ ...HANJI_BOX, padding: "26px 20px 22px", textAlign: "center", display: "flex", flexDirection: "column", gap: 10 }}>
+      <ExitAsk product={product} reading={reading} place="limit" />
       <p style={{ ...HANJI_TYPE.title, margin: 0 }}>{PAY_COPY.limitTitle}</p>
       <p style={{ ...HANJI_TYPE.desc, margin: 0 }}>{PAY_COPY.limitDesc}</p>
       {waiting && (
@@ -414,6 +416,7 @@ function UnlockBox({ reading, offers, lockedCount, lockedLabels, onPick, waiting
   const rest = offers.slice(1);
   return (
     <div style={{ ...HANJI_BOX, padding: "26px 20px 22px", marginBottom: 14, textAlign: "center", display: "flex", flexDirection: "column", gap: 10 }}>
+      <ExitAsk product={main} reading={reading} place="lock" />
       <p style={{ ...HANJI_TYPE.sub, margin: 0 }}>여기까지가 무료 미리보기예요</p>
       <p style={{ ...HANJI_TYPE.title, margin: 0 }}>
         내 사주로 쓴 나머지 {lockedCount}편이 아래에 있어요
@@ -497,6 +500,120 @@ export function markAsked(product: ProductId) {
 }
 
 type Stage = "checkout" | "paying" | "failed" | "ask";
+
+/* ── 나가려 할 때 한 번 묻기 (2026-12-29) ── */
+
+/** 안 보는 이유 선택지 — 나갈 때의 시트와 새해 운세 결제 칸 밑 질문이 같이 쓴다 */
+export const WHY_NOT = [
+  { key: "price", text: "비싸서" },
+  { key: "trust", text: "믿음이 안 가서" },
+  { key: "enough", text: "무료 결과로 충분해서" },
+  { key: "login", text: "로그인이 번거로워서" },
+  { key: "unclear", text: "뭐가 더 나오는지 몰라서" },
+  { key: "later", text: "나중에 볼래요" },
+] as const;
+export const WHY_NOT_COPY = {
+  title: "유료 풀이를 지금 안 본다면, 이유가 뭐예요?",
+  desc: "다음 가격과 무료로 보여 줄 범위를 정하는 데만 써요. 하나만 눌러 주세요.",
+  thanks: "알려 주셔서 고마워요.",
+} as const;
+
+/** 한 화면에 가격 칸이 여럿이어도 가로채는 것은 하나만 */
+let exitAskOwner: symbol | null = null;
+
+/** 가로채지 않는 이동 — 결제·로그인으로 가는 길, 샘플 보기, 결제 화면으로 넘어가는 링크 */
+function passThrough(a: HTMLAnchorElement, e: MouseEvent): boolean {
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return true;
+  if (a.target && a.target !== "_self") return true;
+  if (a.hasAttribute("download") || a.dataset.noExitAsk !== undefined) return true;
+  let u: URL;
+  try { u = new URL(a.href, window.location.href); } catch { return true; }
+  if (u.origin !== window.location.origin || u.pathname === window.location.pathname) return true;
+  return /^\/(auth|saju\/2027\/report)(\/|$)/.test(u.pathname) || /^\/(terms|privacy)/.test(u.pathname);
+}
+
+/**
+ * 가격 칸 안에 넣는 표식 하나. 이 표식이 화면에 들어온 적이 있는 사람이 뒤로 가기나 사이트 안의 다른 페이지로 가려 하면
+ * 그 자리에서 시트를 띄워 안 보는 이유를 한 번 묻고, 답하면 가려던 곳으로 보낸다 (2026-12-29 사용자: "좀 더 눈에 띄게, 가격 있는 곳까지 보고 뒤로 가거나 다른 페이지 갔을 때").
+ *  - 뒤로 가기: 가격을 본 순간 방문 기록에 한 칸을 끼워 두고, 그 칸이 빠질 때 시트를 띄운다. 한 번 더 누르면 그대로 나간다.
+ *  - 탭·앱을 닫는 것은 브라우저가 화면을 띄우게 해 주지 않아 잡지 못한다.
+ *  - 이 기기에서 상품당 한 번 (결제 창의 질문·결제 칸 밑 질문과 표식을 같이 쓴다).
+ */
+export function ExitAsk({ product, reading, place }: { product: ProductId; reading: string; place?: string }) {
+  const pw = usePaywall();
+  const router = useRouter();
+  const mark = useRef<HTMLSpanElement | null>(null);
+  const me = useRef(Symbol("exit-ask"));
+  const go = useRef<(() => void) | null>(null);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    const el = mark.current;
+    if (!pw.on || !el || typeof IntersectionObserver === "undefined" || alreadyAsked(product)) return;
+    const id = me.current;
+    let armed = false;
+    const show = (leave: () => void) => { go.current = leave; markAsked(product); setOpen(true); track("saju_exit_ask_view", ev(pw, product, { reading, place: place ?? "page" })); };
+    const onPop = () => {
+      if (exitAskOwner !== id) return;
+      // 다른 곳(결제 칸 밑·결제 창)에서 이미 답했으면 끼워 둔 칸만 지나쳐 그대로 나간다
+      if (alreadyAsked(product)) { release(); window.history.back(); return; }
+      release();
+      show(() => window.history.back());
+    };
+    const onClick = (e: MouseEvent) => {
+      if (exitAskOwner !== id || alreadyAsked(product)) return;
+      const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!a || passThrough(a, e)) return;
+      e.preventDefault(); e.stopPropagation();
+      const href = a.href;
+      release();
+      show(() => router.push(new URL(href).pathname + new URL(href).search + new URL(href).hash));
+    };
+    function release() {
+      window.removeEventListener("popstate", onPop);
+      document.removeEventListener("click", onClick, true);
+      if (exitAskOwner === id) exitAskOwner = null;
+    }
+    const io = new IntersectionObserver(es => {
+      if (armed || !es.some(e => e.isIntersecting) || exitAskOwner) return;
+      armed = true; io.disconnect();
+      exitAskOwner = id;
+      try { window.history.pushState({ ...(window.history.state ?? {}), sajuExitAsk: 1 }, ""); } catch { /* ignore */ }
+      window.addEventListener("popstate", onPop);
+      document.addEventListener("click", onClick, true);
+    });
+    io.observe(el);
+    return () => { io.disconnect(); release(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pw.on, product]);
+
+  const leave = () => { const f = go.current; go.current = null; setOpen(false); f?.(); };
+  return (
+    <>
+      <span ref={mark} aria-hidden style={{ display: "block", height: 1 }} />
+      {open && (
+        <div role="dialog" aria-modal="true" aria-label="안 보는 이유" data-theme="light"
+          style={{ ...HANJI_VARS, position: "fixed", inset: 0, zIndex: 80, background: "rgba(20,17,14,0.55)", display: "flex", alignItems: "flex-end", justifyContent: "center", textAlign: "left" }}>
+          <div style={{ ...hanjiSheet(), width: "100%", maxWidth: 480, maxHeight: "92dvh", overflowY: "auto", boxSizing: "border-box",
+            padding: "10px 22px calc(24px + env(safe-area-inset-bottom))", display: "flex", flexDirection: "column", gap: 16 }}>
+            <span style={{ fontFamily: HANJI.serif, fontSize: 16, color: HANJI.seal, letterSpacing: "0.15em", minHeight: 44, display: "flex", alignItems: "center" }}>하나만 물어볼게요</span>
+            <p style={{ ...HANJI_TYPE.title, margin: 0 }}>{WHY_NOT_COPY.title}</p>
+            <p style={{ ...HANJI_TYPE.desc, margin: 0 }}>{WHY_NOT_COPY.desc}</p>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+              {WHY_NOT.map(r => (
+                <button key={r.key} type="button"
+                  onClick={() => { track("saju_exit_reason", ev(pw, product, { reading, place: "exit_sheet", reason: r.key })); leave(); }}
+                  style={{ ...hanjiChoice(false), minHeight: 52, whiteSpace: "normal", wordBreak: "keep-all", color: HANJI.ink }}>{r.text}</button>
+              ))}
+            </div>
+            <button type="button" onClick={leave}
+              style={{ ...HANJI_TYPE.sub, minHeight: 44, border: "none", background: "transparent", cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 3 }}>답하지 않고 넘어가기</button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
 
 export function CheckoutSheet({ product, pw, reading, lockedTitles, onClose, onUnlocked, payWith, subjectNote }: {
   product: ProductId; pw: PaywallState; reading: GatedReading | "page";

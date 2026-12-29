@@ -16,7 +16,7 @@ import Link from "next/link";
 import { track } from "@/lib/analytics";
 import { BirthDateInput } from "./saju-birth-input";
 import { GoldButton } from "./saju-compat-ui";
-import { CheckoutSheet, alreadyAsked, ev, markAsked, usePaywall } from "./saju-paywall";
+import { CheckoutSheet, ExitAsk, WHY_NOT, WHY_NOT_COPY, alreadyAsked, ev, markAsked, usePaywall } from "./saju-paywall";
 import { Report2027Book, Report2027Frame, Report2027Together } from "./saju-2027-report";
 import { HanjiRidge } from "./saju-hanji";
 import { SajuAccent } from "./saju-ui";
@@ -119,27 +119,18 @@ function GraphCardSave({ teaser }: { teaser: Report2027Teaser }) {
 /**
  * 안 여는 이유 한 번 (2026-12-29) — 광고로 온 32명이 무료 결과를 보고 결제 버튼을 0번 눌렀다. 이유를 추측하지 않고 묻는다.
  * 결제 칸 바로 밑, 테두리 없는 작은 칸. 하나 누르면 기록하고 사라진다. 답하지 않아도 되고, 이 기기에서 한 번만 묻는다
- * (결제 창의 같은 질문과 표식을 같이 쓴다 — saju-paywall alreadyAsked). 기록은 saju_exit_reason, place: "report_free".
+ * (결제 창·나갈 때의 시트 ExitAsk 와 표식을 같이 쓴다 — saju-paywall alreadyAsked). 기록은 saju_exit_reason, place: "report_free".
  */
-const WHY_NOT = [
-  { key: "price", text: "비싸서" },
-  { key: "trust", text: "믿음이 안 가서" },
-  { key: "enough", text: "무료 결과로 충분해서" },
-  { key: "login", text: "로그인이 번거로워서" },
-  { key: "unclear", text: "뭐가 더 나오는지 몰라서" },
-  { key: "later", text: "나중에 볼래요" },
-] as const;
-
 function WhyNot({ onAnswer }: { onAnswer: (key: string) => void }) {
   // 처음 그릴 때는 숨긴다 — localStorage 는 브라우저에서만 읽을 수 있다
   const [state, setState] = useState<"hidden" | "ask" | "thanks">("hidden");
   useEffect(() => { if (!alreadyAsked("report2027")) setState("ask"); }, []);
   if (state === "hidden") return null;
-  if (state === "thanks") return <p role="status" style={{ ...HANJI_TYPE.sub, margin: "26px 0 0", textAlign: "center" }}>알려 주셔서 고마워요.</p>;
+  if (state === "thanks") return <p role="status" style={{ ...HANJI_TYPE.sub, margin: "26px 0 0", textAlign: "center" }}>{WHY_NOT_COPY.thanks}</p>;
   return (
     <div style={{ marginTop: 26 }}>
-      <p style={{ ...HANJI_TYPE.head, margin: 0, textAlign: "center" }}>유료 풀이를 지금 안 본다면, 이유가 뭐예요?</p>
-      <HanjiNote style={{ marginTop: 6, textAlign: "center" }}>다음 가격과 무료로 보여 줄 범위를 정하는 데만 써요. 하나만 눌러 주세요.</HanjiNote>
+      <p style={{ ...HANJI_TYPE.head, margin: 0, textAlign: "center" }}>{WHY_NOT_COPY.title}</p>
+      <HanjiNote style={{ marginTop: 6, textAlign: "center" }}>{WHY_NOT_COPY.desc}</HanjiNote>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 12 }}>
         {WHY_NOT.map(r => (
           <button key={r.key} type="button" onClick={() => { onAnswer(r.key); markAsked("report2027"); setState("thanks"); }}
@@ -488,6 +479,7 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
           {/* 새해 운세 — 이 화면에서 하나뿐인 테두리 칸 */}
           <div ref={payBox} style={{ marginTop: HANJI.sectionPad, background: HANJI.paperLight, border: `1px solid ${HANJI.ruleStrong}`, padding: "28px 22px 24px",
             boxShadow: `0 0 0 4px ${HANJI.paperLight}, 0 0 0 5px ${HANJI.rule}, 0 14px 34px rgba(31,27,23,0.12)` }}>
+            <ExitAsk product="report2027" reading="page" place="report" />
             <p style={{ ...HANJI_TYPE.title, margin: 0 }}>새해 운세에서 더 보는 것</p>
             <div style={{ marginTop: 12 }}>
               <HanjiRows nameWidth={76} items={teaser.lockedTitles.map(t => ({ key: t.label, name: t.label, desc: t.title }))} />
