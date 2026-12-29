@@ -149,6 +149,9 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
   const [err, setErr] = useState<string | null>(null);
   const [person, setPerson] = useState<Person | null>(null);
   const [teaser, setTeaser] = useState<Report2027Teaser | null>(null);
+  // 결제 칸이 화면에 들어왔는지 (2026-12-29) — 광고로 온 32명이 무료 결과를 보고 결제 버튼을 0번 눌렀다.
+  // 맨 아래 결제 칸을 못 봐서인지, 보고도 안 누른 건지 가르려고 남긴다. 무료 결과 한 번에 한 번만.
+  const payBox = useRef<HTMLDivElement | null>(null);
   const [dayStem, setDayStem] = useState<Stem | null>(null);
   const [sheet, setSheet] = useState(false);
   const [paid, setPaid] = useState<{ data: Report2027Data; text: Report2027Text; chart?: Report2027Chart } | null>(null);
@@ -159,6 +162,19 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
   // 운영자 계정으로 로그인해 있으면 서버가 알려 준다 — 결제 없이 여는 버튼을 하나 더 보인다
   const [admin, setAdmin] = useState(false);
   const resultRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = payBox.current;
+    if (!teaser || !el || typeof IntersectionObserver === "undefined") return;
+    // 칸의 3분의 1이 보이면 본 것으로 친다 — 칸이 화면보다 길어서 전부 들어오는 일은 없다
+    const io = new IntersectionObserver(es => {
+      if (!es.some(e => e.isIntersecting)) return;
+      io.disconnect();
+      track("saju_paybox_view", ev(pw, "report2027", { reading: "page", place: "report" }));
+    }, { threshold: 0.33 });
+    io.observe(el);
+    return () => io.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [teaser]);
   // 기억해 둔 생일로 채운 그대로면 칸 가운데 시각 대신 실제 시·분·지역·자시 규칙으로 계산한다 — 종합 풀이와 같은 원국이 나오게 (2026-12-24 엔진 일치 검사).
   // 생일이나 시간을 손대면 지운다
   const exact = useRef<RememberedBirth | null>(null);
@@ -436,7 +452,7 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
           <DomainYear rows={teaser.domainYear} />
 
           {/* 새해 운세 — 이 화면에서 하나뿐인 테두리 칸 */}
-          <div style={{ marginTop: HANJI.sectionPad, background: HANJI.paperLight, border: `1px solid ${HANJI.ruleStrong}`, padding: "28px 22px 24px",
+          <div ref={payBox} style={{ marginTop: HANJI.sectionPad, background: HANJI.paperLight, border: `1px solid ${HANJI.ruleStrong}`, padding: "28px 22px 24px",
             boxShadow: `0 0 0 4px ${HANJI.paperLight}, 0 0 0 5px ${HANJI.rule}, 0 14px 34px rgba(31,27,23,0.12)` }}>
             <p style={{ ...HANJI_TYPE.title, margin: 0 }}>새해 운세에서 더 보는 것</p>
             <div style={{ marginTop: 12 }}>
