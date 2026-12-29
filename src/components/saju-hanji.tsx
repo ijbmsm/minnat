@@ -366,7 +366,7 @@ export function HanjiPaper({ wide = false, children }: { wide?: boolean; childre
   return (
     <div data-theme="light" style={{ ...HANJI_VARS, background: T.paperDeep, color: T.ink }}>
       <div style={{ maxWidth: wide ? 1152 : T.pageMax, margin: "0 auto", boxSizing: "border-box", background: HANJI_PAPER, boxShadow: "0 0 60px rgba(31,27,23,0.10)", padding: "8px 22px 72px" }}
-        className="min-[761px]:!px-10">
+        className="hj-paper-col min-[761px]:!px-10">
         {children}
       </div>
     </div>

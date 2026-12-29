@@ -176,7 +176,9 @@ function LifeGraph({ points, domain, birthYear, thisYear, m }: {
 
 const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
 
-function MonthCalendar({ days, domain, today, sel, onSel, m }: {
+function MonthCalendar({ days, domain, today, sel, onSel, m, full = false }: {
+  /** 달력 혼자 한 줄을 다 쓴다 — PC 에서 칸을 정사각형으로 두면 한 칸이 90px 넘게 커진다 */
+  full?: boolean;
   days: FlowPoint[]; domain: FlowDomain; today: number | null; sel: number; onSel: (d: number) => void; m: boolean;
 }) {
   const hj = useContext(HanjiCtx);
@@ -198,7 +200,7 @@ function MonthCalendar({ days, domain, today, sel, onSel, m }: {
           return (
             <button key={p.key} type="button" onClick={() => onSel(p.day!)} aria-pressed={on}
               aria-label={`${p.month}월 ${p.day}일 ${TONE_WORD[tone]}${star ? ', 이달 가장 높은 날' : ''}${isToday ? ', 오늘' : ''}`}
-              style={{ aspectRatio: '1 / 1', minHeight: 40, border: on ? `2px solid ${INK.gold}` : isToday ? `1px solid ${INK.ink70}` : toneFill(tone, INK.ink).border,
+              style={{ ...(full && !m ? { height: 58 } : { aspectRatio: '1 / 1' }), minHeight: 40, border: on ? `2px solid ${INK.gold}` : isToday ? `1px solid ${INK.ink70}` : toneFill(tone, INK.ink).border,
                 borderRadius: hj ? 2 : 2, cursor: 'pointer', padding: 0, position: 'relative',
                 // 칸과 아래 범례가 같은 함수로 칠한다 — 따로 칠해서 "좋음" 칸이 범례의 "조심" 만큼 연했다 (2026-12-24 사용자 비평)
                 background: toneFill(tone, INK.ink).background,
@@ -482,6 +484,10 @@ export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m, initialDomain 
   const v = thisYear.scores[domain];
 
   const pad = m ? '18px 16px' : '22px 26px';
+  // 두 칸으로 나누는 것은 짝이 둘 다 있을 때만 — 하나만 쓰는 화면(오늘의 달력, 연애·직업의 10년·열두 달)에서는
+  // 오른쪽 칸이 빈 채로 남아 그림이 왼쪽 반에만 붙어 있었다 (2026-12-29 사용자: "배치가 서로 안 맞는다")
+  const pairGrid = (both: boolean): React.CSSProperties => (wide && both
+    ? { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 16, alignItems: 'start' } : { display: 'contents' });
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: m ? 12 : 16 }}>
       {sexIn && has('dogam') && <DogamEntry compact />}
@@ -521,7 +527,7 @@ export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m, initialDomain 
       </Panel>}
 
       {/* PC 넓은 화면 — 10년·인생 그래프, 열두 달·달력을 두 칸씩 나란히 (세로로만 길던 것) */}
-      <div style={wide ? { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 16, alignItems: 'start' } : { display: 'contents' }}>
+      <div style={pairGrid(has('decade') && has('life') && lifeShown.length >= 2)}>
       {/* ② 앞으로 10년 */}
       {has('decade') && <Panel style={{ padding: pad }}>
         <Title mark="十年" sub="막대를 누르면 그해 이유가 보여요. ★는 점수가 가장 높은 두 해예요.">{`앞으로 10년 · ${FLOW_DOMAIN_LABEL[domain]}`}</Title>
@@ -553,7 +559,7 @@ export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m, initialDomain 
       )}
       </div>
 
-      <div style={wide ? { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 16, alignItems: 'start' } : { display: 'contents' }}>
+      <div style={pairGrid(has('months') && has('days'))}>
       {/* ④ 열두 달 */}
       {has('months') && <Panel style={{ padding: pad }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
@@ -601,7 +607,7 @@ export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m, initialDomain 
       {/* ⑤ 이달 운세 달력 */}
       {has('days') && <Panel style={{ padding: pad }}>
         <Title mark="日辰" sub="날마다 그날 기운(일진)과 내 사주가 맞는 정도예요. 날짜를 누르면 이유가 보여요.">{`${now.year}년 ${now.month}월 달력 · ${FLOW_DOMAIN_LABEL[domain]}`}</Title>
-        <MonthCalendar days={days} domain={domain} today={now.day} sel={selD.day!} onSel={setSelDay} m={m} />
+        <MonthCalendar days={days} domain={domain} today={now.day} sel={selD.day!} onSel={setSelDay} m={m} full={!has('months')} />
         <div style={{ marginTop: 12, paddingTop: 12, borderTop: `1px solid ${INK.hair}` }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
             <b style={{ fontFamily: SERIF, fontSize: 16, color: INK.ink }}>{selD.month}월 {selD.day}일{selD.day === now.day ? ' (오늘)' : ''}</b>
@@ -614,7 +620,7 @@ export function FlowTab({ fp, sex: sexIn, applyHapHwa = false, m, initialDomain 
       </div>
 
 
-      <p style={{ margin: '2px 4px 0', fontFamily: SANS, fontSize: 12, color: INK.ink45, lineHeight: 1.6, wordBreak: 'keep-all' }}>
+      <p style={{ margin: hj ? '2px 0 0' : '2px 4px 0', fontFamily: SANS, fontSize: 12, color: INK.ink45, lineHeight: 1.6, wordBreak: 'keep-all' }}>
         점수는 타고난 사주와 그해·그달·그날 기운이 얼마나 맞는지 계산한 참고값이에요. 같은 사주면 언제 봐도 같은 숫자가 나와요.
         풀이에서 말하는 좋은 해도 이 계산에서 나와요.
       </p>
