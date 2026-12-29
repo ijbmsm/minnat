@@ -18,6 +18,7 @@ import { BirthDateInput } from "./saju-birth-input";
 import { GoldButton } from "./saju-compat-ui";
 import { CheckoutSheet, ExitAsk, WHY_NOT, WHY_NOT_COPY, alreadyAsked, ev, markAsked, usePaywall } from "./saju-paywall";
 import { Report2027Book, Report2027Frame, Report2027Together } from "./saju-2027-report";
+import { Report2027SamplePeek } from "./saju-2027-sample-peek";
 import { HanjiRidge } from "./saju-hanji";
 import { SajuAccent } from "./saju-ui";
 import { HanjiCtx, HanjiPanel } from "./saju-hanji-panel";
@@ -540,6 +541,7 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
                 );
               })}
             </div>
+            <Report2027SamplePeek />
             <div style={{ marginTop: 18 }}>
               <GoldButton pay onClick={() => {
                 track("saju_unlock_click", ev(pw, "report2027", { reading: "page", place: "report", situation: situation ?? "none" }));
