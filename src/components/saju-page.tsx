@@ -2182,7 +2182,8 @@ function FullResultView({ result, cachedSections, cachedOldVoice = false, onRead
  * 결과 화면이 서 있는 동안 아래 안내 칸(SajuGuide — 입력 화면에 맞춘 1152 폭)을 결과와 같은 720 기둥으로 좁힌다.
  * 안내는 서버가 그려서 결과가 떴는지 모른다. 넓은 채로 두면 본문보다 양옆으로 튀어나왔다 (2026-12-29 사용자: "배치가 서로 안 맞는다")
  */
-const GUIDE_AS_COLUMN_CSS = `div.hj-paper-col{max-width:${HANJI.pageMax}px!important;padding-left:${HANJI.gutter}px!important;padding-right:${HANJI.gutter}px!important}`;
+// 안쪽 여백은 Tailwind 의 !px-10(40)이 이겨서(레이어 안의 important 가 더 세다) 글을 그 차이만큼 바깥으로 당겨 본문 시작선에 맞춘다
+const GUIDE_AS_COLUMN_CSS = `div.hj-paper-col{max-width:${HANJI.pageMax}px!important}@media(min-width:761px){div.hj-paper-col>*{margin-left:-${40 - HANJI.gutter}px!important;margin-right:-${40 - HANJI.gutter}px!important}}`;
 
 /** 표지 왼쪽 위 작은 한자 — 무슨 풀이인지. 곁에 한글 이름(표지 부제)을 같이 둔다 */
 const TOPIC_KICKER: Record<ReadingType, string> = { full: '綜合四柱', today: '今日四柱', love: '戀愛運', career: '職業財物' };
