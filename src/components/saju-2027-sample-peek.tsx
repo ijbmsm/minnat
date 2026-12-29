@@ -27,7 +27,7 @@ export function Report2027SamplePeek() {
       ))}
       {p.todo && (
         <p style={{ ...HANJI_TYPE.body, margin: "10px 0 0" }}>
-          <b style={{ color: HANJI.seal }}>할 것</b> · {p.todo}
+          <b style={{ color: HANJI.ink }}>할 것</b> · {p.todo}
         </p>
       )}
     </div>
