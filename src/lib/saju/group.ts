@@ -15,8 +15,6 @@ import { ashtakoota, type KundaliMatch, type MoonFacts } from './kundali';
 export const GROUP_MIN = 3;
 export const GROUP_MAX = 8;
 export const GROUP_TTL_DAYS = 30;
-/** 내 결과에서 "단톡방 궁합"을 누르면 생일을 sessionStorage 여기에 넣어 두고 온다 (주소에는 안 싣는다) */
-export const GROUP_ME_KEY = 'saju:group-me';
 
 /** 방에 들어온 한 사람 — 화면·계산에 쓰는 것만 (생년월일 없음) */
 export interface GroupMember {

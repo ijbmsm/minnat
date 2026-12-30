@@ -28,6 +28,11 @@ import type { RoastGroup } from "@/lib/saju/roast";
 import { FlowTab, ImportantDayCard } from "./saju-flow";
 import { rememberMyChart, TodayLuckCard } from "./saju-dogam";
 import { loadRemembered, rememberBirth, forgetBirth, rememberedLabel, type RememberedBirth } from "@/lib/saju/remember";
+import { call } from "@/lib/saju/call";
+import { SavedLoadFailed } from "@/components/saju-load-failed";
+import { calcErrorText, loadSeolgi } from "@/lib/saju/seolgi-client";
+import { resumeReading, writeReading } from "@/lib/saju/write-client";
+import { clearView, loadDraft, loadView, loginToView, openToday, saveDraft, saveGroupMe, saveView, todayState, type ReadingKind } from "@/lib/saju/viewing";
 import { yearFlow as flowYears, flowInputFromChart, flowPeaks, dayPillarOf, dayFlow } from "@/lib/saju/flow";
 import { DAY_TITLE, DAY_RELATION_REASON, roundShares } from "@/lib/saju/verdict";
 import { NATAL_FEATURES, type ResultTab } from "@/lib/saju/features";
@@ -65,7 +70,6 @@ import { sectionsVersion } from "@/lib/saju/reading-share";
 import type { RichData } from "./saju-rich";
 import { yearFlow, SIPSHIN_PLAIN as SIPSHIN_PLAIN_TAB, SINSAL_PLAIN, uniqueSinsal, relationSinsal } from "@/lib/saju/plain-flow";
 import type { LuckyCard } from "@/lib/saju/lucky";
-import { GROUP_ME_KEY } from "@/lib/saju/group";
 import { wrappedCode, wrappedOf, wrappedPagePath, WRAPPED_MINE_KEY } from "@/lib/saju/wrapped";
 
 // CSS 변수로 폰트 참조 (layout.tsx에서 next/font/google로 로드)
@@ -338,16 +342,6 @@ const OVERSEAS_CITIES: { label: string; lon: number }[] = [
   { label: '프랑크푸르트', lon: 8.7  }, { label: '두바이',  lon: 55.3  },
 ];
 
-// ── seolgi.json 로더 ──
-let seolgiCache: SeolgiIndex | null = null;
-async function loadSeolgi(): Promise<SeolgiIndex> {
-  if (seolgiCache) return seolgiCache;
-  const res = await fetch("/seolgi.json");
-  const rows: SeolgiRow[] = await res.json();
-  seolgiCache = buildSeolgiIndex(rows);
-  return seolgiCache;
-}
-
 // ── 타입 ──
 interface BirthParams {
   year: number; month: number; day: number;
@@ -435,7 +429,9 @@ const POS_LABEL = { jeongi: '정기', junggi: '중기', yeogi: '여기' } as con
 type ReadingType = 'full' | 'today' | 'love' | 'career';
 
 // ── AI 해석 컴포넌트 ──
-function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoice = false, onReadingId, onShare, onShareReading, onSections, hanji, actionsSlot, onNeedLogin }: {
+function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoice = false, onReadingId, onShare, onShareReading, onSections, hanji, actionsSlot, onNeedLogin, keep = false }: {
+  /** 로그인 없이 받은 오늘의 해설을 이 탭에 남긴다 — 계정에 저장되지 않아, 안 남기면 뒤로 갔다 온 사람이 글을 잃는다 */
+  keep?: boolean;
   /** 서버가 로그인을 요구했을 때 (로그인 없는 오늘의 사주를 오늘 이미 한 번 봤다) — 화면이 로그인 안내로 바꾼다 */
   onNeedLogin?: (used: boolean) => void;
   /** 풀이 끝 버튼 줄(다 읽었어요)을 그릴 자리. 주면 그 자리에 그린다 — 풀이 아래에 계산 편이 이어지는 화면에서 맨 끝으로 보내려고. 안 주면 풀이 바로 아래 */
@@ -454,8 +450,11 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
   /** 한지 계산값 — 편마다 붙는 그림(오행 원·책력·대운 두루마리)과 처방 칸이 여기서 나온다 */
   hanji: HanjiData;
 }) {
+  const [kept] = useState(() => (keep && birth ? todayState(birth).kept as ReadingResponse | null : null));
+  // 화면을 떠났으면 더 묻지도 그리지도 않는다
+  const alive = useRef(true);
   const [reading, setReading] = useState<ReadingResponse | null>(
-    cachedSections ? { cacheKey: '', cached: true, sections: cachedSections, tier: 'free', cautions: [] } : null
+    kept ? kept : cachedSections ? { cacheKey: '', cached: true, sections: cachedSections, tier: 'free', cautions: [] } : null
   );
   useEffect(() => { if (reading) onSections?.(reading.sections); }, [reading]); // eslint-disable-line react-hooks/exhaustive-deps
   const [loading, setLoading] = useState(false);
@@ -494,122 +493,48 @@ function ReadingTab({ birth, initialType = 'full', cachedSections, cachedOldVoic
     setReading(data);
     track('saju_reading_view', { type: initialType, cached: data.cached });
     if (data.readingId) onReadingId?.(data.readingId);
-  };
-
-  /**
-   * 서버가 저장할 때까지 몇 초마다 확인한다. 새로 쓰지도, 크레딧을 쓰지도 않는다.
-   * before: 다시 풀이받기처럼 예전 글이 이미 있으면 그 첫 문단 — 바뀔 때까지 기다린다.
-   * 서버가 "쓰는 중 아님" 을 두 번 연속 말하면(실패로 끝남) 그만 기다린다.
-   */
-  const waitSaved = async (payload: object, since: string, before?: string): Promise<{ data: ReadingResponse; tries: number } | null> => {
-    let idle = 0;
-    for (let i = 0; i < 40; i++) {
-      await new Promise(r => setTimeout(r, 4000));
-      try {
-        const p = await fetch('/api/saju/reading', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ...payload, peek: true, since }),
-        });
-        if (p.status === 200) {
-          const data = await p.json() as ReadingResponse;
-          if (before && data.sections[0]?.body === before) continue;
-          return { data, tries: i + 1 };
-        }
-        if (p.status === 202) {
-          const j = await p.json().catch(() => ({})) as { generating?: boolean };
-          if (j.generating === false) { if (++idle >= 2) return null; } else idle = 0;
-        }
-      } catch { /* 연결이 아직 불안정 — 다음 확인으로 */ }
-    }
-    return null;
+    else if (keep && birth) openToday(birth, data as ReadingResponse & Record<string, unknown>);
   };
 
   // quiet: 덜 쓰인 편(pending)을 기다리며 다시 받을 때 — 로딩 화면으로 바꾸지 않고 보던 글을 그대로 둔다
   const load = useCallback(async (refresh = false, quiet = false) => {
     if (!birth) { setErr('친구가 공유한 풀이예요. 내 사주를 보려면 아래에 생일을 넣어 주세요.'); return; }
     if (!quiet) { setLoading(true); setErr(null); setLimitNote(null); setResumed(false); }
-    const payload = payloadOf(birth);
-    const since = new Date().toISOString();
     const before = reading?.sections[0]?.body;
-    try {
-      let res: Response;
-      try {
-        res = await fetch('/api/saju/reading', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ...payload, refresh }),
-        });
-      } catch (netErr) {
-        // 휴대폰·앱 안 브라우저는 30초 넘게 기다리는 요청을 끊기도 한다 (화면엔 "Failed to fetch").
-        // 서버는 끝까지 써서 저장하므로, 새로 쓰지 않고 저장된 결과를 기다려 이어서 보여 준다.
-        const got = await waitSaved(payload, since, refresh ? before : undefined);
-        if (!got) throw netErr;
-        track('saju_reading_resume', { type: initialType, tries: got.tries });
-        show(got.data);
-        return;
-      }
-      if (res.status === 409) {
-        // 같은 풀이를 이미 쓰고 있다 (새로고침·재진입 뒤 다시 누름) — 두 번 쓰지 않고 그 결과를 기다린다
-        setResumed(true);
-        const got = await waitSaved(payload, since, before);
-        if (!got) throw new Error('풀이가 아직 끝나지 않았어요. 잠시 뒤 다시 시도를 눌러 주세요.');
-        track('saju_reading_resume', { type: initialType, tries: got.tries, via: 'busy' });
-        show(got.data);
-        return;
-      }
-      if (!res.ok) {
-        const j = await res.json().catch(() => ({})) as { error?: string; message?: string; reason?: string; earn?: { key: string; text: string }[] };
-        if (res.status === 401 && onNeedLogin) { onNeedLogin(j.reason === 'anon_used'); return; }
-        if (res.status === 402) {
-          track('saju_credit_zero', { type: initialType });
-          setCreditZero({ earn: j.earn ?? [] });
-          return;
-        }
-        if (res.status === 429 && j.error === 'daily_limit') {
-          setLimitNote(j.message ?? '오늘은 새 풀이를 많이 보셨어요. 내일 다시 열려요.');
-          return;
-        }
-        throw new Error(j.message ?? j.error ?? `HTTP ${res.status}`);
-      }
-      show(await res.json() as ReadingResponse);
-    } catch (e) {
-      // 브라우저 원문 오류("Failed to fetch", "Load failed")는 사람 말로 바꾼다
-      const msg = e instanceof Error ? e.message : '';
-      setErr(e instanceof TypeError || /fetch|network|load failed/i.test(msg)
-        ? '연결이 잠깐 끊겼어요. 다시 시도를 누르면 이어서 받아 올게요.'
-        : (msg || '알 수 없는 오류'));
-    } finally { setLoading(false); setResumed(false); }
+    const { result: r, tries } = await writeReading<ReadingResponse>({
+      url: '/api/saju/reading', payload: { ...payloadOf(birth), refresh }, poll: 'peek', before: refresh ? before : undefined,
+      alive: () => alive.current, onWait: () => { if (alive.current && !quiet) setResumed(true); },
+    });
+    if (!alive.current) return;
+    if (r.ok) {
+      if (tries) track('saju_reading_resume', { type: initialType, tries });
+      show(r.data);
+    } else if (r.kind === 'login' && onNeedLogin) onNeedLogin(r.body.reason === 'anon_used');
+    else if (r.kind === 'credit') {
+      track('saju_credit_zero', { type: initialType });
+      setCreditZero({ earn: Array.isArray(r.body.earn) ? r.body.earn as { key: string; text: string }[] : [] });
+    } else if (r.kind === 'limit') setLimitNote(r.message);
+    else setErr(r.message);
+    setLoading(false); setResumed(false);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reading]);
 
   useEffect(() => {
-    if (!birth) return;
-    if (!cachedSections) { load(); return; }
-    // 저장된 풀이로 들어왔는데 "다시 풀이받기" 를 쓰는 중일 수 있다 (쓰다가 새로고침).
+    alive.current = true;
+    const stop = () => { alive.current = false; };
+    if (!birth || kept) return stop;
+    if (!cachedSections) { void load(); return stop; }
+    // 저장된 풀이로 들어왔는데 새로 쓰는 중일 수 있다 (쓰다가 새로고침).
     // 쓰는 중이면 로딩을 이어서 보여 주고 새 글이 저장되면 바꿔 넣는다.
-    let cancelled = false;
-    (async () => {
-      const payload = payloadOf(birth);
-      const since = new Date().toISOString();
-      try {
-        const p = await fetch('/api/saju/reading', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ...payload, peek: true, since }),
-        });
-        if (p.status !== 202) return;
-        const j = await p.json().catch(() => ({})) as { generating?: boolean };
-        if (!j.generating || cancelled) return;
-        setLoading(true); setResumed(true);
-        const got = await waitSaved(payload, since, cachedSections[0]?.body);
-        if (got && !cancelled) {
-          track('saju_reading_resume', { type: initialType, tries: got.tries, via: 'reenter' });
-          show(got.data);
-        }
-      } catch { /* 저장된 풀이를 그대로 보여 준다 */ }
-      finally { if (!cancelled) { setLoading(false); setResumed(false); } }
-    })();
-    return () => { cancelled = true; };
+    void resumeReading<ReadingResponse>({
+      url: '/api/saju/reading', payload: payloadOf(birth), poll: 'peek', before: cachedSections[0]?.body,
+      alive: () => alive.current, onWait: () => { setLoading(true); setResumed(true); },
+    }).then(got => {
+      if (!alive.current || !got) return;
+      if (got.result.ok) { track('saju_reading_resume', { type: initialType, tries: got.tries, via: 'reenter' }); show(got.result.data); }
+      setLoading(false); setResumed(false);
+    });
+    return stop;
   }, []); // eslint-disable-line
 
   const termTexts = (secs: ReadingSection[]) => secs.map(x => {
@@ -991,10 +916,10 @@ function TodayCompatLine({ todayPillar }: { todayPillar?: ReadingResponse['today
     let alive = true;
     (async () => {
       try {
-        const h = await fetch('/api/saju/history').then(r => r.ok ? r.json() : null) as { items?: SajuHistoryItem[] } | null;
+        const h = await call<{ items?: SajuHistoryItem[] }>('/api/saju/history').then(r => (r.ok ? r.data : null));
         const compat = h?.items?.find(it => it.type === 'compat');
         if (!compat) { if (alive) setPartner(null); return; }
-        const d = await fetch(`/api/saju/readings/${compat.id}`).then(r => r.ok ? r.json() : null) as SavedReading | null;
+        const d = await call<SavedReading>(`/api/saju/readings/${compat.id}`).then(r => (r.ok ? r.data : null));
         if (!alive) return;
         if (!d?.partner?.chart || !d.chart) { setPartner(null); return; }
         setPartner({ name: d.partner.name, branch: d.partner.chart.day.branch, myBranch: d.chart.day.branch, readingId: d.id });
@@ -1265,7 +1190,7 @@ function PreviewGate({ type, onLogin, used = false }: { type: ReadingType; onLog
   const rest = titles.length - free;
   const NUM = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
   const first = free === 1 ? '첫 편' : `앞의 ${NUM[free] ?? free} 편`;
-  const title = used ? '같은 인터넷 연결에서 오늘 이미 한 번 열렸어요'
+  const title = used ? '오늘 무료 풀이를 이미 봤어요. 로그인 없이는 하루에 한 번이에요'
     : rest > 0 ? `내 사주 풀이, ${first}부터 열려요` : `내 사주 풀이 ${titles.length}편이 준비됐어요`;
   return (
     <div style={{ ...HANJI_FRAME, textAlign: 'center' }}>
@@ -1303,15 +1228,12 @@ async function shareInvitePath(birth: BirthParams): Promise<string | null> {
     }
   } catch { /* ignore */ }
   try {
-    const res = await fetch('/api/saju/compat/invite', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ relation: 'friend', person: {
-        year: birth.year, month: birth.month, day: birth.day, hour: birth.hour, minute: birth.minute,
-        sex: birth.sex, longitudeE: birth.longitudeE, dayBoundaryRule: birth.dayBoundaryRule, name: birth.name || undefined,
-      } }),
-    });
-    if (!res.ok) return null;
-    const data = await res.json() as InviteCreateResponse;
+    const r = await call<InviteCreateResponse>('/api/saju/compat/invite', { body: { relation: 'friend', person: {
+      year: birth.year, month: birth.month, day: birth.day, hour: birth.hour, minute: birth.minute,
+      sex: birth.sex, longitudeE: birth.longitudeE, dayBoundaryRule: birth.dayBoundaryRule, name: birth.name || undefined,
+    } } });
+    if (!r.ok) return null;
+    const data = r.data;
     try { sessionStorage.setItem(SHARE_INVITE_KEY, JSON.stringify({ sig, path: data.path, expiresAt: data.expiresAt })); } catch { /* ignore */ }
     track('saju_invite_create', { relation: 'friend', place: 'share_card', open: data.open });
     return data.path;
@@ -1418,20 +1340,14 @@ function FriendInviteSheet({ birth, onClose }: { birth: BirthParams; onClose: ()
 
   async function make(rel: CompatRelation) {
     setRelation(rel); setBusy(true); setErr(null); setInv(null);
-    try {
-      const res = await fetch('/api/saju/compat/invite', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ relation: rel, person: {
-          year: birth.year, month: birth.month, day: birth.day, hour: birth.hour, minute: birth.minute,
-          sex: birth.sex, longitudeE: birth.longitudeE, dayBoundaryRule: birth.dayBoundaryRule, name: birth.name || undefined,
-        } }),
-      });
-      const data = await res.json() as InviteCreateResponse & { error?: string };
-      if (!res.ok) { setErr(data.error ?? '링크를 만들지 못했어요'); return; }
-      track('saju_invite_create', { relation: rel, place: 'result', open: data.open });
-      setInv(data);
-    } catch { setErr('네트워크 오류'); }
-    finally { setBusy(false); }
+    const r = await call<InviteCreateResponse>('/api/saju/compat/invite', { body: { relation: rel, person: {
+      year: birth.year, month: birth.month, day: birth.day, hour: birth.hour, minute: birth.minute,
+      sex: birth.sex, longitudeE: birth.longitudeE, dayBoundaryRule: birth.dayBoundaryRule, name: birth.name || undefined,
+    } } });
+    setBusy(false);
+    if (!r.ok) { setErr(r.message); return; }
+    track('saju_invite_create', { relation: rel, place: 'result', open: r.data.open });
+    setInv(r.data);
   }
   // 열자마자 '친구'로 바로 만들어 둔다 — 보통은 고를 것 없이 보내기만 하면 된다
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2073,7 +1989,7 @@ function FullResultView({ result, cachedSections, cachedOldVoice = false, onRead
       window.location.href = wrappedPagePath(code);
     } },
     ...(onInvite ? [{ label: '단톡방 궁합', action: () => {
-      try { sessionStorage.setItem(GROUP_ME_KEY, JSON.stringify({ year: birth.year, month: birth.month, day: birth.day, name: birth.name })); } catch { /* ignore */ }
+      saveGroupMe({ year: birth.year, month: birth.month, day: birth.day, name: birth.name });
       window.location.href = '/saju/group';
     } }] : []),
   ] : [];
@@ -2337,10 +2253,12 @@ function ClassicResultView({ result, defaultType = 'full', cachedSections, cache
   // "누르지도 않았는데 새로고침되더니 풀이가 됐다" 가 됐다 (2026-12-29 사용자). 출생정보가 없는 공유 화면은 바로 풀이.
   const todayFirst = defaultType === 'today' && !!result.birth;
   // 오늘 풀이를 이미 받아 둔 사람(저장된 풀이로 들어옴)은 버튼 없이 바로 본다 — 다시 쓰는 비용이 없다
-  const [todayOpen, setTodayOpen] = useState(() => !!cachedSections?.length);
+  // 새해 운세나 입력 칸에서 버튼을 누르고 온 사람, 오늘 한 번 열어 본 사람도 바로 본다 (lib/saju/viewing.ts openToday)
+  const [todayOpen, setTodayOpen] = useState(() => !!cachedSections?.length || (defaultType === 'today' && !!result.birth && todayState(result.birth).open));
   const showReading = !todayFirst || todayOpen;
-  const openToday = (via: 'card' | 'tab') => {
+  const showToday = (via: 'card' | 'tab') => {
     setTodayOpen(true);
+    if (result.birth) openToday(result.birth);
     track('saju_today_reading_open', { via });
     setTimeout(() => document.getElementById('saju-today-reading')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
   };
@@ -2390,7 +2308,7 @@ function ClassicResultView({ result, defaultType = 'full', cachedSections, cache
       window.location.href = wrappedPagePath(code);
     } },
     ...(onInvite ? [{ label: '단톡방 궁합', action: () => {
-      try { sessionStorage.setItem(GROUP_ME_KEY, JSON.stringify({ year: birth.year, month: birth.month, day: birth.day, name: birth.name })); } catch { /* ignore */ }
+      saveGroupMe({ year: birth.year, month: birth.month, day: birth.day, name: birth.name });
       window.location.href = '/saju/group';
     } }] : []),
   ] : [];
@@ -2451,7 +2369,7 @@ function ClassicResultView({ result, defaultType = 'full', cachedSections, cache
 
           {defaultType === 'today' && (
             <TodayDaySection data={data} me={birth ? { sex: birth.sex, applyHapHwa: birth.applyHapHwa } : null}
-              todayOpen={todayOpen} onOpen={() => openToday('card')}
+              todayOpen={todayOpen} onOpen={() => showToday('card')}
               onFlip={() => { track('saju_today_card_flip', { via: 'today' }); }} />
           )}
           {defaultType === 'love' && <LoveSeatSection data={data} sex={birth?.sex ?? null} />}
@@ -2473,7 +2391,7 @@ function ClassicResultView({ result, defaultType = 'full', cachedSections, cache
             {!showReading && (
               <div>
                 <p style={{ ...HANJI_TYPE.strong, margin: 0 }}>에너지·집중·주의 세 편으로 오늘을 자세히 풀어 드려요.</p>
-                <button type="button" onClick={() => openToday('tab')} style={{ ...hanjiButton(false), width: '100%', marginTop: 16 }}>오늘의 사주 풀이 보기</button>
+                <button type="button" onClick={() => showToday('tab')} style={{ ...hanjiButton(false), width: '100%', marginTop: 16 }}>오늘의 사주 풀이 보기</button>
               </div>
             )}
             {showReading && (
@@ -2483,7 +2401,7 @@ function ClassicResultView({ result, defaultType = 'full', cachedSections, cache
                   ? <PreviewGate type={defaultType} onLogin={() => onLogin?.()} used={needLogin === 'used'} />
                   : <ReadingTab birth={birth} initialType={defaultType} onNeedLogin={used => setNeedLogin(used ? 'used' : 'closed')}
                       cachedSections={cachedSections} cachedOldVoice={cachedOldVoice} onReadingId={onReadingId} onShare={onShare} onShareReading={shareReading}
-                      onSections={onSections} hanji={data} actionsSlot={tailSlot} />}
+                      keep={!loggedIn && defaultType === 'today'} onSections={onSections} hanji={data} actionsSlot={tailSlot} />}
               </div>
             )}
           </div>
@@ -2640,9 +2558,6 @@ function withIeyo(word: string): string {
   return word + (hasFinal ? '이에요' : '예요');
 }
 
-// 결과 복원용 — 출생정보는 URL 이 아니라 여기에 둔다 (개인정보를 쿼리스트링에 싣지 않는다)
-const RESULT_KEY = 'saju:result-birth';
-
 // ── 폼 기본값 ──
 const FORM_DEFAULTS = {
   name: '', concern: '', loveStatus: '' as '' | LoveStatus,
@@ -2684,6 +2599,8 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
   // 결과 화면임을 URL 로 표시한다. 생년월일·이름은 URL 에 넣지 않는다(개인정보) —
   // 값은 sessionStorage 에 두고 URL 에는 표식만 남겨 뒤로가기·새로고침에서 복원한다.
   const resultParam = searchParams.get('r');
+  /** 결과를 남기는 칸 (lib/saju/viewing.ts) */
+  const viewKind: ReadingKind = fixedType ?? 'full';
   const [formStarted, setFormStarted] = useState(false);
   const [dateErrorShown, setDateErrorShown] = useState(false);
   const [cityOpen, setCityOpen] = useState(false);
@@ -2699,6 +2616,9 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
   const [error, setError]   = useState<string | null>(null);
   // readingId로 직접 진입 시 첫 렌더부터 loading=true — 폼 flash 방지
   const [loading, setLoading] = useState(!!initialReadingId);
+  /** 저장된 풀이를 못 불러왔다 — gone: 지웠거나 다른 계정의 풀이라 다시 불러도 없다 */
+  const [loadFail, setLoadFail] = useState<{ gone: boolean; message: string } | null>(null);
+  const [loadAgain, setLoadAgain] = useState(0);
   const [showShare, setShowShare] = useState(false);
   /** 풀이 공유 시트 — 열려 있으면 풀이 글 표식 */
   const [shareReadingV, setShareReadingV] = useState<string | null>(null);
@@ -2724,10 +2644,12 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
     const endpoint = publicApi
       ? `/api/saju/public/${initialReadingId}`
       : `/api/saju/readings/${initialReadingId}`;
-    fetch(endpoint)
-      .then(r => r.ok ? r.json() : null)
-      .then(async (d: SavedReadingLike | null) => {
-        if (!d) { setLoading(false); return; }
+    setLoadFail(null);
+    void call<SavedReadingLike>(endpoint)
+      .then(async r => {
+        // 못 불러온 것을 빈 입력 칸으로 보이면 기록이 사라진 줄 안다
+        if (!r.ok) { setLoadFail({ gone: r.kind === 'missing', message: r.message }); setLoading(false); return; }
+        const d = r.data;
         if (d.ai_sections) { setCachedSections(d.ai_sections); setCachedOldVoice(isOldVoice(d.engine_version)); }
         if (d.type) setSavedType(d.type);
 
@@ -2756,20 +2678,18 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
         }
         setResult(buildUIResult(fp, birthParams));
       })
-      .catch(() => {})
+      .catch(e => setLoadFail({ gone: false, message: calcErrorText(e) }))
       .finally(() => setLoading(false));
-  }, [initialReadingId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [initialReadingId, loadAgain]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (initialReadingId) return; // readingId 있으면 폼 복원 불필요
-    // 다른 화면에서 생일을 넘겨받았으면(로그인하고 돌아옴) 프로필·기억해 둔 생일로 여는 길은 쓰지 않는다 — 늦게 온 프로필이 넘겨받은 결과를 덮는다
-    let handedOver = false;
-    try { handedOver = !!sessionStorage.getItem('saju:pending-compute'); } catch { /* ignore */ }
-    let pending: { year:number; month:number; day:number; hour:number|null; minute:number; sex:'male'|'female'; longitudeE:number; dayBoundaryRule:'midnight'|'zi_hour'; applyHapHwa:boolean; name?:string; concern?:string } | null = null;
+    // 결과 주소로 열렸으면(로그인하고 돌아옴·다른 화면에서 넘어옴) 아래의 효과가 그 결과를 연다 — 늦게 온 프로필이 덮지 않게
+    const handedOver = !!resultParam && !!loadView(viewKind);
     try {
-      const saved = sessionStorage.getItem('saju:form');
+      const saved = loadDraft();
       if (saved) {
-        setForm(f => ({ ...f, ...JSON.parse(saved) }));
+        setForm(f => ({ ...f, ...saved }));
       } else if (!loggedIn) {
         // 로그인 안 한 사람: 이 기기에 기억해 둔 생일로 채운다. 오늘의 사주는 바로 연다 (로그인한 사람과 같게)
         const r = loadRemembered();
@@ -2825,23 +2745,7 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
             }
           }).catch(() => {});
       }
-      const raw = sessionStorage.getItem('saju:pending-compute');
-      if (raw) {
-        sessionStorage.removeItem('saju:pending-compute');
-        pending = JSON.parse(raw);
-      }
     } catch { /* ignore */ }
-
-    if (pending) {
-      const p = pending;
-      setError(null); setLoading(true);
-      loadSeolgi().then(index => {
-        const fp = computeFourPillars(index, fromKST(p.year, p.month, p.day, p.hour, p.minute ?? 0, p.longitudeE, p.dayBoundaryRule ?? 'midnight'), p.sex);
-        setResult(buildUIResult(fp, { year:p.year, month:p.month, day:p.day, hour:p.hour, minute:p.minute??0, sex:p.sex, longitudeE:p.longitudeE, dayBoundaryRule:p.dayBoundaryRule??'midnight', applyHapHwa:p.applyHapHwa??false, name:p.name, concern:p.concern }));
-      }).catch(err => {
-        setError(`계산 오류: ${err instanceof Error ? err.message : '알 수 없는 오류'}`);
-      }).finally(() => setLoading(false));
-    }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 결과가 그려지면 맨 위로 — 폼 하단에서 제출하면 결과 중간에 떨어져 원국을 못 보고 지나친다.
@@ -2855,18 +2759,14 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
     if (initialReadingId || publicApi) return;
     if (!resultParam) { setResult(null); setCachedSections(null); return; }
     if (result) return;
-    let birth: BirthParams | null = null;
-    try {
-      const raw = sessionStorage.getItem(RESULT_KEY);
-      if (raw) birth = JSON.parse(raw) as BirthParams;
-    } catch { /* ignore */ }
+    const birth: BirthParams | null = loadView(viewKind)?.person ?? null;
     if (!birth) { router.replace(`/saju/${fixedType ?? 'full'}`, { scroll: false }); return; }
     const b = birth;
     setLoading(true);
     loadSeolgi()
       .then(index => setResult(buildUIResult(
         computeFourPillars(index, fromKST(b.year, b.month, b.day, b.hour, b.minute, b.longitudeE, b.dayBoundaryRule), b.sex), b)))
-      .catch(err => setError(`계산 오류: ${err instanceof Error ? err.message : '알 수 없는 오류'}`))
+      .catch(err => setError(calcErrorText(err)))
       .finally(() => setLoading(false));
   }, [resultParam]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -2942,7 +2842,7 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
     }
 
     const longitudeE = getLongitude();
-    try { sessionStorage.setItem('saju:form', JSON.stringify(form)); } catch { /* ignore */ }
+    saveDraft(form);
     track('saju_form_submit', { type: selectedType, logged_in: loggedIn });
 
     // 출생 정보 프로필에 자동 저장 (fire-and-forget, 로그인 시에만 의미 있음)
@@ -2964,7 +2864,8 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
       name: form.name.trim() || undefined, concern: form.concern.trim() || undefined,
       loveStatus: selectedType === 'love' && form.loveStatus ? form.loveStatus : undefined,
     };
-    try { sessionStorage.setItem(RESULT_KEY, JSON.stringify(birthParams)); } catch { /* ignore */ }
+    // 입력하고 버튼을 누른 사람은 해설까지 바로 본다. 기억해 둔 생일로 저절로 열린 재방문은 버튼을 둔다 (openRemembered)
+    if (viewKind === 'today') openToday(birthParams); else saveView(viewKind, { person: birthParams });
     // 다음에 와도 다시 치지 않게 이 기기에 기억한다 (고민은 빼고). 로그인한 사람도 같이 — 로그아웃해도 남게
     // 연애 상황은 사람의 것이라 같이 기억한다 — 다른 풀이를 볼 때 지워지지 않게 앞서 고른 값을 이어 둔다
     rememberBirth({ ...birthParams, love: form.loveStatus || loadRemembered()?.love });
@@ -2978,7 +2879,7 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
       // 히스토리에 결과 상태를 남긴다 — 다른 페이지 갔다 뒤로 오면 결과가 그대로 뜬다.
       if (fixedType) router.push(`/saju/${fixedType}?r=1`, { scroll: false });
     } catch (err) {
-      setError(`계산 오류: ${err instanceof Error ? err.message : '알 수 없는 오류'}`);
+      setError(calcErrorText(err));
     } finally { setLoading(false); }
   }
 
@@ -2989,7 +2890,7 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
       longitudeE: r.longitudeE, dayBoundaryRule: r.dayBoundaryRule, applyHapHwa: r.applyHapHwa, name: r.name,
     };
     setError(null); setLoading(true);
-    try { sessionStorage.setItem(RESULT_KEY, JSON.stringify(bp)); } catch { /* ignore */ }
+    if (viewKind === 'today' && (via === 'button' || todayState(bp).open)) openToday(bp); else saveView(viewKind, { person: bp });
     try {
       const index = await loadSeolgi();
       const fp = computeFourPillars(index, fromKST(bp.year, bp.month, bp.day, bp.hour, bp.minute, bp.longitudeE, bp.dayBoundaryRule), bp.sex);
@@ -2997,7 +2898,7 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
       track('saju_result_view', { type: selectedType, logged_in: loggedIn, pillar: `${fp.day.stem}${fp.day.branch}`, remembered: via });
       if (fixedType) router.push(`/saju/${fixedType}?r=1`, { scroll: false });
     } catch (err) {
-      setError(`계산 오류: ${err instanceof Error ? err.message : '알 수 없는 오류'}`);
+      setError(calcErrorText(err));
     } finally { setLoading(false); }
   }
 
@@ -3005,17 +2906,15 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
     forgetBirth();
     setRemembered(null);
     setForm(FORM_DEFAULTS);
-    try { sessionStorage.removeItem('saju:form'); } catch { /* ignore */ }
     track('saju_remember_forget', { type: selectedType });
   }
 
-  // 비로그인 → 로그인 후 재입력 없이 이어가기: 출생정보를 pending-compute 에 넣고 로그인으로
+  // 비로그인 → 로그인하고 오면 보던 결과 주소로 돌아온다. 뒤로 와도 같은 주소라 그대로 있다
   function handleLogin() {
     if (!result?.birth) return;
     track('saju_login_prompt', { type: selectedType });
-    try { sessionStorage.setItem('saju:pending-compute', JSON.stringify(result.birth)); } catch { /* ignore */ }
-    const next = fixedType ? `/saju/${fixedType}` : '/saju/full';
-    router.push(`/auth/login?next=${encodeURIComponent(next)}`);
+    if (viewKind === 'today') openToday(result.birth); else saveView(viewKind, { person: result.birth });
+    router.push(loginToView(viewKind));
   }
 
   function handleReadingId(id: string) {
@@ -3026,13 +2925,15 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
       if (fixedType === 'today') {
         // 읽는 자리에서 글만 채운다 — router.replace 는 다른 라우트라 화면이 통째로 새로 뜨고 맨 위로 올라간다 (2026-12-29 사용자).
         // r=1 과 세션의 생일을 같이 남겨서, 다른 페이지에 갔다 뒤로 와도 결과가 그대로 선다. 새로고침하면 저장된 풀이 주소로 열린다.
-        try { if (result?.birth) sessionStorage.setItem(RESULT_KEY, JSON.stringify(result.birth)); } catch { /* ignore */ }
+        if (result?.birth) openToday(result.birth);
         window.history.replaceState(null, '', `/saju/today/${id}?r=1`);
         return;
       }
       router.replace(`/saju/${fixedType}/${id}`);
     }
   }
+
+  if (!result && initialReadingId && loadFail) return <SavedLoadFailed gone={loadFail.gone} message={loadFail.message} onRetry={() => setLoadAgain(n => n + 1)} />;
 
   // readingId 복원 중 — 폼 대신 스피너
   if (!result && initialReadingId && loading) {
@@ -3076,7 +2977,7 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
             setResult(null); setCachedSections(null); setEngineChanged(false);
             // 새로 볼 사주에 앞 풀이의 id 가 남으면 공유 시트가 앞 풀이를 연다
             setCurrentReadingId(null);
-            try { sessionStorage.removeItem(RESULT_KEY); } catch { /* ignore */ }
+            clearView(viewKind);
             if (fixedType) router.replace(`/saju/${fixedType}`, { scroll: false });
           }}
           onShare={() => { track('saju_share_click', { type: selectedType }); setShowShare(true); }}

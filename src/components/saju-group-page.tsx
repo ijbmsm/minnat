@@ -5,6 +5,9 @@
  * 화면은 한지 디자인 (2026-12-24, docs/saju-hanji-spec.md): 먹색 머리 → 입력 → 계산 편들(표식 + 이름 → 한 줄 → 그림 → 설명).
  * 테두리 칸은 "제일 잘 맞는 둘" 하나뿐이다. 계산은 lib/saju/group.ts 그대로.
  */
+import { call } from "@/lib/saju/call";
+import { useConfirm } from "@/components/saju-confirm";
+import { loadGroupMe } from "@/lib/saju/viewing";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -20,7 +23,7 @@ import {
   hanjiButton, hanjiField, hanjiFieldLabel, hanjiFold, tintedAnimal,
 } from "./saju-hanji";
 import { iljuCard } from "@/lib/saju/ilju";
-import { GROUP_ME_KEY, GROUP_MAX, GROUP_MIN, groupResult, groupTitle, type GroupMember, type GroupPair } from "@/lib/saju/group";
+import { GROUP_MAX, GROUP_MIN, groupResult, groupTitle, type GroupMember, type GroupPair } from "@/lib/saju/group";
 import type { GroupView } from "@/lib/saju/group-server";
 import { drinkRoleTitle } from "@/lib/saju/situations";
 import { CaptureMark } from "./saju-capture-mark";
@@ -94,12 +97,8 @@ function MemberForm({ withTitle, heading, button, busy, err, onSubmit }: {
   const [title, setTitle] = useState("");
   const [tried, setTried] = useState(false);
   useEffect(() => {
-    try {
-      const raw = sessionStorage.getItem(GROUP_ME_KEY);
-      if (!raw) return;
-      const b = JSON.parse(raw) as { year: number; month: number; day: number; name?: string };
-      setF({ name: (b.name ?? "").slice(0, 10), year: String(b.year), month: String(b.month), day: String(b.day), hour: "", minute: "" });
-    } catch { /* ignore */ }
+    const b = loadGroupMe();
+    if (b) setF({ name: (b.name ?? "").slice(0, 10), year: String(b.year), month: String(b.month), day: String(b.day), hour: "", minute: "" });
   }, []);
   const ready = f.name.trim() !== "" && !!toPerson(f);
   const gap = { ...hanjiFieldLabel(), margin: "22px 0 6px" };
@@ -317,6 +316,7 @@ export function SajuGroupPage({ group, example }: { group: GroupView | null; isN
   const router = useRouter();
   const [showExample, setShowExample] = useState(false);
   /** 방금 뺀 자리 — 새로고침 응답이 한 박자 늦게 와도 바로 안 보이게 */
+  const [ask, askNode] = useConfirm();
   const [gone, setGone] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -327,15 +327,12 @@ export function SajuGroupPage({ group, example }: { group: GroupView | null; isN
     const person = toPerson(f);
     if (!person) return;
     setBusy(true); setErr(null);
-    try {
-      const res = await fetch("/api/saju/group", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: title.trim() || undefined, name: f.name.trim(), person }) });
-      const data = await res.json() as GroupCreateResponse & { error?: string };
-      if (!res.ok) { setErr(data.error ?? "잠깐 문제가 생겼어요. 다시 눌러 주세요."); return; }
-      saveMine(data.token, { memberId: data.memberId, memberKey: data.memberKey });
-      track("saju_group_create", {});
-      router.push(data.path);
-    } catch { setErr("인터넷 연결이 잠깐 끊겼어요. 다시 눌러 주세요."); }
-    finally { setBusy(false); }
+    const r = await call<GroupCreateResponse>("/api/saju/group", { body: { title: title.trim() || undefined, name: f.name.trim(), person } });
+    setBusy(false);
+    if (!r.ok) { setErr(r.message); return; }
+    saveMine(r.data.token, { memberId: r.data.memberId, memberKey: r.data.memberKey });
+    track("saju_group_create", {});
+    router.push(r.data.path);
   }
 
   // ── 방 만들기 ──
@@ -378,30 +375,26 @@ export function SajuGroupPage({ group, example }: { group: GroupView | null; isN
     const person = toPerson(f);
     if (!person) return;
     setBusy(true); setErr(null);
-    try {
-      const res = await fetch(`/api/saju/group/${token}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: f.name.trim(), person }) });
-      const data = await res.json() as GroupJoinResponse & { error?: string };
-      if (!res.ok) { setErr(data.error ?? "잠깐 문제가 생겼어요. 다시 눌러 주세요."); return; }
-      saveMine(token, { memberId: data.memberId, memberKey: data.memberKey });
-      setMine(readMine());
-      track("saju_group_join", { n: group!.members.length + 1 });
-      router.refresh();
-    } catch { setErr("인터넷 연결이 잠깐 끊겼어요. 다시 눌러 주세요."); }
-    finally { setBusy(false); }
+    const r = await call<GroupJoinResponse>(`/api/saju/group/${token}`, { body: { name: f.name.trim(), person } });
+    setBusy(false);
+    if (!r.ok) { setErr(r.message); return; }
+    saveMine(token, { memberId: r.data.memberId, memberKey: r.data.memberKey });
+    setMine(readMine());
+    track("saju_group_join", { n: group!.members.length + 1 });
+    router.refresh();
   }
 
   async function remove(seat: Seat, mineSeat: boolean, who: string) {
-    if (!confirm(mineSeat ? "이 방에서 내 자리를 뺄까요?" : `${who} 자리를 뺄까요?`)) return;
-    const res = await fetch(`/api/saju/group/${token}`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify(seat) });
-    if (res.ok) {
-      const done = await res.json().catch(() => ({})) as { closed?: boolean };
-      setGone(prev => new Set(prev).add(seat.memberId));
-      if (mineSeat) saveMine(token, null);
-      else updateMine(token, (cur) => ({ ...cur, added: (cur.added ?? []).filter(a => a.memberId !== seat.memberId) }));
-      setMine(readMine());
-      // 마지막 사람이 나가면 방이 지워진다 — 새 방 만들기로
-      if (done.closed) router.replace("/saju/group"); else router.refresh();
-    }
+    if (!await ask({ title: mineSeat ? "이 방에서 내 자리를 뺄까요?" : `${who} 자리를 뺄까요?`, yes: "빼기" })) return;
+    setErr(null);
+    const r = await call<{ closed?: boolean }>(`/api/saju/group/${token}`, { method: "DELETE", body: seat });
+    if (!r.ok) { setErr(r.message); return; }
+    setGone(prev => new Set(prev).add(seat.memberId));
+    if (mineSeat) saveMine(token, null);
+    else updateMine(token, (cur) => ({ ...cur, added: (cur.added ?? []).filter(a => a.memberId !== seat.memberId) }));
+    setMine(readMine());
+    // 마지막 사람이 나가면 방이 지워진다 — 새 방 만들기로
+    if (r.data.closed) router.replace("/saju/group"); else router.refresh();
   }
 
   const n = group.members.length;
@@ -410,6 +403,8 @@ export function SajuGroupPage({ group, example }: { group: GroupView | null; isN
 
   return (
     <Shell title={`${title} 케미`} kicker="團體宮合 · 단톡방 궁합" sub={`${n}/${GROUP_MAX}명 들어왔어요`}>
+      {askNode}
+      {isMember && err && <p role="alert" style={{ ...Y.desc, margin: "0 0 16px", color: ERR }}>{err}</p>}
       {group.expired && (
         <Part first>
           <p style={{ ...Y.body, margin: 0, color: HANJI.ink }}>끝난 방이에요. 새로 만들어서 다시 던져 보세요.</p>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { parsePerson, saveView, viewHref } from "@/lib/saju/viewing";
 
 interface BirthProfile {
   birth_year: number;
@@ -17,21 +18,13 @@ export function TodayButton({ profile }: { profile: BirthProfile }) {
   const router = useRouter();
 
   function go() {
-    try {
-      sessionStorage.setItem('saju:pending-compute', JSON.stringify({
-        year:       profile.birth_year,
-        month:      profile.birth_month,
-        day:        profile.birth_day,
-        hour:       profile.birth_hour,
-        minute:     profile.birth_minute,
-        sex:        profile.birth_sex,
-        longitudeE: profile.birth_longitude,
-        name:       profile.birth_name ?? undefined,
-        dayBoundaryRule: 'midnight',
-        applyHapHwa: false,
-      }));
-    } catch { /* ignore */ }
-    router.push('/saju/today');
+    const person = parsePerson({
+      year: profile.birth_year, month: profile.birth_month, day: profile.birth_day,
+      hour: profile.birth_hour, minute: profile.birth_minute, sex: profile.birth_sex,
+      longitudeE: profile.birth_longitude, name: profile.birth_name ?? undefined,
+    });
+    if (person) saveView('today', { person });
+    router.push(person ? viewHref('today') : '/saju/today');
   }
 
   const today = new Date();

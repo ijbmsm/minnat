@@ -4,6 +4,7 @@
  * 영어·일본어 오늘의 운 — 기기에 기억한 생일이 있으면 그 사람 일간 기준으로, 없으면 폼.
  * 날짜는 그 사람 기기의 오늘(현지 달력)이다. 고정 풀이만 쓴다 (AI 없음).
  */
+import { loadSeolgi } from "@/lib/saju/seolgi-client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { INK } from "@/lib/saju-ink";
@@ -17,7 +18,7 @@ import { DAY_MASTER_INTL } from "@/lib/saju/intl/day-master";
 import { intlToday, RELATION_TEXT, type IntlToday } from "@/lib/saju/intl/reading";
 import { calcIntlSaju, INTL_REMEMBER_KEY, type IntlBirth } from "@/lib/saju/intl/birth";
 import type { Stem } from "@/lib/saju/constants";
-import { IntlBirthForm, loadIntlBirth, loadSeolgi, localToday } from "./intl-saju-app";
+import { IntlBirthForm, loadIntlBirth, localToday } from "./intl-saju-app";
 import { INTL_SERIF } from "./intl-shell";
 
 const body = { color: INK.ink70, fontSize: 15.5, lineHeight: 1.75, margin: "0 0 10px" };

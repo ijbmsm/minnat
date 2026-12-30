@@ -85,7 +85,13 @@ export default function SajuTermsPage() {
             <Li>받는 것: 생년월일·태어난 시각·성별, 적어 준 경우엔 이름과 고민도 받아요. 풀이를 쓰는 데만 써요.</Li>
             <Li>로그인한 경우 풀이 기록이 계정에 저장되고, 마이페이지에서 지울 수 있어요. 이 기기에 기억한 생일은 화면에서 바로 지울 수 있어요.</Li>
             <Li>카드 번호 등 결제 정보는 결제대행사가 처리하고 저희는 저장하지 않아요. 저희는 주문 번호·상품·금액·결제 상태만 남겨요.</Li>
-            <Li>이용 기록은 어떤 화면에서 멈추는지 보려는 통계로만 쓰고, 생년월일이나 이름은 넣지 않아요.</Li>
+            <Li>어디서 막히는지 찾아 고치려고 이용 기록을 모아요. 이 기록에는 생년월일이나 이름을 넣지 않아요.</Li>
+            <Li>
+              이용 기록에는 Google Analytics와 Microsoft Clarity도 써요. Clarity는 누른 곳, 스크롤, 화면 이동을 기록하고, 저희는 이것을 화면으로 다시 보며 불편한 곳을 찾아요.
+              사주 화면의 글자와 입력한 생일·이름·고민은 가린 채로 기록되고, 누른 위치는 보여요. 이 기록은 Google과 Microsoft가 각각 처리해요. 자세한 내용은{" "}
+              <a href="https://policies.google.com/privacy?hl=ko" target="_blank" rel="noopener noreferrer" style={{ textDecoration: "underline", textUnderlineOffset: 3 }}>Google 개인정보처리방침</a>과{" "}
+              <a href="https://privacy.microsoft.com/privacystatement" target="_blank" rel="noopener noreferrer" style={{ textDecoration: "underline", textUnderlineOffset: 3 }}>Microsoft 개인정보처리방침</a>에 있어요.
+            </Li>
             <Li>전자상거래법에 따라 계약·결제 기록은 5년, 소비자 불만 처리 기록은 3년 보관해요.</Li>
           </Ul>
 

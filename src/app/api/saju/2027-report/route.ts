@@ -8,12 +8,13 @@
  *   같은 생일·상황·버전이면 다시 쓰지 않는다 (app_kv 에 30일).
  * 생일은 계산에만 쓰고 저장하지 않는다 — 주문에는 생일의 해시만 있다 (같은 사람인지 맞춰 보는 용도).
  */
+import { GENERATING_BODY } from '@/lib/saju/pipeline';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { checkRateLimit, createLimiter } from '@/lib/ratelimit';
 import { ipHashFrom, isAdmin } from '@/lib/saju/credits';
 import { createClient } from '@/lib/supabase/server';
-import { kvGet, kvSet } from '@/lib/pg-kv';
+import { kvDel, kvGet, kvSet } from '@/lib/pg-kv';
 import { PersonSchema } from '@/lib/saju/compat-server';
 import { MonthlyCapError } from '@/lib/saju/spend';
 import { teaserOf } from '@/lib/saju/report2027';
@@ -103,6 +104,10 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ data: reportDataFor(p, love), text: order.report, chart: report2027Chart(p, love) });
   }
 
+  // 쓰는 중 표시 — 1분쯤 걸려서 끊기거나 새로고침한 화면이 다시 청한다. 없으면 같은 글을 두 번 쓰고 덮어쓴다. 함수가 죽어도 3분 뒤 풀린다
+  const lockKey = `saju:report2027:writing:${order.order_id}`;
+  if (await kvGet(lockKey)) return NextResponse.json(GENERATING_BODY, { status: 409 });
+  await kvSet(lockKey, '1', 180);
   try {
     const love = body.love ?? null;
     const out = await generateReport2027(p, null, body.situation ?? null, love);
@@ -119,5 +124,5 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     if (e instanceof MonthlyCapError) return NextResponse.json({ error: '지금 풀이를 만들 수 없어요. 결제는 그대로 남아 있으니 잠시 뒤 다시 열어 주세요.' }, { status: 503 });
     console.error('[report2027] 생성 실패', e);
     return NextResponse.json({ error: '풀이를 만들지 못했어요. 결제는 그대로 남아 있으니 다시 열어 주세요.' }, { status: 500 });
-  }
+  } finally { await kvDel(lockKey); }
 }

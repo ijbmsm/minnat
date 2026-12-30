@@ -69,7 +69,8 @@ export function isLocalHost(hostname: string): boolean {
   return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]" || hostname.endsWith(".local");
 }
 
-function optedOut(): boolean {
+/** 이 브라우저를 측정에서 빼는가 — 자체 집계와 Clarity 녹화가 같이 쓴다 */
+export function optedOut(): boolean {
   if (isLocalHost(window.location.hostname)) return true;
   let store: Storage | null = null;
   try { store = window.localStorage; } catch { /* 사생활 모드 등 */ }

@@ -46,15 +46,11 @@ export class MonthlyCapError extends Error {
  * 어드민은 세지도 막지도 않는다.
  * DB 장애로 카운트하지 못하면 통과시킨다 — 1차 방어선은 계정당 하루 한 편이다.
  */
-/** 크롤러와 함께 쓰는 월 AI 지출 한도(달러). 2026년 12월은 남은 돈이 약 $15 라 $14. */
-export function aiMonthLimitUsd(now = new Date()): number {
-  const env = Number(process.env.MINNAT_AI_MONTH_USD);
-  if (Number.isFinite(env) && env > 0) return env;
-  return now.getUTCFullYear() === 2026 && now.getUTCMonth() === 11 ? 14 : 125;
-}
-
 /**
- * opts.paid — 돈을 낸 풀이. 호출 수는 세지만 상한(호출 수·월 지출)으로 막지 않는다.
+ * 달러 한도는 두지 않는다 (2026-12-30 사용자 결정). 예전에는 정치 수집기와 한 장부로 월 $14 에서 멈췄는데,
+ * 수집기가 $12.65 를 써서 사주($1.54)의 무료 풀이까지 광고 중에 막혔다.
+ *
+ * opts.paid — 돈을 낸 풀이. 호출 수는 세지만 상한으로 막지 않는다.
  * 무료 사용자가 상한을 먼저 채워도 결제한 사람은 풀이를 받아야 한다 (2026-12-24).
  */
 export async function reserveLLMCall(userId: string | null, opts: { paid?: boolean } = {}): Promise<void> {
@@ -68,13 +64,6 @@ export async function reserveLLMCall(userId: string | null, opts: { paid?: boole
     const r = data as { ok: boolean; count: number } | null;
     if (r && !r.ok) throw new MonthlyCapError(r.count, limit);
     if (opts.paid) return;
-    // 돈 한도 (2026-12-16) — 크롤러와 같은 장부(api_spend)의 이번 달 합계
-    const { data: t } = await createServiceClient().rpc('api_spend_totals', { p_day: new Date().toISOString().slice(0, 10) });
-    const usd = Number((Array.isArray(t) ? t[0] : t)?.month_usd ?? 0);
-    if (usd >= aiMonthLimitUsd()) {
-      console.warn(`[saju spend] 이번 달 AI 지출 $${usd.toFixed(2)} — 월 한도`);
-      throw new MonthlyCapError(r?.count ?? 0, limit);
-    }
     if (!r) return;
     if (r.count === Math.floor(limit * 0.8)) {
       console.warn(`[saju spend] 월 호출 한도 80% 도달 (${r.count}/${limit})`);

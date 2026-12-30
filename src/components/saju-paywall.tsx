@@ -24,6 +24,8 @@ import {
   type GatedReading, type ProductId, type SectionLike,
 } from "@/lib/saju/paywall/catalog";
 import { newOrderId, type PayRequest, type PayResult } from "@/lib/saju/paywall/adapter";
+import { currentPath, loginHref } from "@/lib/login";
+import { ORDER_RE, PAY_END_COPY, dropsOrder, waitForOrder, type PayEnd } from "@/lib/saju/paywall/pay-wait";
 import { PAYAPP_SCRIPT } from "@/lib/saju/paywall/payapp";
 
 /** 결제 창·잠긴 편은 어느 화면에서 뜨든 한지 종이다 (docs/saju-hanji-spec.md §3 hanjiSheet). 값은 HANJI 하나 */
@@ -86,12 +88,8 @@ async function loadPayApp(): Promise<PayAppLite | null> {
   return w.PayApp ?? null;
 }
 
-const ORDER_RE = /^sj_(full|duo|compat)_[a-z0-9]+_[0-9a-f]{12}$/;
-const PAID_WAIT_MS = 4000;
-const PAID_WAIT_TRIES = 150; // 4초 x 150 = 10분 — 문자 링크로 폰에서 결제하는 동안 기다린다
-
 /** 주소에서 ?order= 만 뗀다 (새로고침해도 다시 기다리지 않게) */
-function dropOrderParam() {
+export function dropOrderParam() {
   try {
     const u = new URL(window.location.href);
     u.searchParams.delete("order");
@@ -103,7 +101,7 @@ function dropOrderParam() {
  * 종합·묶음 결제 — 주문을 만들고 이 탭에서 페이앱 결제창을 연다. 결제창으로 넘어가면 이 화면은 떠난다.
  * 돌아오면(redirecturl = 보던 화면 + ?order=) GatedSections 가 결제 확인을 기다렸다가 풀이를 다시 받는다.
  */
-async function payForReading(req: PayRequest, person: PayPerson, onLeave?: () => void): Promise<PayResult> {
+async function payForReading(req: PayRequest, person: PayPerson): Promise<PayResult> {
   // PC 는 작은 새 창 — 누른 이 순간에 먼저 열어 둔다 (lib/saju/paywall/payapp-window.ts)
   const win = openPayWindowEarly();
   const stop = (r: PayResult): PayResult => { closePayWindow(win); return r; };
@@ -125,7 +123,6 @@ async function payForReading(req: PayRequest, person: PayPerson, onLeave?: () =>
   if (!params) return stop({ kind: "failed", reason: "order" });
   const sdk = await loadPayApp().catch(() => null);
   if (!sdk) return stop({ kind: "failed", reason: "sdk_load" });
-  onLeave?.();
   sdk.setDefault("userid", params.userid);
   sdk.setDefault("shopname", params.shopname);
   for (const k of ["goodname", "price", "var1", "feedbackurl", "returnurl", "redirect", "redirecturl", "smsuse", "checkretry"]) if (params[k]) sdk.setParam(k, params[k]);
@@ -143,43 +140,48 @@ function askAdmin(): Promise<boolean> {
   return adminAsk;
 }
 
+/** 결제하고 돌아온 화면의 상태 — null 이면 기다리는 결제가 없다 */
+type PaidReturn = null | "checking" | Exclude<PayEnd, "paid">;
+
 /**
  * 결제하고 돌아온 화면(?order=)에서 결제 확인을 기다린다 — 잠금 상자(GatedSections)와 하루 상한 안내(LimitOffer)가 같이 쓴다.
- * active 가 false 면(이미 열려 있음) 주소의 주문 번호만 지운다.
+ * 기다리는 규칙과 안내 문구는 lib/saju/paywall/pay-wait.ts 하나다. active 가 false 면(이미 열려 있음) 주소의 주문 번호만 지운다.
  */
-function usePaidReturn({ active, reading, pw, onPaid, setWaiting }: {
-  active: boolean; reading: GatedReading; pw: PaywallState; onPaid: () => void; setWaiting: (v: boolean) => void;
-}) {
+function usePaidReturn({ active, reading, pw, onPaid }: { active: boolean; reading: GatedReading; pw: PaywallState; onPaid: () => void }): PaidReturn {
+  const [state, setState] = useState<PaidReturn>(null);
   const onPaidRef = useRef(onPaid);
   onPaidRef.current = onPaid;
   useEffect(() => {
     const order = new URLSearchParams(window.location.search).get("order");
     if (!order || !ORDER_RE.test(order)) return;
     if (!active) { dropOrderParam(); return; } // 이미 열려 있다 (결제가 먼저 확인됨)
-    let stop = false, tries = 0;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    setWaiting(true);
-    const end = () => { dropOrderParam(); setWaiting(false); };
-    const tick = async () => {
-      if (stop) return;
-      tries++;
-      try {
-        const res = await fetch(`/api/pay/payapp/status?order=${encodeURIComponent(order)}`, { cache: "no-store" });
-        if (stop) return;
-        if (res.ok) {
-          const d = await res.json() as { status?: string; product?: ProductId };
-          if (d.status === "paid") {
-            if (d.product && d.product in PRODUCTS) track("saju_pay_success", ev(pw, d.product, { reading, via: "payapp" }));
-            end(); onPaidRef.current(); return;
-          }
-          if (d.status && d.status !== "pending") { end(); return; } // 취소·실패·환불
-        } else if (res.status !== 429 && res.status < 500) { end(); return; } // 내 주문이 아니거나 로그인이 풀림
-      } catch { /* 다음 확인으로 */ }
-      if (tries < PAID_WAIT_TRIES) timer = setTimeout(tick, PAID_WAIT_MS); else setWaiting(false);
-    };
-    void tick();
-    return () => { stop = true; if (timer) clearTimeout(timer); };
+    let alive = true;
+    setState("checking");
+    void waitForOrder(order, { alive: () => alive }).then(r => {
+      if (!r || !alive) return;
+      if (dropsOrder(r.end)) dropOrderParam();
+      if (r.end !== "paid") { setState(r.end); return; }
+      if (r.product && r.product in PRODUCTS) track("saju_pay_success", ev(pw, r.product as ProductId, { reading, via: "payapp" }));
+      setState(null); onPaidRef.current();
+    });
+    return () => { alive = false; };
   }, [active]); // eslint-disable-line react-hooks/exhaustive-deps
+  return state;
+}
+
+/** 결제 확인 안내 — 기다리는 중이거나, 확인되지 않은 까닭과 다음에 할 일 */
+function PaidReturnNote({ state }: { state: PaidReturn }) {
+  if (!state) return null;
+  return (
+    <div role={state === "checking" ? "status" : "alert"} style={{ margin: "8px 0 0", padding: "14px 12px", background: HANJI.paper, display: "flex", flexDirection: "column", gap: 10, alignItems: "center" }}>
+      <p style={{ ...HANJI_TYPE.strong, margin: 0 }}>
+        {state === "checking" ? "결제를 확인하는 중이에요. 폰으로 온 페이앱 문자에서 결제하면 이 화면에서 바로 열려요." : PAY_END_COPY[state]}
+      </p>
+      {(state === "login" || state === "missing") && (
+        <button type="button" style={hanjiButton(false)} onClick={() => { window.location.href = loginHref(currentPath()); }}>{PAY_COPY.loginAgain}</button>
+      )}
+    </div>
+  );
 }
 
 /** 결제 앞뒤의 안내 — 문구는 에이전트 + agy 검토를 거친다 */
@@ -201,23 +203,18 @@ function payFailCopy(reason: string): string {
  * 하루 미리보기 상한에 걸린 화면 — 예전에는 "내일 다시 열려요" 한 줄뿐이라 사려는 사람이 살 방법이 없었다 (2026-12-27 플랜 5 W4).
  * 산 풀이는 상한과 상관없이 전부 쓴다 (서버: 산 풀이는 하루 상한에 세지 않는다).
  */
-export function LimitOffer({ reading, person, onPaid, onLeave }: { reading: GatedReading; person: PayPerson | null; onPaid: () => void; onLeave?: () => void }) {
+export function LimitOffer({ reading, person, onPaid }: { reading: GatedReading; person: PayPerson | null; onPaid: () => void }) {
   const pw = usePaywall();
   const product = PRODUCT_FOR[reading];
   const [checkout, setCheckout] = useState(false);
-  const [waiting, setWaiting] = useState(false);
-  usePaidReturn({ active: true, reading, pw, onPaid, setWaiting });
+  const waiting = usePaidReturn({ active: true, reading, pw, onPaid });
   useEffect(() => { track("saju_lock_view", ev(pw, product, { reading, place: "limit" })); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div style={{ ...HANJI_BOX, padding: "26px 20px 22px", textAlign: "center", display: "flex", flexDirection: "column", gap: 10 }}>
       <ExitAsk product={product} reading={reading} place="limit" />
       <p style={{ ...HANJI_TYPE.title, margin: 0 }}>{PAY_COPY.limitTitle}</p>
       <p style={{ ...HANJI_TYPE.desc, margin: 0 }}>{PAY_COPY.limitDesc}</p>
-      {waiting && (
-        <p role="status" style={{ ...HANJI_TYPE.strong, margin: "8px 0 0", padding: "14px 12px", background: HANJI.paper }}>
-          결제를 확인하는 중이에요. 폰으로 온 페이앱 문자에서 결제하면 이 화면에서 바로 열려요.
-        </p>
-      )}
+      <PaidReturnNote state={waiting} />
       {person && (
         <button type="button" onClick={() => { track("saju_unlock_click", ev(pw, product, { reading, place: "limit" })); setCheckout(true); }}
           style={{ ...hanjiButton("pay"), ...WIDE_BUTTON, marginTop: 8 }}>
@@ -228,7 +225,7 @@ export function LimitOffer({ reading, person, onPaid, onLeave }: { reading: Gate
       {checkout && person && (
         <CheckoutSheet product={product} pw={pw} reading={reading}
           lockedTitles={(PRODUCTS[product].parts ?? []).map(x => ({ label: x.name, title: x.desc }))}
-          payWith={req => payForReading(req, person, onLeave)}
+          payWith={req => payForReading(req, person)}
           onClose={() => setCheckout(false)}
           onUnlocked={() => { setCheckout(false); onPaid(); }} />
       )}
@@ -260,13 +257,11 @@ interface GatedProps<S extends SectionLike & { title: string }> {
   person?: PayPerson | null;
   /** 결제가 확인되면 — 풀이를 다시 받아 잠긴 편을 연다 */
   onPaid?: () => void;
-  /** 결제창으로 떠나기 직전 — 돌아왔을 때 화면을 되살릴 값을 남긴다 */
-  onLeave?: () => void;
   /** 열려 있지만 아직 안 쓰인 편(pending)이 있을 때 몇 초마다 — 풀이를 다시 받는다 (서버가 이어 쓰거나, 쓰는 중이면 기다리라고 답한다) */
   onPending?: () => void;
 }
 
-export function GatedSections<S extends SectionLike & { title: string }>({ reading, sections, subject, renderOpen, numbered = true, enabled = true, person, onPaid, onLeave, onPending }: GatedProps<S>) {
+export function GatedSections<S extends SectionLike & { title: string }>({ reading, sections, subject, renderOpen, numbered = true, enabled = true, person, onPaid, onPending }: GatedProps<S>) {
   const pw0 = usePaywall();
   const pw = enabled ? pw0 : { ...pw0, on: false };
   // 서버가 잠가서 내려 준 편만 잠긴 줄로 그린다 — 화면이 따로 판정하지 않는다
@@ -274,8 +269,6 @@ export function GatedSections<S extends SectionLike & { title: string }>({ readi
   const lockedIdx = plan.map((p, i) => p ? i : -1).filter(i => i >= 0);
   const hasLocked = lockedIdx.length > 0;
   const [checkout, setCheckout] = useState<ProductId | null>(null);
-  // 결제하고 돌아와 확인을 기다리는 중
-  const [waiting, setWaiting] = useState(false);
   const onPaidRef = useRef(onPaid);
   onPaidRef.current = onPaid;
   // 운영자 계정 — 손님과 같은 잠금 화면에 결제 없이 여는 버튼을 하나 더 보인다 (권한은 서버가 로그인 쿠키로 다시 본다)
@@ -314,7 +307,7 @@ export function GatedSections<S extends SectionLike & { title: string }>({ readi
   }, [pw, lockedIdx.length, offers, reading, subject]);
 
   // 결제하고 돌아온 경우(?order=) — 통보가 서버에 닿을 때까지 몇 초마다 묻고, 확인되면 풀이를 다시 받는다
-  usePaidReturn({ active: hasLocked, reading, pw, onPaid: () => onPaidRef.current?.(), setWaiting });
+  const waiting = usePaidReturn({ active: hasLocked, reading, pw, onPaid: () => onPaidRef.current?.() });
 
   // 산 풀이가 아직 덜 쓰였다 — 잠금 줄이 아니라 "쓰는 중" 으로 그리고, 몇 초마다 다시 받는다 (2026-12-27 플랜 5 W2)
   const pendingIdx = sections.map((s, i) => (s.pending ? i : -1)).filter(i => i >= 0);
@@ -360,7 +353,7 @@ export function GatedSections<S extends SectionLike & { title: string }>({ readi
       {checkout && (
         <CheckoutSheet product={checkout} pw={pw} reading={reading}
           lockedTitles={lockedIdx.filter(i => plan[i] === checkout).map(i => ({ label: sections[i].label ?? "", title: sections[i].title }))}
-          payWith={person ? req => payForReading(req, person, onLeave) : undefined}
+          payWith={person ? req => payForReading(req, person) : undefined}
           onClose={() => setCheckout(null)}
           onUnlocked={() => { setCheckout(null); onPaidRef.current?.(); }} />
       )}
@@ -404,13 +397,13 @@ function PendingRow({ section, index, numbered, first }: { section: SectionLike 
 }
 
 /** 무료 구간이 끝나는 자리 — 테두리 없이 밝은 종이 한 장. 붉은색은 돈 내는 버튼에만 */
-function UnlockBox({ reading, offers, lockedCount, lockedLabels, onPick, waiting = false, onAdminOpen, adminBusy = false }: {
+function UnlockBox({ reading, offers, lockedCount, lockedLabels, onPick, waiting = null, onAdminOpen, adminBusy = false }: {
   reading: GatedReading; offers: ProductId[]; pw: PaywallState; lockedCount: number; lockedLabels: string[]; onPick: (id: ProductId) => void;
   /** 운영자 계정일 때만 — 결제 없이 연다 */
   onAdminOpen?: (id: ProductId) => void;
   adminBusy?: boolean;
   /** 결제하고 돌아와 확인을 기다리는 중 */
-  waiting?: boolean;
+  waiting?: PaidReturn;
 }) {
   const main = offers[0];
   const rest = offers.slice(1);
@@ -425,11 +418,7 @@ function UnlockBox({ reading, offers, lockedCount, lockedLabels, onPick, waiting
         {/* 일부를 이미 열었으면 남은 것만 — 상품 설명(gets)을 그대로 쓰면 편 수가 어긋난다 */}
         {lockedLabels.length > 0 ? lockedLabels.join(" · ") : PRODUCTS[main].gets}
       </p>
-      {waiting && (
-        <p role="status" style={{ ...HANJI_TYPE.strong, margin: "8px 0 0", padding: "14px 12px", background: HANJI.paper }}>
-          결제를 확인하는 중이에요. 폰으로 온 페이앱 문자에서 결제하면 이 화면에서 바로 열려요.
-        </p>
-      )}
+      <PaidReturnNote state={waiting} />
       <button type="button" onClick={() => onPick(main)} style={{ ...hanjiButton("pay"), ...WIDE_BUTTON, marginTop: 8 }}>
         {PRODUCTS[main].name} 열기 · {won(priceOf(main))}
       </button>
@@ -578,7 +567,8 @@ export function ExitAsk({ product, reading, place }: { product: ProductId; readi
       if (armed || !es.some(e => e.isIntersecting) || exitAskOwner) return;
       armed = true; io.disconnect();
       exitAskOwner = id;
-      try { window.history.pushState({ ...(window.history.state ?? {}), sajuExitAsk: 1 }, ""); } catch { /* ignore */ }
+      // 로그인 화면에서 뒤로 온 자리가 이미 끼워 둔 칸이면 또 끼우지 않는다 — 나가려면 뒤로를 한 번 더 눌러야 했다
+      try { if (!window.history.state?.sajuExitAsk) window.history.pushState({ ...(window.history.state ?? {}), sajuExitAsk: 1 }, ""); } catch { /* ignore */ }
       window.addEventListener("popstate", onPop);
       document.addEventListener("click", onClick, true);
     });
@@ -783,7 +773,7 @@ export function CheckoutSheet({ product, pw, reading, lockedTitles, onClose, onU
                 <p style={{ ...HANJI_TYPE.desc, margin: 0, color: HANJI.seal }}>{payFailCopy(failReason)}</p>
                 {failReason === "login" && (
                   <button type="button" style={hanjiButton(false)}
-                    onClick={() => { window.location.href = `/auth/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`; }}>
+                    onClick={() => { window.location.href = loginHref(currentPath()); }}>
                     {PAY_COPY.loginAgain}
                   </button>
                 )}
