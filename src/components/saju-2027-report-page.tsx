@@ -143,7 +143,7 @@ function WhyNot({ onAnswer }: { onAnswer: (key: string) => void }) {
  * 결제하지 않는 사람에게 남기는 길 하나 — 매일 무료인 오늘의 사주 (2026-12-29 사용자: 다 내려보고 결제 말고 하루 한 번 무료를 눌러 로그인하고 해 보게).
  * 결제 칸·이유 질문 아래 맨 끝. 로그인하고 오면 방금 넣은 생일로 바로 열린다. 테두리 칸은 이 화면에 결제 칸 하나라 여기는 겹괘선만.
  */
-function TodayDoor({ loggedIn, onGo }: { loggedIn: boolean; onGo: () => void }) {
+function TodayDoor({ onGo }: { onGo: () => void }) {
   return (
     <section aria-label="오늘의 사주" style={{ marginTop: 40, padding: "20px 0 22px", borderTop: `3px double ${HANJI.ruleStrong}`, borderBottom: `3px double ${HANJI.ruleStrong}` }}>
       <div style={{ display: "grid", gridTemplateColumns: "96px minmax(0, 1fr)", alignItems: "center", gap: 16 }}>
@@ -151,11 +151,10 @@ function TodayDoor({ loggedIn, onGo }: { loggedIn: boolean; onGo: () => void }) 
         <img src={`${SUMUK}/art-kind-today.webp`} alt="" width={900} height={675} loading="lazy" style={{ display: "block", width: 96, height: "auto" }} />
         <div style={{ minWidth: 0 }}>
           <p style={{ ...HANJI_TYPE.head, margin: 0, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>오늘의 사주 <HanjiTag>매일 무료</HanjiTag></p>
-          <p style={{ ...HANJI_TYPE.desc, margin: "6px 0 0" }}>내 사주로 본 오늘 점수와 운 카드가 날마다 새로 나와요.</p>
+          <p style={{ ...HANJI_TYPE.desc, margin: "6px 0 0" }}>방금 넣은 생일로 바로 열려요. 오늘 점수와 운 카드가 날마다 새로 나와요.</p>
         </div>
       </div>
       <button type="button" onClick={onGo} style={{ ...hanjiButton(false), width: "100%", marginTop: 16 }}>오늘의 사주 보기</button>
-      {!loggedIn && <HanjiNote style={{ marginTop: 10, textAlign: "center" }}>카카오로 로그인하면 방금 넣은 생일로 바로 열려요.</HanjiNote>}
     </section>
   );
 }
@@ -352,7 +351,9 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
     finally { clearTimeout(slow); setWaiting(w => (w && w.startsWith("내 계산값으로") ? null : w)); setBusy(false); }
   }
 
-  /** 오늘의 사주로 — 생일을 넘겨 다시 치지 않게 한다. 로그인 안 했으면 로그인하고 바로 그 화면으로 온다 */
+  /** 오늘의 사주로 — 생일을 넘겨 다시 치지 않게 한다.
+   *  오늘의 사주는 로그인 없이 하루 한 번 열리므로(2026-12-24 사용자 결정) 로그인 화면을 거치지 않는다.
+   *  12-29~30 이틀 동안 이 버튼을 누른 7명이 모두 로그인 화면으로 갔고 1명만 오늘의 사주에 닿았다 (개선 루프 12-30) */
   function goToday() {
     if (!person) return;
     track("saju_today_from_report", { logged_in: loggedIn });
@@ -361,7 +362,7 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
     saveView("today", { person: birth });
     // 로그인하러 다녀오는 사이 세션 저장이 사라지는 앱 안 브라우저가 있어, 이 기기에도 기억해 둔다 (다른 사주 입력 화면과 같다)
     rememberBirth({ ...birth, love: love ?? undefined });
-    router.push(loggedIn ? viewHref("today") : loginToView("today"));
+    router.push(viewHref("today"));
   }
 
   /** 결제는 로그인한 계정에 붙는다 — 로그인하고 오면 보던 결과 주소로 돌아온다 */
@@ -555,7 +556,7 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
             </p>
           </div>
           <WhyNot onAnswer={key => track("saju_exit_reason", ev(pw, "report2027", { reading: "page", place: "report_free", reason: key }))} />
-          <TodayDoor loggedIn={loggedIn} onGo={goToday} />
+          <TodayDoor onGo={goToday} />
         </div>
       )}
 
