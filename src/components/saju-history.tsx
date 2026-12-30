@@ -1,5 +1,7 @@
 "use client";
 
+import { call } from "@/lib/saju/call";
+import { useConfirm } from "@/components/saju-confirm";
 import { useCallback, useContext, useEffect, useState } from "react";
 import Link from "next/link";
 import { currentPath, loginHref } from "@/lib/login";
@@ -37,7 +39,8 @@ const TYPE_LABEL: Record<string, string> = {
   compat: '궁합',
 };
 
-type Status = 'loading' | 'unauthed' | 'empty' | 'loaded';
+type Status = 'loading' | 'unauthed' | 'empty' | 'loaded' | 'failed';
+interface HistoryReply { items?: SajuHistoryItem[]; hasMore?: boolean }
 
 function relativeTime(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
@@ -105,55 +108,52 @@ export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = fal
   const [items, setItems] = useState<SajuHistoryItem[]>([]);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  /** 더 불러오기·지우기가 안 된 까닭 */
+  const [notice, setNotice] = useState<string | null>(null);
+  const [again, setAgain] = useState(0);
+  const [ask, askNode] = useConfirm();
   const [deleting, setDeleting] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch(`/api/saju/history?limit=${manage ? PAGE : Math.min(maxItems * 4, 100)}`)
-      .then(r => {
-        if (r.status === 401) { setStatus('unauthed'); onHasItems?.(false); return null; }
-        return r.ok ? r.json() : null;
-      })
-      .then(d => {
-        if (d === null) return;
-        setItems(d?.items ?? []);
-        setHasMore(Boolean(d?.hasMore));
-        setStatus(d?.items?.length > 0 ? 'loaded' : 'empty');
-        onHasItems?.(d?.items?.length > 0);
-      })
-      .catch(() => { setStatus('empty'); onHasItems?.(false); });
+    let alive = true;
+    setStatus('loading');
+    void call<HistoryReply>(`/api/saju/history?limit=${manage ? PAGE : Math.min(maxItems * 4, 100)}`).then(r => {
+      if (!alive) return;
+      if (!r.ok) { setStatus(r.kind === 'login' ? 'unauthed' : 'failed'); onHasItems?.(false); return; }
+      const list = r.data.items ?? [];
+      setItems(list); setHasMore(Boolean(r.data.hasMore));
+      setStatus(list.length > 0 ? 'loaded' : 'empty');
+      onHasItems?.(list.length > 0);
+    });
+    return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 알림 콜백이 바뀌어도 다시 불러올 필요는 없다
-  }, [manage, maxItems]);
+  }, [manage, maxItems, again]);
 
   const loadMore = useCallback(async () => {
     if (loadingMore) return;
     setLoadingMore(true);
-    try {
-      const r = await fetch(`/api/saju/history?limit=${PAGE}&offset=${items.length}`);
-      const d = r.ok ? await r.json() : null;
-      if (d?.items) {
-        setItems(prev => [...prev, ...d.items.filter((n: SajuHistoryItem) => !prev.some(p => p.id === n.id))]);
-        setHasMore(Boolean(d.hasMore));
-      }
-    } finally { setLoadingMore(false); }
+    setNotice(null);
+    const r = await call<HistoryReply>(`/api/saju/history?limit=${PAGE}&offset=${items.length}`);
+    setLoadingMore(false);
+    if (!r.ok) { setNotice(r.message); return; }
+    const more = r.data.items ?? [];
+    setItems(prev => [...prev, ...more.filter(n => !prev.some(p => p.id === n.id))]);
+    setHasMore(Boolean(r.data.hasMore));
   }, [items.length, loadingMore]);
 
   const remove = useCallback(async (item: SajuHistoryItem) => {
     const what = item.type === 'compat' ? '이 궁합 풀이와 상대방 출생 정보' : '이 풀이';
-    if (!window.confirm(`${what}를 지울까요? 되돌릴 수 없어요.`)) return;
-    setDeleting(item.id);
-    try {
-      const r = await fetch(`/api/saju/readings/${item.id}`, { method: 'DELETE' });
-      if (r.ok) {
-        setItems(prev => {
-          const next = prev.filter(i => i.id !== item.id);
-          if (next.length === 0) setStatus('empty');
-          return next;
-        });
-      } else {
-        window.alert('지우지 못했어요. 잠시 뒤 다시 해 주세요.');
-      }
-    } finally { setDeleting(null); }
-  }, []);
+    if (!await ask({ title: `${what}를 지울까요?`, desc: '되돌릴 수 없어요.', yes: '지우기' })) return;
+    setNotice(null); setDeleting(item.id);
+    const r = await call(`/api/saju/readings/${item.id}`, { method: 'DELETE' });
+    setDeleting(null);
+    if (!r.ok) { setNotice(r.message); return; }
+    setItems(prev => {
+      const next = prev.filter(i => i.id !== item.id);
+      if (next.length === 0) setStatus('empty');
+      return next;
+    });
+  }, [ask]);
 
   const isSidebar = variant === 'sidebar';
 
@@ -161,7 +161,7 @@ export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = fal
   const outer: React.CSSProperties = heading || isSidebar ? {} : { marginTop: manage ? 0 : 40 };
   const head = (showAll: boolean) => heading ? <HistoryHeading showAll={showAll} c={c} /> : null;
 
-  if (onlyWithItems && (status === 'loading' || status === 'unauthed' || status === 'empty')) return null;
+  if (onlyWithItems && (status === 'loading' || status === 'unauthed' || status === 'empty' || status === 'failed')) return null;
 
   // ── 불러오는 동안 — 깜빡이는 뼈대 대신 안내 한 줄 ──
   if (status === 'loading') {
@@ -169,6 +169,19 @@ export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = fal
       <div style={outer} role="status">
         {head(false)}
         <HanjiNote style={{ ...note, minHeight: 68, boxSizing: 'border-box' }}>본 풀이를 불러오고 있어요.</HanjiNote>
+      </div>
+    );
+  }
+
+  // ── 못 불러왔다 — 기록이 없는 것과 다르다 ──
+  if (status === 'failed') {
+    return (
+      <div style={outer} role="alert">
+        {head(false)}
+        <HanjiNote style={{ ...note, paddingBottom: 12 }}>본 풀이를 불러오지 못했어요. 기록은 그대로 있어요.</HanjiNote>
+        <div style={{ textAlign: note.textAlign }}>
+          <button type="button" onClick={() => setAgain(n => n + 1)} style={{ ...linkButton(false, c), minHeight: 44, cursor: 'pointer' }}>다시 불러오기</button>
+        </div>
       </div>
     );
   }
@@ -264,12 +277,14 @@ export function SajuHistory({ maxItems = 5, variant = 'standalone', manage = fal
     </div>
   );
 
-  if (isSidebar) return <div>{head(true)}{rows}</div>;
+  const tail = <>{notice && <HanjiNote style={{ ...note, padding: '12px 0 0' }}>{notice}</HanjiNote>}{askNode}</>;
+  if (isSidebar) return <div>{head(true)}{rows}{tail}</div>;
 
   return (
     <div style={outer}>
       {head(true)}
       {rows}
+      {tail}
       {manage && hasMore && (
         <button type="button" onClick={loadMore} disabled={loadingMore}
           style={{ ...linkButton(false, c), display: 'flex', width: '100%', marginTop: 12, minHeight: 44, cursor: loadingMore ? 'default' : 'pointer' }}>

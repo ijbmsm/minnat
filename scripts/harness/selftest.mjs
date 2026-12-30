@@ -43,6 +43,7 @@ const EXPECTED_DIRTY = [
   'minnat:saju-view#src/components/saju-x.tsx#storage#1',
   'minnat:saju-view#src/components/saju-x.tsx#login#1',
   'minnat:saju-view#src/components/saju-x.tsx#write#1',
+  'minnat:saju-view#src/components/saju-x.tsx#dialog#1',
   'minnat:CLAUDE.md#lines',
   'minnat:CLAUDE.md#bytes',
   'minnat:CLAUDE.md#path:src/lib/gone.ts',

@@ -5,6 +5,7 @@
  * 유료 상품 "2027 새해 운세"(/saju/2027/report)와 이름이 헷갈리지 않게 이 화면은 늘 "2027 운세 카드"라고 부른다.
  * 카드 그림 석 장은 서버가 굽는 그림(/api/saju/og)이라 예전 먹물 디자인 그대로다.
  */
+import { call } from "@/lib/saju/call";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { track } from "@/lib/analytics";
@@ -61,12 +62,11 @@ function BirthForm({ button, onDone }: { button: string; onDone: (code: string) 
       const person = e
         ? { year: y, month: m, day: d, hour: e.hour, minute: e.hour === null ? 0 : (e.minute ?? 0), sex: f.sex, longitudeE: e.longitudeE, dayBoundaryRule: e.dayBoundaryRule }
         : { year: y, month: m, day: d, hour: t.hour, minute: t.minute, sex: f.sex, longitudeE: 127.0, dayBoundaryRule: "midnight" };
-      const res = await fetch("/api/saju/wrapped", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ person }) });
-      const data = await res.json() as WrappedResponse & { error?: string };
-      if (!res.ok || !data.code) { setErr(data.error ?? "다시 해 주세요."); return; }
+      const r = await call<WrappedResponse>("/api/saju/wrapped", { body: { person } });
+      if (!r.ok) { setErr(r.message); return; }
       track("saju_wrapped_make", { via: "form" });
-      onDone(data.code);
-    } catch { setErr("인터넷 연결이 잠깐 끊겼어요. 다시 눌러 주세요."); }
+      onDone(r.data.code);
+    }
     finally { setBusy(false); }
   }
 

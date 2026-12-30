@@ -39,7 +39,11 @@ paths:
 
 ## 상품을 더할 때
 
-주문 번호를 검사하는 곳 넷을 같이 고친다: `payapp.ts` 통보, `status` 라우트, `saju-paywall.tsx` `ORDER_RE`, `order`·`admin-open` 의 enum.
+주문 번호 모양은 `paywall/pay-wait.ts` 의 `ORDER_RE` 하나다(통보·확인 라우트·화면이 같이 쓴다). `order`·`admin-open` 의 enum 도 같이 고친다.
+
+## 결제하고 돌아온 화면
+
+기다리는 규칙과 안내는 `paywall/pay-wait.ts` 의 `waitForOrder` 하나다. 끝나지 않은 까닭마다 안내가 있어야 하고, 말없이 잠금 화면으로 돌아가지 않는다. 로그인이 풀렸거나 늦어진 주문은 주소의 주문 번호를 남긴다. 산 새해 운세를 쓰는 동안은 `kv` 표시로 두 번 쓰지 않게 한다.
 
 ## 셀 때
 
