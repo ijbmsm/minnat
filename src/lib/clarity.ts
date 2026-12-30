@@ -1,6 +1,7 @@
 /**
  * Microsoft Clarity — 사람들이 어디서 멈추고 나가는지 보는 녹화·히트맵 (무료).
  *
+ * 운영자·점검 브라우저(?notrack=1)와 로컬 서버는 녹화하지 않는다 (components/clarity-script.tsx).
  * NEXT_PUBLIC_CLARITY_PROJECT_ID 가 있을 때만 켠다. 값이 없거나 형식이 이상하면 스크립트를 넣지 않는다.
  *
  * 가리기 원칙 (약관 4.4: 정치적 견해 같은 민감 정보 전송 금지):
@@ -19,7 +20,7 @@ export function clarityProjectId(raw: string | undefined): string | null {
   return /^[a-z0-9]{6,20}$/i.test(id) ? id : null;
 }
 
-/** Clarity 공식 설치 코드 (clarity.microsoft.com → 설정 → 직접 설치) */
-export function clarityInitScript(id: string): string {
-  return `(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","${id}");`;
+/** Clarity 태그 주소 (clarity.microsoft.com → 설정 → 직접 설치) */
+export function clarityTagSrc(id: string): string {
+  return `https://www.clarity.ms/tag/${id}`;
 }
