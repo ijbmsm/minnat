@@ -11,6 +11,9 @@ import type { SavedReading } from "@/app/api/saju/readings/[id]/route";
 import { analyzeCompat, RELATION_LABEL, type CompatAnalysis, type CompatRelation } from "@/lib/saju/compat";
 import type { SeolgiIndex } from "@/lib/saju/seolgi-loader";
 import { calcErrorText, loadSeolgi } from "@/lib/saju/seolgi-client";
+import { call } from "@/lib/saju/call";
+import { useConfirm } from "./saju-confirm";
+import { SavedLoadFailed } from "./saju-load-failed";
 import { writeReading } from "@/lib/saju/write-client";
 import { computeFourPillars, fromKST, type FourPillars } from "@/lib/saju/engine";
 import { COMPAT_SECTION_TITLES, COMPAT_SECTION_SUBTITLES } from "@/lib/saju/sections";
@@ -145,22 +148,27 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
 
   // 결제가 확인되면 저장된 궁합을 다시 받는다 (잠긴 편이 열려서 온다)
   const [reloadKey, setReloadKey] = useState(0);
+  const [loadFail, setLoadFail] = useState<{ gone: boolean; message: string } | null>(null);
+  const [ask, askNode] = useConfirm();
+  /** 기록 삭제가 안 된 까닭 */
+  const [notice, setNotice] = useState<string | null>(null);
 
   // 저장된 궁합 리딩 복원 (이력 진입) — 분석은 두 chart 로 로컬 재계산
   useEffect(() => {
     if (!readingId) return;
     setLoading(true);
-    fetch(`/api/saju/readings/${readingId}`)
-      .then(r => r.ok ? r.json() : null)
-      .then((d: SavedReading | null) => {
-        if (!d?.chart || !d.partner?.chart || !d.ai_sections) return;
+    setLoadFail(null);
+    void call<SavedReading>(`/api/saju/readings/${readingId}`)
+      .then(r => {
+        if (!r.ok) { setLoadFail({ gone: r.kind === 'missing', message: r.message }); return; }
+        const d = r.data;
+        if (!d.chart || !d.partner?.chart || !d.ai_sections) { setLoadFail({ gone: true, message: '' }); return; }
         const sexSelf = d.birth_sex === 'male' || d.birth_sex === 'female' ? d.birth_sex : undefined;
         const { analysis } = analyzeCompat(d.chart, d.partner.chart, { relation: d.partner.relation, sexA: sexSelf, sexB: d.partner.sex });
         setSaved(d);
         setRelation(d.partner.relation);
         setResult({ cacheKey: '', cached: true, sections: d.ai_sections, analysis, tier: 'free', readingId: d.id });
       })
-      .catch(() => {})
       .finally(() => setLoading(false));
   }, [readingId, reloadKey]);
 
@@ -186,9 +194,9 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
 
   async function deleteSaved() {
     if (!saved) return;
-    if (!window.confirm('이 궁합 기록과 상대 출생정보를 지울까요?')) return;
-    const res = await fetch(`/api/saju/readings/${saved.id}`, { method: 'DELETE' });
-    if (res.ok) router.push('/saju');
+    if (!await ask({ title: '이 궁합 기록과 상대 출생정보를 지울까요?', desc: '되돌릴 수 없어요.', yes: '지우기' })) return;
+    const r = await call(`/api/saju/readings/${saved.id}`, { method: 'DELETE' });
+    if (r.ok) router.push('/saju'); else setNotice(r.message);
   }
 
   // 화면을 떠나면 이어 묻기를 멈춘다
@@ -221,17 +229,13 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
     const sexA = formA.sex as 'male' | 'female';
     saveView('compat', { a: formA, b: formB, relation, mode: 'invite' });
     setLoading(true);
-    try {
-      const res = await fetch('/api/saju/compat/invite', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ relation, person: { year: y, month: m, day: d, ...compatHourMinute(formA), sex: sexA, name: formA.name || undefined, longitudeE: 127.0 } }),
-      });
-      const data = await res.json() as InviteCreateResponse & { error?: string };
-      if (!res.ok) { setError(data.error ?? '링크를 만들지 못했어요. 잠시 뒤 다시 눌러 주세요.'); return; }
-      track('saju_invite_create', { relation, place: 'compat', open: data.open });
-      setInvite(data);
-    } catch { setError('인터넷 연결이 잠깐 끊겼어요. 다시 눌러 주세요.'); }
-    finally { setLoading(false); }
+    const r = await call<InviteCreateResponse>('/api/saju/compat/invite', {
+      body: { relation, person: { year: y, month: m, day: d, ...compatHourMinute(formA), sex: sexA, name: formA.name || undefined, longitudeE: 127.0 } },
+    });
+    setLoading(false);
+    if (!r.ok) { setError(r.message); return; }
+    track('saju_invite_create', { relation, place: 'compat', open: r.data.open });
+    setInvite(r.data);
   }, [formA, formB, relation]);
 
   /** restoring: 주소로 되살리는 중 — 제출로 세지 않고 방문 기록도 더하지 않는다 */
@@ -323,6 +327,8 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
     ? nameCompatSections(result.sections, result.textA ?? saved?.partner?.textA, nameA, nameB)
     : null;
 
+  if (readingId && loadFail && !result) return <SavedLoadFailed gone={loadFail.gone} message={loadFail.message} onRetry={() => setReloadKey(k => k + 1)} />;
+
   const formView = !invite && !creditZero && !analysis;
 
   return (
@@ -387,6 +393,8 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
                   <button type="button" onClick={deleteSaved} style={{ ...hanjiFold(), flexShrink: 0, textDecoration: 'underline', textUnderlineOffset: 3 }}>기록 삭제</button>
                 </div>
               )}
+              {askNode}
+              {notice && <p role="alert" style={{ ...COMPAT_ALERT, margin: '0 0 14px' }}>{notice}</p>}
               <CompatScore analysis={analysis} relation={relation} headline={shownSections?.[0]?.title} nameA={nameA} nameB={nameB} />
               <button type="button" className="max-lg:hidden"
                 onClick={backToForm}

@@ -28,6 +28,8 @@ import type { RoastGroup } from "@/lib/saju/roast";
 import { FlowTab, ImportantDayCard } from "./saju-flow";
 import { rememberMyChart, TodayLuckCard } from "./saju-dogam";
 import { loadRemembered, rememberBirth, forgetBirth, rememberedLabel, type RememberedBirth } from "@/lib/saju/remember";
+import { call } from "@/lib/saju/call";
+import { SavedLoadFailed } from "@/components/saju-load-failed";
 import { calcErrorText, loadSeolgi } from "@/lib/saju/seolgi-client";
 import { resumeReading, writeReading } from "@/lib/saju/write-client";
 import { clearView, loadDraft, loadView, loginToView, openToday, saveDraft, saveGroupMe, saveView, todayState, type ReadingKind } from "@/lib/saju/viewing";
@@ -914,10 +916,10 @@ function TodayCompatLine({ todayPillar }: { todayPillar?: ReadingResponse['today
     let alive = true;
     (async () => {
       try {
-        const h = await fetch('/api/saju/history').then(r => r.ok ? r.json() : null) as { items?: SajuHistoryItem[] } | null;
+        const h = await call<{ items?: SajuHistoryItem[] }>('/api/saju/history').then(r => (r.ok ? r.data : null));
         const compat = h?.items?.find(it => it.type === 'compat');
         if (!compat) { if (alive) setPartner(null); return; }
-        const d = await fetch(`/api/saju/readings/${compat.id}`).then(r => r.ok ? r.json() : null) as SavedReading | null;
+        const d = await call<SavedReading>(`/api/saju/readings/${compat.id}`).then(r => (r.ok ? r.data : null));
         if (!alive) return;
         if (!d?.partner?.chart || !d.chart) { setPartner(null); return; }
         setPartner({ name: d.partner.name, branch: d.partner.chart.day.branch, myBranch: d.chart.day.branch, readingId: d.id });
@@ -1188,7 +1190,7 @@ function PreviewGate({ type, onLogin, used = false }: { type: ReadingType; onLog
   const rest = titles.length - free;
   const NUM = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
   const first = free === 1 ? '첫 편' : `앞의 ${NUM[free] ?? free} 편`;
-  const title = used ? '로그인 없이 보는 오늘의 풀이는 하루에 한 번이에요'
+  const title = used ? '오늘 무료 풀이를 이미 봤어요. 로그인 없이는 하루에 한 번이에요'
     : rest > 0 ? `내 사주 풀이, ${first}부터 열려요` : `내 사주 풀이 ${titles.length}편이 준비됐어요`;
   return (
     <div style={{ ...HANJI_FRAME, textAlign: 'center' }}>
@@ -1226,15 +1228,12 @@ async function shareInvitePath(birth: BirthParams): Promise<string | null> {
     }
   } catch { /* ignore */ }
   try {
-    const res = await fetch('/api/saju/compat/invite', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ relation: 'friend', person: {
-        year: birth.year, month: birth.month, day: birth.day, hour: birth.hour, minute: birth.minute,
-        sex: birth.sex, longitudeE: birth.longitudeE, dayBoundaryRule: birth.dayBoundaryRule, name: birth.name || undefined,
-      } }),
-    });
-    if (!res.ok) return null;
-    const data = await res.json() as InviteCreateResponse;
+    const r = await call<InviteCreateResponse>('/api/saju/compat/invite', { body: { relation: 'friend', person: {
+      year: birth.year, month: birth.month, day: birth.day, hour: birth.hour, minute: birth.minute,
+      sex: birth.sex, longitudeE: birth.longitudeE, dayBoundaryRule: birth.dayBoundaryRule, name: birth.name || undefined,
+    } } });
+    if (!r.ok) return null;
+    const data = r.data;
     try { sessionStorage.setItem(SHARE_INVITE_KEY, JSON.stringify({ sig, path: data.path, expiresAt: data.expiresAt })); } catch { /* ignore */ }
     track('saju_invite_create', { relation: 'friend', place: 'share_card', open: data.open });
     return data.path;
@@ -1341,20 +1340,14 @@ function FriendInviteSheet({ birth, onClose }: { birth: BirthParams; onClose: ()
 
   async function make(rel: CompatRelation) {
     setRelation(rel); setBusy(true); setErr(null); setInv(null);
-    try {
-      const res = await fetch('/api/saju/compat/invite', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ relation: rel, person: {
-          year: birth.year, month: birth.month, day: birth.day, hour: birth.hour, minute: birth.minute,
-          sex: birth.sex, longitudeE: birth.longitudeE, dayBoundaryRule: birth.dayBoundaryRule, name: birth.name || undefined,
-        } }),
-      });
-      const data = await res.json() as InviteCreateResponse & { error?: string };
-      if (!res.ok) { setErr(data.error ?? '링크를 만들지 못했어요'); return; }
-      track('saju_invite_create', { relation: rel, place: 'result', open: data.open });
-      setInv(data);
-    } catch { setErr('네트워크 오류'); }
-    finally { setBusy(false); }
+    const r = await call<InviteCreateResponse>('/api/saju/compat/invite', { body: { relation: rel, person: {
+      year: birth.year, month: birth.month, day: birth.day, hour: birth.hour, minute: birth.minute,
+      sex: birth.sex, longitudeE: birth.longitudeE, dayBoundaryRule: birth.dayBoundaryRule, name: birth.name || undefined,
+    } } });
+    setBusy(false);
+    if (!r.ok) { setErr(r.message); return; }
+    track('saju_invite_create', { relation: rel, place: 'result', open: r.data.open });
+    setInv(r.data);
   }
   // 열자마자 '친구'로 바로 만들어 둔다 — 보통은 고를 것 없이 보내기만 하면 된다
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2623,6 +2616,9 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
   const [error, setError]   = useState<string | null>(null);
   // readingId로 직접 진입 시 첫 렌더부터 loading=true — 폼 flash 방지
   const [loading, setLoading] = useState(!!initialReadingId);
+  /** 저장된 풀이를 못 불러왔다 — gone: 지웠거나 다른 계정의 풀이라 다시 불러도 없다 */
+  const [loadFail, setLoadFail] = useState<{ gone: boolean; message: string } | null>(null);
+  const [loadAgain, setLoadAgain] = useState(0);
   const [showShare, setShowShare] = useState(false);
   /** 풀이 공유 시트 — 열려 있으면 풀이 글 표식 */
   const [shareReadingV, setShareReadingV] = useState<string | null>(null);
@@ -2648,10 +2644,12 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
     const endpoint = publicApi
       ? `/api/saju/public/${initialReadingId}`
       : `/api/saju/readings/${initialReadingId}`;
-    fetch(endpoint)
-      .then(r => r.ok ? r.json() : null)
-      .then(async (d: SavedReadingLike | null) => {
-        if (!d) { setLoading(false); return; }
+    setLoadFail(null);
+    void call<SavedReadingLike>(endpoint)
+      .then(async r => {
+        // 못 불러온 것을 빈 입력 칸으로 보이면 기록이 사라진 줄 안다
+        if (!r.ok) { setLoadFail({ gone: r.kind === 'missing', message: r.message }); setLoading(false); return; }
+        const d = r.data;
         if (d.ai_sections) { setCachedSections(d.ai_sections); setCachedOldVoice(isOldVoice(d.engine_version)); }
         if (d.type) setSavedType(d.type);
 
@@ -2680,9 +2678,9 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
         }
         setResult(buildUIResult(fp, birthParams));
       })
-      .catch(() => {})
+      .catch(e => setLoadFail({ gone: false, message: calcErrorText(e) }))
       .finally(() => setLoading(false));
-  }, [initialReadingId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [initialReadingId, loadAgain]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (initialReadingId) return; // readingId 있으면 폼 복원 불필요
@@ -2934,6 +2932,8 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
       router.replace(`/saju/${fixedType}/${id}`);
     }
   }
+
+  if (!result && initialReadingId && loadFail) return <SavedLoadFailed gone={loadFail.gone} message={loadFail.message} onRetry={() => setLoadAgain(n => n + 1)} />;
 
   // readingId 복원 중 — 폼 대신 스피너
   if (!result && initialReadingId && loading) {

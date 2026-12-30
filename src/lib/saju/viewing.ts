@@ -92,7 +92,9 @@ export function hrefWithShown(href: string, shown: boolean): string {
 
 /** 결과를 되살릴 수 있게 로그인으로 보내는 주소 */
 export function loginToView(kind: Exclude<ViewKind, 'invite'>): string {
-  return loginHref(viewHref(kind));
+  // 결제를 확인하던 중이었으면 주문 번호도 들고 간다 — 돌아와서 이어서 확인한다
+  const order = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('order');
+  return loginHref(viewHref(kind) + (order ? `&order=${encodeURIComponent(order)}` : ''));
 }
 
 // ── 모양 검사 (저장된 JSON 을 믿지 않는다) ──

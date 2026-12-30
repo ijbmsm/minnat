@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { call } from "@/lib/saju/call";
 import { loginHref } from "@/lib/login";
 import { isShown, loadView, markShown, saveGroupMe, saveView } from "@/lib/saju/viewing";
 import { motion } from "framer-motion";
@@ -142,14 +143,11 @@ function PassItOn({ form, relation }: { form: PersonForm; relation: InvitePublic
     const person = toPerson({ ...form, name });
     if (!person) return;
     setBusy(true); setErr(null);
-    try {
-      const res = await fetch('/api/saju/compat/invite', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ person, relation }) });
-      const data = await res.json() as InviteCreateResponse & { error?: string };
-      if (!res.ok) { setErr(data.error ?? '링크를 만들지 못했어요. 잠시 뒤 다시 눌러 주세요.'); return; }
-      track('saju_invite_create', { relation, place: 'invite_received', open: data.open });
-      setMine(data);
-    } catch { setErr('인터넷 연결이 잠깐 끊겼어요. 다시 눌러 주세요.'); }
-    finally { setBusy(false); }
+    const r = await call<InviteCreateResponse>('/api/saju/compat/invite', { body: { person, relation } });
+    setBusy(false);
+    if (!r.ok) { setErr(r.message); return; }
+    track('saju_invite_create', { relation, place: 'invite_received', open: r.data.open });
+    setMine(r.data);
   }
   return (
     <CompatPart>
@@ -224,17 +222,14 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
     const mine = ++run.current;
     const left = () => run.current !== mine;
     setLoading(true);
-    try {
-      const res = await fetch(`/api/saju/compat/invite/${token}/preview`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ person }) });
-      const data = await res.json() as InvitePreviewResponse & { error?: string };
-      if (left()) return;
-      if (!res.ok) { setError(data.error ?? '결과를 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.'); return; }
-      setAnalysis(data.analysis);
-      if (data.situations && data.roles) setExtras({ situations: data.situations, roles: data.roles });
-      markShown('push'); // 이미 결과 주소면 아무 일도 하지 않는다
-      if (!restoring) track('saju_preview_view', { type: 'invite' });
-    } catch { if (!left()) setError('인터넷 연결이 잠깐 끊겼어요. 다시 눌러 주세요.'); }
-    finally { if (!left()) setLoading(false); }
+    const r = await call<InvitePreviewResponse>(`/api/saju/compat/invite/${token}/preview`, { body: { person } });
+    if (left()) return;
+    setLoading(false);
+    if (!r.ok) { setError(r.message); return; }
+    setAnalysis(r.data.analysis);
+    if (r.data.situations && r.data.roles) setExtras({ situations: r.data.situations, roles: r.data.roles });
+    markShown('push'); // 이미 결과 주소면 아무 일도 하지 않는다
+    if (!restoring) track('saju_preview_view', { type: 'invite' });
   }, [form, token, loggedIn, needSex]);
 
   const accept = useCallback(async () => {
@@ -246,20 +241,15 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
     const mine = ++run.current;
     const left = () => run.current !== mine;
     setLoading(true);
-    try {
-      const res = await fetch(`/api/saju/compat/invite/${token}/accept`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ person }) });
-      const data = await res.json() as CompatResponse & { error?: string; message?: string };
-      if (left()) return;
-      if (!res.ok) { setError(data.message ?? data.error ?? '풀이를 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.'); return; }
-      setResult(data); setAnalysis(data.analysis);
-      track('saju_invite_accept', { relation: invite?.relation ?? 'lover' });
-      // 로그인하고 바로 수락하면 미리보기를 안 거친다 — 상황별 궁합만 따로 받아 온다 (LLM 없음)
-      fetch(`/api/saju/compat/invite/${token}/preview`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ person }) })
-        .then((r) => r.ok ? r.json() as Promise<InvitePreviewResponse> : null)
-        .then((d) => { if (d?.situations && d.roles) setExtras({ situations: d.situations, roles: d.roles }); })
-        .catch(() => { /* 없어도 된다 */ });
-    } catch { if (!left()) setError('인터넷 연결이 잠깐 끊겼어요. 다시 눌러 주세요.'); }
-    finally { if (!left()) setLoading(false); }
+    const r = await call<CompatResponse>(`/api/saju/compat/invite/${token}/accept`, { body: { person } });
+    if (left()) return;
+    setLoading(false);
+    if (!r.ok) { setError(r.message); return; }
+    setResult(r.data); setAnalysis(r.data.analysis);
+    track('saju_invite_accept', { relation: invite?.relation ?? 'lover' });
+    // 로그인하고 바로 수락하면 미리보기를 안 거친다 — 상황별 궁합만 따로 받아 온다 (LLM 없음). 없어도 된다
+    void call<InvitePreviewResponse>(`/api/saju/compat/invite/${token}/preview`, { body: { person } })
+      .then(x => { if (!left() && x.ok && x.data.situations && x.data.roles) setExtras({ situations: x.data.situations, roles: x.data.roles }); });
   }, [form, token, invite, needSex]);
 
   useEffect(() => {
