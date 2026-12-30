@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clarityInitScript, clarityProjectId } from "../clarity";
+import { clarityProjectId, clarityTagSrc } from "../clarity";
 
 describe("clarityProjectId", () => {
   it("값이 없으면 끈다", () => {
@@ -17,10 +17,8 @@ describe("clarityProjectId", () => {
   });
 });
 
-describe("clarityInitScript", () => {
+describe("clarityTagSrc", () => {
   it("공식 태그 주소에 ID 를 넣는다", () => {
-    const s = clarityInitScript("abc123xyz9");
-    expect(s).toContain('"https://www.clarity.ms/tag/"+i');
-    expect(s).toContain('"abc123xyz9"');
+    expect(clarityTagSrc("abc123xyz9")).toBe("https://www.clarity.ms/tag/abc123xyz9");
   });
 });
