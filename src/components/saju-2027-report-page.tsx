@@ -31,7 +31,7 @@ import { priceOf, won } from "@/lib/saju/paywall/catalog";
 import { PAYAPP_SCRIPT } from "@/lib/saju/paywall/payapp";
 import type { PayResult } from "@/lib/saju/paywall/adapter";
 import { REMEMBER_KEY, parseRemembered, rememberBirth } from "@/lib/saju/remember";
-import { isShown, loadView, loginToView, markShown, saveView, viewHref } from "@/lib/saju/viewing";
+import { isShown, loadView, loginToView, markShown, openToday, saveView, viewHref } from "@/lib/saju/viewing";
 import type { Report2027Chart, Report2027Data, Report2027Teaser } from "@/lib/saju/report2027";
 import { SITUATIONS, SITUATION_LABEL, type Report2027Text, type Situation } from "@/lib/saju/report2027-prompt";
 import { graphCardCode, graphCardPath } from "@/lib/saju/report2027-card";
@@ -141,9 +141,9 @@ function WhyNot({ onAnswer }: { onAnswer: (key: string) => void }) {
 
 /**
  * 결제하지 않는 사람에게 남기는 길 하나 — 매일 무료인 오늘의 사주 (2026-12-29 사용자: 다 내려보고 결제 말고 하루 한 번 무료를 눌러 로그인하고 해 보게).
- * 결제 칸·이유 질문 아래 맨 끝. 로그인하고 오면 방금 넣은 생일로 바로 열린다. 테두리 칸은 이 화면에 결제 칸 하나라 여기는 겹괘선만.
+ * 결제 칸·이유 질문 아래 맨 끝. 로그인 없이 방금 넣은 생일로 해설까지 바로 열린다 (2026-12-30: 광고 손님 일곱 중 여섯이 로그인에서 나갔다). 테두리 칸은 이 화면에 결제 칸 하나라 여기는 겹괘선만.
  */
-function TodayDoor({ loggedIn, onGo }: { loggedIn: boolean; onGo: () => void }) {
+function TodayDoor({ onGo }: { onGo: () => void }) {
   return (
     <section aria-label="오늘의 사주" style={{ marginTop: 40, padding: "20px 0 22px", borderTop: `3px double ${HANJI.ruleStrong}`, borderBottom: `3px double ${HANJI.ruleStrong}` }}>
       <div style={{ display: "grid", gridTemplateColumns: "96px minmax(0, 1fr)", alignItems: "center", gap: 16 }}>
@@ -155,7 +155,7 @@ function TodayDoor({ loggedIn, onGo }: { loggedIn: boolean; onGo: () => void }) 
         </div>
       </div>
       <button type="button" onClick={onGo} style={{ ...hanjiButton(false), width: "100%", marginTop: 16 }}>오늘의 사주 보기</button>
-      {!loggedIn && <HanjiNote style={{ marginTop: 10, textAlign: "center" }}>카카오로 로그인하면 방금 넣은 생일로 바로 열려요.</HanjiNote>}
+      <HanjiNote style={{ marginTop: 10, textAlign: "center" }}>방금 넣은 생일로 바로 열려요.</HanjiNote>
     </section>
   );
 }
@@ -352,16 +352,16 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
     finally { clearTimeout(slow); setWaiting(w => (w && w.startsWith("내 계산값으로") ? null : w)); setBusy(false); }
   }
 
-  /** 오늘의 사주로 — 생일을 넘겨 다시 치지 않게 한다. 로그인 안 했으면 로그인하고 바로 그 화면으로 온다 */
+  /** 오늘의 사주로 — 생일을 넘겨 다시 치지 않게 한다. 로그인은 시키지 않는다 */
   function goToday() {
     if (!person) return;
     track("saju_today_from_report", { logged_in: loggedIn });
     const { year, month, day, hour, minute, sex, longitudeE, dayBoundaryRule } = person;
     const birth = { year, month, day, hour, minute, sex, longitudeE, dayBoundaryRule, applyHapHwa: false };
-    saveView("today", { person: birth });
+    openToday(birth); // 버튼을 누르고 가는 사람이라 해설까지 바로 연다
     // 로그인하러 다녀오는 사이 세션 저장이 사라지는 앱 안 브라우저가 있어, 이 기기에도 기억해 둔다 (다른 사주 입력 화면과 같다)
     rememberBirth({ ...birth, love: love ?? undefined });
-    router.push(loggedIn ? viewHref("today") : loginToView("today"));
+    router.push(viewHref("today"));
   }
 
   /** 결제는 로그인한 계정에 붙는다 — 로그인하고 오면 보던 결과 주소로 돌아온다 */
@@ -555,7 +555,7 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
             </p>
           </div>
           <WhyNot onAnswer={key => track("saju_exit_reason", ev(pw, "report2027", { reading: "page", place: "report_free", reason: key }))} />
-          <TodayDoor loggedIn={loggedIn} onGo={goToday} />
+          <TodayDoor onGo={goToday} />
         </div>
       )}
 

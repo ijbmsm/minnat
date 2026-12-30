@@ -40,17 +40,31 @@ export interface Views {
   full: { person: ViewPerson };
   love: { person: ViewPerson };
   career: { person: ViewPerson };
-  today: { person: ViewPerson };
+  today: { person: ViewPerson; /** 해설을 열어 본 날(KST) — 그날 안에 돌아오면 열린 채로 둔다 */ openDay?: string; /** 로그인 없이 받은 해설 — 계정에 남지 않아 이 탭에만 둔다 */ kept?: KeptReading };
   /** teaser·dayStem 은 서버가 준 무료 결과 — 되살릴 때마다 서버에 다시 묻지 않으려고 같이 둔다 */
   report2027: { person: ViewPerson; situation: string | null; teaser?: unknown; dayStem?: string | null };
   compat: { a: ViewForm; b: ViewForm; relation: string; mode: 'both' | 'invite' };
   invite: { token: string; form: ViewForm };
+  manse: { form: ManseForm };
+  world: { form: ManseForm };
 }
+
+/** 만세력·나라마다의 입력 칸 그대로 — 음력·윤달·시각을 담는다 */
+export interface ManseForm {
+  year: string; month: string; day: string; calType: 'solar' | 'lunar'; isLeapMonth: boolean;
+  /** 'HH:MM' */ time: string; unknownHour: boolean; sex: '' | 'male' | 'female';
+}
+
+/** 받은 해설 — 서버 응답 그대로에 받은 날을 붙인다 */
+export interface KeptReading { day: string; data: { sections: { title: string; body: string; label?: string }[] } & Record<string, unknown> }
 export type ViewKind = keyof Views;
+
+/** 오늘 (한국 시간) 'YYYY-MM-DD' — 서버의 kstToday 와 같은 날 */
+export function kstDay(now: Date = new Date()): string { return new Date(now.getTime() + 9 * 3600_000).toISOString().slice(0, 10); }
 
 const PATHS: Record<Exclude<ViewKind, 'invite'>, string> = {
   full: '/saju/full', love: '/saju/love', career: '/saju/career', today: '/saju/today',
-  report2027: '/saju/2027/report', compat: '/saju/compat',
+  report2027: '/saju/2027/report', compat: '/saju/compat', manse: '/saju/manse', world: '/saju/world',
 };
 
 // ── 주소 ──
@@ -113,6 +127,20 @@ function parseForm(o: unknown): ViewForm | null {
   };
 }
 
+function parseManse(o: unknown): ManseForm | null {
+  if (!isObj(o)) return null;
+  const s = (k: string) => (typeof o[k] === 'string' ? (o[k] as string).slice(0, 10) : '');
+  return {
+    year: s('year'), month: s('month'), day: s('day'), calType: o.calType === 'lunar' ? 'lunar' : 'solar', isLeapMonth: !!o.isLeapMonth,
+    time: /^\d{2}:\d{2}$/.test(s('time')) ? s('time') : '', unknownHour: !!o.unknownHour, sex: o.sex === 'male' || o.sex === 'female' ? o.sex : '',
+  };
+}
+
+function isKept(o: unknown): o is KeptReading {
+  return isObj(o) && typeof o.day === 'string' && isObj(o.data) && Array.isArray(o.data.cautions) && Array.isArray(o.data.sections) && o.data.sections.length > 0
+    && o.data.sections.every(x => isObj(x) && typeof x.title === 'string' && typeof x.body === 'string');
+}
+
 /** 받아 둔 무료 결과 — 화면이 바로 그리는 값이라, 모양이 다르면(깨짐·배포로 바뀜) 버리고 서버에 다시 묻는다 */
 function isTeaser(o: unknown): boolean {
   return isObj(o) && typeof o.score === 'number' && typeof o.phrase === 'string' && typeof o.worst === 'number'
@@ -138,8 +166,10 @@ export function parseView<K extends ViewKind>(kind: K, raw: string | null): View
       const form = parseForm(o.form);
       return form && typeof o.token === 'string' ? { token: o.token, form } : null;
     }
+    if (kind === 'manse' || kind === 'world') { const form = parseManse(o.form); return form ? { form } : null; }
     const person = parsePerson(o.person);
     if (!person) return null;
+    if (kind === 'today') return { person, ...(typeof o.openDay === 'string' ? { openDay: o.openDay } : {}), ...(isKept(o.kept) ? { kept: o.kept } : {}) };
     if (kind !== 'report2027') return { person };
     return {
       person, situation: typeof o.situation === 'string' ? o.situation : null,
@@ -166,6 +196,23 @@ export function loadView<K extends ViewKind>(kind: K): Views[K] | null {
 
 export function clearView(kind: ViewKind): void {
   try { sessionStorage.removeItem(keyOf(kind)); } catch { /* ignore */ }
+}
+
+const samePerson = (a: ViewPerson, b: ViewPerson) => a.year === b.year && a.month === b.month && a.day === b.day && a.hour === b.hour && a.minute === b.minute && a.sex === b.sex && a.longitudeE === b.longitudeE;
+
+/** 오늘 이 사람의 해설을 이미 열었는가, 받아 둔 글이 있는가 (날이 바뀌면 둘 다 없다) */
+export function todayState(person: ViewPerson, now: Date = new Date()): { open: boolean; kept: KeptReading['data'] | null } {
+  const v = loadView('today');
+  if (!v || !samePerson(v.person, person)) return { open: false, kept: null };
+  const day = kstDay(now);
+  return { open: v.openDay === day, kept: v.kept?.day === day ? v.kept.data : null };
+}
+/** 해설을 연다고 적어 둔다. 받은 글이 있으면 같이 남긴다 */
+export function openToday(person: ViewPerson, kept?: KeptReading['data'], now: Date = new Date()): void {
+  const day = kstDay(now);
+  const old = todayState(person, now).kept;
+  const data = kept ?? old;
+  saveView('today', { person, openDay: day, ...(data ? { kept: { day, data } } : {}) });
 }
 
 /** 2026-12-30 전에 결제하러 떠난 사람이 돌아왔을 때만 쓴다 — 2027-01-07 뒤에 지운다 */

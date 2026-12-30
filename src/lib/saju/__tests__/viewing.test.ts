@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { clearViews, hrefWithShown, isShown, loadDraft, loadView, loginToView, parsePerson, parseView, saveDraft, saveView, viewHref, type ViewForm, type ViewPerson } from '../viewing';
+import { clearViews, hrefWithShown, isShown, loadDraft, loadView, loginToView, openToday, todayState, parsePerson, parseView, saveDraft, saveView, viewHref, type ViewForm, type ViewPerson } from '../viewing';
 
 const P: ViewPerson = { year: 2001, month: 1, day: 1, hour: null, minute: 0, sex: 'female', longitudeE: 127, dayBoundaryRule: 'midnight', applyHapHwa: false, loveStatus: 'married', concern: '이직' };
 const F: ViewForm = { name: '', year: '2001', month: '1', day: '1', hour: '', minute: '', sex: 'female', unknownHour: true };
@@ -62,5 +62,30 @@ describe('저장 칸', () => {
     saveView('compat', { a: F, b: F, relation: 'lover', mode: 'both' }); saveView('today', { person: P }); saveDraft({ year: '2001' });
     clearViews();
     expect([loadView('compat'), loadView('today'), loadDraft()]).toEqual([null, null, null]);
+  });
+});
+
+describe('오늘의 해설', () => {
+  const day1 = new Date('2026-12-30T14:00:00Z'), day2 = new Date('2026-12-30T15:30:00Z'); // 한국 시간 23시 / 다음 날 0시 반
+  const data = { cautions: [], sections: [{ title: '제목', body: '본문' }] };
+  it('그날 안에는 열린 채로, 받은 글도 그대로', () => {
+    openToday(P, data, day1);
+    expect(todayState(P, day1)).toEqual({ open: true, kept: data });
+    openToday(P, undefined, day1); // 다시 열어도 받은 글을 지우지 않는다
+    expect(todayState(P, day1).kept).toEqual(data);
+  });
+  it('한국 날짜가 바뀌거나 다른 사람이면 닫힌다', () => {
+    openToday(P, data, day1);
+    expect(todayState(P, day2)).toEqual({ open: false, kept: null });
+    expect(todayState({ ...P, year: 1999 }, day1).open).toBe(false);
+  });
+  it('저절로 열린 재방문은 해설을 열지 않는다', () => {
+    saveView('today', { person: P });
+    expect(todayState(P).open).toBe(false);
+  });
+  it('음력 입력이 통째로 돌아온다', () => {
+    const form = { year: '2001', month: '4', day: '1', calType: 'lunar' as const, isLeapMonth: true, time: '08:30', unknownHour: false, sex: 'male' as const };
+    saveView('manse', { form });
+    expect(loadView('manse')?.form).toEqual(form);
   });
 });
