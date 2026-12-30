@@ -578,7 +578,8 @@ export function ExitAsk({ product, reading, place }: { product: ProductId; readi
       if (armed || !es.some(e => e.isIntersecting) || exitAskOwner) return;
       armed = true; io.disconnect();
       exitAskOwner = id;
-      try { window.history.pushState({ ...(window.history.state ?? {}), sajuExitAsk: 1 }, ""); } catch { /* ignore */ }
+      // 로그인 화면에서 뒤로 온 자리가 이미 끼워 둔 칸이면 또 끼우지 않는다 — 나가려면 뒤로를 한 번 더 눌러야 했다
+      try { if (!window.history.state?.sajuExitAsk) window.history.pushState({ ...(window.history.state ?? {}), sajuExitAsk: 1 }, ""); } catch { /* ignore */ }
       window.addEventListener("popstate", onPop);
       document.addEventListener("click", onClick, true);
     });
