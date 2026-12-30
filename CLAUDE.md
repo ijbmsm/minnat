@@ -70,7 +70,7 @@ PR 마다 CI 가 타입 검사·단위 테스트·하네스를 돌린다.
 ## 환경변수 (`.env.local`)
 
 - 꼭 필요: `NEXT_PUBLIC_SUPABASE_URL` `NEXT_PUBLIC_SUPABASE_ANON_KEY` `SUPABASE_SERVICE_KEY`(서버 전용 — 캐시·횟수 제한·결제도 이 키로 쓴다) `ANTHROPIC_API_KEY`
-- 사주 운영: `SAJU_ADMIN_USER_ID`(쉼표로 여러 개) `SAJU_MONTHLY_CALL_LIMIT` `SAJU_FREE_DAILY_LIMIT` `MINNAT_AI_MONTH_USD` `THREADS_POSTING` `THREADS_ACCESS_TOKEN` `CRON_SECRET`
+- 사주 운영: `SAJU_ADMIN_USER_ID`(쉼표로 여러 개) `SAJU_MONTHLY_CALL_LIMIT` `SAJU_FREE_DAILY_LIMIT` `THREADS_POSTING` `THREADS_ACCESS_TOKEN` `CRON_SECRET`
 - 검증 스크립트 전용: `DATA_GO_KR_API_KEY`
 
 문의 메일 `help@drinkplace.kr` 은 ImprovMX 가 운영자 메일함으로 넘긴다(가비아 DNS 의 MX, 코드 없음).
