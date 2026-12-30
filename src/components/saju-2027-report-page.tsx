@@ -30,7 +30,7 @@ import type { Stem } from "@/lib/saju/constants";
 import { priceOf, won } from "@/lib/saju/paywall/catalog";
 import { PAYAPP_SCRIPT } from "@/lib/saju/paywall/payapp";
 import type { PayResult } from "@/lib/saju/paywall/adapter";
-import { REMEMBER_KEY, parseRemembered, rememberBirth, type RememberedBirth } from "@/lib/saju/remember";
+import { REMEMBER_KEY, parseRemembered, rememberBirth } from "@/lib/saju/remember";
 import type { Report2027Chart, Report2027Data, Report2027Teaser } from "@/lib/saju/report2027";
 import { SITUATIONS, SITUATION_LABEL, type Report2027Text, type Situation } from "@/lib/saju/report2027-prompt";
 import { graphCardCode, graphCardPath } from "@/lib/saju/report2027-card";
@@ -46,6 +46,8 @@ const PAID_WAIT_MS = 4000;
 const PAID_WAIT_TRIES = 150; // 4초 x 150 = 10분
 const PENDING_SIT_KEY = "saju:report2027:situation";
 const PENDING_LOVE_KEY = "saju:report2027:love";
+/** 무료 결과를 보다가 로그인하러 갔다는 표식 — 로그인하지 않고 뒤로 와도 보던 결과를 다시 연다 (한 번 쓰고 지운다) */
+const LEFT_KEY = "saju:report2027:left";
 const DOMAIN_ROWS = [["career", "일"], ["money", "돈"], ["love", "연애"]] as const;
 
 /**
@@ -223,7 +225,7 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
   }, [teaser]);
   // 기억해 둔 생일로 채운 그대로면 칸 가운데 시각 대신 실제 시·분·지역·자시 규칙으로 계산한다 — 종합 풀이와 같은 원국이 나오게 (2026-12-24 엔진 일치 검사).
   // 생일이나 시간을 손대면 지운다
-  const exact = useRef<RememberedBirth | null>(null);
+  const exact = useRef<Pick<Person, "hour" | "minute" | "longitudeE" | "dayBoundaryRule"> | null>(null);
 
   // 이 기기에 기억한 생일로 채운다 (사주 다른 화면에서 넣었던 것)
   useEffect(() => {
@@ -282,8 +284,11 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     const order = q.get("order");
-    // 로그인하고 돌아온 경우 — 가기 전에 넣어 둔 생일로 다시 연다 (이미 산 계정이면 풀이가 바로 열린다)
-    if (!order && q.get("back") === "1") {
+    // 로그인하고 돌아왔거나(?back=1) 로그인 화면에서 그냥 뒤로 온 경우 — 가기 전에 넣어 둔 생일로 다시 연다 (이미 산 계정이면 풀이가 바로 열린다).
+    // 뒤로 온 사람에게 빈 입력 칸을 보이면 보던 그래프를 잃고 생일부터 다시 넣어야 한다 (2026-12-30, 광고 손님 일곱 중 넷이 뒤로 왔다)
+    let left = false;
+    try { left = window.sessionStorage.getItem(LEFT_KEY) === "1"; window.sessionStorage.removeItem(LEFT_KEY); } catch { /* ignore */ }
+    if (!order && (left || q.get("back") === "1")) {
       let back: Person | null = null;
       try { back = JSON.parse(window.sessionStorage.getItem(PENDING_KEY) ?? "null") as Person | null; } catch { /* ignore */ }
       try {
@@ -291,7 +296,12 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
         const l = window.sessionStorage.getItem(PENDING_LOVE_KEY); if (isLoveStatus(l)) setLove(l);
         window.history.replaceState(window.history.state, "", window.location.pathname);
       } catch { /* ignore */ }
-      if (back) void runPreview(back);
+      if (back) {
+        // 입력 칸도 그 생일로 채운다 — 비어 있으면 다시 누를 때 처음부터 넣어야 한다
+        setF({ year: String(back.year), month: String(back.month), day: String(back.day), hour: back.hour === null ? "x" : sijinValueOf(back.hour, back.minute), sex: back.sex });
+        exact.current = back;
+        void runPreview(back);
+      }
       return;
     }
     if (!order) return;
@@ -347,7 +357,16 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
     finally { clearTimeout(slow); setWaiting(w => (w && w.startsWith("내 계산값으로") ? null : w)); setBusy(false); }
   }
 
-  /** 결제는 로그인한 계정에 붙는다 — 넣어 둔 생일·상황을 남기고 로그인하러 간다. 돌아오면(?back=1) 그 생일로 다시 연다 */
+  /** 로그인하러 가기 전에 보던 생일·상황을 남긴다 — 로그인하고 오든 그냥 뒤로 오든 위의 효과가 그 결과를 다시 연다 */
+  function keepForReturn() {
+    try {
+      if (person) window.sessionStorage.setItem(PENDING_KEY, JSON.stringify(person));
+      if (situation) window.sessionStorage.setItem(PENDING_SIT_KEY, situation); else window.sessionStorage.removeItem(PENDING_SIT_KEY);
+      if (love) window.sessionStorage.setItem(PENDING_LOVE_KEY, love); else window.sessionStorage.removeItem(PENDING_LOVE_KEY);
+      if (person) window.sessionStorage.setItem(LEFT_KEY, "1");
+    } catch { /* ignore */ }
+  }
+
   /** 오늘의 사주로 — 생일을 넘겨 다시 치지 않게 한다. 로그인 안 했으면 로그인하고 바로 그 화면으로 온다 */
   function goToday() {
     if (!person) return;
@@ -357,16 +376,14 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
     try { window.sessionStorage.setItem("saju:pending-compute", JSON.stringify(birth)); } catch { /* ignore */ }
     // 로그인하러 다녀오는 사이 세션 저장이 사라지는 앱 안 브라우저가 있어, 이 기기에도 기억해 둔다 (다른 사주 입력 화면과 같다)
     rememberBirth({ ...birth, love: love ?? undefined });
+    keepForReturn();
     router.push(loggedIn ? "/saju/today" : `/auth/login?next=${encodeURIComponent("/saju/today")}`);
   }
 
+  /** 결제는 로그인한 계정에 붙는다 — 넣어 둔 생일·상황을 남기고 로그인하러 간다. 돌아오면(?back=1) 그 생일로 다시 연다 */
   function goLogin() {
     track("saju_login_prompt", { type: "report2027" });
-    try {
-      if (person) window.sessionStorage.setItem(PENDING_KEY, JSON.stringify(person));
-      if (situation) window.sessionStorage.setItem(PENDING_SIT_KEY, situation); else window.sessionStorage.removeItem(PENDING_SIT_KEY);
-      if (love) window.sessionStorage.setItem(PENDING_LOVE_KEY, love); else window.sessionStorage.removeItem(PENDING_LOVE_KEY);
-    } catch { /* ignore */ }
+    keepForReturn();
     router.push(`/auth/login?next=${encodeURIComponent("/saju/2027/report?back=1")}`);
   }
 
