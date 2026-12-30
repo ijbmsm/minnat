@@ -138,6 +138,8 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
   const [local, setLocal] = useState<CompatLocalResult | null>(null);
   // 주소로 되살리는 중 — 칸이 채워진 다음에 계산한다
   const [restore, setRestore] = useState(false);
+  // 풀이를 쓰는 사이 입력으로 돌아갔으면 늦게 온 응답을 버린다 — 입력 화면을 결과가 덮지 않게
+  const run = useRef(0);
   const [creditZero, setCreditZero] = useState(false);
   // 하루 미리보기 상한(429) — 오류가 아니라 안내다. 살 길을 같이 보인다 (2026-12-27 플랜 5 W4)
   const [limited, setLimited] = useState(false);
@@ -203,7 +205,7 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
   const shown = isShown(searchParams);
   useEffect(() => {
     if (readingId) return;
-    if (!shown) { setResult(null); setLocal(null); setLimited(false); setCreditZero(false); }
+    if (!shown) { run.current++; setLoading(false); setBusyNote(false); setResult(null); setLocal(null); setLimited(false); setCreditZero(false); }
     else if (result || local) return;
     const v = loadView('compat');
     if (v) {
@@ -240,6 +242,8 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
 
   /** restoring: 주소로 되살리는 중 — 제출로 세지 않고 방문 기록도 더하지 않는다 */
   const handleSubmit = useCallback(async (restoring = false) => {
+    const mine = ++run.current;
+    const left = () => run.current !== mine;
     setError(null); setLimited(false);
 
     const toNum = (s: string) => (s.trim() === '' ? null : parseInt(s, 10));
@@ -258,6 +262,7 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
     setLoading(true);
     try {
       const index = await loadSeolgi();
+      if (left()) return;
       const fpA = calcLocal(index, { year: yA, month: mA, day: dA, ...compatHourMinute(formA), sex: sexA });
       const fpB = calcLocal(index, { year: yB, month: mB, day: dB, ...compatHourMinute(formB), sex: sexB });
       setLocal({ analysis: analyzeCompat(fpA, fpB, { relation, sexA, sexB }).analysis });
@@ -296,13 +301,15 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
       let res = await post();
       // 409: 같은 궁합을 이미 쓰는 중 (새로고침·재진입 뒤 다시 누름). 두 번 쓰지 않고,
       // 다 써서 저장되면 같은 요청이 "이미 본 풀이" 로 바로 돌아온다 — 몇 초마다 다시 묻는다.
-      for (let i = 0; res.status === 409 && i < 40; i++) {
+      for (let i = 0; res.status === 409 && i < 40 && !left(); i++) {
         setBusyNote(true);
         await new Promise(r => setTimeout(r, 4000));
         try { res = await post(); } catch { /* 다음 확인으로 */ }
       }
+      if (left()) return;
       setBusyNote(false);
       const data = await res.json() as CompatResponse & { error?: string; message?: string };
+      if (left()) return;
       if (!res.ok) {
         if (res.status === 402) { track('saju_credit_zero', { type: 'compat' }); setCreditZero(true); return; }
         if (res.status === 429 && data.error === 'daily_limit') { setLimited(true); return; }
@@ -312,9 +319,9 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
       track('saju_reading_view', { type: 'compat', cached: data.cached });
       setResult(data);
     } catch {
-      setError('인터넷 연결이 잠깐 끊겼어요. 다시 눌러 주세요.');
+      if (!left()) setError('인터넷 연결이 잠깐 끊겼어요. 다시 눌러 주세요.');
     } finally {
-      setLoading(false);
+      if (!left()) setLoading(false);
     }
   }, [formA, formB, relation, loggedIn]);
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { loginHref } from "@/lib/login";
 import { isShown, loadView, markShown, saveGroupMe, saveView } from "@/lib/saju/viewing";
@@ -191,6 +191,8 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
   const [result, setResult] = useState<CompatResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // 입력으로 돌아간 뒤 늦게 온 응답은 버린다
+  const run = useRef(0);
   const [restore, setRestore] = useState<false | 'accept' | 'preview'>(false);
   const [more, setMore] = useState(false);
   const needSex = invite?.relation === 'lover' || invite?.relation === 'spouse';
@@ -200,7 +202,7 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
   const searchParams = useSearchParams();
   const shown = isShown(searchParams);
   useEffect(() => {
-    if (!shown) { setAnalysis(null); setResult(null); setExtras(null); }
+    if (!shown) { run.current++; setLoading(false); setAnalysis(null); setResult(null); setExtras(null); }
     else if (analysis || result) return;
     const v = loadView('invite');
     if (v && v.token === token) setForm(v.form);
@@ -219,17 +221,20 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
     if (bad || !person) { setError(bad ?? '생일을 넣어 주세요.'); return; }
     if (!restoring) track('saju_form_submit', { type: 'invite', logged_in: loggedIn });
     saveView('invite', { token, form });
+    const mine = ++run.current;
+    const left = () => run.current !== mine;
     setLoading(true);
     try {
       const res = await fetch(`/api/saju/compat/invite/${token}/preview`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ person }) });
       const data = await res.json() as InvitePreviewResponse & { error?: string };
+      if (left()) return;
       if (!res.ok) { setError(data.error ?? '결과를 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.'); return; }
       setAnalysis(data.analysis);
       if (data.situations && data.roles) setExtras({ situations: data.situations, roles: data.roles });
       markShown('push'); // 이미 결과 주소면 아무 일도 하지 않는다
       if (!restoring) track('saju_preview_view', { type: 'invite' });
-    } catch { setError('인터넷 연결이 잠깐 끊겼어요. 다시 눌러 주세요.'); }
-    finally { setLoading(false); }
+    } catch { if (!left()) setError('인터넷 연결이 잠깐 끊겼어요. 다시 눌러 주세요.'); }
+    finally { if (!left()) setLoading(false); }
   }, [form, token, loggedIn, needSex]);
 
   const accept = useCallback(async () => {
@@ -238,10 +243,13 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
     const bad = compatFormError(f);
     const person = toPerson(f);
     if (bad || !person) { setError(bad ?? '생년월일을 넣어 주세요.'); return; }
+    const mine = ++run.current;
+    const left = () => run.current !== mine;
     setLoading(true);
     try {
       const res = await fetch(`/api/saju/compat/invite/${token}/accept`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ person }) });
       const data = await res.json() as CompatResponse & { error?: string; message?: string };
+      if (left()) return;
       if (!res.ok) { setError(data.message ?? data.error ?? '풀이를 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.'); return; }
       setResult(data); setAnalysis(data.analysis);
       track('saju_invite_accept', { relation: invite?.relation ?? 'lover' });
@@ -250,8 +258,8 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
         .then((r) => r.ok ? r.json() as Promise<InvitePreviewResponse> : null)
         .then((d) => { if (d?.situations && d.roles) setExtras({ situations: d.situations, roles: d.roles }); })
         .catch(() => { /* 없어도 된다 */ });
-    } catch { setError('인터넷 연결이 잠깐 끊겼어요. 다시 눌러 주세요.'); }
-    finally { setLoading(false); }
+    } catch { if (!left()) setError('인터넷 연결이 잠깐 끊겼어요. 다시 눌러 주세요.'); }
+    finally { if (!left()) setLoading(false); }
   }, [form, token, invite, needSex]);
 
   useEffect(() => {
