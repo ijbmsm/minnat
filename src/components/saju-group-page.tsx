@@ -5,6 +5,7 @@
  * 화면은 한지 디자인 (2026-12-24, docs/saju-hanji-spec.md): 먹색 머리 → 입력 → 계산 편들(표식 + 이름 → 한 줄 → 그림 → 설명).
  * 테두리 칸은 "제일 잘 맞는 둘" 하나뿐이다. 계산은 lib/saju/group.ts 그대로.
  */
+import { loadGroupMe } from "@/lib/saju/viewing";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -20,7 +21,7 @@ import {
   hanjiButton, hanjiField, hanjiFieldLabel, hanjiFold, tintedAnimal,
 } from "./saju-hanji";
 import { iljuCard } from "@/lib/saju/ilju";
-import { GROUP_ME_KEY, GROUP_MAX, GROUP_MIN, groupResult, groupTitle, type GroupMember, type GroupPair } from "@/lib/saju/group";
+import { GROUP_MAX, GROUP_MIN, groupResult, groupTitle, type GroupMember, type GroupPair } from "@/lib/saju/group";
 import type { GroupView } from "@/lib/saju/group-server";
 import { drinkRoleTitle } from "@/lib/saju/situations";
 import { CaptureMark } from "./saju-capture-mark";
@@ -94,12 +95,8 @@ function MemberForm({ withTitle, heading, button, busy, err, onSubmit }: {
   const [title, setTitle] = useState("");
   const [tried, setTried] = useState(false);
   useEffect(() => {
-    try {
-      const raw = sessionStorage.getItem(GROUP_ME_KEY);
-      if (!raw) return;
-      const b = JSON.parse(raw) as { year: number; month: number; day: number; name?: string };
-      setF({ name: (b.name ?? "").slice(0, 10), year: String(b.year), month: String(b.month), day: String(b.day), hour: "", minute: "" });
-    } catch { /* ignore */ }
+    const b = loadGroupMe();
+    if (b) setF({ name: (b.name ?? "").slice(0, 10), year: String(b.year), month: String(b.month), day: String(b.day), hour: "", minute: "" });
   }, []);
   const ready = f.name.trim() !== "" && !!toPerson(f);
   const gap = { ...hanjiFieldLabel(), margin: "22px 0 6px" };

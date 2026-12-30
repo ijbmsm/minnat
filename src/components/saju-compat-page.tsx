@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useCallback, useEffect, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { isShown, loadView, loginToView, markShown, saveView } from "@/lib/saju/viewing";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import type { CompatResponse } from "@/app/api/saju/compat/route";
@@ -135,7 +136,8 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<CompatResponse | null>(null);
   const [local, setLocal] = useState<CompatLocalResult | null>(null);
-  const [autoSubmit, setAutoSubmit] = useState(false);
+  // 주소로 되살리는 중 — 칸이 채워진 다음에 계산한다
+  const [restore, setRestore] = useState(false);
   const [creditZero, setCreditZero] = useState(false);
   // 하루 미리보기 상한(429) — 오류가 아니라 안내다. 살 길을 같이 보인다 (2026-12-27 플랜 5 W4)
   const [limited, setLimited] = useState(false);
@@ -196,20 +198,22 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
     if (res.ok) router.push('/saju');
   }
 
-  // 로그인 전 입력을 복원 (재입력 0회)
+  // 결과 주소(?r=1)면 남겨 둔 두 사람으로 되살리고, 입력 주소면 결과를 내리고 칸만 채운다 (lib/saju/viewing.ts)
+  const searchParams = useSearchParams();
+  const shown = isShown(searchParams);
   useEffect(() => {
     if (readingId) return;
-    try {
-      const raw = sessionStorage.getItem('saju:compat-form');
-      if (raw) {
-        const s = JSON.parse(raw) as { a: PersonForm; b: PersonForm; relation?: CompatRelation; mode?: Mode; resume?: boolean };
-        setFormA(s.a); setFormB(s.b);
-        if (s.relation) setRelation(s.relation);
-        if (s.mode) setMode(s.mode);
-        if (s.resume && loggedIn) { sessionStorage.removeItem('saju:compat-form'); setAutoSubmit(true); }
-      }
-    } catch { /* ignore */ }
-  }, [loggedIn, readingId]);
+    if (!shown) { setResult(null); setLocal(null); setLimited(false); setCreditZero(false); }
+    else if (result || local) return;
+    const v = loadView('compat');
+    if (v) {
+      setFormA(v.a); setFormB(v.b);
+      if (v.relation in RELATION_LABEL) setRelation(v.relation as CompatRelation);
+      if (initialMode !== 'invite') setMode(v.mode);
+    }
+    if (!shown) return;
+    if (v?.mode === 'both') setRestore(true); else markShown('replace', false);
+  }, [shown, readingId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 초대 링크 생성 — 로그인 없이도 된다 (그땐 열린 초대: 여러 친구가 각자 열어봄)
   const createInvite = useCallback(async () => {
@@ -219,7 +223,7 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
     if (bad) { setError(bad); return; }
     const y = toNum(formA.year)!, m = toNum(formA.month)!, d = toNum(formA.day)!;
     const sexA = formA.sex as 'male' | 'female';
-    try { sessionStorage.setItem('saju:compat-form', JSON.stringify({ a: formA, b: formB, relation, mode: 'invite' })); } catch { /* ignore */ }
+    saveView('compat', { a: formA, b: formB, relation, mode: 'invite' });
     setLoading(true);
     try {
       const res = await fetch('/api/saju/compat/invite', {
@@ -234,7 +238,8 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
     finally { setLoading(false); }
   }, [formA, formB, relation]);
 
-  const handleSubmit = useCallback(async () => {
+  /** restoring: 주소로 되살리는 중 — 제출로 세지 않고 방문 기록도 더하지 않는다 */
+  const handleSubmit = useCallback(async (restoring = false) => {
     setError(null); setLimited(false);
 
     const toNum = (s: string) => (s.trim() === '' ? null : parseInt(s, 10));
@@ -246,8 +251,8 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
     if (bad || !yA || !mA || !dA || !yB || !mB || !dB) { setError(bad ?? '생년월일을 넣어 주세요.'); return; }
     const sexA = formA.sex as 'male' | 'female', sexB = formB.sex as 'male' | 'female';
 
-    track('saju_form_submit', { type: 'compat', logged_in: loggedIn });
-    try { sessionStorage.setItem('saju:compat-form', JSON.stringify({ a: formA, b: formB, relation, mode: 'both' })); } catch { /* ignore */ }
+    if (!restoring) track('saju_form_submit', { type: 'compat', logged_in: loggedIn });
+    saveView('compat', { a: formA, b: formB, relation, mode: 'both' });
 
     // 1) 엔진 분석은 로그인 여부와 무관하게 클라이언트에서 (LLM 비용 0)
     setLoading(true);
@@ -256,6 +261,7 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
       const fpA = calcLocal(index, { year: yA, month: mA, day: dA, ...compatHourMinute(formA), sex: sexA });
       const fpB = calcLocal(index, { year: yB, month: mB, day: dB, ...compatHourMinute(formB), sex: sexB });
       setLocal({ analysis: analyzeCompat(fpA, fpB, { relation, sexA, sexB }).analysis });
+      markShown('push'); // 이미 결과 주소면 아무 일도 하지 않는다
     } catch (e) {
       setError(`계산하다 문제가 생겼어요. ${e instanceof Error ? e.message : '입력을 한 번 더 확인해 주세요.'}`);
       setLoading(false);
@@ -312,17 +318,22 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
     }
   }, [formA, formB, relation, loggedIn]);
 
-  // 로그인 후 돌아오면 자동 제출 (모드별)
   useEffect(() => {
-    if (!autoSubmit) return;
-    setAutoSubmit(false);
-    if (mode === 'invite') void createInvite(); else void handleSubmit();
-  }, [autoSubmit, mode, handleSubmit, createInvite]);
+    if (!restore) return;
+    setRestore(false);
+    void handleSubmit(true);
+  }, [restore, handleSubmit]);
+
+  /** 다시 입력 — 결과를 내리고 입력 주소로 */
+  function backToForm() {
+    if (saved) { router.push('/saju/compat'); return; }
+    setResult(null); setLocal(null); markShown('replace', false);
+  }
 
   function handleLogin() {
     track('saju_login_prompt', { type: 'compat' });
-    try { sessionStorage.setItem('saju:compat-form', JSON.stringify({ a: formA, b: formB, relation, mode: 'both', resume: true })); } catch { /* ignore */ }
-    router.push(`/auth/login?next=${encodeURIComponent('/saju/compat')}`);
+    saveView('compat', { a: formA, b: formB, relation, mode: 'both' });
+    router.push(loginToView('compat'));
   }
 
   const analysis = result?.analysis ?? local?.analysis ?? null;
@@ -342,7 +353,7 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
         {invite ? (
           <InviteLinkCard inv={invite} onReset={() => setInvite(null)} />
         ) : creditZero ? (
-          <CompatCreditZero onInvite={() => { setCreditZero(false); setLocal(null); setMode('invite'); }} />
+          <CompatCreditZero onInvite={() => { setCreditZero(false); setLocal(null); markShown('replace', false); setMode('invite'); }} />
         ) : formView ? (
           // ── 입력 ── 단 이름 → 안내 한 줄 → 칸 → 도움말. PC 에서는 두 사람을 나란히
           <div>
@@ -375,7 +386,7 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
             </div>
 
             <div style={{ maxWidth: 560, margin: '28px auto 0' }}>
-              <GoldButton onClick={mode === 'invite' ? createInvite : handleSubmit} disabled={loading}>
+              <GoldButton onClick={() => { void (mode === 'invite' ? createInvite() : handleSubmit()); }} disabled={loading}>
                 {loading ? (mode === 'invite' ? '링크 만드는 중이에요' : '계산하는 중이에요') : (mode === 'invite' ? '초대 링크 만들기' : '궁합 보기 · 무료')}
               </GoldButton>
               {error && <p role="alert" style={{ ...COMPAT_ALERT, marginTop: 10 }}>{error}</p>}
@@ -399,7 +410,7 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
               )}
               <CompatScore analysis={analysis} relation={relation} headline={shownSections?.[0]?.title} nameA={nameA} nameB={nameB} />
               <button type="button" className="max-lg:hidden"
-                onClick={() => { if (saved) { router.push('/saju/compat'); return; } setResult(null); setLocal(null); }}
+                onClick={backToForm}
                 style={{ ...hanjiButton(false), width: '100%', marginTop: 28 }}>
                 다시 입력
               </button>
@@ -426,8 +437,6 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
                       : (parseInt(formA.year, 10) && parseInt(formA.month, 10) && parseInt(formA.day, 10) && (formA.sex === 'male' || formA.sex === 'female')
                         ? { year: parseInt(formA.year, 10), month: parseInt(formA.month, 10), day: parseInt(formA.day, 10), ...compatHourMinute(formA), sex: formA.sex, longitudeE: 127.0 }
                         : null)}
-                    // 결제창으로 떠나기 전에 두 사람 입력을 남겨, 돌아오면 같은 궁합을 바로 다시 연다
-                    onLeave={() => { if (!saved) { try { sessionStorage.setItem('saju:compat-form', JSON.stringify({ a: formA, b: formB, relation, mode: 'both', resume: true })); } catch { /* ignore */ } } }}
                     onPaid={() => { if (saved) void reopenSaved(); else void handleSubmit(); }}
                     onPending={() => { if (saved) void reopenSaved(); else void handleSubmit(); }}
                     renderOpen={(s, i) => <CompatReadingSection section={s} index={i} name={COMPAT_SECTION_TITLES[i]} />} />
@@ -443,7 +452,6 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
                             person={parseInt(formA.year, 10) && parseInt(formA.month, 10) && parseInt(formA.day, 10) && (formA.sex === 'male' || formA.sex === 'female')
                               ? { year: parseInt(formA.year, 10), month: parseInt(formA.month, 10), day: parseInt(formA.day, 10), ...compatHourMinute(formA), sex: formA.sex, longitudeE: 127.0 }
                               : null}
-                            onLeave={() => { try { sessionStorage.setItem('saju:compat-form', JSON.stringify({ a: formA, b: formB, relation, mode: 'both', resume: true })); } catch { /* ignore */ } }}
                             onPaid={() => { setLimited(false); void handleSubmit(); }} />
                         </div>
                     : error ? <p role="alert" style={{ ...COMPAT_ALERT, marginTop: 28 }}>{error}</p> : null
@@ -480,7 +488,7 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
               )}
 
               <button type="button" className="lg:hidden"
-                onClick={() => { if (saved) { router.push('/saju/compat'); return; } setResult(null); setLocal(null); }}
+                onClick={backToForm}
                 style={{ ...hanjiButton(false), width: '100%', marginTop: 32 }}>
                 다시 입력
               </button>

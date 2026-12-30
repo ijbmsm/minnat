@@ -40,6 +40,8 @@ const EXPECTED_DIRTY = [
   'minnat-crawler:formula#cap',
   'minnat-crawler:formula#duplicate-impl',
   'minnat-crawler:formula#duplicate-impl-issue',
+  'minnat:saju-view#src/components/saju-x.tsx#storage#1',
+  'minnat:saju-view#src/components/saju-x.tsx#login#1',
   'minnat:CLAUDE.md#lines',
   'minnat:CLAUDE.md#bytes',
   'minnat:CLAUDE.md#path:src/lib/gone.ts',

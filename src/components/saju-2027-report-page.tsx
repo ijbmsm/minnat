@@ -31,6 +31,7 @@ import { priceOf, won } from "@/lib/saju/paywall/catalog";
 import { PAYAPP_SCRIPT } from "@/lib/saju/paywall/payapp";
 import type { PayResult } from "@/lib/saju/paywall/adapter";
 import { REMEMBER_KEY, parseRemembered, rememberBirth } from "@/lib/saju/remember";
+import { isShown, loadView, loginToView, markShown, saveView, viewHref } from "@/lib/saju/viewing";
 import type { Report2027Chart, Report2027Data, Report2027Teaser } from "@/lib/saju/report2027";
 import { SITUATIONS, SITUATION_LABEL, type Report2027Text, type Situation } from "@/lib/saju/report2027-prompt";
 import { graphCardCode, graphCardPath } from "@/lib/saju/report2027-card";
@@ -41,13 +42,8 @@ import { LOVE_STATUSES, LOVE_STATUS_LABEL, isLoveStatus, type LoveStatus } from 
 const ACCENT = "var(--sj-accent, var(--sj-gold))";
 
 interface Person { year: number; month: number; day: number; hour: number | null; minute: number; sex: "male" | "female"; longitudeE: number; dayBoundaryRule: "midnight" | "zi_hour" }
-const PENDING_KEY = "saju:report2027:pending";
 const PAID_WAIT_MS = 4000;
 const PAID_WAIT_TRIES = 150; // 4초 x 150 = 10분
-const PENDING_SIT_KEY = "saju:report2027:situation";
-const PENDING_LOVE_KEY = "saju:report2027:love";
-/** 무료 결과를 보다가 로그인하러 갔다는 표식 — 로그인하지 않고 뒤로 와도 보던 결과를 다시 연다 (한 번 쓰고 지운다) */
-const LEFT_KEY = "saju:report2027:left";
 const DOMAIN_ROWS = [["career", "일"], ["money", "돈"], ["love", "연애"]] as const;
 
 /**
@@ -280,41 +276,40 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
     return () => { stop = true; };
   }
 
-  // 결제를 시작했거나 결제하고 돌아온 경우 (?order=) — 이 기기에 남긴 생일로 기다렸다 연다
+  // 결과 주소(?r=1)나 결제하고 돌아온 주소(?order=)로 열렸으면 남겨 둔 것으로 되살린다 (lib/saju/viewing.ts)
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     const order = q.get("order");
-    // 로그인하고 돌아왔거나(?back=1) 로그인 화면에서 그냥 뒤로 온 경우 — 가기 전에 넣어 둔 생일로 다시 연다 (이미 산 계정이면 풀이가 바로 열린다).
-    // 뒤로 온 사람에게 빈 입력 칸을 보이면 보던 그래프를 잃고 생일부터 다시 넣어야 한다 (2026-12-30, 광고 손님 일곱 중 넷이 뒤로 왔다)
-    let left = false;
-    try { left = window.sessionStorage.getItem(LEFT_KEY) === "1"; window.sessionStorage.removeItem(LEFT_KEY); } catch { /* ignore */ }
-    if (!order && (left || q.get("back") === "1")) {
-      let back: Person | null = null;
-      try { back = JSON.parse(window.sessionStorage.getItem(PENDING_KEY) ?? "null") as Person | null; } catch { /* ignore */ }
-      try {
-        const v = window.sessionStorage.getItem(PENDING_SIT_KEY); if ((SITUATIONS as readonly string[]).includes(v ?? "")) setSituation(v as Situation);
-        const l = window.sessionStorage.getItem(PENDING_LOVE_KEY); if (isLoveStatus(l)) setLove(l);
-        window.history.replaceState(window.history.state, "", window.location.pathname);
-      } catch { /* ignore */ }
-      if (back) {
-        // 입력 칸도 그 생일로 채운다 — 비어 있으면 다시 누를 때 처음부터 넣어야 한다
-        setF({ year: String(back.year), month: String(back.month), day: String(back.day), hour: back.hour === null ? "x" : sijinValueOf(back.hour, back.minute), sex: back.sex });
-        exact.current = back;
-        void runPreview(back);
-      }
+    if (!isShown(q)) return;
+    const v = loadView("report2027");
+    if (!v) {
+      // 문자 링크로 다른 기기(폰)에서 결제하고 넘어오면 생일이 없다 → 다시 넣으면 preview() 가 이어서 연다
+      if (order) setErr("결제한 생일을 다시 넣어 주시면 새해 운세를 열어 드려요."); else markShown("replace", false);
       return;
     }
-    if (!order) return;
-    let p: Person | null = null;
-    try { p = JSON.parse(window.sessionStorage.getItem(PENDING_KEY) ?? "null") as Person | null; } catch { /* ignore */ }
-    // 문자 링크로 다른 기기(폰)에서 결제하고 넘어오면 생일이 없다 → 다시 넣으면 preview() 가 이어서 연다
-    if (!p) { setErr("결제한 생일을 다시 넣어 주시면 새해 운세를 열어 드려요."); return; }
-    let sit: Situation | null = null;
-    try { const v = window.sessionStorage.getItem(PENDING_SIT_KEY); sit = (SITUATIONS as readonly string[]).includes(v ?? "") ? v as Situation : null; } catch { /* ignore */ }
-    let lv: LoveStatus | null = null;
-    try { const v = window.sessionStorage.getItem(PENDING_LOVE_KEY); lv = isLoveStatus(v) ? v : null; } catch { /* ignore */ }
-    return waitForPaid(p, order, sit, lv);
+    const p = v.person;
+    const sit = (SITUATIONS as readonly string[]).includes(v.situation ?? "") ? v.situation as Situation : null;
+    const lv = p.loveStatus ?? null;
+    setSituation(sit); setLove(lv);
+    // 입력 칸도 그 생일로 채운다 — 비어 있으면 다시 누를 때 처음부터 넣어야 한다
+    setF({ year: String(p.year), month: String(p.month), day: String(p.day), hour: p.hour === null ? "x" : sijinValueOf(p.hour, p.minute), sex: p.sex });
+    exact.current = p;
+    if (order) return waitForPaid(p, order, sit, lv);
+    // 로그인했으면 산 풀이가 있을 수 있어 서버에 묻는다. 아니면 받아 둔 무료 결과를 바로 그린다 (하루 조회 한도를 쓰지 않는다)
+    if (v.teaser && !loggedIn) {
+      setPerson(p); setTeaser(v.teaser as Report2027Teaser); setDayStem((v.dayStem ?? null) as Stem | null);
+      setTimeout(() => resultRef.current?.scrollIntoView({ block: "start" }), 50);
+      return;
+    }
+    void runPreview(p, sit, lv);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 보고 있는 결과를 남긴다 — 뒤로 오든 새로고침하든 결제하고 오든 위의 효과가 이것으로 되살린다
+  useEffect(() => {
+    if (!person || !(teaser || paid)) return;
+    saveView("report2027", { person: { ...person, applyHapHwa: false, loveStatus: love ?? undefined }, situation, teaser: teaser ?? undefined, dayStem });
+    markShown("replace");
+  }, [person, teaser, paid, situation, love, dayStem]);
 
   /** 생일 칸에 처음 손댄 순간 — 들어왔다가 입력도 안 하고 나간 사람과 가르려고 (주간 숫자의 들어온 길별 흐름) */
   const startedRef = useRef(false);
@@ -335,36 +330,26 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
     const p: Person = e
       ? { year: y, month: m, day: d, hour: e.hour, minute: e.hour === null ? 0 : (e.minute ?? 0), sex: f.sex, longitudeE: e.longitudeE, dayBoundaryRule: e.dayBoundaryRule }
       : { year: y, month: m, day: d, hour: t.hour, minute: t.minute, sex: f.sex, longitudeE: 127.0, dayBoundaryRule: "midnight" };
-    await runPreview(p);
+    await runPreview(p, situation, love);
   }
 
   /** 그 생일의 맛보기를 받는다. 로그인한 계정이 이 생일로 이미 샀으면 서버가 풀이를 바로 돌려준다 (주문 번호 없이도) */
-  async function runPreview(p: Person) {
+  async function runPreview(p: Person, sit: Situation | null, lv: LoveStatus | null) {
     setBusy(true); setErr(null);
     // 산 풀이가 아직 안 쓰였으면 같은 요청 안에서 쓴다 (30초~1분) — 몇 초 넘게 걸리면 쓰는 중이라고 알린다
     const slow = setTimeout(() => setWaiting("내 계산값으로 새해 운세를 쓰는 중이에요. 1분쯤 걸려요."), 2500);
     try {
-      const res = await fetch("/api/saju/2027-report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ person: p, situation, love }) });
+      const res = await fetch("/api/saju/2027-report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ person: p, situation: sit, love: lv }) });
       const data = await res.json() as { teaser?: Report2027Teaser; dayStem?: Stem; error?: string; admin?: boolean; data?: Report2027Data; text?: Report2027Text; chart?: Report2027Chart };
       if (res.ok && data.data && data.text) { setPerson(p); setPaid({ data: data.data, text: data.text, chart: data.chart }); return; }
       if (!res.ok || !data.teaser) { setErr(data.error ?? "다시 해 주세요."); return; }
       setPerson(p); setTeaser(data.teaser); setDayStem(data.dayStem ?? null); setAdmin(!!data.admin);
       const order = new URLSearchParams(window.location.search).get("order");
-      if (order) { waitForPaid(p, order, situation, love); return; }
+      if (order) { waitForPaid(p, order, sit, lv); return; }
       track("saju_lock_view", ev(pw, "report2027", { reading: "page", place: "report", hour: p.hour !== null }));
       setTimeout(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
     } catch { setErr("인터넷 연결이 잠깐 끊겼어요. 다시 눌러 주세요."); }
     finally { clearTimeout(slow); setWaiting(w => (w && w.startsWith("내 계산값으로") ? null : w)); setBusy(false); }
-  }
-
-  /** 로그인하러 가기 전에 보던 생일·상황을 남긴다 — 로그인하고 오든 그냥 뒤로 오든 위의 효과가 그 결과를 다시 연다 */
-  function keepForReturn() {
-    try {
-      if (person) window.sessionStorage.setItem(PENDING_KEY, JSON.stringify(person));
-      if (situation) window.sessionStorage.setItem(PENDING_SIT_KEY, situation); else window.sessionStorage.removeItem(PENDING_SIT_KEY);
-      if (love) window.sessionStorage.setItem(PENDING_LOVE_KEY, love); else window.sessionStorage.removeItem(PENDING_LOVE_KEY);
-      if (person) window.sessionStorage.setItem(LEFT_KEY, "1");
-    } catch { /* ignore */ }
   }
 
   /** 오늘의 사주로 — 생일을 넘겨 다시 치지 않게 한다. 로그인 안 했으면 로그인하고 바로 그 화면으로 온다 */
@@ -373,18 +358,16 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
     track("saju_today_from_report", { logged_in: loggedIn });
     const { year, month, day, hour, minute, sex, longitudeE, dayBoundaryRule } = person;
     const birth = { year, month, day, hour, minute, sex, longitudeE, dayBoundaryRule, applyHapHwa: false };
-    try { window.sessionStorage.setItem("saju:pending-compute", JSON.stringify(birth)); } catch { /* ignore */ }
+    saveView("today", { person: birth });
     // 로그인하러 다녀오는 사이 세션 저장이 사라지는 앱 안 브라우저가 있어, 이 기기에도 기억해 둔다 (다른 사주 입력 화면과 같다)
     rememberBirth({ ...birth, love: love ?? undefined });
-    keepForReturn();
-    router.push(loggedIn ? "/saju/today" : `/auth/login?next=${encodeURIComponent("/saju/today")}`);
+    router.push(loggedIn ? viewHref("today") : loginToView("today"));
   }
 
-  /** 결제는 로그인한 계정에 붙는다 — 넣어 둔 생일·상황을 남기고 로그인하러 간다. 돌아오면(?back=1) 그 생일로 다시 연다 */
+  /** 결제는 로그인한 계정에 붙는다 — 로그인하고 오면 보던 결과 주소로 돌아온다 */
   function goLogin() {
     track("saju_login_prompt", { type: "report2027" });
-    keepForReturn();
-    router.push(`/auth/login?next=${encodeURIComponent("/saju/2027/report?back=1")}`);
+    router.push(loginToView("report2027"));
   }
 
   /** 운영자 계정 — 결제 없이 연다. 권한은 서버가 로그인 쿠키로 다시 본다 */
@@ -418,11 +401,6 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
     // 이 계정이 이 생일로 이미 샀다 — 결제창을 열지 않고 그 주문으로 연다
     if (made.already) { closePayWindow(win); setSheet(false); waitForPaid(person, made.orderId, situation, love); return { kind: "cancelled" }; }
     const { params } = made;
-    try {
-      window.sessionStorage.setItem(PENDING_KEY, JSON.stringify(person));
-      if (situation) window.sessionStorage.setItem(PENDING_SIT_KEY, situation); else window.sessionStorage.removeItem(PENDING_SIT_KEY);
-      if (love) window.sessionStorage.setItem(PENDING_LOVE_KEY, love); else window.sessionStorage.removeItem(PENDING_LOVE_KEY);
-    } catch { /* ignore */ }
     const sdk = await loadPayApp().catch(() => null);
     if (!sdk) return stop({ kind: "failed", reason: "sdk_load" });
     sdk.setDefault("userid", params.userid);
