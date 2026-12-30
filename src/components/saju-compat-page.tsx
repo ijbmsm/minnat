@@ -9,7 +9,9 @@ import type { CompatResponse } from "@/app/api/saju/compat/route";
 import type { InviteCreateResponse } from "@/app/api/saju/compat/invite/route";
 import type { SavedReading } from "@/app/api/saju/readings/[id]/route";
 import { analyzeCompat, RELATION_LABEL, type CompatAnalysis, type CompatRelation } from "@/lib/saju/compat";
-import { buildSeolgiIndex, type SeolgiIndex, type SeolgiRow } from "@/lib/saju/seolgi-loader";
+import type { SeolgiIndex } from "@/lib/saju/seolgi-loader";
+import { calcErrorText, loadSeolgi } from "@/lib/saju/seolgi-client";
+import { writeReading } from "@/lib/saju/write-client";
 import { computeFourPillars, fromKST, type FourPillars } from "@/lib/saju/engine";
 import { COMPAT_SECTION_TITLES, COMPAT_SECTION_SUBTITLES } from "@/lib/saju/sections";
 import { track } from "@/lib/analytics";
@@ -24,15 +26,6 @@ import {
 } from "./saju-compat-ui";
 
 // ── 절기 인덱스 (클라이언트, 1회 로드) ──
-let seolgiCache: SeolgiIndex | null = null;
-async function loadSeolgi(): Promise<SeolgiIndex> {
-  if (seolgiCache) return seolgiCache;
-  const res = await fetch("/seolgi.json");
-  const rows: SeolgiRow[] = await res.json();
-  seolgiCache = buildSeolgiIndex(rows);
-  return seolgiCache;
-}
-
 function calcLocal(index: SeolgiIndex, p: { year: number; month: number; day: number; hour: number | null; minute: number; sex: 'male' | 'female' }): FourPillars {
   return computeFourPillars(index, fromKST(p.year, p.month, p.day, p.hour, p.minute, 127.0, 'midnight'), p.sex);
 }
@@ -176,21 +169,19 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
     const d = saved;
     const pb = d?.partner?.birth;
     if (!d || !pb || (d.birth_sex !== 'male' && d.birth_sex !== 'female')) { setReloadKey(k => k + 1); return; }
+    const mine = ++run.current;
     setLoading(true); setError(null);
-    try {
-      const res = await fetch('/api/saju/compat', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          personA: { year: d.birth_year, month: d.birth_month, day: d.birth_day, hour: d.birth_hour, minute: d.birth_minute ?? 0, sex: d.birth_sex, longitudeE: d.birth_longitude ?? 127.0, name: d.birth_name ?? undefined },
-          personB: { year: pb.year, month: pb.month, day: pb.day, hour: pb.hour, minute: pb.minute ?? 0, sex: d.partner!.sex, longitudeE: pb.longitudeE ?? 127.0, name: d.partner!.name ?? undefined },
-          relation: d.partner!.relation, tier: 'free',
-        }),
-      });
-      const data = await res.json() as CompatResponse & { error?: string; message?: string };
-      if (!res.ok) { setError(data.message ?? data.error ?? '풀이를 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.'); return; }
-      setResult(r => ({ ...data, readingId: data.readingId ?? r?.readingId }));
-    } catch { setError('인터넷 연결이 잠깐 끊겼어요. 다시 눌러 주세요.'); }
-    finally { setLoading(false); }
+    const { result: r } = await writeReading<CompatResponse>({
+      url: '/api/saju/compat', poll: 'repost', alive: () => run.current === mine,
+      payload: {
+        personA: { year: d.birth_year, month: d.birth_month, day: d.birth_day, hour: d.birth_hour, minute: d.birth_minute ?? 0, sex: d.birth_sex, longitudeE: d.birth_longitude ?? 127.0, name: d.birth_name ?? undefined },
+        personB: { year: pb.year, month: pb.month, day: pb.day, hour: pb.hour, minute: pb.minute ?? 0, sex: d.partner!.sex, longitudeE: pb.longitudeE ?? 127.0, name: d.partner!.name ?? undefined },
+        relation: d.partner!.relation, tier: 'free',
+      },
+    });
+    if (run.current !== mine) return;
+    if (r.ok) setResult(cur => ({ ...r.data, readingId: r.data.readingId ?? cur?.readingId })); else setError(r.message);
+    setLoading(false);
   }
 
   async function deleteSaved() {
@@ -199,6 +190,9 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
     const res = await fetch(`/api/saju/readings/${saved.id}`, { method: 'DELETE' });
     if (res.ok) router.push('/saju');
   }
+
+  // 화면을 떠나면 이어 묻기를 멈춘다
+  useEffect(() => () => { run.current++; }, []);
 
   // 결과 주소(?r=1)면 남겨 둔 두 사람으로 되살리고, 입력 주소면 결과를 내리고 칸만 채운다 (lib/saju/viewing.ts)
   const searchParams = useSearchParams();
@@ -268,15 +262,15 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
       setLocal({ analysis: analyzeCompat(fpA, fpB, { relation, sexA, sexB }).analysis });
       markShown('push'); // 이미 결과 주소면 아무 일도 하지 않는다
     } catch (e) {
-      setError(`계산하다 문제가 생겼어요. ${e instanceof Error ? e.message : '입력을 한 번 더 확인해 주세요.'}`);
+      if (left()) return;
+      setError(calcErrorText(e));
       setLoading(false);
       return;
     }
 
     // 2) AI 섹션은 로그인 시에만
     if (!loggedIn) { setLoading(false); return; }
-    try {
-      const reqBody = JSON.stringify({
+      const payload = {
           personA: {
             year: yA, month: mA, day: dA,
             ...compatHourMinute(formA),
@@ -292,37 +286,15 @@ export function SajuCompatPage({ loggedIn = true, initialMode = 'both', readingI
           relation,
           tier: 'free',
           ...(freshRef.current ? { fresh: true } : {}),
-        });
-      const post = () => fetch('/api/saju/compat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: reqBody,
-      });
-      let res = await post();
-      // 409: 같은 궁합을 이미 쓰는 중 (새로고침·재진입 뒤 다시 누름). 두 번 쓰지 않고,
-      // 다 써서 저장되면 같은 요청이 "이미 본 풀이" 로 바로 돌아온다 — 몇 초마다 다시 묻는다.
-      for (let i = 0; res.status === 409 && i < 40 && !left(); i++) {
-        setBusyNote(true);
-        await new Promise(r => setTimeout(r, 4000));
-        try { res = await post(); } catch { /* 다음 확인으로 */ }
-      }
+        };
+      // 끊기거나 이미 쓰는 중이면 같은 요청으로 다시 묻는다 — 다 쓴 글은 "이미 본 풀이" 로 바로 온다 (lib/saju/write-client.ts)
+      const { result: r } = await writeReading<CompatResponse>({ url: '/api/saju/compat', payload, poll: 'repost', alive: () => !left(), onWait: () => { if (!left()) setBusyNote(true); } });
       if (left()) return;
-      setBusyNote(false);
-      const data = await res.json() as CompatResponse & { error?: string; message?: string };
-      if (left()) return;
-      if (!res.ok) {
-        if (res.status === 402) { track('saju_credit_zero', { type: 'compat' }); setCreditZero(true); return; }
-        if (res.status === 429 && data.error === 'daily_limit') { setLimited(true); return; }
-        setError(data.message ?? data.error ?? '풀이를 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.');
-        return;
-      }
-      track('saju_reading_view', { type: 'compat', cached: data.cached });
-      setResult(data);
-    } catch {
-      if (!left()) setError('인터넷 연결이 잠깐 끊겼어요. 다시 눌러 주세요.');
-    } finally {
-      if (!left()) setLoading(false);
-    }
+      setBusyNote(false); setLoading(false);
+      if (r.ok) { track('saju_reading_view', { type: 'compat', cached: r.data.cached }); setResult(r.data); return; }
+      if (r.kind === 'credit') { track('saju_credit_zero', { type: 'compat' }); setCreditZero(true); return; }
+      if (r.kind === 'limit') { setLimited(true); return; }
+      setError(r.message);
   }, [formA, formB, relation, loggedIn]);
 
   useEffect(() => {

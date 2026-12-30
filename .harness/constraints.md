@@ -146,6 +146,8 @@ RSS·네이버 요약이다 (2026-10-01 실측: 1,739건 중앙 125자, 연합�
 - `src/components/saju-*.tsx` · `today-button.tsx` 는 `sessionStorage` 를 직접 읽거나 쓰지 않는다. `src/lib/saju/viewing.ts` 의 함수를 쓴다 (공유 링크를 잠깐 담는 `SHARE_INVITE_KEY` 만 예외)
 - 같은 파일에서 `/auth/login?next=` 를 직접 짜지 않는다. `loginToView` 나 `lib/login.ts` 의 `loginHref` 를 쓴다
 
+- AI 글(`/api/saju/reading`·`/api/saju/compat`)을 `fetch` 로 직접 청하지 않는다. `src/lib/saju/write-client.ts` 의 `writeReading` 을 쓴다
+
 화면마다 따로 적고 되살리던 때에는 나가는 길이 늘 때마다 결과가 사라지거나 엉뚱한 화면이 저절로 열렸다. **결과 주소(`?r=1`)를 붙였는지는 못 본다** — 새 결과 화면을 만들면 뒤로 가기와 새로고침을 직접 눌러 본다.
 
 ---

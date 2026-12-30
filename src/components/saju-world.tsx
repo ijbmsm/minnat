@@ -27,6 +27,8 @@ import { buildSeolgiIndex, type SeolgiIndex, type SeolgiRow } from "@/lib/saju/s
 import { computeFourPillars, fromKST, type FourPillars } from "@/lib/saju/engine";
 import { lunarToSolar } from "@/lib/saju/lunar";
 import { loadRemembered } from "@/lib/saju/remember";
+import { calcErrorText, loadSeolgi, seolgiReady } from "@/lib/saju/seolgi-client";
+import { isShown, loadView, markShown, saveView } from "@/lib/saju/viewing";
 import { STEM_DATA, BRANCHES, type Branch } from "@/lib/saju/constants";
 import { DAY_MASTER_PROFILE } from "@/lib/saju/interpret";
 import {
@@ -35,14 +37,6 @@ import {
 } from "@/lib/saju/world";
 import { simulateWorldBirth, biggestTwist, WORLD_CITIES, type WorldMode, type WorldBirthResult, type WorldBirthRow, type PillarDiff } from "@/lib/saju/world-birth";
 import { worldCode } from "@/lib/saju/world-card";
-
-let seolgiCache: SeolgiIndex | null = null;
-async function loadSeolgi(): Promise<SeolgiIndex> {
-  if (seolgiCache) return seolgiCache;
-  const res = await fetch("/seolgi.json");
-  seolgiCache = buildSeolgiIndex((await res.json()) as SeolgiRow[]);
-  return seolgiCache;
-}
 
 interface Form {
   year: string; month: string; day: string;
@@ -94,7 +88,8 @@ function compute(index: SeolgiIndex, b: Birth): Result {
 }
 
 export function SajuWorld() {
-  const [f, setF] = useState<Form>(EMPTY);
+  const [form, setF] = useState<Form>(EMPTY);
+  const f = form;
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -106,6 +101,12 @@ export function SajuWorld() {
 
   // 이 기기에 기억해 둔 생일이 있으면 바로 보여 준다
   useEffect(() => {
+    // 결과 주소(?r=1)로 돌아왔으면 보던 입력이 먼저다 (lib/saju/viewing.ts)
+    if (isShown(new URLSearchParams(window.location.search))) {
+      const v = loadView("world");
+      if (v) { setF(v.form); void submit(v.form); return; }
+      markShown("replace", false);
+    }
     const r = loadRemembered();
     if (!r) return;
     setF({
@@ -117,16 +118,19 @@ export function SajuWorld() {
       setRes(out);
       track("saju_world_view", { hour_known: r.hour !== null, prefill: true });
     }).catch(() => { /* 폼으로 다시 */ });
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const y = parseInt(f.year, 10), m = parseInt(f.month, 10), d = parseInt(f.day, 10);
   const timeOk = f.unknownHour || /^\d{2}:\d{2}$/.test(f.time);
   const ready = !!y && !!m && !!d && f.sex !== "" && timeOk;
   const pickedSi = /^\d{2}:\d{2}$/.test(f.time) ? sijinIndex(f.time.slice(0, 2), f.time.slice(3, 5)) : null;
 
-  async function submit() {
-    setTried(true);
-    if (!ready || busy || f.sex === "") return;
+  /** back: 돌아와서 되살리는 입력 — 다시 세지 않는다 */
+  async function submit(back?: Form) {
+    const f = back ?? form;
+    const y = parseInt(f.year, 10), m = parseInt(f.month, 10), d = parseInt(f.day, 10);
+    if (!back) setTried(true);
+    if ((!back && !ready) || busy || f.sex === "") return;
     setBusy(true); setErr(null);
     try {
       let solar = { year: y, month: m, day: d };
@@ -139,10 +143,12 @@ export function SajuWorld() {
       const index = await loadSeolgi();
       setRes(compute(index, { ...solar, hour, minute, sex: f.sex, longitudeE: 127.0, dayBoundaryRule: "midnight" }));
       setEditing(false);
-      track("saju_world_view", { hour_known: hour !== null, prefill: false });
+      saveView("world", { form: f });
+      markShown("replace");
+      if (!back) track("saju_world_view", { hour_known: hour !== null, prefill: false });
       requestAnimationFrame(() => document.getElementById("world-result")?.scrollIntoView({ behavior: "smooth", block: "start" }));
-    } catch {
-      setErr("이 날짜는 계산할 수 없어요. 1900년부터 2100년 사이로 넣어 주세요.");
+    } catch (e) {
+      setErr(calcErrorText(e, "이 날짜는 계산할 수 없어요. 1900년부터 2100년 사이로 넣어 주세요."));
     } finally { setBusy(false); }
   }
 
@@ -219,7 +225,7 @@ export function SajuWorld() {
           {tried && f.sex === "" && <p role="alert" style={alertLine}>성별을 골라 주세요.</p>}
 
           <div style={{ marginTop: 22 }}>
-            <GoldButton onClick={submit} disabled={busy}>{busy ? "계산하는 중이에요" : "나라마다 보기"}</GoldButton>
+            <GoldButton onClick={() => { void submit(); }} disabled={busy}>{busy ? "계산하는 중이에요" : "나라마다 보기"}</GoldButton>
           </div>
           {err && <p role="alert" style={{ ...alertLine, margin: "10px 0 0" }}>{err}</p>}
           {res && (
@@ -317,7 +323,7 @@ const VARIES: Tag = { changes: true, text: "나라마다 달라요" };
 function WorldResult({ res, editing, onEdit, onFriend }: { res: Result; editing: boolean; onEdit: (focusTime?: boolean) => void; onFriend: () => void }) {
   const { fp, world, zodiac, birth } = res;
   const [mode, setMode] = useState<WorldMode>("instant");
-  const [index, setIndex] = useState<SeolgiIndex | null>(seolgiCache);
+  const [index, setIndex] = useState<SeolgiIndex | null>(seolgiReady);
   const [shareState, setShareState] = useState<string | null>(null);
   useEffect(() => { if (!index) loadSeolgi().then(setIndex).catch(() => {}); }, [index]);
 

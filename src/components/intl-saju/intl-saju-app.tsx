@@ -4,6 +4,7 @@
  * 영어·일본어 사주 — 입력 폼 + 기본 풀이. 계산은 전부 브라우저에서 (seolgi.json + 공통 엔진).
  * AI 를 부르지 않고 생일을 서버에 보내지 않는다. 이 기기에만 기억한다(saju:intl:v1).
  */
+import { loadSeolgi } from "@/lib/saju/seolgi-client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { INK, mix } from "@/lib/saju-ink";
@@ -24,14 +25,6 @@ import { INTL_SANS, INTL_SERIF } from "./intl-shell";
 // 한국어 화면과 같은 부품 (docs/saju-style.md §4) — 글만 번역한다
 import { PillarColumns } from "../saju-visual";
 import { OhaengStackBar } from "../saju-rich";
-
-let seolgiCache: SeolgiIndex | null = null;
-export async function loadSeolgi(): Promise<SeolgiIndex> {
-  if (seolgiCache) return seolgiCache;
-  const res = await fetch("/seolgi.json");
-  seolgiCache = buildSeolgiIndex((await res.json()) as SeolgiRow[]);
-  return seolgiCache;
-}
 
 export function loadIntlBirth(): IntlBirth | null {
   try { return parseIntlBirth(window.localStorage.getItem(INTL_REMEMBER_KEY)); } catch { return null; }

@@ -23,7 +23,7 @@ paths:
 | 저장된 글 | 지시문 버전만 다른 내 저장분이 있으면 그 줄로 이어 간다. 산 글은 바뀌지 않는다. 궁합은 점수가 같을 때만 | `entitle.ts` `savedKeyFor`, `compat-server.ts` `pickSeenCompat` |
 | 산 사람의 덜 쓰인 편 | 잠금이 아니라 `pending`("쓰는 중"). 이어 쓰기는 한 함수에서, 한 번만 | `paywall/continue.ts`, `catalog.veilSections` |
 | 하루 미리보기 | 받은 편 3(풀이가 나온 뒤 +1), 시도 6(쓰기 전 +1). 오늘의 사주는 따로 센다. 산 풀이는 세지 않는다. 상한 화면에는 결제 버튼을 둔다(막다른 길을 만들지 않는다) | `credits.ts`, `LimitOffer` |
-| 로그인 없는 오늘의 사주 | 기기(IP 해시)마다 하루 한 번. 세지 못하면 닫는다. 저장하지 않는다 | `api/saju/reading` `anonToday` |
+| 로그인 없는 오늘의 사주 | 기기(쿠키)마다 하루 한 번, 남용 막이로 IP 5번·서비스 전체 50번. 세지 못하면 닫는다. 계정에 저장하지 않고 그 탭에만 남긴다. 쓰는 중이면 409 | `anon-today.ts` |
 | 초대 궁합 무료 | 계정마다 첫 한 번. 0원 주문(`provider = invite`, `product = compat_invite`)으로 남긴다 | `entitle.ts` `recordInviteFree` |
 | 운영자 | 손님과 같은 잠금 화면 + "운영자 계정으로 열기" 버튼(0원 주문 `provider = admin`). 저절로 열리지 않는다. 결제 버튼은 진짜 결제다. **새해 운세만 다르다**: 주문을 남기지 않고 같은 생일·상황의 글을 30일 동안 다시 쓴다. 하루 횟수와 월 상한은 면제 | `api/pay/admin-open`, 새해 운세는 `api/saju/2027-report` |
 | 월 상한 | 호출 수 기본 800, 크롤러와 같이 쓰는 달러 상한. **돈 낸 풀이는 막지 않는다**(`paid: true`). DB 가 세지 못하면 통과시킨다 | `spend.ts` |

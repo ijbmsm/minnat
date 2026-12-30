@@ -24,6 +24,7 @@ export function interested(rel) {
 const RULES = [
   { id: 'storage', re: /sessionStorage\s*\.\s*(?:get|set|remove)Item\(\s*(?!SHARE_INVITE_KEY\b)/g, message: 'sessionStorage 를 직접 쓴다 — src/lib/saju/viewing.ts 의 함수를 쓸 것' },
   { id: 'login', re: /\/auth\/login\?next=/g, message: '로그인 주소를 직접 짠다 — loginToView 나 lib/login.ts 의 loginHref 를 쓸 것' },
+  { id: 'write', re: /fetch\(\s*['"`]\/api\/saju\/(?:reading|compat)['"`]/g, message: 'AI 글을 직접 청한다 — src/lib/saju/write-client.ts 의 writeReading 을 쓸 것' },
 ];
 
 export async function run(ctx) {

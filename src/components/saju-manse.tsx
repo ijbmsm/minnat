@@ -1,5 +1,6 @@
 "use client";
-import { saveDraft } from "@/lib/saju/viewing";
+import { isShown, loadView, markShown, saveDraft, saveView } from "@/lib/saju/viewing";
+import { calcErrorText, loadSeolgi } from "@/lib/saju/seolgi-client";
 import { kstYear } from "@/lib/saju/time";
 
 /**
@@ -8,7 +9,7 @@ import { kstYear } from "@/lib/saju/time";
  * 화면은 한지 디자인 (2026-12-24, docs/saju-hanji-spec.md): 입력 → 명식(命式) → 오행(五行) → 대운(大運) → 세운(歲運).
  * 편마다 표식+이름 → 한 줄 결론 → 표 → 설명 순서. 표는 HanjiTable/hanjiCell 로 이 파일에서 그린다.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { track } from "@/lib/analytics";
 import { BirthDateInput } from "./saju-birth-input";
@@ -30,15 +31,6 @@ import { lunarToSolar } from "@/lib/saju/lunar";
 import { JIJANGGAN } from "@/lib/saju/advanced";
 import { readingPrice } from "@/lib/saju/paywall/catalog";
 import { STEM_DATA, BRANCH_DATA, type Branch, type Element, type Sipshin, type Stem } from "@/lib/saju/constants";
-
-let seolgiCache: SeolgiIndex | null = null;
-async function loadSeolgi(): Promise<SeolgiIndex> {
-  if (seolgiCache) return seolgiCache;
-  const res = await fetch("/seolgi.json");
-  const rows = (await res.json()) as SeolgiRow[];
-  seolgiCache = buildSeolgiIndex(rows);
-  return seolgiCache;
-}
 
 interface Form {
   year: string; month: string; day: string;
@@ -79,7 +71,8 @@ const alertStyle: React.CSSProperties = { ...HANJI_TYPE.desc, margin: "10px 0 0"
 
 export function SajuManse() {
   const router = useRouter();
-  const [f, setF] = useState<Form>(EMPTY);
+  const [form, setF] = useState<Form>(EMPTY);
+  const f = form;
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -90,9 +83,21 @@ export function SajuManse() {
   const timeOk = f.unknownHour || /^\d{2}:\d{2}$/.test(f.time);
   const ready = !!y && !!m && !!d && f.sex !== "" && timeOk;
 
-  async function submit() {
-    setTried(true);
-    if (!ready || busy || f.sex === "") return;
+  // 결과 주소(?r=1)로 돌아왔으면 남겨 둔 입력으로 다시 계산한다 (lib/saju/viewing.ts)
+  useEffect(() => {
+    if (!isShown(new URLSearchParams(window.location.search))) return;
+    const v = loadView("manse");
+    if (!v) { markShown("replace", false); return; }
+    setF(v.form);
+    void submit(v.form);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** back: 돌아와서 되살리는 입력 — 다시 세지 않는다 */
+  async function submit(back?: Form) {
+    const f = back ?? form;
+    const y = parseInt(f.year, 10), m = parseInt(f.month, 10), d = parseInt(f.day, 10);
+    if (!back) setTried(true);
+    if ((!back && !ready) || busy || f.sex === "") return;
     setBusy(true); setErr(null);
     try {
       let solar = { year: y, month: m, day: d };
@@ -105,10 +110,12 @@ export function SajuManse() {
       const index = await loadSeolgi();
       const fp = computeFourPillars(index, fromKST(solar.year, solar.month, solar.day, hour, minute, 127.0, "midnight"), f.sex);
       setRes({ facts: analyzeChart(fp), solar, hour, minute, sex: f.sex, form: f });
-      track("saju_manse_view", { hour_known: hour !== null, lunar: f.calType === "lunar" });
+      saveView("manse", { form: f });
+      markShown("replace");
+      if (!back) track("saju_manse_view", { hour_known: hour !== null, lunar: f.calType === "lunar" });
       requestAnimationFrame(() => document.getElementById("manse-result")?.scrollIntoView({ behavior: "smooth", block: "start" }));
-    } catch {
-      setErr("이 날짜는 계산할 수 없어요. 1900년부터 2100년 사이로 넣어 주세요.");
+    } catch (e) {
+      setErr(calcErrorText(e, "이 날짜는 계산할 수 없어요. 1900년부터 2100년 사이로 넣어 주세요."));
     } finally { setBusy(false); }
   }
 
@@ -198,7 +205,7 @@ export function SajuManse() {
         )}
 
         <div style={{ marginTop: 22 }}>
-          <GoldButton onClick={submit} disabled={busy}>{busy ? "계산하는 중이에요" : "만세력 보기 · 무료"}</GoldButton>
+          <GoldButton onClick={() => { void submit(); }} disabled={busy}>{busy ? "계산하는 중이에요" : "만세력 보기 · 무료"}</GoldButton>
         </div>
         {err && <p role="alert" style={alertStyle}>{err}</p>}
         <HanjiNote style={{ marginTop: 10, textAlign: "center" }}>
