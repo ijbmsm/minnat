@@ -24,6 +24,7 @@ import {
   type GatedReading, type ProductId, type SectionLike,
 } from "@/lib/saju/paywall/catalog";
 import { newOrderId, type PayRequest, type PayResult } from "@/lib/saju/paywall/adapter";
+import { currentPath, loginHref } from "@/lib/login";
 import { PAYAPP_SCRIPT } from "@/lib/saju/paywall/payapp";
 
 /** 결제 창·잠긴 편은 어느 화면에서 뜨든 한지 종이다 (docs/saju-hanji-spec.md §3 hanjiSheet). 값은 HANJI 하나 */
@@ -103,7 +104,7 @@ function dropOrderParam() {
  * 종합·묶음 결제 — 주문을 만들고 이 탭에서 페이앱 결제창을 연다. 결제창으로 넘어가면 이 화면은 떠난다.
  * 돌아오면(redirecturl = 보던 화면 + ?order=) GatedSections 가 결제 확인을 기다렸다가 풀이를 다시 받는다.
  */
-async function payForReading(req: PayRequest, person: PayPerson, onLeave?: () => void): Promise<PayResult> {
+async function payForReading(req: PayRequest, person: PayPerson): Promise<PayResult> {
   // PC 는 작은 새 창 — 누른 이 순간에 먼저 열어 둔다 (lib/saju/paywall/payapp-window.ts)
   const win = openPayWindowEarly();
   const stop = (r: PayResult): PayResult => { closePayWindow(win); return r; };
@@ -125,7 +126,6 @@ async function payForReading(req: PayRequest, person: PayPerson, onLeave?: () =>
   if (!params) return stop({ kind: "failed", reason: "order" });
   const sdk = await loadPayApp().catch(() => null);
   if (!sdk) return stop({ kind: "failed", reason: "sdk_load" });
-  onLeave?.();
   sdk.setDefault("userid", params.userid);
   sdk.setDefault("shopname", params.shopname);
   for (const k of ["goodname", "price", "var1", "feedbackurl", "returnurl", "redirect", "redirecturl", "smsuse", "checkretry"]) if (params[k]) sdk.setParam(k, params[k]);
@@ -201,7 +201,7 @@ function payFailCopy(reason: string): string {
  * 하루 미리보기 상한에 걸린 화면 — 예전에는 "내일 다시 열려요" 한 줄뿐이라 사려는 사람이 살 방법이 없었다 (2026-12-27 플랜 5 W4).
  * 산 풀이는 상한과 상관없이 전부 쓴다 (서버: 산 풀이는 하루 상한에 세지 않는다).
  */
-export function LimitOffer({ reading, person, onPaid, onLeave }: { reading: GatedReading; person: PayPerson | null; onPaid: () => void; onLeave?: () => void }) {
+export function LimitOffer({ reading, person, onPaid }: { reading: GatedReading; person: PayPerson | null; onPaid: () => void }) {
   const pw = usePaywall();
   const product = PRODUCT_FOR[reading];
   const [checkout, setCheckout] = useState(false);
@@ -228,7 +228,7 @@ export function LimitOffer({ reading, person, onPaid, onLeave }: { reading: Gate
       {checkout && person && (
         <CheckoutSheet product={product} pw={pw} reading={reading}
           lockedTitles={(PRODUCTS[product].parts ?? []).map(x => ({ label: x.name, title: x.desc }))}
-          payWith={req => payForReading(req, person, onLeave)}
+          payWith={req => payForReading(req, person)}
           onClose={() => setCheckout(false)}
           onUnlocked={() => { setCheckout(false); onPaid(); }} />
       )}
@@ -260,13 +260,11 @@ interface GatedProps<S extends SectionLike & { title: string }> {
   person?: PayPerson | null;
   /** 결제가 확인되면 — 풀이를 다시 받아 잠긴 편을 연다 */
   onPaid?: () => void;
-  /** 결제창으로 떠나기 직전 — 돌아왔을 때 화면을 되살릴 값을 남긴다 */
-  onLeave?: () => void;
   /** 열려 있지만 아직 안 쓰인 편(pending)이 있을 때 몇 초마다 — 풀이를 다시 받는다 (서버가 이어 쓰거나, 쓰는 중이면 기다리라고 답한다) */
   onPending?: () => void;
 }
 
-export function GatedSections<S extends SectionLike & { title: string }>({ reading, sections, subject, renderOpen, numbered = true, enabled = true, person, onPaid, onLeave, onPending }: GatedProps<S>) {
+export function GatedSections<S extends SectionLike & { title: string }>({ reading, sections, subject, renderOpen, numbered = true, enabled = true, person, onPaid, onPending }: GatedProps<S>) {
   const pw0 = usePaywall();
   const pw = enabled ? pw0 : { ...pw0, on: false };
   // 서버가 잠가서 내려 준 편만 잠긴 줄로 그린다 — 화면이 따로 판정하지 않는다
@@ -360,7 +358,7 @@ export function GatedSections<S extends SectionLike & { title: string }>({ readi
       {checkout && (
         <CheckoutSheet product={checkout} pw={pw} reading={reading}
           lockedTitles={lockedIdx.filter(i => plan[i] === checkout).map(i => ({ label: sections[i].label ?? "", title: sections[i].title }))}
-          payWith={person ? req => payForReading(req, person, onLeave) : undefined}
+          payWith={person ? req => payForReading(req, person) : undefined}
           onClose={() => setCheckout(null)}
           onUnlocked={() => { setCheckout(null); onPaidRef.current?.(); }} />
       )}
@@ -784,7 +782,7 @@ export function CheckoutSheet({ product, pw, reading, lockedTitles, onClose, onU
                 <p style={{ ...HANJI_TYPE.desc, margin: 0, color: HANJI.seal }}>{payFailCopy(failReason)}</p>
                 {failReason === "login" && (
                   <button type="button" style={hanjiButton(false)}
-                    onClick={() => { window.location.href = `/auth/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`; }}>
+                    onClick={() => { window.location.href = loginHref(currentPath()); }}>
                     {PAY_COPY.loginAgain}
                   </button>
                 )}

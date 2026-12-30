@@ -1,7 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useState, useRef } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { loginHref } from "@/lib/login";
+import { isShown, loadView, markShown, saveGroupMe, saveView } from "@/lib/saju/viewing";
 import { motion } from "framer-motion";
 import type { InvitePublicView } from "@/lib/saju/invite-server";
 import { GatedSections } from "./saju-paywall";
@@ -24,7 +26,6 @@ import {
 } from "./saju-compat-ui";
 import { BirthDateInput } from "./saju-birth-input";
 import { chemiOf } from "@/lib/saju/chemi";
-import { GROUP_ME_KEY } from "@/lib/saju/group";
 import { iljuCard, iljuOgPath } from "@/lib/saju/ilju";
 import type { Stem, Branch } from "@/lib/saju/constants";
 
@@ -33,7 +34,6 @@ const ACCENT = 'var(--sj-accent, var(--sj-gold))';
 
 type PersonForm = CompatPersonForm;
 const DEFAULTS: PersonForm = { ...COMPAT_PERSON_DEFAULTS };
-const STORAGE_KEY = 'saju:invite-form';
 
 /**
  * 연인 궁합이 아니면 성별은 점수에 안 쓰인다 (배우자성은 연인일 때만 본다).
@@ -171,7 +171,7 @@ function PassItOn({ form, relation }: { form: PersonForm; relation: InvitePublic
       </div>
       {err && <p role="alert" style={{ ...COMPAT_ALERT, marginTop: 10 }}>{err}</p>}
       <button type="button" onClick={() => {
-          try { sessionStorage.setItem(GROUP_ME_KEY, JSON.stringify({ year: +form.year, month: +form.month, day: +form.day, name: name.trim() || undefined })); } catch { /* ignore */ }
+          saveGroupMe({ year: +form.year, month: +form.month, day: +form.day, name: name.trim() || undefined });
           window.location.href = '/saju/group';
         }}
         style={{ ...hanjiFold(), margin: '10px auto 0', textDecoration: 'underline', textUnderlineOffset: 3 }}>
@@ -191,40 +191,50 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
   const [result, setResult] = useState<CompatResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [autoAccept, setAutoAccept] = useState(false);
+  // 입력으로 돌아간 뒤 늦게 온 응답은 버린다
+  const run = useRef(0);
+  const [restore, setRestore] = useState<false | 'accept' | 'preview'>(false);
   const [more, setMore] = useState(false);
   const needSex = invite?.relation === 'lover' || invite?.relation === 'spouse';
 
-  // 로그인 전 입력 복원 → 자동 수락
+  // 결과 주소(?r=1)면 남겨 둔 생일로 되살린다 (lib/saju/viewing.ts).
+  // 수락은 되돌릴 수 없는 일이라 "로그인하고 풀이 보기" 를 눌러 다녀왔거나(go=1) 결제하고 온 때만 이어서 하고, 나머지는 점수까지만 연다
+  const searchParams = useSearchParams();
+  const shown = isShown(searchParams);
   useEffect(() => {
-    try {
-      const raw = sessionStorage.getItem(STORAGE_KEY);
-      if (!raw) return;
-      const saved = JSON.parse(raw) as { token: string; form: PersonForm; resume?: boolean };
-      if (saved.token !== token) return;
-      setForm(saved.form);
-      if (saved.resume && loggedIn) { sessionStorage.removeItem(STORAGE_KEY); setAutoAccept(true); }
-    } catch { /* ignore */ }
-  }, [token, loggedIn]);
+    if (!shown) { run.current++; setLoading(false); setAnalysis(null); setResult(null); setExtras(null); }
+    else if (analysis || result) return;
+    const v = loadView('invite');
+    if (v && v.token === token) setForm(v.form);
+    if (!shown) return;
+    if (!v || v.token !== token) { markShown('replace', false); return; }
+    const wantsAccept = loggedIn && (searchParams.get('go') === '1' || !!searchParams.get('order'));
+    if (searchParams.get('go')) markShown('replace');
+    setRestore(wantsAccept ? 'accept' : 'preview');
+  }, [shown, token]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const preview = useCallback(async () => {
+  const preview = useCallback(async (restoring = false) => {
     setError(null);
     const f = withDefaultSex(form, needSex);
     const bad = compatFormError(f);
     const person = toPerson(f);
     if (bad || !person) { setError(bad ?? '생일을 넣어 주세요.'); return; }
-    track('saju_form_submit', { type: 'invite', logged_in: loggedIn });
-    try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ token, form })); } catch { /* ignore */ }
+    if (!restoring) track('saju_form_submit', { type: 'invite', logged_in: loggedIn });
+    saveView('invite', { token, form });
+    const mine = ++run.current;
+    const left = () => run.current !== mine;
     setLoading(true);
     try {
       const res = await fetch(`/api/saju/compat/invite/${token}/preview`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ person }) });
       const data = await res.json() as InvitePreviewResponse & { error?: string };
+      if (left()) return;
       if (!res.ok) { setError(data.error ?? '결과를 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.'); return; }
       setAnalysis(data.analysis);
       if (data.situations && data.roles) setExtras({ situations: data.situations, roles: data.roles });
-      track('saju_preview_view', { type: 'invite' });
-    } catch { setError('인터넷 연결이 잠깐 끊겼어요. 다시 눌러 주세요.'); }
-    finally { setLoading(false); }
+      markShown('push'); // 이미 결과 주소면 아무 일도 하지 않는다
+      if (!restoring) track('saju_preview_view', { type: 'invite' });
+    } catch { if (!left()) setError('인터넷 연결이 잠깐 끊겼어요. 다시 눌러 주세요.'); }
+    finally { if (!left()) setLoading(false); }
   }, [form, token, loggedIn, needSex]);
 
   const accept = useCallback(async () => {
@@ -233,10 +243,13 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
     const bad = compatFormError(f);
     const person = toPerson(f);
     if (bad || !person) { setError(bad ?? '생년월일을 넣어 주세요.'); return; }
+    const mine = ++run.current;
+    const left = () => run.current !== mine;
     setLoading(true);
     try {
       const res = await fetch(`/api/saju/compat/invite/${token}/accept`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ person }) });
       const data = await res.json() as CompatResponse & { error?: string; message?: string };
+      if (left()) return;
       if (!res.ok) { setError(data.message ?? data.error ?? '풀이를 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.'); return; }
       setResult(data); setAnalysis(data.analysis);
       track('saju_invite_accept', { relation: invite?.relation ?? 'lover' });
@@ -245,16 +258,20 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
         .then((r) => r.ok ? r.json() as Promise<InvitePreviewResponse> : null)
         .then((d) => { if (d?.situations && d.roles) setExtras({ situations: d.situations, roles: d.roles }); })
         .catch(() => { /* 없어도 된다 */ });
-    } catch { setError('인터넷 연결이 잠깐 끊겼어요. 다시 눌러 주세요.'); }
-    finally { setLoading(false); }
+    } catch { if (!left()) setError('인터넷 연결이 잠깐 끊겼어요. 다시 눌러 주세요.'); }
+    finally { if (!left()) setLoading(false); }
   }, [form, token, invite, needSex]);
 
-  useEffect(() => { if (autoAccept) { setAutoAccept(false); void accept(); } }, [autoAccept, accept]);
+  useEffect(() => {
+    if (!restore) return;
+    setRestore(false);
+    if (restore === 'accept') void accept(); else void preview(true);
+  }, [restore, accept, preview]);
 
   function goLogin() {
     track('saju_login_prompt', { type: 'invite' });
-    try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ token, form, resume: true })); } catch { /* ignore */ }
-    router.push(`/auth/login?next=${encodeURIComponent(`/saju/compat/i/${token}`)}`);
+    saveView('invite', { token, form });
+    router.push(loginHref(`/saju/compat/i/${token}?r=1&go=1`));
   }
 
   if (!invite) {
@@ -302,7 +319,7 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
             )}
             {!analysis ? (
               <div style={{ marginTop: 18 }}>
-                <GoldButton onClick={preview} disabled={loading}>{loading ? '보는 중이에요' : '케미 보기 · 무료'}</GoldButton>
+                <GoldButton onClick={() => { void preview(); }} disabled={loading}>{loading ? '보는 중이에요' : '케미 보기 · 무료'}</GoldButton>
               </div>
             ) : null}
             {error && !analysis && <p role="alert" style={{ ...COMPAT_ALERT, marginTop: 10 }}>{error}</p>}
@@ -328,7 +345,6 @@ export function SajuCompatInvitePage({ token, invite, loggedIn, isInviter }: {
                   sections={nameCompatSections(result.sections, result.textA, '나', invite.inviter.name?.trim() || '상대')}
                   subject={result.readingId ?? result.cacheKey ?? token}
                   person={(() => { const pp = toPerson(withDefaultSex(form, needSex)); return pp ? { year: pp.year, month: pp.month, day: pp.day, hour: pp.hour, minute: pp.minute, sex: pp.sex, longitudeE: pp.longitudeE } : null; })()}
-                  onLeave={() => { try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ token, form, resume: true })); } catch { /* ignore */ } }}
                   onPaid={() => { void accept(); }}
                   onPending={() => { void accept(); }}
                   renderOpen={(s, i) => <CompatReadingSection section={s} index={i} name={COMPAT_SECTION_TITLES[i]} />} />

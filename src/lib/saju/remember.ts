@@ -8,6 +8,7 @@
  */
 
 import { isLoveStatus, type LoveStatus } from './features/love-status';
+import { clearViews } from './viewing';
 
 export const REMEMBER_KEY = 'saju:birth:v1';
 
@@ -92,4 +93,5 @@ export function forgetBirth(): void {
     localStorage.removeItem(REMEMBER_KEY);
     localStorage.removeItem('saju:me:v1');
   } catch { /* ignore */ }
+  clearViews();
 }

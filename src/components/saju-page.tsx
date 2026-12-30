@@ -28,6 +28,7 @@ import type { RoastGroup } from "@/lib/saju/roast";
 import { FlowTab, ImportantDayCard } from "./saju-flow";
 import { rememberMyChart, TodayLuckCard } from "./saju-dogam";
 import { loadRemembered, rememberBirth, forgetBirth, rememberedLabel, type RememberedBirth } from "@/lib/saju/remember";
+import { clearView, loadDraft, loadView, loginToView, saveDraft, saveGroupMe, saveView, type ReadingKind } from "@/lib/saju/viewing";
 import { yearFlow as flowYears, flowInputFromChart, flowPeaks, dayPillarOf, dayFlow } from "@/lib/saju/flow";
 import { DAY_TITLE, DAY_RELATION_REASON, roundShares } from "@/lib/saju/verdict";
 import { NATAL_FEATURES, type ResultTab } from "@/lib/saju/features";
@@ -65,7 +66,6 @@ import { sectionsVersion } from "@/lib/saju/reading-share";
 import type { RichData } from "./saju-rich";
 import { yearFlow, SIPSHIN_PLAIN as SIPSHIN_PLAIN_TAB, SINSAL_PLAIN, uniqueSinsal, relationSinsal } from "@/lib/saju/plain-flow";
 import type { LuckyCard } from "@/lib/saju/lucky";
-import { GROUP_ME_KEY } from "@/lib/saju/group";
 import { wrappedCode, wrappedOf, wrappedPagePath, WRAPPED_MINE_KEY } from "@/lib/saju/wrapped";
 
 // CSS 변수로 폰트 참조 (layout.tsx에서 next/font/google로 로드)
@@ -2073,7 +2073,7 @@ function FullResultView({ result, cachedSections, cachedOldVoice = false, onRead
       window.location.href = wrappedPagePath(code);
     } },
     ...(onInvite ? [{ label: '단톡방 궁합', action: () => {
-      try { sessionStorage.setItem(GROUP_ME_KEY, JSON.stringify({ year: birth.year, month: birth.month, day: birth.day, name: birth.name })); } catch { /* ignore */ }
+      saveGroupMe({ year: birth.year, month: birth.month, day: birth.day, name: birth.name });
       window.location.href = '/saju/group';
     } }] : []),
   ] : [];
@@ -2390,7 +2390,7 @@ function ClassicResultView({ result, defaultType = 'full', cachedSections, cache
       window.location.href = wrappedPagePath(code);
     } },
     ...(onInvite ? [{ label: '단톡방 궁합', action: () => {
-      try { sessionStorage.setItem(GROUP_ME_KEY, JSON.stringify({ year: birth.year, month: birth.month, day: birth.day, name: birth.name })); } catch { /* ignore */ }
+      saveGroupMe({ year: birth.year, month: birth.month, day: birth.day, name: birth.name });
       window.location.href = '/saju/group';
     } }] : []),
   ] : [];
@@ -2640,9 +2640,6 @@ function withIeyo(word: string): string {
   return word + (hasFinal ? '이에요' : '예요');
 }
 
-// 결과 복원용 — 출생정보는 URL 이 아니라 여기에 둔다 (개인정보를 쿼리스트링에 싣지 않는다)
-const RESULT_KEY = 'saju:result-birth';
-
 // ── 폼 기본값 ──
 const FORM_DEFAULTS = {
   name: '', concern: '', loveStatus: '' as '' | LoveStatus,
@@ -2684,6 +2681,8 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
   // 결과 화면임을 URL 로 표시한다. 생년월일·이름은 URL 에 넣지 않는다(개인정보) —
   // 값은 sessionStorage 에 두고 URL 에는 표식만 남겨 뒤로가기·새로고침에서 복원한다.
   const resultParam = searchParams.get('r');
+  /** 결과를 남기는 칸 (lib/saju/viewing.ts) */
+  const viewKind: ReadingKind = fixedType ?? 'full';
   const [formStarted, setFormStarted] = useState(false);
   const [dateErrorShown, setDateErrorShown] = useState(false);
   const [cityOpen, setCityOpen] = useState(false);
@@ -2762,14 +2761,12 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
 
   useEffect(() => {
     if (initialReadingId) return; // readingId 있으면 폼 복원 불필요
-    // 다른 화면에서 생일을 넘겨받았으면(로그인하고 돌아옴) 프로필·기억해 둔 생일로 여는 길은 쓰지 않는다 — 늦게 온 프로필이 넘겨받은 결과를 덮는다
-    let handedOver = false;
-    try { handedOver = !!sessionStorage.getItem('saju:pending-compute'); } catch { /* ignore */ }
-    let pending: { year:number; month:number; day:number; hour:number|null; minute:number; sex:'male'|'female'; longitudeE:number; dayBoundaryRule:'midnight'|'zi_hour'; applyHapHwa:boolean; name?:string; concern?:string } | null = null;
+    // 결과 주소로 열렸으면(로그인하고 돌아옴·다른 화면에서 넘어옴) 아래의 효과가 그 결과를 연다 — 늦게 온 프로필이 덮지 않게
+    const handedOver = !!resultParam && !!loadView(viewKind);
     try {
-      const saved = sessionStorage.getItem('saju:form');
+      const saved = loadDraft();
       if (saved) {
-        setForm(f => ({ ...f, ...JSON.parse(saved) }));
+        setForm(f => ({ ...f, ...saved }));
       } else if (!loggedIn) {
         // 로그인 안 한 사람: 이 기기에 기억해 둔 생일로 채운다. 오늘의 사주는 바로 연다 (로그인한 사람과 같게)
         const r = loadRemembered();
@@ -2825,23 +2822,7 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
             }
           }).catch(() => {});
       }
-      const raw = sessionStorage.getItem('saju:pending-compute');
-      if (raw) {
-        sessionStorage.removeItem('saju:pending-compute');
-        pending = JSON.parse(raw);
-      }
     } catch { /* ignore */ }
-
-    if (pending) {
-      const p = pending;
-      setError(null); setLoading(true);
-      loadSeolgi().then(index => {
-        const fp = computeFourPillars(index, fromKST(p.year, p.month, p.day, p.hour, p.minute ?? 0, p.longitudeE, p.dayBoundaryRule ?? 'midnight'), p.sex);
-        setResult(buildUIResult(fp, { year:p.year, month:p.month, day:p.day, hour:p.hour, minute:p.minute??0, sex:p.sex, longitudeE:p.longitudeE, dayBoundaryRule:p.dayBoundaryRule??'midnight', applyHapHwa:p.applyHapHwa??false, name:p.name, concern:p.concern }));
-      }).catch(err => {
-        setError(`계산 오류: ${err instanceof Error ? err.message : '알 수 없는 오류'}`);
-      }).finally(() => setLoading(false));
-    }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 결과가 그려지면 맨 위로 — 폼 하단에서 제출하면 결과 중간에 떨어져 원국을 못 보고 지나친다.
@@ -2855,11 +2836,7 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
     if (initialReadingId || publicApi) return;
     if (!resultParam) { setResult(null); setCachedSections(null); return; }
     if (result) return;
-    let birth: BirthParams | null = null;
-    try {
-      const raw = sessionStorage.getItem(RESULT_KEY);
-      if (raw) birth = JSON.parse(raw) as BirthParams;
-    } catch { /* ignore */ }
+    const birth: BirthParams | null = loadView(viewKind)?.person ?? null;
     if (!birth) { router.replace(`/saju/${fixedType ?? 'full'}`, { scroll: false }); return; }
     const b = birth;
     setLoading(true);
@@ -2942,7 +2919,7 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
     }
 
     const longitudeE = getLongitude();
-    try { sessionStorage.setItem('saju:form', JSON.stringify(form)); } catch { /* ignore */ }
+    saveDraft(form);
     track('saju_form_submit', { type: selectedType, logged_in: loggedIn });
 
     // 출생 정보 프로필에 자동 저장 (fire-and-forget, 로그인 시에만 의미 있음)
@@ -2964,7 +2941,7 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
       name: form.name.trim() || undefined, concern: form.concern.trim() || undefined,
       loveStatus: selectedType === 'love' && form.loveStatus ? form.loveStatus : undefined,
     };
-    try { sessionStorage.setItem(RESULT_KEY, JSON.stringify(birthParams)); } catch { /* ignore */ }
+    saveView(viewKind, { person: birthParams });
     // 다음에 와도 다시 치지 않게 이 기기에 기억한다 (고민은 빼고). 로그인한 사람도 같이 — 로그아웃해도 남게
     // 연애 상황은 사람의 것이라 같이 기억한다 — 다른 풀이를 볼 때 지워지지 않게 앞서 고른 값을 이어 둔다
     rememberBirth({ ...birthParams, love: form.loveStatus || loadRemembered()?.love });
@@ -2989,7 +2966,7 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
       longitudeE: r.longitudeE, dayBoundaryRule: r.dayBoundaryRule, applyHapHwa: r.applyHapHwa, name: r.name,
     };
     setError(null); setLoading(true);
-    try { sessionStorage.setItem(RESULT_KEY, JSON.stringify(bp)); } catch { /* ignore */ }
+    saveView(viewKind, { person: bp });
     try {
       const index = await loadSeolgi();
       const fp = computeFourPillars(index, fromKST(bp.year, bp.month, bp.day, bp.hour, bp.minute, bp.longitudeE, bp.dayBoundaryRule), bp.sex);
@@ -3005,17 +2982,15 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
     forgetBirth();
     setRemembered(null);
     setForm(FORM_DEFAULTS);
-    try { sessionStorage.removeItem('saju:form'); } catch { /* ignore */ }
     track('saju_remember_forget', { type: selectedType });
   }
 
-  // 비로그인 → 로그인 후 재입력 없이 이어가기: 출생정보를 pending-compute 에 넣고 로그인으로
+  // 비로그인 → 로그인하고 오면 보던 결과 주소로 돌아온다. 뒤로 와도 같은 주소라 그대로 있다
   function handleLogin() {
     if (!result?.birth) return;
     track('saju_login_prompt', { type: selectedType });
-    try { sessionStorage.setItem('saju:pending-compute', JSON.stringify(result.birth)); } catch { /* ignore */ }
-    const next = fixedType ? `/saju/${fixedType}` : '/saju/full';
-    router.push(`/auth/login?next=${encodeURIComponent(next)}`);
+    saveView(viewKind, { person: result.birth });
+    router.push(loginToView(viewKind));
   }
 
   function handleReadingId(id: string) {
@@ -3026,7 +3001,7 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
       if (fixedType === 'today') {
         // 읽는 자리에서 글만 채운다 — router.replace 는 다른 라우트라 화면이 통째로 새로 뜨고 맨 위로 올라간다 (2026-12-29 사용자).
         // r=1 과 세션의 생일을 같이 남겨서, 다른 페이지에 갔다 뒤로 와도 결과가 그대로 선다. 새로고침하면 저장된 풀이 주소로 열린다.
-        try { if (result?.birth) sessionStorage.setItem(RESULT_KEY, JSON.stringify(result.birth)); } catch { /* ignore */ }
+        if (result?.birth) saveView(viewKind, { person: result.birth });
         window.history.replaceState(null, '', `/saju/today/${id}?r=1`);
         return;
       }
@@ -3076,7 +3051,7 @@ export function SajuPage({ fixedType, readingId: initialReadingId, publicApi = f
             setResult(null); setCachedSections(null); setEngineChanged(false);
             // 새로 볼 사주에 앞 풀이의 id 가 남으면 공유 시트가 앞 풀이를 연다
             setCurrentReadingId(null);
-            try { sessionStorage.removeItem(RESULT_KEY); } catch { /* ignore */ }
+            clearView(viewKind);
             if (fixedType) router.replace(`/saju/${fixedType}`, { scroll: false });
           }}
           onShare={() => { track('saju_share_click', { type: selectedType }); setShowShare(true); }}

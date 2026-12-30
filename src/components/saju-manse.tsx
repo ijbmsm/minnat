@@ -1,4 +1,5 @@
 "use client";
+import { saveDraft } from "@/lib/saju/viewing";
 import { kstYear } from "@/lib/saju/time";
 
 /**
@@ -124,7 +125,7 @@ export function SajuManse() {
       calType: form.calType, isLeapMonth: form.isLeapMonth,
       city: "서울", customLon: "", dayBoundaryRule: "midnight", applyHapHwa: false,
     };
-    try { sessionStorage.setItem("saju:form", JSON.stringify(sajuForm)); } catch { /* ignore */ }
+    saveDraft(sajuForm);
     track("saju_manse_to_reading", {});
     router.push("/saju/full");
   }
