@@ -10,6 +10,10 @@ import { BIZ_CONTACT_DEFAULT } from "@/lib/saju/paywall/contact";
 const LINKS: { href: string; label: string }[] = [
   { href: "/politics", label: "정치" },
   { href: "/saju", label: "사주" },
+  // 2027-01-01: 새해 운세·만세력은 검색어가 몰리는 착지 페이지인데 봇이 거의 못 찾았다(2027 쪽 Yeti 3·Googlebot 0회).
+  // 바닥글은 모든 화면에 있으니, 네이버가 하루 수백 번 읽는 정치 기사에서도 이 두 곳으로 가는 길이 생긴다.
+  { href: "/saju/2027", label: "2027 운세" },
+  { href: "/saju/manse", label: "만세력" },
   { href: "/about#how", label: "이렇게 만들어요" },
   { href: "/about", label: "점수 기준" },
   { href: "/report", label: "정정 요청·제보" },
@@ -51,6 +55,8 @@ export function SiteFooter() {
 /** 사주 화면의 바닥글 — 사주 얘기만 한다. 정치 쪽으로 가는 길은 "술자리 소개" 하나만 남긴다 */
 const SAJU_LINKS: { href: string; label: string }[] = [
   { href: "/saju", label: "사주 첫 화면" },
+  { href: "/saju/2027", label: "2027 운세" },
+  { href: "/saju/manse", label: "무료 만세력" },
   { href: "/saju/terms", label: "이용약관·환불" },
   { href: "/saju/terms#privacy", label: "개인정보" },
   { href: "/developers", label: "만세력 API" },
