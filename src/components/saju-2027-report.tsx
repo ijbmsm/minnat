@@ -127,8 +127,8 @@ function MiniBars({ scores, top }: { scores: Record<ReportDomain, number>; top: 
   );
 }
 
-/** 달마다 할 것의 한 달 — 결제한 풀이와 결제 칸 위 샘플이 같이 쓴다 (샘플은 막대 없이) */
-export function MonthEntry({ mt, data, bars = true }: { mt: Report2027Text["months"][number]; data: Pick<Report2027Data, "months" | "total">; bars?: boolean }) {
+/** 달마다 할 것의 한 달 */
+function MonthEntry({ mt, data }: { mt: Report2027Text["months"][number]; data: Pick<Report2027Data, "months" | "total"> }) {
   const m = data.months[mt.month - 1];
   const top = REPORT_DOMAINS.reduce((a, d) => (m.scores[d] > m.scores[a] ? d : a), "career" as ReportDomain);
   // 등급 말과 순위 말을 가른다 — "조심할 달" 은 조심 등급인 달 전부, 가장 낮은 달이 보통 등급이면 "가장 낮은 달" (verdict.ts)
@@ -147,7 +147,7 @@ export function MonthEntry({ mt, data, bars = true }: { mt: Report2027Text["mont
           <p style={{ margin: 0, fontFamily: SERIF, fontSize: 18, fontWeight: 700, lineHeight: 1.4, wordBreak: "keep-all" }}>{plainMonthTitle(mt.title)}</p>
         </div>
       </div>
-      {bars && <MiniBars scores={m.scores} top={top} />}
+      <MiniBars scores={m.scores} top={top} />
       <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 4 }}>
         <P>{mt.line.t}</P>
         {/* 덧붙임도 본문색으로 — 흐린 회색이라 40대 눈에 읽기 힘들었고, 하필 조심하라는 내용이 흐린 쪽에 있었다 (2026-12-24 사용자 비평 3차) */}

@@ -527,6 +527,3 @@ export const SAMPLE_READING: Report2027Text = {
   ]
  }
 };
-
-/** 결제 칸 위에 펼쳐 보이는 달 */
-export const SAMPLE_PEEK_MONTH = 5;

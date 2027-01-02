@@ -16,7 +16,7 @@ import Link from "next/link";
 import { track } from "@/lib/analytics";
 import { BirthDateInput } from "./saju-birth-input";
 import { GoldButton } from "./saju-compat-ui";
-import { CheckoutSheet, ExitAsk, dropOrderParam, WHY_NOT, WHY_NOT_COPY, alreadyAsked, ev, markAsked, usePaywall } from "./saju-paywall";
+import { CheckoutSheet, ExitAsk, dropOrderParam, ev, usePaywall } from "./saju-paywall";
 import { Report2027Book, Report2027Frame, Report2027Together } from "./saju-2027-report";
 import { HanjiRidge } from "./saju-hanji";
 import { SajuAccent } from "./saju-ui";
@@ -36,7 +36,7 @@ import { SAJU_ERROR } from "@/lib/saju/error-copy";
 import { PAY_END_COPY, dropsOrder, waitForOrder } from "@/lib/saju/paywall/pay-wait";
 import { writeReading } from "@/lib/saju/write-client";
 import { isShown, loadView, loginToView, markShown, openToday, saveView, viewHref } from "@/lib/saju/viewing";
-import type { Report2027Chart, Report2027Data, Report2027Teaser } from "@/lib/saju/report2027";
+import type { Report2027Chart, Report2027Data, Report2027Teaser, TeaserLine } from "@/lib/saju/report2027";
 import { SITUATIONS, SITUATION_LABEL, type Report2027Text, type Situation } from "@/lib/saju/report2027-prompt";
 import { graphCardCode, graphCardPath } from "@/lib/saju/report2027-card";
 import { fetchBlob, isInAppBrowser, shareBlob, tryShareBlob } from "@/lib/share-image";
@@ -121,33 +121,8 @@ function GraphCardSave({ teaser }: { teaser: Report2027Teaser }) {
 }
 
 /**
- * 안 여는 이유 한 번 (2026-12-29) — 광고로 온 32명이 무료 결과를 보고 결제 버튼을 0번 눌렀다. 이유를 추측하지 않고 묻는다.
- * 결제 칸 바로 밑, 테두리 없는 작은 칸. 하나 누르면 기록하고 사라진다. 답하지 않아도 되고, 이 기기에서 한 번만 묻는다
- * (결제 창·나갈 때의 시트 ExitAsk 와 표식을 같이 쓴다 — saju-paywall alreadyAsked). 기록은 saju_exit_reason, place: "report_free".
- */
-function WhyNot({ onAnswer }: { onAnswer: (key: string) => void }) {
-  // 처음 그릴 때는 숨긴다 — localStorage 는 브라우저에서만 읽을 수 있다
-  const [state, setState] = useState<"hidden" | "ask" | "thanks">("hidden");
-  useEffect(() => { if (!alreadyAsked("report2027")) setState("ask"); }, []);
-  if (state === "hidden") return null;
-  if (state === "thanks") return <p role="status" style={{ ...HANJI_TYPE.sub, margin: "26px 0 0", textAlign: "center" }}>{WHY_NOT_COPY.thanks}</p>;
-  return (
-    <div style={{ marginTop: 26 }}>
-      <p style={{ ...HANJI_TYPE.head, margin: 0, textAlign: "center" }}>{WHY_NOT_COPY.title}</p>
-      <HanjiNote style={{ marginTop: 6, textAlign: "center" }}>{WHY_NOT_COPY.desc}</HanjiNote>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 12 }}>
-        {WHY_NOT.map(r => (
-          <button key={r.key} type="button" onClick={() => { onAnswer(r.key); markAsked("report2027"); setState("thanks"); }}
-            style={{ ...hanjiChoice(false), minHeight: 48, whiteSpace: "normal", wordBreak: "keep-all" }}>{r.text}</button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/**
  * 결제하지 않는 사람에게 남기는 길 하나 — 매일 무료인 오늘의 사주 (2026-12-29 사용자: 다 내려보고 결제 말고 하루 한 번 무료를 눌러 로그인하고 해 보게).
- * 결제 칸·이유 질문 아래 맨 끝. 로그인 없이 방금 넣은 생일로 해설까지 바로 열린다 (2026-12-30: 광고 손님 일곱 중 여섯이 로그인에서 나갔다). 테두리 칸은 이 화면에 결제 칸 하나라 여기는 겹괘선만.
+ * 결제 칸 아래 맨 끝. 로그인 없이 방금 넣은 생일로 해설까지 바로 열린다 (2026-12-30: 광고 손님 일곱 중 여섯이 로그인에서 나갔다). 테두리 칸은 이 화면에 결제 칸 하나라 여기는 겹괘선만.
  */
 function TodayDoor({ onGo }: { onGo: () => void }) {
   return (
@@ -181,13 +156,13 @@ async function loadPayApp(): Promise<PayAppLite | null> {
 
 /** 결제 앞뒤에 보이는 안내 — 문구는 에이전트 + agy 검토를 거친다 */
 const COPY = {
-  loginFirst: "결제한 풀이는 다시 열 수 있게 계정에 남겨 둬요. 그래서 버튼을 누르면 카카오 로그인이 먼저 나와요.",
+  loginFirst: "카카오 로그인이 먼저 나와요.",
   // 버튼 글자는 폰 폭에서 한 줄에 들어가야 한다 — "로그인하고 2027 새해 운세 보기 · 1,000원" 은 값이 잘려 보였다 (2026-12-28)
   payButton: (price: string) => `새해 운세 보기 · ${price}`,
   otherDevice: "주문한 화면에서는 결제가 확인되면 저절로 열려요. 이 기기에서 보려면 주문할 때 쓴 계정으로 로그인하고 같은 생일을 넣어 주세요.",
 };
 
-export function Saju2027ReportPage({ loggedIn = false, sample }: { loggedIn?: boolean; /** 결제 칸 바로 위에 펼쳐 두는 샘플 한 달 (서버가 그려 넘긴다) */ sample?: React.ReactNode }) {
+export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean }) {
   const pw = usePaywall();
   const router = useRouter();
   const [f, setF] = useState({ year: "", month: "", day: "", hour: "" as string, sex: "" as "" | "male" | "female" });
@@ -485,9 +460,9 @@ export function Saju2027ReportPage({ loggedIn = false, sample }: { loggedIn?: bo
             <HanjiChapter mark="總運" title="내 2027" />
             <HanjiLead sub={<>
               {teaser.topPercent !== null
-                ? <>같은 계산 1만 건 중 <b style={{ color: HANJI.ink }}>상위 {teaser.topPercent}%</b>예요.</>
-                : teaser.score >= 50 ? <>같은 계산 1만 건 중 가운데쯤이에요.</> : <>평균보다 낮은 해예요. 벌이기보다 지키는 쪽이 맞아요.</>}
-              {" "}가장 높은 달은 <b style={{ color: ACCENT }}>{teaser.best.join("월·")}월</b>, 가장 낮은 달은 <b style={{ color: HANJI.ink }}>{teaser.worst}월</b>이에요.
+                ? <>2027년 운은 <b style={{ color: HANJI.ink }}>상위 {teaser.topPercent}%</b>예요.</>
+                : teaser.score >= 50 ? <>좋은 달과 쉬어 갈 달이 섞인 해예요.</> : <>벌이기보다 지키는 쪽이 맞는 해예요.</>}
+              {" "}가장 높은 달은 <b style={{ color: ACCENT }}>{teaser.taste.month}월</b>, 가장 낮은 달은 <b style={{ color: HANJI.ink }}>{teaser.low.month}월</b>이에요.
             </>}>
               {teaser.score}점, {teaser.phrase}
             </HanjiLead>
@@ -501,7 +476,7 @@ export function Saju2027ReportPage({ loggedIn = false, sample }: { loggedIn?: bo
               <HanjiNote style={{ marginTop: 8 }}>산이 높을수록 운이 좋은 달이에요.</HanjiNote>
             </div>
             {!teaser.hourKnown && (
-              <HanjiNote style={{ marginTop: 14 }}>태어난 시간 없이 계산했어요. 시간을 알면 다시 넣어 보세요. 열 명 중 네 명쯤은 가장 높은 달이 바뀌어요.</HanjiNote>
+              <HanjiNote style={{ marginTop: 14 }}>태어난 시간을 넣으면 가장 높은 달이 바뀔 수 있어요.</HanjiNote>
             )}
             <GraphCardSave teaser={teaser} />
           </HanjiPanel>
@@ -509,18 +484,6 @@ export function Saju2027ReportPage({ loggedIn = false, sample }: { loggedIn?: bo
           <Taste taste={teaser.taste} />
           <LowMonth low={teaser.low} />
           <DomainYear rows={teaser.domainYear} />
-
-          {sample && (
-            <HanjiPanel>
-              {sample}
-              <p style={{ margin: "16px 0 0" }}>
-                <Link href="/saju/2027/report/sample" onClick={() => track("saju_report_sample_click", ev(pw, "report2027", { place: "report" }))}
-                  style={{ ...HANJI_TYPE.sub, textDecoration: "underline", textUnderlineOffset: 3 }}>
-                  이 사람의 새해 운세 전체 보기
-                </Link>
-              </p>
-            </HanjiPanel>
-          )}
 
           {/* 새해 운세 — 이 화면에서 하나뿐인 테두리 칸 */}
           <div ref={payBox} style={{ marginTop: HANJI.sectionPad, background: HANJI.paperLight, border: `1px solid ${HANJI.ruleStrong}`, padding: "28px 22px 24px",
@@ -530,9 +493,15 @@ export function Saju2027ReportPage({ loggedIn = false, sample }: { loggedIn?: bo
             <div style={{ marginTop: 12 }}>
               <HanjiRows nameWidth={76} items={teaser.lockedTitles.map(t => ({ key: t.label, name: t.label, desc: t.title }))} />
             </div>
+            <p style={{ margin: "8px 0 0" }}>
+              <Link href="/saju/2027/report/sample" onClick={() => track("saju_report_sample_click", ev(pw, "report2027", { place: "report" }))}
+                style={{ ...HANJI_TYPE.sub, textDecoration: "underline", textUnderlineOffset: 3 }}>
+                다른 사람이 받은 풀이 보기
+              </Link>
+            </p>
             <HanjiNote style={{ marginTop: 10 }}>결제하면 1분쯤 뒤에 내 풀이가 열려요.</HanjiNote>
             <p style={{ ...hanjiFieldLabel(), margin: "20px 0 8px" }}>
-              지금 상황 <span style={{ fontWeight: 400, color: HANJI.ink3 }}>· 고르면 달마다 할 것을 여기에 맞춰 써요</span>
+              지금 상황 <span style={{ fontWeight: 400, color: HANJI.ink3 }}>· 고르면 달마다 할 것이 여기에 맞춰 나와요</span>
             </p>
             <div role="radiogroup" aria-label="지금 상황" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
               {SITUATIONS.map(v => {
@@ -543,7 +512,7 @@ export function Saju2027ReportPage({ loggedIn = false, sample }: { loggedIn?: bo
               })}
             </div>
             <p style={{ ...hanjiFieldLabel(), margin: "18px 0 8px" }}>
-              지금 연애 상황 <span style={{ fontWeight: 400, color: HANJI.ink3 }}>· 고르면 연애 글이 이 상황에 맞춰 나와요</span>
+              지금 연애 상황 <span style={{ fontWeight: 400, color: HANJI.ink3 }}>· 고르면 연애 풀이가 여기에 맞춰 나와요</span>
             </p>
             <div role="radiogroup" aria-label="지금 연애 상황" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
               {LOVE_STATUSES.map(v => {
@@ -566,7 +535,6 @@ export function Saju2027ReportPage({ loggedIn = false, sample }: { loggedIn?: bo
               )}
             </div>
           </div>
-          <WhyNot onAnswer={key => track("saju_exit_reason", ev(pw, "report2027", { reading: "page", place: "report_free", reason: key }))} />
           <TodayDoor onGo={goToday} />
         </div>
       )}
@@ -585,13 +553,26 @@ export function Saju2027ReportPage({ loggedIn = false, sample }: { loggedIn?: bo
   );
 }
 
-/** 내 최고의 달 맛보기 — 계산값만 (AI 없음). 분야별 점수 셋과 그 달 가장 큰 이유 한 줄 */
+/** 달 숫자를 크게, 그 아래 전체·분야마다 한 줄 */
+function MonthHead({ month, title, color }: { month: number; title: string; color: string }) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 18 }}>
+      <span style={{ flex: "0 0 auto", minWidth: 52, fontFamily: HANJI.serif, fontSize: 38, fontWeight: 700, lineHeight: 1, color }}>{month}<span style={{ fontSize: 16, marginLeft: 2 }}>월</span></span>
+      <p style={{ ...HANJI_TYPE.head, margin: 0 }}>{title}</p>
+    </div>
+  );
+}
+function MonthLines({ lines }: { lines: TeaserLine[] }) {
+  return <div style={{ marginTop: 10 }}><HanjiRows nameWidth={52} items={lines.map(l => ({ key: l.label, name: l.label, desc: l.text }))} /></div>;
+}
+
+/** 내 최고의 달 — 계산값만 (AI 없음). 분야별 점수 셋과 그 달 가장 큰 이유 한 줄 */
 function Taste({ taste }: { taste: Report2027Teaser["taste"] }) {
   const top = Math.max(...DOMAIN_ROWS.map(([d]) => taste.scores[d]));
   return (
     <HanjiPanel>
-      <HanjiChapter mark="吉月" title="가장 높은 달 맛보기" />
-      <HanjiLead>{taste.month}월, 한 해 중 점수가 가장 높은 달</HanjiLead>
+      <HanjiChapter mark="吉月" title={`내 ${taste.month}월`} />
+      <MonthHead month={taste.month} title="한 해 중 가장 높은 달" color={HANJI.seal} />
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", marginTop: 18, borderTop: `3px double ${HANJI.ruleStrong}`, borderBottom: `3px double ${HANJI.ruleStrong}` }}>
         {DOMAIN_ROWS.map(([d, label], i) => (
           <div key={d} style={{ ...hanjiCell({ first: i === 0, self: taste.scores[d] === top }), padding: "12px 0" }}>
@@ -600,42 +581,39 @@ function Taste({ taste }: { taste: Report2027Teaser["taste"] }) {
           </div>
         ))}
       </div>
-      {taste.reason && (
-        <p style={{ ...HANJI_TYPE.body, margin: "16px 0 0" }}>{taste.reason.text}</p>
-      )}
-      <HanjiNote style={{ marginTop: 8 }}>이 달에 뭘 하면 좋은지와 나머지 열한 달은 새해 운세에 같은 식으로 나와요.</HanjiNote>
+      {taste.lines?.length ? <MonthLines lines={taste.lines} /> : taste.reason && <p style={{ ...HANJI_TYPE.body, margin: "16px 0 0" }}>{taste.reason.text}</p>}
     </HanjiPanel>
   );
 }
 
-/** 가장 낮은 달 — 왜 낮은지는 무료로, 그 달 피할 것은 새해 운세에 */
+/** 가장 낮은 달 — 무엇을 조심할지까지 무료로, 그 달에 할 것은 새해 운세에 */
 function LowMonth({ low }: { low: Report2027Teaser["low"] }) {
   return (
     <HanjiPanel>
-      <HanjiChapter mark="愼月" title="가장 낮은 달 미리 보기" />
-      <HanjiLead>{low.month}월, 한 해 중 점수가 가장 낮은 달</HanjiLead>
-      {low.reason && <p style={{ ...HANJI_TYPE.body, margin: "14px 0 0" }}>{low.reason}</p>}
-      <HanjiNote style={{ marginTop: 8 }}>이 달에 미룰 일과 조심할 말, 분야마다 조심할 달은 새해 운세에 나와요.</HanjiNote>
+      <HanjiChapter mark="愼月" title={`내 ${low.month}월`} />
+      <MonthHead month={low.month} title="한 해 중 가장 낮은 달" color={HANJI.ink} />
+      {low.lines?.length ? <MonthLines lines={low.lines} /> : low.reason && <p style={{ ...HANJI_TYPE.body, margin: "14px 0 0" }}>{low.reason}</p>}
     </HanjiPanel>
   );
 }
 
 /** 분야별 한 해 평균 — 어느 분야가 센 해인지만. 달은 새해 운세 몫 */
 function DomainYear({ rows }: { rows: Report2027Teaser["domainYear"] }) {
-  const lead = rows[0];
+  // 평균이 같은데 하나만 "가장 센 분야" 라고 하면 막대와 말이 어긋난다
+  const lead = rows.filter(r => r.avg === rows[0].avg);
   return (
     <HanjiPanel>
       <HanjiChapter mark="分野" title="분야별 한 해 평균" />
-      <HanjiLead>2027년 가장 센 분야는 {lead.label}</HanjiLead>
+      <HanjiLead>{lead.length === rows.length ? "일·돈·연애가 비슷한 해" : `2027년 가장 센 분야는 ${lead.map(r => r.label).join("·")}`}</HanjiLead>
       <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 18 }}>
         {rows.map(r => (
           <div key={r.domain} style={{ display: "grid", gridTemplateColumns: "56px minmax(0, 1fr)", alignItems: "center", gap: 10 }}>
             <span style={{ ...HANJI_TYPE.strong, fontWeight: 700 }}>{r.label}</span>
-            <HanjiMeter value={r.avg} color={r === lead ? ACCENT : HANJI.ink3} label={r.avg} />
+            <HanjiMeter value={r.avg} color={lead.includes(r) ? ACCENT : HANJI.ink3} label={r.avg} />
           </div>
         ))}
       </div>
-      <HanjiNote style={{ marginTop: 12 }}>분야마다 가장 높은 달과 그 달에 할 것은 새해 운세에 나와요.</HanjiNote>
+      <HanjiNote style={{ marginTop: 12 }}>분야마다 가장 좋은 달과 조심할 달은 새해 운세에 나와요.</HanjiNote>
     </HanjiPanel>
   );
 }

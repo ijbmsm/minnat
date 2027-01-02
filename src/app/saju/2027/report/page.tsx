@@ -1,6 +1,5 @@
 import { Nav } from "@/components/nav";
 import { Saju2027ReportPage } from "@/components/saju-2027-report-page";
-import { Report2027SamplePeek } from "@/components/saju-2027-sample-peek";
 import { pageMeta } from "@/lib/seo";
 import { createClient } from "@/lib/supabase/server";
 
@@ -16,5 +15,5 @@ export default async function Page() {
   // 결제는 로그인한 계정에 붙는다 (2026-12-27) — 화면이 로그인 여부를 알아야 결제 앞에서 로그인으로 보낸다
   let loggedIn = false;
   try { const { data: { user } } = await (await createClient()).auth.getUser(); loggedIn = !!user; } catch { /* 로그인 안 한 것으로 */ }
-  return (<><Nav /><Saju2027ReportPage loggedIn={loggedIn} sample={<Report2027SamplePeek />} /></>);
+  return (<><Nav /><Saju2027ReportPage loggedIn={loggedIn} /></>);
 }
