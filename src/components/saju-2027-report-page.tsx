@@ -16,7 +16,7 @@ import Link from "next/link";
 import { track } from "@/lib/analytics";
 import { BirthDateInput } from "./saju-birth-input";
 import { GoldButton } from "./saju-compat-ui";
-import { CheckoutSheet, ExitAsk, dropOrderParam, ev, usePaywall } from "./saju-paywall";
+import { CheckoutSheet, ExitAsk, ev, usePaywall } from "./saju-paywall";
 import { Report2027Book, Report2027Frame, Report2027Together } from "./saju-2027-report";
 import { HanjiRidge } from "./saju-hanji";
 import { SajuAccent } from "./saju-ui";
@@ -33,8 +33,10 @@ import type { PayResult } from "@/lib/saju/paywall/adapter";
 import { REMEMBER_KEY, parseRemembered, rememberBirth } from "@/lib/saju/remember";
 import { call } from "@/lib/saju/call";
 import { SAJU_ERROR } from "@/lib/saju/error-copy";
-import { PAY_END_COPY, dropsOrder, waitForOrder } from "@/lib/saju/paywall/pay-wait";
-import { writeReading } from "@/lib/saju/write-client";
+import { subjectKey } from "@/lib/saju/paywall/subject";
+import { myHref } from "@/lib/saju/my-report";
+import { paidFor, rememberOrder } from "@/lib/saju/my-orders";
+import { MyOrdersHere } from "./saju-2027-my-page";
 import { isShown, loadView, loginToView, markShown, openToday, saveView, viewHref } from "@/lib/saju/viewing";
 import type { Report2027Chart, Report2027Data, Report2027Teaser, TeaserLine } from "@/lib/saju/report2027";
 import { SITUATIONS, SITUATION_LABEL, type Report2027Text, type Situation } from "@/lib/saju/report2027-prompt";
@@ -47,9 +49,8 @@ const ACCENT = "var(--sj-accent, var(--sj-gold))";
 
 interface Person { year: number; month: number; day: number; hour: number | null; minute: number; sex: "male" | "female"; longitudeE: number; dayBoundaryRule: "midnight" | "zi_hour" }
 const REPORT_API = "/api/saju/2027-report";
-const WRITING = "새해 운세를 쓰는 중이에요. 1분쯤 걸려요.";
-/** 서버의 답 — 산 사람이면 글(data·text), 아니면 무료 결과(teaser) */
-interface ReportReply { teaser?: Report2027Teaser; dayStem?: Stem; admin?: boolean; data?: Report2027Data; text?: Report2027Text; chart?: Report2027Chart }
+/** 서버의 답 — 이 계정이 이미 샀으면 산 풀이의 열쇠(mine), 아니면 무료 결과(teaser). data·text 는 운영자 계정만 */
+interface ReportReply { mine?: string; teaser?: Report2027Teaser; dayStem?: Stem; admin?: boolean; data?: Report2027Data; text?: Report2027Text; chart?: Report2027Chart }
 const DOMAIN_ROWS = [["career", "일"], ["money", "돈"], ["love", "연애"]] as const;
 
 /**
@@ -156,10 +157,8 @@ async function loadPayApp(): Promise<PayAppLite | null> {
 
 /** 결제 앞뒤에 보이는 안내 — 문구는 에이전트 + agy 검토를 거친다 */
 const COPY = {
-  loginFirst: "카카오 로그인이 먼저 나와요.",
   // 버튼 글자는 폰 폭에서 한 줄에 들어가야 한다 — "로그인하고 2027 새해 운세 보기 · 1,000원" 은 값이 잘려 보였다 (2026-12-28)
   payButton: (price: string) => `새해 운세 보기 · ${price}`,
-  otherDevice: "주문한 화면에서는 결제가 확인되면 저절로 열려요. 이 기기에서 보려면 주문할 때 쓴 계정으로 로그인하고 같은 생일을 넣어 주세요.",
 };
 
 export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean }) {
@@ -177,7 +176,8 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
   const [dayStem, setDayStem] = useState<Stem | null>(null);
   const [sheet, setSheet] = useState(false);
   const [paid, setPaid] = useState<{ data: Report2027Data; text: Report2027Text; chart?: Report2027Chart } | null>(null);
-  const [waiting, setWaiting] = useState<string | null>(null);
+  /** 운영자 계정으로 여는 동안 */
+  const [waiting, setWaiting] = useState(false);
   const [situation, setSituation] = useState<Situation | null>(null);
   // 지금 연애 상황 — 기혼인 사람의 달 글에 "끌리는 사람이 나타나요" 가 나가던 것 (2026-12-24 사용자 비평 3차). 연애운에서 골라 둔 값이 있으면 그대로 채운다
   const [love, setLove] = useState<LoveStatus | null>(null);
@@ -186,8 +186,16 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
   const resultRef = useRef<HTMLDivElement>(null);
   // 화면을 떠나면 기다리기를 멈춘다
   const alive = useRef(true);
-  const stopWait = useRef<(() => void) | null>(null);
-  useEffect(() => { alive.current = true; return () => { alive.current = false; stopWait.current?.(); }; }, []);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  // 산 풀이를 보다가 뒤로 온 사람에게 결제 버튼을 다시 내밀지 않는다
+  const [owned, setOwned] = useState<string | null>(null);
+  useEffect(() => { setOwned(person ? paidFor(subjectKey(person))?.k ?? null : null); }, [person, teaser]);
+  // 뒤로 가기로 얼려 둔 화면이 돌아오면 누르던 상태를 푼다 — 안 풀면 버튼이 "계산하는 중" 에서 멈춘다
+  useEffect(() => {
+    const back = (e: PageTransitionEvent) => { if (!e.persisted) return; setBusy(false); setSheet(false); setOwned(person ? paidFor(subjectKey(person))?.k ?? null : null); };
+    window.addEventListener("pageshow", back);
+    return () => window.removeEventListener("pageshow", back);
+  }, [person]);
   useEffect(() => {
     const el = payBox.current;
     if (!teaser || !el || typeof IntersectionObserver === "undefined") return;
@@ -217,57 +225,11 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
     } catch { /* ignore */ }
   }, []);
 
-  /** 결제한 주문이 확인될 때까지 기다렸다 연다. 문자 링크로 폰에서 결제하는 동안 기다리니 넉넉히 10분 본다 */
-  function waitForPaid(p: Person, order: string, sit: Situation | null, lv: LoveStatus | null) {
-    stopWait.current?.();
-    let alive = true;
-    const stop = () => { alive = false; };
-    stopWait.current = stop;
-    setPerson(p);
-    setErr(null);
-    setWaiting("결제를 확인하는 중이에요. 폰으로 온 페이앱 문자에서 결제하면 이 화면에서 바로 열려요.");
-    void (async () => {
-      const paidNow = await waitForOrder(order, { alive: () => alive });
-      if (!paidNow || !alive) return;
-      const { end } = paidNow;
-      // 계정이 없던 때의 주문은 결제 확인 라우트가 모른다 — 주문 번호로 글을 바로 청해 본다. 열리지 않으면 까닭을 말한다
-      if (end !== "paid" && end !== "login" && end !== "missing") {
-        if (dropsOrder(end)) dropOrderParam();
-        setWaiting(null); setErr(PAY_END_COPY[end]);
-        // 안내가 가리키는 결제 버튼이 보이게, 보던 무료 결과를 다시 편다
-        const kept = loadView("report2027");
-        if (kept?.teaser) { setTeaser(kept.teaser as Report2027Teaser); setDayStem((kept.dayStem ?? null) as Stem | null); }
-        return;
-      }
-      if (end === "paid") setWaiting("결제가 확인됐어요. 새해 운세를 쓰는 중이에요. 1분쯤 걸려요.");
-      // 끊기거나 이미 쓰는 중이면 같은 요청으로 다시 묻는다 — 다 쓴 글은 주문에 저장돼 있어 바로 온다
-      const { result: r } = await writeReading<ReportReply>({ url: REPORT_API, payload: { person: p, orderId: order, situation: sit, love: lv }, poll: "repost", alive: () => alive });
-      if (!alive) return;
-      setWaiting(null);
-      if (r.ok && r.data.data && r.data.text) {
-        setPaid({ data: r.data.data, text: r.data.text, chart: r.data.chart });
-        track("saju_pay_success", ev(pw, "report2027", { reading: "page", via: "payapp" }));
-        // 계정에 붙은 주문은 번호 없이도 다시 열린다. 남겨 두면 새로고침할 때마다 결제로 센다
-        if (end === "paid") dropOrderParam();
-        return;
-      }
-      // 다른 기기(로그인 안 한 폰)에서 결제하고 넘어온 경우
-      setErr(!r.ok && r.kind === "login" ? COPY.otherDevice : r.ok ? SAJU_ERROR.server : r.message);
-    })();
-    return stop;
-  }
-
-  // 결과 주소(?r=1)나 결제하고 돌아온 주소(?order=)로 열렸으면 남겨 둔 것으로 되살린다 (lib/saju/viewing.ts)
+  // 결과 주소(?r=1)로 열렸으면 남겨 둔 것으로 되살린다 (lib/saju/viewing.ts). 산 풀이는 자기 주소에서 열린다 (saju-2027-my-page)
   useEffect(() => {
-    const q = new URLSearchParams(window.location.search);
-    const order = q.get("order");
-    if (!isShown(q)) return;
+    if (!isShown(new URLSearchParams(window.location.search))) return;
     const v = loadView("report2027");
-    if (!v) {
-      // 문자 링크로 다른 기기(폰)에서 결제하고 넘어오면 생일이 없다 → 다시 넣으면 preview() 가 이어서 연다
-      if (order) setErr("결제한 생일을 다시 넣어 주시면 새해 운세를 열어 드려요."); else markShown("replace", false);
-      return;
-    }
+    if (!v) { markShown("replace", false); return; }
     const p = v.person;
     const sit = (SITUATIONS as readonly string[]).includes(v.situation ?? "") ? v.situation as Situation : null;
     const lv = p.loveStatus ?? null;
@@ -275,7 +237,6 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
     // 입력 칸도 그 생일로 채운다 — 비어 있으면 다시 누를 때 처음부터 넣어야 한다
     setF({ year: String(p.year), month: String(p.month), day: String(p.day), hour: p.hour === null ? "x" : sijinValueOf(p.hour, p.minute), sex: p.sex });
     exact.current = p;
-    if (order) return waitForPaid(p, order, sit, lv);
     // 로그인했으면 산 풀이가 있을 수 있어 서버에 묻는다. 아니면 받아 둔 무료 결과를 바로 그린다 (하루 조회 한도를 쓰지 않는다)
     if (v.teaser && !loggedIn) {
       setPerson(p); setTeaser(v.teaser as Report2027Teaser); setDayStem((v.dayStem ?? null) as Stem | null);
@@ -285,7 +246,7 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
     void runPreview(p, sit, lv);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // 보고 있는 결과를 남긴다 — 뒤로 오든 새로고침하든 결제하고 오든 위의 효과가 이것으로 되살린다
+  // 보고 있는 결과를 남긴다 — 뒤로 오든 새로고침하든 위의 효과가 이것으로 되살린다
   useEffect(() => {
     if (!person || !(teaser || paid)) return;
     saveView("report2027", { person: { ...person, applyHapHwa: false, loveStatus: love ?? undefined }, situation, teaser: teaser ?? undefined, dayStem });
@@ -317,23 +278,23 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
   /** 그 생일의 맛보기를 받는다. 로그인한 계정이 이 생일로 이미 샀으면 서버가 풀이를 바로 돌려준다 (주문 번호 없이도) */
   async function runPreview(p: Person, sit: Situation | null, lv: LoveStatus | null) {
     setBusy(true); setErr(null);
-    // 산 풀이가 아직 안 쓰였으면 같은 요청 안에서 쓴다 (30초~1분) — 몇 초 넘게 걸리면 쓰는 중이라고 알린다
-    const slow = loggedIn ? setTimeout(() => setWaiting(WRITING), 2500) : undefined;
-    const payload = { person: p, situation: sit, love: lv };
-    const r = loggedIn ? (await writeReading<ReportReply>({ url: REPORT_API, payload, poll: "repost", alive: () => alive.current })).result : await call<ReportReply>(REPORT_API, { body: payload });
-    clearTimeout(slow);
+    // 이 기기에서 이 생일로 이미 샀으면 산 풀이로 간다 — 또 사게 하지 않는다
+    const had = paidFor(subjectKey(p));
+    if (had) { openMine(had.k); return; }
+    const r = await call<ReportReply>(REPORT_API, { body: { person: p, situation: sit, love: lv } });
     if (!alive.current) return;
-    setWaiting(w => (w === WRITING ? null : w)); setBusy(false);
+    if (r.ok && r.data.mine) { openMine(r.data.mine); return; }
+    setBusy(false);
     if (!r.ok) { setErr(r.message); return; }
     const d = r.data;
-    if (d.data && d.text) { setPerson(p); setPaid({ data: d.data, text: d.text, chart: d.chart }); return; }
     if (!d.teaser) { setErr(SAJU_ERROR.server); return; }
     setPerson(p); setTeaser(d.teaser); setDayStem(d.dayStem ?? null); setAdmin(!!d.admin);
-    const order = new URLSearchParams(window.location.search).get("order");
-    if (order) { waitForPaid(p, order, sit, lv); return; }
     track("saju_lock_view", ev(pw, "report2027", { reading: "page", place: "report", hour: p.hour !== null }));
     setTimeout(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
   }
+
+  /** 산 풀이의 주소로. 주소에 열쇠가 있어 측정 도구가 떠 있는 이 화면에서 이어 그리지 않고 새로 연다 */
+  function openMine(k: string) { window.location.assign(myHref(k)); }
 
   /** 오늘의 사주로 — 생일을 넘겨 다시 치지 않게 한다. 로그인은 시키지 않는다 */
   function goToday() {
@@ -347,7 +308,7 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
     router.push(viewHref("today"));
   }
 
-  /** 결제는 로그인한 계정에 붙는다 — 로그인하고 오면 보던 결과 주소로 돌아온다 */
+  /** 전에 산 사람이 계정에서 찾으러 간다 — 돌아오면 그 생일로 산 풀이가 바로 열린다 */
   function goLogin() {
     track("saju_login_prompt", { type: "report2027" });
     router.push(loginToView("report2027"));
@@ -357,15 +318,15 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
   async function openAsAdmin() {
     if (!person) return;
     setErr(null);
-    setWaiting(WRITING);
+    setWaiting(true);
     const r = await call<ReportReply>(REPORT_API, { body: { person, admin: true, situation, love } });
     if (!alive.current) return;
-    setWaiting(null);
+    setWaiting(false);
     if (r.ok && r.data.data && r.data.text) setPaid({ data: r.data.data, text: r.data.text, chart: r.data.chart });
     else setErr(r.ok ? SAJU_ERROR.server : r.message);
   }
 
-  /** 페이앱 결제 — 계정 값이 있을 때만. 결제창이 열리면 페이지가 페이앱으로 넘어가서 돌아올 때 위의 효과가 이어 받는다 */
+  /** 페이앱 결제 — 계정 값이 있을 때만. 결제창이 열리면 페이지가 페이앱으로 넘어가고, 끝나면 산 풀이의 주소로 돌아온다 */
   async function payWithPayApp(): Promise<PayResult> {
     if (!person) return { kind: "failed", reason: "no_person" };
     // PC 는 작은 새 창 — 누른 이 순간에 먼저 열어 둔다 (lib/saju/paywall/payapp-window.ts)
@@ -373,21 +334,20 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
     const stop = (r: PayResult): PayResult => { closePayWindow(win); return r; };
     let vid: string | null = null;
     try { vid = window.localStorage.getItem("mn_vid"); } catch { /* ignore */ }
-    const res = await fetch("/api/pay/payapp/order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ person, visitorId: vid ?? undefined }) });
+    const res = await fetch("/api/pay/payapp/order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ person, situation, love, visitorId: vid ?? undefined }) });
     if (res.status === 503) return stop({ kind: "failed", reason: "not_configured" });
-    // 로그인이 풀렸으면 로그인으로 보낸다 (주문은 계정에 붙는다)
-    if (res.status === 401) { closePayWindow(win); goLogin(); return { kind: "cancelled" }; }
     if (!res.ok) return stop({ kind: "failed", reason: "order" });
-    const made = await res.json() as { already?: boolean; orderId: string; params: Record<string, string> };
-    // 이 계정이 이 생일로 이미 샀다 — 결제창을 열지 않고 그 주문으로 연다
-    if (made.already) { closePayWindow(win); setSheet(false); waitForPaid(person, made.orderId, situation, love); return { kind: "cancelled" }; }
+    const made = await res.json() as { already?: boolean; k: string; params: Record<string, string> };
+    if (made.already) { closePayWindow(win); openMine(made.k); return { kind: "cancelled" }; }
+    // 결제 창으로 가기 전에 적어 둔다 — 결제만 하고 돌아오지 않아도 다음에 이 화면에서 찾는다
+    rememberOrder({ k: made.k, who: subjectKey(person), label: `${person.year}년 ${person.month}월 ${person.day}일 · ${person.sex === "female" ? "여자" : "남자"}` });
     const { params } = made;
     const sdk = await loadPayApp().catch(() => null);
     if (!sdk) return stop({ kind: "failed", reason: "sdk_load" });
     sdk.setDefault("userid", params.userid);
     sdk.setDefault("shopname", params.shopname);
     for (const k of ["goodname", "price", "var1", "feedbackurl", "returnurl", "redirect", "redirecturl", "smsuse", "checkretry"]) if (params[k]) sdk.setParam(k, params[k]);
-    // 폰은 이 탭에서, PC 는 먼저 열어 둔 작은 창에서 결제창을 연다. 어느 쪽이든 문자를 보낸 뒤엔 이 화면이 redirecturl(?order=)로 돌아와 위의 효과가 결제를 기다린다.
+    // 폰은 이 탭에서, PC 는 먼저 열어 둔 작은 창에서 결제창을 연다. 어느 쪽이든 문자를 보낸 뒤엔 산 풀이의 주소로 넘어가 거기서 결제를 기다린다.
     aimPayApp(sdk, win);
     sdk.call();
     return { kind: "cancelled" }; // 결제창이 떠 있는 동안 시트는 다시 누를 수 있게 둔다
@@ -409,21 +369,14 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
       <div className={teaser ? "lg:grid lg:grid-cols-[400px_minmax(0,1fr)] lg:items-start lg:gap-14" : "mx-auto max-w-[560px]"}>
       <div className={teaser ? "lg:sticky lg:top-20" : undefined}>
 
-      {waiting && waiting.includes("쓰는 중") ? (
-        // 쓰는 동안(30초~1분)은 종합과 같은 먹 가는 그림 — 글자만 있는 칸은 멈춘 것처럼 보였다 (2026-12-28 사용자, 첫 실결제)
+      {waiting ? (
+        // 쓰는 동안은 종합과 같은 먹 가는 그림 — 글자만 있는 칸은 멈춘 것처럼 보였다 (2026-12-28 사용자)
         <div role="status">
-          <HanjiWaiting title={waiting.startsWith("결제가 확인됐어요") ? "결제가 확인됐어요" : "새해 운세를 쓰고 있어요"}
-            lines={["내 사주를 하나씩 읽고 있어요", "열두 달의 일·돈·연애 점수를 보고 있어요", "달마다 할 것을 적고 있어요"]}>
-            <HanjiNote style={{ marginTop: 14 }}>1분쯤 걸려요. 이 화면을 닫지 말고 기다려 주세요. 닫았다면 같은 주소를 다시 열면 이어서 열려요.</HanjiNote>
-          </HanjiWaiting>
-        </div>
-      ) : waiting ? (
-        <div role="status" style={{ background: HANJI.paperLight, padding: "26px 22px", textAlign: "center" }}>
-          <p style={{ ...HANJI_TYPE.head, margin: 0, lineHeight: 1.5, wordBreak: "keep-all" }}>{waiting}</p>
-          <HanjiNote style={{ marginTop: 10 }}>이 화면을 닫지 말고 기다려 주세요. 닫았다면 같은 주소를 다시 열면 이어서 열려요.</HanjiNote>
+          <HanjiWaiting title="새해 운세를 쓰고 있어요" lines={["내 사주를 하나씩 읽고 있어요", "열두 달의 일·돈·연애 점수를 보고 있어요", "달마다 할 것을 적고 있어요"]} />
         </div>
       ) : (
       <div>
+        {!teaser && <MyOrdersHere />}
         {!teaser && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={`${SUMUK}/art-sunrise.webp`} alt="" width={480} height={480} style={{ display: "block", width: 132, height: "auto", margin: "0 auto 4px" }} />
@@ -499,7 +452,7 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
                 다른 사람이 받은 풀이 보기
               </Link>
             </p>
-            <HanjiNote style={{ marginTop: 10 }}>결제하면 1분쯤 뒤에 내 풀이가 열려요.</HanjiNote>
+            <HanjiNote style={{ marginTop: 10 }}>결제하면 1~2분 뒤에 내 풀이가 열려요.</HanjiNote>
             <p style={{ ...hanjiFieldLabel(), margin: "20px 0 8px" }}>
               지금 상황 <span style={{ fontWeight: 400, color: HANJI.ink3 }}>· 고르면 달마다 할 것이 여기에 맞춰 나와요</span>
             </p>
@@ -523,13 +476,19 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
               })}
             </div>
             <div style={{ marginTop: 18 }}>
+              {owned ? <GoldButton onClick={() => openMine(owned)}>산 풀이 보기</GoldButton> : <>
               <GoldButton pay onClick={() => {
                 track("saju_unlock_click", ev(pw, "report2027", { reading: "page", place: "report", situation: situation ?? "none" }));
-                if (loggedIn) setSheet(true); else goLogin();
+                setSheet(true);
               }}>
                 {COPY.payButton(won(price))}
               </GoldButton>
-              {!loggedIn && <HanjiNote style={{ marginTop: 10, textAlign: "center" }}>{COPY.loginFirst}</HanjiNote>}
+              {!loggedIn && (
+                <p style={{ margin: "4px 0 0", textAlign: "center" }}>
+                  <button type="button" onClick={goLogin} style={{ ...HANJI_TYPE.sub, minHeight: 44, border: "none", background: "transparent", cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 3 }}>전에 샀다면 로그인하고 보기</button>
+                </p>
+              )}
+              </>}
               {admin && (
                 <button type="button" onClick={openAsAdmin} style={{ ...hanjiButton(false), width: "100%", marginTop: 10 }}>운영자 계정으로 열기</button>
               )}

@@ -17,8 +17,9 @@ export type PayResult =
   | { kind: 'cancelled' }
   | { kind: 'failed'; reason: string };
 
+/** 새해 운세는 주문 번호가 곧 산 풀이를 여는 주소라(my-report.ts) 추측할 수 없게 128비트로 만든다 */
 export function newOrderId(product: ProductId): string {
-  const a = new Uint8Array(6);
+  const a = new Uint8Array(product === 'report2027' ? 16 : 6);
   crypto.getRandomValues(a);
   return `sj_${product}_${Date.now().toString(36)}_${Array.from(a, b => b.toString(16).padStart(2, '0')).join('')}`;
 }
