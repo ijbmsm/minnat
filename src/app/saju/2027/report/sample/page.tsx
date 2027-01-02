@@ -4,8 +4,8 @@ import { Report2027Book } from "@/components/saju-2027-report";
 import { HANJI, HANJI_TYPE } from "@/components/saju-hanji";
 import { pageMeta } from "@/lib/seo";
 import { report2027Chart, reportDataFor } from "@/lib/saju/report2027-server";
-import { validateReport } from "@/lib/saju/report2027-prompt";
-import { SAMPLE_BIRTH, SAMPLE_SITUATION, SAMPLE_TEXT } from "@/lib/saju/report2027-sample";
+import { SAMPLE_BIRTH, SAMPLE_SITUATION } from "@/lib/saju/report2027-sample";
+import { SAMPLE_READING } from "@/lib/saju/report2027-sample-reading";
 import { SITUATION_LABEL } from "@/lib/saju/report2027-prompt";
 
 export const metadata = pageMeta({
@@ -25,11 +25,10 @@ function roParticle(word: string): string {
 
 export default function SamplePage() {
   const data = reportDataFor({ ...SAMPLE_BIRTH, dayBoundaryRule: "midnight" });
-  const { text } = validateReport(SAMPLE_TEXT, data);
   return (
     <>
       <Nav />
-      <Report2027Book data={data} text={text} chart={report2027Chart({ ...SAMPLE_BIRTH, dayBoundaryRule: "midnight" })}
+      <Report2027Book data={data} text={SAMPLE_READING} chart={report2027Chart({ ...SAMPLE_BIRTH, dayBoundaryRule: "midnight" })}
         lead={
           <p style={{ ...HANJI_TYPE.desc, margin: "0 0 40px", padding: "14px 16px", background: HANJI.paperLight }}>
             샘플이에요. 1995년 3월 14일 오전 9시에 태어난 여성이 지금 상황 &apos;{SITUATION_LABEL[SAMPLE_SITUATION]}&apos;{roParticle(SITUATION_LABEL[SAMPLE_SITUATION])} 받은 2027 새해 운세 전체예요.

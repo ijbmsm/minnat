@@ -13,7 +13,7 @@ import {
   HanjiFiveElements,
 } from "./saju-hanji";
 import { INK, mix } from "@/lib/saju-ink";
-import { REPORT_DOMAINS, REPORT_DOMAIN_LABEL, factIndex, type Report2027Chart, type Report2027Data, type ReportDomain } from "@/lib/saju/report2027";
+import { REPORT_DOMAINS, REPORT_DOMAIN_LABEL, type Report2027Chart, type Report2027Data, type ReportDomain } from "@/lib/saju/report2027";
 import { STEM_DATA, BRANCH_DATA, type Element } from "@/lib/saju/constants";
 import { seyunPillar } from "@/lib/saju/chart";
 import { cycleNo } from "@/lib/saju/ilju";
@@ -90,19 +90,6 @@ export function Report2027Book({ data, text, chart, note, lead, tail }: { data: 
   );
 }
 
-function Why({ line, facts }: { line: Line; facts: Map<string, { text: string }> }) {
-  const list = line.b.map(id => facts.get(id)?.text).filter((x): x is string => !!x);
-  if (!list.length) return null;
-  return (
-    <details style={{ marginTop: 4 }}>
-      <summary style={{ cursor: "pointer", fontFamily: SANS, fontSize: 12, color: INK.ink45, listStyle: "none" }}>왜 이렇게 나왔나요 ›</summary>
-      <ul style={{ margin: "6px 0 0", padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 3 }}>
-        {[...new Set(list)].map(t => <li key={t} style={{ fontFamily: SANS, fontSize: 12, color: INK.ink70, lineHeight: 1.5 }}>· {t}</li>)}
-      </ul>
-    </details>
-  );
-}
-
 const P = ({ children, color = HANJI.ink2 }: { children: React.ReactNode; color?: string }) => (
   <p style={{ ...HANJI_TYPE.body, margin: 0, color }}>{children}</p>
 );
@@ -136,6 +123,39 @@ function MiniBars({ scores, top }: { scores: Record<ReportDomain, number>; top: 
           <HanjiMeter value={scores[d]} color={d === top ? (scores[d] >= 62 ? HANJI.seal : HANJI.ink) : HANJI.ink3} label={scores[d]} />
         </div>
       ))}
+    </div>
+  );
+}
+
+/** 달마다 할 것의 한 달 — 결제한 풀이와 결제 칸 위 샘플이 같이 쓴다 (샘플은 막대 없이) */
+export function MonthEntry({ mt, data, bars = true }: { mt: Report2027Text["months"][number]; data: Pick<Report2027Data, "months" | "total">; bars?: boolean }) {
+  const m = data.months[mt.month - 1];
+  const top = REPORT_DOMAINS.reduce((a, d) => (m.scores[d] > m.scores[a] ? d : a), "career" as ReportDomain);
+  // 등급 말과 순위 말을 가른다 — "조심할 달" 은 조심 등급인 달 전부, 가장 낮은 달이 보통 등급이면 "가장 낮은 달" (verdict.ts)
+  const good = data.total.best.includes(mt.month);
+  const bad = m.tone.total === "주의" || data.total.worst === mt.month;
+  const badWord = m.tone.total === "주의" ? "조심할 달" : "가장 낮은 달";
+  return (
+    <div style={card}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        <span style={{ flex: "0 0 auto", minWidth: 52, fontFamily: HANJI.serif, fontSize: 38, fontWeight: 700, lineHeight: 1, color: good ? HANJI.seal : HANJI.ink }}>
+          {mt.month}<span style={{ fontSize: 16, marginLeft: 2 }}>월</span>
+        </span>
+        <div style={{ minWidth: 0 }}>
+          {(good || bad) && <p style={{ margin: "0 0 2px", fontFamily: SANS, fontSize: 12, fontWeight: 800, color: good ? HANJI.seal : INK.ink45 }}>{good ? "가장 높은 달" : badWord} · 전체 {m.scores.total}점</p>}
+          {!good && !bad && <p style={{ margin: "0 0 2px", fontFamily: SANS, fontSize: 12, fontWeight: 700, color: INK.ink45 }}>전체 {m.scores.total}점</p>}
+          <p style={{ margin: 0, fontFamily: SERIF, fontSize: 18, fontWeight: 700, lineHeight: 1.4, wordBreak: "keep-all" }}>{plainMonthTitle(mt.title)}</p>
+        </div>
+      </div>
+      {bars && <MiniBars scores={m.scores} top={top} />}
+      <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 4 }}>
+        <P>{mt.line.t}</P>
+        {/* 덧붙임도 본문색으로 — 흐린 회색이라 40대 눈에 읽기 힘들었고, 하필 조심하라는 내용이 흐린 쪽에 있었다 (2026-12-24 사용자 비평 3차) */}
+        {mt.more && <P>{mt.more.t}</P>}
+        {/* 큰 달(가장 높은 두 달·가장 낮은 두 달)에만 붙는 두 문장 */}
+        {mt.deep?.map((x, i) => <P key={i}>{x.t}</P>)}
+      </div>
+      <Todo line={mt.todo} />
     </div>
   );
 }
@@ -304,9 +324,6 @@ function SamjaeSection({ yearBranch, tone, worstMonth }: { yearBranch: Report202
 }
 
 export function Report2027Full({ data, text, note, chart }: { data: Report2027Data; text: Report2027Text; note?: string; chart?: Report2027Chart }) {
-  const facts = factIndex(data);
-  const best = (m: Report2027Data["months"][number]) =>
-    REPORT_DOMAINS.reduce((a, d) => (m.scores[d] > m.scores[a] ? d : a), "career" as ReportDomain);
   const topDomain = REPORT_DOMAINS.reduce((a, d) => (data.domains[d].score > data.domains[a].score ? d : a), "career" as ReportDomain);
   const detail = chart?.detail;
   const showDecade = !!(detail?.daeun.length || (text.decade && data.decade));
@@ -435,38 +452,7 @@ export function Report2027Full({ data, text, note, chart }: { data: Report2027Da
       <section>
         <SectionHead id="r27-months" mark="月運" kicker="달마다 할 것" title="열두 달 계획표" />
         <div className="r27-months">
-          {text.months.map(mt => {
-            const m = data.months[mt.month - 1];
-            const top = best(m);
-            // 등급 말과 순위 말을 가른다 — "조심할 달" 은 조심 등급인 달 전부, 가장 낮은 달이 보통 등급이면 "가장 낮은 달" (verdict.ts)
-            const good = data.total.best.includes(mt.month);
-            const bad = m.tone.total === "주의" || data.total.worst === mt.month;
-            const badWord = m.tone.total === "주의" ? "조심할 달" : "가장 낮은 달";
-            return (
-              <div key={mt.month} style={card}>
-                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                  <span style={{ flex: "0 0 auto", minWidth: 52, fontFamily: HANJI.serif, fontSize: 38, fontWeight: 700, lineHeight: 1, color: good ? HANJI.seal : HANJI.ink }}>
-                    {mt.month}<span style={{ fontSize: 16, marginLeft: 2 }}>월</span>
-                  </span>
-                  <div style={{ minWidth: 0 }}>
-                    {(good || bad) && <p style={{ margin: "0 0 2px", fontFamily: SANS, fontSize: 12, fontWeight: 800, color: good ? HANJI.seal : INK.ink45 }}>{good ? "가장 높은 달" : badWord} · 전체 {m.scores.total}점</p>}
-                    {!good && !bad && <p style={{ margin: "0 0 2px", fontFamily: SANS, fontSize: 12, fontWeight: 700, color: INK.ink45 }}>전체 {m.scores.total}점</p>}
-                    <p style={{ margin: 0, fontFamily: SERIF, fontSize: 18, fontWeight: 700, lineHeight: 1.4, wordBreak: "keep-all" }}>{plainMonthTitle(mt.title)}</p>
-                  </div>
-                </div>
-                <MiniBars scores={m.scores} top={top} />
-                <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 4 }}>
-                  <P>{mt.line.t}</P>
-                  {/* 덧붙임도 본문색으로 — 흐린 회색이라 40대 눈에 읽기 힘들었고, 하필 조심하라는 내용이 흐린 쪽에 있었다 (2026-12-24 사용자 비평 3차) */}
-                  {mt.more && <P>{mt.more.t}</P>}
-                  {/* 큰 달(가장 높은 두 달·가장 낮은 두 달)에만 붙는 두 문장 */}
-                  {mt.deep?.map((x, i) => <P key={i}>{x.t}</P>)}
-                </div>
-                <Todo line={mt.todo} />
-                <Why line={{ t: "", b: [...mt.line.b, ...(mt.more?.b ?? []), ...(mt.deep ?? []).flatMap(x => x.b), ...mt.todo.b].filter(id => !id.endsWith(".score")) }} facts={facts} />
-              </div>
-            );
-          })}
+          {text.months.map(mt => <MonthEntry key={mt.month} mt={mt} data={data} />)}
         </div>
       </section>
 
@@ -510,7 +496,7 @@ export function Report2027Full({ data, text, note, chart }: { data: Report2027Da
       <footer style={{ display: "flex", flexDirection: "column", gap: 6, fontFamily: SANS, fontSize: 12, color: INK.ink45, lineHeight: 1.6, wordBreak: "keep-all" }}>
         {note && <p style={{ margin: 0 }}>{note}</p>}
         <p style={{ margin: 0 }}>{data.hourKnown ? "태어난 시간까지 넣어 계산했어요." : "태어난 시간 없이 계산했어요. 시간을 넣으면 좋은 달이 바뀔 수 있어요."} 점수는 전통 명리의 일반 원칙을 단순화한 참고값이에요.</p>
-        <p style={{ margin: 0 }}>글은 AI가 썼어요. 문장마다 계산값을 근거로 달게 했고, 계산값과 어긋나는 문장은 자동으로 지웠어요.</p>
+        <p style={{ margin: 0 }}>글은 AI가 썼어요.</p>
       </footer>
     </article>
     </SajuAccent>

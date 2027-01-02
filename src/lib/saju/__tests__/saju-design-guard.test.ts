@@ -140,6 +140,7 @@ describe('한지 화면 검사 (docs/saju-hanji-spec.md)', () => {
     'src/components/saju-free-tools.tsx',
     'src/app/saju/page.tsx',
     'src/components/saju-2027-report-page.tsx',
+    'src/components/saju-2027-sample-peek.tsx',
     'src/components/saju-sijin.tsx',
     'src/components/saju-2027-report.tsx',
     'src/components/saju-2027-detail.tsx',

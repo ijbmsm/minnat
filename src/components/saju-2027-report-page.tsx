@@ -47,7 +47,7 @@ const ACCENT = "var(--sj-accent, var(--sj-gold))";
 
 interface Person { year: number; month: number; day: number; hour: number | null; minute: number; sex: "male" | "female"; longitudeE: number; dayBoundaryRule: "midnight" | "zi_hour" }
 const REPORT_API = "/api/saju/2027-report";
-const WRITING = "내 계산값으로 새해 운세를 쓰는 중이에요. 1분쯤 걸려요.";
+const WRITING = "새해 운세를 쓰는 중이에요. 1분쯤 걸려요.";
 /** 서버의 답 — 산 사람이면 글(data·text), 아니면 무료 결과(teaser) */
 interface ReportReply { teaser?: Report2027Teaser; dayStem?: Stem; admin?: boolean; data?: Report2027Data; text?: Report2027Text; chart?: Report2027Chart }
 const DOMAIN_ROWS = [["career", "일"], ["money", "돈"], ["love", "연애"]] as const;
@@ -187,7 +187,7 @@ const COPY = {
   otherDevice: "주문한 화면에서는 결제가 확인되면 저절로 열려요. 이 기기에서 보려면 주문할 때 쓴 계정으로 로그인하고 같은 생일을 넣어 주세요.",
 };
 
-export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean }) {
+export function Saju2027ReportPage({ loggedIn = false, sample }: { loggedIn?: boolean; /** 결제 칸 바로 위에 펼쳐 두는 샘플 한 달 (서버가 그려 넘긴다) */ sample?: React.ReactNode }) {
   const pw = usePaywall();
   const router = useRouter();
   const [f, setF] = useState({ year: "", month: "", day: "", hour: "" as string, sex: "" as "" | "male" | "female" });
@@ -264,7 +264,7 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
         if (kept?.teaser) { setTeaser(kept.teaser as Report2027Teaser); setDayStem((kept.dayStem ?? null) as Stem | null); }
         return;
       }
-      if (end === "paid") setWaiting("결제가 확인됐어요. 내 계산값으로 새해 운세를 쓰는 중이에요. 1분쯤 걸려요.");
+      if (end === "paid") setWaiting("결제가 확인됐어요. 새해 운세를 쓰는 중이에요. 1분쯤 걸려요.");
       // 끊기거나 이미 쓰는 중이면 같은 요청으로 다시 묻는다 — 다 쓴 글은 주문에 저장돼 있어 바로 온다
       const { result: r } = await writeReading<ReportReply>({ url: REPORT_API, payload: { person: p, orderId: order, situation: sit, love: lv }, poll: "repost", alive: () => alive });
       if (!alive) return;
@@ -438,7 +438,7 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
         // 쓰는 동안(30초~1분)은 종합과 같은 먹 가는 그림 — 글자만 있는 칸은 멈춘 것처럼 보였다 (2026-12-28 사용자, 첫 실결제)
         <div role="status">
           <HanjiWaiting title={waiting.startsWith("결제가 확인됐어요") ? "결제가 확인됐어요" : "새해 운세를 쓰고 있어요"}
-            lines={["내 계산값을 하나씩 읽고 있어요", "열두 달의 일·돈·연애 점수를 보고 있어요", "달마다 할 것을 적고 있어요"]}>
+            lines={["내 사주를 하나씩 읽고 있어요", "열두 달의 일·돈·연애 점수를 보고 있어요", "달마다 할 것을 적고 있어요"]}>
             <HanjiNote style={{ marginTop: 14 }}>1분쯤 걸려요. 이 화면을 닫지 말고 기다려 주세요. 닫았다면 같은 주소를 다시 열면 이어서 열려요.</HanjiNote>
           </HanjiWaiting>
         </div>
@@ -510,6 +510,18 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
           <LowMonth low={teaser.low} />
           <DomainYear rows={teaser.domainYear} />
 
+          {sample && (
+            <HanjiPanel>
+              {sample}
+              <p style={{ margin: "16px 0 0" }}>
+                <Link href="/saju/2027/report/sample" onClick={() => track("saju_report_sample_click", ev(pw, "report2027", { place: "report" }))}
+                  style={{ ...HANJI_TYPE.sub, textDecoration: "underline", textUnderlineOffset: 3 }}>
+                  이 사람의 새해 운세 전체 보기
+                </Link>
+              </p>
+            </HanjiPanel>
+          )}
+
           {/* 새해 운세 — 이 화면에서 하나뿐인 테두리 칸 */}
           <div ref={payBox} style={{ marginTop: HANJI.sectionPad, background: HANJI.paperLight, border: `1px solid ${HANJI.ruleStrong}`, padding: "28px 22px 24px",
             boxShadow: `0 0 0 4px ${HANJI.paperLight}, 0 0 0 5px ${HANJI.rule}, 0 14px 34px rgba(31,27,23,0.12)` }}>
@@ -518,7 +530,7 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
             <div style={{ marginTop: 12 }}>
               <HanjiRows nameWidth={76} items={teaser.lockedTitles.map(t => ({ key: t.label, name: t.label, desc: t.title }))} />
             </div>
-            <HanjiNote style={{ marginTop: 10 }}>글은 결제한 뒤 내 계산값으로 AI가 새로 써요. 계산값과 어긋나는 문장은 자동으로 지워요.</HanjiNote>
+            <HanjiNote style={{ marginTop: 10 }}>결제하면 1분쯤 뒤에 내 풀이가 열려요.</HanjiNote>
             <p style={{ ...hanjiFieldLabel(), margin: "20px 0 8px" }}>
               지금 상황 <span style={{ fontWeight: 400, color: HANJI.ink3 }}>· 고르면 달마다 할 것을 여기에 맞춰 써요</span>
             </p>
@@ -553,12 +565,6 @@ export function Saju2027ReportPage({ loggedIn = false }: { loggedIn?: boolean })
                 <button type="button" onClick={openAsAdmin} style={{ ...hanjiButton(false), width: "100%", marginTop: 10 }}>운영자 계정으로 열기</button>
               )}
             </div>
-            <p style={{ margin: "12px 0 0", textAlign: "center" }}>
-              <Link href="/saju/2027/report/sample" onClick={() => track("saju_report_sample_click", ev(pw, "report2027", { place: "report" }))}
-                style={{ ...HANJI_TYPE.sub, textDecoration: "underline", textUnderlineOffset: 3 }}>
-                어떤 문장이 나오는지 다른 사람 샘플로 보기
-              </Link>
-            </p>
           </div>
           <WhyNot onAnswer={key => track("saju_exit_reason", ev(pw, "report2027", { reading: "page", place: "report_free", reason: key }))} />
           <TodayDoor onGo={goToday} />
