@@ -126,6 +126,29 @@ export function isBotUA(ua: string | null): boolean {
   return !ua || BOT_UA.test(ua);
 }
 
+/**
+ * 어느 앱 안 브라우저에서 열렸는지 — UA 원문은 남기지 않고 짧은 이름만.
+ * 12-27~28 m.facebook.com 방문을 사람/메타 확인 브라우저로 가르지 못했고, 12-28 인스타그램 유입은
+ * 참조 도메인으로만 알았다. 한국 공유는 카카오톡이 많아 공유 흐름을 고칠 때 이 칸이 바탕이 된다.
+ * 순서가 중요하다 — 인스타그램 UA 에도 FBAV 가 들어 있다.
+ */
+const IN_APP: [RegExp, string][] = [
+  [/Instagram/i, "instagram"],
+  [/Barcelona/i, "threads"],
+  [/FBAN|FBAV|FB_IAB|FB4A/i, "facebook"],
+  [/KAKAOTALK/i, "kakaotalk"],
+  [/NAVER\(inapp|NAVER\/|Whale\/.*NAVER/i, "naver"],
+  [/DaumApps/i, "daum"],
+  [/\bLine\//, "line"],
+  [/everytimeApp/i, "everytime"],
+  [/Twitter|TwitterAndroid/i, "x"],
+];
+export function inAppOf(ua: string | null): string | null {
+  if (!ua) return null;
+  for (const [re, name] of IN_APP) if (re.test(ua)) return name;
+  return null;
+}
+
 export function deviceOf(ua: string | null): 'mobile' | 'desktop' {
   return ua && /Mobi|Android|iPhone|iPad/i.test(ua) ? 'mobile' : 'desktop';
 }
