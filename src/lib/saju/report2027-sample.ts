@@ -1,8 +1,7 @@
 /**
- * 2027 새해 운세 샘플 — 결제 전 "샘플 보기" 와 1:1 비교에 쓰는 고정 예시.
+ * 2027 새해 운세 샘플의 생일·상황과, 검사에 쓰는 모범 답안. 화면에 보이는 샘플 글은 report2027-sample-reading.ts(실제로 받은 풀이)다.
  *
- * 생일 1995-03-14 09:00 여 (서울). 아래 글은 report2027-prompt.ts 의 REPORT_SYSTEM 규칙대로 쓴 모범 답안이고,
- * 화면에 내기 전에 validateReport 로 같은 검사를 거친다 (근거 없는 문장은 여기서도 지워진다).
+ * 생일 1995-03-14 09:00 여 (서울). 아래 글은 report2027-prompt.ts 의 REPORT_SYSTEM 규칙대로 사람이 쓴 모범 답안이다. 화면에는 내지 않는다.
  * 프롬프트의 예시(examples)와는 다른 사람이라 예시를 베낀 글이 아니다.
  */
 import type { Report2027Text } from './report2027-prompt';
