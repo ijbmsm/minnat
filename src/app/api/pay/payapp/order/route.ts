@@ -11,6 +11,12 @@ import { payappServerConfig } from '@/lib/saju/paywall/payapp';
 import { subjectHash, subjectHashes } from '@/lib/saju/paywall/subject';
 import { createServiceClient } from '@/lib/supabase/service';
 import { createClient } from '@/lib/supabase/server';
+import { checkRateLimit, createLimiter } from '@/lib/ratelimit';
+import { ipHashFrom } from '@/lib/saju/credits';
+import { SITUATIONS } from '@/lib/saju/report2027-prompt';
+import { LOVE_STATUSES } from '@/lib/saju/features/love-status';
+import { keyOfOrder, myHref } from '@/lib/saju/my-report';
+import { keepInput, readyOwned } from '@/lib/saju/my-report-server';
 
 const Body = z.object({
   person: PersonSchema, visitorId: z.string().max(64).optional(),
@@ -18,11 +24,17 @@ const Body = z.object({
   product: z.enum(['report2027', 'full', 'duo', 'compat']).default('report2027'),
   /** 결제 뒤 돌아올 화면 (사주 화면 안의 주소만). 종합·묶음은 보던 풀이 화면으로 돌아온다 */
   back: z.string().max(300).optional(),
+  /** 새해 운세를 쓸 때 맞출 상황 — 결제가 확인되면 서버가 이것으로 쓴다 */
+  situation: z.enum(SITUATIONS).nullable().optional(),
+  love: z.enum(LOVE_STATUSES).nullable().optional(),
 });
+
+/** 로그인 없이 만드는 주문의 남용 막이 */
+const guestLimiter = createLimiter('saju-guest-order', 30, '1 d');
 
 /** 돌아올 주소 — 우리 사주 화면 안의 경로만 받는다 (열린 리다이렉트 방지) */
 function backPath(back: string | undefined, orderId: string): string {
-  const ok = back && /^\/saju(\/[A-Za-z0-9\-_/]*)?(\?[A-Za-z0-9\-_=&%.]*)?$/.test(back) ? back : '/saju/2027/report';
+  const ok = back && /^\/saju(\/[A-Za-z0-9\-_/]*)?(\?[A-Za-z0-9\-_=&%.]*)?$/.test(back) ? back : '/saju';
   const [path, query = ''] = ok.split('?');
   const q = new URLSearchParams(query);
   q.set('order', orderId);
@@ -36,24 +48,35 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   try { body = Body.parse(await req.json()); }
   catch { return NextResponse.json({ error: '잘못된 요청 형식' }, { status: 400 }); }
 
-  // 돈을 받는 주문은 전부 계정에 붙는다 (2026-12-27 사용자: "로그인 먼저 하게 해. 돈 받는 거잖아").
-  // 예전에는 2027 새해 운세만 로그인 없이 주문 번호로 열었다 — 탭을 닫으면 다시 열 길이 없었고, 같은 생일로 또 결제됐다.
+  // 새해 운세는 로그인 없이 산다 (2027-01-02 사용자): 광고 손님 11명 중 9명이 로그인 화면에서 나갔다.
+  // 산 풀이는 자기 주소로 열리고, 계정에는 산 뒤에 붙일 수 있다 (my-report.ts). 나머지 상품은 미리보기부터 계정에 묶여 있어 로그인 뒤에 산다.
   const { data: { user } } = await (await createClient()).auth.getUser();
-  if (!user) return NextResponse.json({ error: 'login' }, { status: 401 });
-  const userId = user.id;
+  const isReport = body.product === 'report2027';
+  if (!user && !isReport) return NextResponse.json({ error: 'login' }, { status: 401 });
+  if (!user && !(await checkRateLimit(guestLimiter, (await ipHashFrom(req.headers)) ?? 'noip')).allowed) return NextResponse.json({ error: 'busy' }, { status: 429 });
+  const userId = user?.id ?? null;
 
   const person = { ...body.person, minute: body.person.minute ?? 0 };
   const subject = await subjectHash(person);
   // 이미 이 생일로 산 상품이면 다시 받지 않는다 — 결제하고 창을 닫아 나머지가 아직 안 쓰인 사람이 또 결제하지 않게.
   // 화면은 already 를 받으면 결제창을 열지 않고 풀이를 다시 받는다 (새해 운세는 그 주문 번호로 연다)
-  const { data: had } = await createServiceClient().from('saju_purchases').select('order_id')
-    .eq('user_id', userId).eq('product', body.product).eq('status', 'paid').in('subject_hash', await subjectHashes(person))
-    .order('paid_at', { ascending: false }).limit(1);
-  if (had?.length) return NextResponse.json({ already: true, orderId: (had[0] as { order_id: string }).order_id });
+  const input = { person, situation: body.situation ?? null, love: body.love ?? null };
+  if (userId) {
+    const { data: had } = await createServiceClient().from('saju_purchases').select('order_id')
+      .eq('user_id', userId).eq('product', body.product).eq('status', 'paid').in('subject_hash', await subjectHashes(person))
+      .order('paid_at', { ascending: false }).limit(1);
+    const orderId = (had?.[0] as { order_id: string } | undefined)?.order_id;
+    if (orderId) {
+      if (isReport) await readyOwned(orderId, input);
+      return NextResponse.json({ already: true, orderId, k: keyOfOrder(orderId) });
+    }
+  }
 
   const product = PRODUCTS[body.product];
   const amount = priceOf(body.product);
   const orderId = newOrderId(body.product);
+  // 쓸 재료부터 맡는다 — 못 맡으면 결제를 열지 않는다
+  if (isReport && !(await keepInput(orderId, input))) return NextResponse.json({ error: '주문을 만들지 못했어요.' }, { status: 500 });
   const { error } = await createServiceClient().from('saju_purchases').insert({
     order_id: orderId, provider: 'payapp', product: product.id, amount, price_variant: 'base', user_id: userId,
     visitor_id: body.visitorId ?? null, subject_hash: subject,
@@ -61,9 +84,11 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   if (error) return NextResponse.json({ error: '주문을 만들지 못했어요.' }, { status: 500 });
 
   const origin = req.nextUrl.origin;
-  const back = `${origin}${backPath(body.product === 'report2027' ? undefined : body.back, orderId)}`;
+  const k = keyOfOrder(orderId);
+  // 새해 운세는 결제하면 산 풀이의 주소로 바로 간다. 문자로 폰에서 결제해도 같은 주소라 폰에서도 열린다
+  const back = `${origin}${isReport && k ? myHref(k) : backPath(body.back, orderId)}`;
   return NextResponse.json({
-    orderId,
+    orderId, k,
     params: {
       userid: cfg.userid,
       shopname: process.env.NEXT_PUBLIC_PAYAPP_SHOPNAME ?? '술자리',

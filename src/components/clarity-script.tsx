@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { optedOut } from "@/lib/analytics";
+import { isPrivatePath } from "@/lib/saju/my-report";
 import { clarityProjectId, clarityTagSrc } from "@/lib/clarity";
 
 const CLARITY_ID = clarityProjectId(process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID);
@@ -15,7 +16,7 @@ type ClarityQueue = { (...args: unknown[]): void; q?: unknown[][] };
 export function ClarityScript() {
   useEffect(() => {
     const w = window as unknown as { clarity?: ClarityQueue };
-    if (!CLARITY_ID || w.clarity || optedOut()) return;
+    if (!CLARITY_ID || w.clarity || optedOut() || isPrivatePath(window.location.pathname)) return;
     // 태그가 도착하기 전의 호출을 모아 두는 줄 — 공식 설치 코드와 같다
     const queue: ClarityQueue = (...args) => { (queue.q ??= []).push(args); };
     w.clarity = queue;

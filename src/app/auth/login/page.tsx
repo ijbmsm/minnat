@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { safeNext } from "@/lib/login";
+import { isPrivatePath } from "@/lib/saju/my-report";
 import { HANJI, HANJI_TYPE, HanjiPage } from "@/components/saju-hanji";
 
 function LoginForm() {
@@ -38,15 +39,16 @@ function LoginForm() {
   // "사주팔자를 보려면 로그인이 필요합니다" 가 떠서, 방금 "로그인 없이 볼 수 있어요" 라고 한 말과 어긋났다)
   if (next.startsWith("/saju")) {
     const report = next.startsWith("/saju/2027/report");
+    const mine = isPrivatePath(next);
     return (
       <HanjiPage kicker="술자리 사주" title="로그인">
         <div style={{ maxWidth: 420, margin: "0 auto" }}>
           <p style={{ ...HANJI_TYPE.head, margin: 0, lineHeight: 1.5, wordBreak: "keep-all" }}>
-            {report ? "결제한 풀이는 로그인한 계정에 남겨 둬요" : "풀이는 로그인한 계정에 남겨 둬요"}
+            {mine ? "산 풀이를 내 계정에 저장해요" : report ? "전에 산 풀이를 찾아 드려요" : "풀이는 로그인한 계정에 남겨 둬요"}
           </p>
           <p style={{ ...HANJI_TYPE.body, margin: "12px 0 0", wordBreak: "keep-all" }}>
-            {report
-              ? "그래야 나중에 다른 기기에서도 다시 열 수 있어요. 로그인하고 돌아오면 방금 본 열두 달 그래프가 그대로 열려요. 결제는 그 화면 아래 버튼을 한 번 더 눌러야 시작돼요."
+            {mine ? "로그인하면 보던 풀이로 돌아가요. 다른 기기에서는 마이페이지에서 다시 볼 수 있어요."
+              : report ? "로그인하면 방금 넣은 생일로 산 풀이가 열려요."
               : "그래야 나중에 다른 기기에서도 다시 열 수 있어요. 로그인하면 가려던 화면이 열려요."}
           </p>
           {hasError && <p role="alert" style={{ ...HANJI_TYPE.desc, margin: "16px 0 0", color: HANJI.seal }}>로그인이 끝나지 않았어요. 다시 눌러 주세요.</p>}

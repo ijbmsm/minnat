@@ -5,6 +5,7 @@ import { SajuHistory } from "@/components/saju-history";
 import { TodayButton } from "@/components/today-button";
 import { createClient } from "@/lib/supabase/server";
 import { isAdmin } from "@/lib/saju/credits";
+import { MyReports } from "@/components/my-reports";
 import { MyComments, MyFollows } from "@/components/mypage-activity";
 
 export const dynamic = "force-dynamic";
@@ -111,6 +112,9 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<{
           {tab === 'follows' && <section><MyFollows /></section>}
 
           {tab === 'saju' && (<>
+
+          {/* 산 새해 운세 — 생일을 다시 넣지 않고 바로 연다 */}
+          <MyReports userId={user.id} />
 
           {/* 오늘의 사주 빠른 접근 */}
           {hasBirth && profile && (

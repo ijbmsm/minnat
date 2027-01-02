@@ -8,7 +8,7 @@ export const PAID_WAIT_MS = 4000;
 /** 4초 x 150 = 10분 — 문자 링크로 폰에서 결제하는 동안 기다린다 */
 export const PAID_WAIT_TRIES = 150;
 /** 주문 번호 모양 — 화면과 서버(api/pay/payapp/status)가 같이 쓴다 */
-export const ORDER_RE = /^sj_(full|duo|compat|report2027)_[a-z0-9]+_[0-9a-f]{12}$/;
+export const ORDER_RE = /^sj_(full|duo|compat|report2027)_[a-z0-9]+_(?:[0-9a-f]{12}|[0-9a-f]{32})$/;
 
 /** paid 결제됨 · canceled 취소나 실패 · refunded 환불 · login 로그인이 풀림 · missing 이 계정의 주문이 아님 · late 10분 동안 확인 안 됨 */
 export type PayEnd = 'paid' | 'canceled' | 'refunded' | 'login' | 'missing' | 'late';
