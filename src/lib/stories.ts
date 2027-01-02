@@ -160,6 +160,37 @@ export async function getStory(slug: string): Promise<Storyline | null> {
   };
 }
 
+/**
+ * 진행 중인 사안 중 근거 기사가 가장 많은 n개의 이름과 주소만 — 404 화면의 추천용.
+ * listStories() 는 사안 214개 전부(약 110KB)와 숫자를 받는다. 여기선 기사 수 상위 30개의 숫자(뷰 066)와
+ * 그 30개의 slug·title 만 받는다(수 KB). 순서는 listStories 의 진행 중 사안과 같다(기사 수, 같으면 시작일).
+ * 뷰가 없거나 30개 안에 진행 중이 n개 안 되면 listStories 로 돌아간다.
+ */
+export async function listTopOngoingStories(n = 3): Promise<{ slug: string; title: string }[]> {
+  const supabase = createPublicClient();
+  const { data: top, error } = await supabase
+    .from("storyline_counts")
+    .select("storyline_id, articles")
+    .order("articles", { ascending: false })
+    .limit(30);
+  if (!error && top && top.length > 0) {
+    const counts = new Map((top as { storyline_id: string; articles: number }[]).map((r) => [r.storyline_id, Number(r.articles) || 0]));
+    const { data: rows } = await supabase
+      .from("storylines")
+      .select("id, slug, title, started_at")
+      .in("id", [...counts.keys()])
+      .eq("hidden", false)
+      .eq("status", "ongoing");
+    const picked = ((rows ?? []) as { id: string; slug: string; title: string; started_at: string | null }[])
+      .sort((a, b) => (counts.get(b.id)! - counts.get(a.id)!) || (b.started_at ?? "").localeCompare(a.started_at ?? ""))
+      .slice(0, n)
+      .map(({ slug, title }) => ({ slug, title }));
+    if (picked.length >= n) return picked;
+  }
+  const all = await listStories();
+  return all.filter((s) => s.status === "ongoing").slice(0, n).map((s) => ({ slug: s.slug, title: s.title }));
+}
+
 export async function listStorySlugs(): Promise<string[]> {
   const supabase = createPublicClient();
   const { data } = await supabase.from("storylines").select("slug").eq("hidden", false);

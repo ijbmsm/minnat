@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Nav } from "@/components/nav";
-import { listStories } from "@/lib/stories";
+import { listTopOngoingStories } from "@/lib/stories";
 import { memoTTL } from "@/lib/memo-ttl";
 import type { Metadata } from "next";
 
@@ -21,9 +21,9 @@ export const metadata: Metadata = {
  * 추천할 3개만 서버 메모리에 1시간 둔다 — 추천 사안은 최대 1시간 늦게 바뀐다.
  */
 const loadNotFoundStories = memoTTL(async () => {
-  const all = await listStories().catch(() => null);
-  if (!all || all.length === 0) return null;
-  return all.filter((s) => s.status === "ongoing").slice(0, 3).map((s) => ({ slug: s.slug, title: s.title }));
+  // 전체 목록 대신 추천 3개에 필요한 것만 받는다 (2026-12-30, 한 번에 약 110KB → 수 KB)
+  const top = await listTopOngoingStories(3).catch(() => null);
+  return top && top.length > 0 ? top : null;
 }, 60 * 60 * 1000);
 
 export default async function NotFound() {
