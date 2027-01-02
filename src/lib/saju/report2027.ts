@@ -248,6 +248,8 @@ export interface Report2027Chart {
 }
 export type Report2027PillarLite = { stem: Stem; branch: Branch };
 
+export interface TeaserLine { label: string; text: string }
+
 export interface Report2027Teaser {
   keyword: string;
   phrase: string;
@@ -261,20 +263,89 @@ export interface Report2027Teaser {
   best: number[];
   worst: number;
   /** 내 최고의 달 맛보기 — 분야별 점수와 그 달 가장 큰 이유 한 줄 */
-  taste: { month: number; scores: Record<FlowDomain, number>; reason: { domain: string; text: string } | null };
+  taste: { month: number; scores: Record<FlowDomain, number>; reason: { domain: string; text: string } | null; /** 그 달에 생기기 쉬운 일 — 전체·분야마다 한 줄 (2027-01-02~, 그 전에 저장된 결과에는 없다) */ lines?: TeaserLine[] };
   /** 잠긴 편 제목 — 달 숫자는 가린다 (본문은 결제 뒤) */
   lockedTitles: { label: string; title: string }[];
   /** 분야별 한 해 평균 (높은 순). 어느 달이 좋은지는 정밀 풀이 몫이라 달은 안 보여 준다 */
   domainYear: { domain: ReportDomain; label: string; avg: number }[];
   /** 가장 낮은 달이 왜 낮은지 한 줄 (계산 근거). 피하는 법은 정밀 풀이 몫 */
-  low: { month: number; reason: string | null };
+  low: { month: number; reason: string | null; lines?: TeaserLine[] };
+}
+
+/** 근거 말은 토막말도 있다(지시문 재료라 그대로 둔다) — 손님 화면에는 문장으로 바꿔 낸다 */
+const TEASER_SENTENCE: Record<string, string> = {
+  '배움·자격·윗사람 도움': '윗사람이 도와주거나 배울 기회가 생겨요',
+  '큰 책임·도전 기회': '큰일을 맡을 기회가 와요',
+  '판을 키울 기회': '하던 일을 키울 기회가 와요',
+  '자리·인정 얘기가 나오기 쉬운 흐름': '인정받거나 새 자리를 맡을 수 있어요',
+  '전문 기술을 쌓기 좋은 흐름': '전문 기술을 쌓기 좋은 때예요',
+  '실력을 보여 주기 좋은 흐름': '실력을 보여 주기 좋은 때예요',
+  '새 방식·독립 시도에 힘이 붙어요': '새 방식이나 혼자 해 보는 일에 힘이 붙어요',
+  '동료·협업 힘이 생겨요': '동료와 손발이 잘 맞아요',
+  '성과가 보상으로 이어져요': '애쓴 만큼 보상이 따라와요',
+  '월급처럼 꾸준한 돈이 들어오는 흐름': '월급처럼 꾸준한 돈이 들어와요',
+  '부수입이 생길 여지가 커지는 흐름': '부수입이 생길 수 있어요',
+  '재주가 돈으로 이어지는 흐름': '가진 재주가 돈이 돼요',
+  '아이디어가 수입이 되는 흐름': '떠오른 생각이 수입이 될 수 있어요',
+  '도움 줄 사람·문서 운': '도와줄 사람이 생기고 계약도 잘 풀려요',
+  '기댈 데가 생겨요': '돈 문제로 기댈 데가 생겨요',
+  '진지한 인연이 들어오기 쉬워요': '진지하게 만날 사람이 들어와요',
+  '강하게 끌리는 사람이 나타나기 쉬워요': '강하게 끌리는 사람이 나타날 수 있어요',
+  '편안하고 안정적인 인연이 들어오기 쉬워요': '편안하게 기댈 사람이 들어와요',
+  '설레는 만남이 생기기 쉬워요': '설레는 만남이 생길 수 있어요',
+  '표현이 부드러워져 매력이 잘 보여요': '말과 표정이 부드러워져 매력이 잘 보여요',
+  '가까운 사람과 마음이 잘 맞아 사이가 깊어지기 쉬워요': '가까운 사람과 마음이 맞아 사이가 깊어져요',
+  '나와 잘 맞는 흐름이라 마음이 한 사람에게 묶이기 쉬워요': '한 사람에게 마음이 깊어져요',
+  '나갈 돈·책임이 늘기 쉬워요': '나갈 돈과 책임이 늘어요',
+  '돈보다 공부·준비에 마음이 가요': '돈보다 공부나 준비에 마음이 가요',
+  '돈이 새거나 빌려줄 일이 생기기 쉬워요': '돈이 새거나 빌려줄 일이 생길 수 있어요',
+  '돈 흐름이 굼떠지기 쉬워요': '들어올 돈이 늦어질 수 있어요',
+  '하고 싶은 일에 돈이 새기 쉬워요': '하고 싶은 일에 돈을 쓰게 돼요',
+  '씀씀이가 커지기 쉬워요': '씀씀이가 커져요',
+  '큰돈 욕심이 부담이 되기 쉬워요': '큰돈 욕심이 부담으로 돌아와요',
+  '윗사람·규칙과 부딪히기 쉬워요': '윗사람이나 규칙과 부딪힐 수 있어요',
+  '윗사람과 부딪히기 쉬워요': '윗사람과 부딪힐 수 있어요',
+  '생각만 많아지기 쉬워요': '생각만 많고 손이 안 움직여요',
+  '준비만 길어지기 쉬워요': '준비만 길어져요',
+  '일을 벌이다 힘이 빠지기 쉬워요': '일을 벌이다 힘이 빠져요',
+  '일이 많아 지치기 쉬워요': '일이 많아 지쳐요',
+  '벌인 일이 버거워지기 쉬워요': '벌여 둔 일이 버거워져요',
+  '압박과 책임이 무겁기 쉬워요': '맡은 책임이 무겁게 느껴져요',
+  '일하는 자리와 부딪혀서 이직이나 부서 이동 같은 변화가 생기기 쉬워요': '이직이나 부서 이동 얘기가 나올 수 있어요',
+  '가까운 사람과 부딪혀서 사이가 크게 바뀔 수 있어요': '가까운 사람과 부딪혀 사이가 달라질 수 있어요',
+  '말이 날카로워져 다툼이 잦기 쉬워요': '말이 날카로워져 자주 다퉈요',
+  '경쟁자나 주변 간섭이 끼기 쉬워요': '경쟁자가 생기거나 주변에서 끼어들어요',
+  '마음이 조금 앞서기 쉬워요': '마음이 앞서서 서두르게 돼요',
+  '말끝이 날카로워지기 쉬워요': '말끝이 날카로워져요',
+  '몸과 마음이 무거워지기 쉬워요': '몸과 마음이 무거워요',
+  '생각이 길어지기 쉬워요': '생각이 길어져 결정이 늦어요',
+  '일을 자꾸 벌이기 쉬워요': '일을 자꾸 벌이게 돼요',
+  '움직이기가 한결 가벼워요': '몸이 가벼워 움직이기 좋아요',
+};
+function teaserSentence(t: string): string {
+  const plain = t.replace(/^(필요한 )?\S+ 기운이 (들어와서|세게 잡혀서) /, '');
+  return TEASER_SENTENCE[plain] ?? plain;
+}
+
+/** 그 달에 생기기 쉬운 일 — 전체 한 줄, 분야마다 그 분야에만 있는 가장 큰 이유 한 줄. sign 은 좋은 쪽(1)·조심할 쪽(-1) */
+function teaserLines(m: Report2027Data['months'][number], sign: 1 | -1): TeaserLine[] {
+  const pick = (fs: ReportFact[]) => fs.filter(f => f.delta * sign > 0).sort((a, b) => (b.delta - a.delta) * sign)[0]?.text;
+  const common = new Set(m.facts.total.map(f => f.text));
+  const out: TeaserLine[] = [];
+  const add = (label: string, t: string | undefined) => {
+    const text = t && teaserSentence(t);
+    if (text && !out.some(x => x.text === text)) out.push({ label, text });
+  };
+  add('전체', pick(m.facts.total));
+  for (const d of REPORT_DOMAINS) add(REPORT_DOMAIN_LABEL[d], pick(m.facts[d].filter(f => !common.has(f.text))));
+  return out;
 }
 
 /** 가장 낮은 달에서 점수를 가장 많이 깎은 이유 한 줄 */
-function lowOf(r: Report2027Data): { month: number; reason: string | null } {
+function lowOf(r: Report2027Data): Report2027Teaser['low'] {
   const m = r.months.find(x => x.month === r.total.worst) ?? r.months[0];
   const neg = FLOW_DOMAINS.flatMap(d => m.facts[d]).filter(f => f.delta < 0).sort((a, b) => a.delta - b.delta);
-  return { month: m.month, reason: neg[0]?.text ?? null };
+  return { month: m.month, reason: neg[0]?.text ?? null, lines: teaserLines(m, -1) };
 }
 
 export function teaserOf(r: Report2027Data): Report2027Teaser {
@@ -294,7 +365,7 @@ export function teaserOf(r: Report2027Data): Report2027Teaser {
     totals: r.months.map(m => m.scores.total),
     best: r.total.best,
     worst: r.total.worst,
-    taste: { month: top.month, scores: top.scores, reason },
+    taste: { month: top.month, scores: top.scores, reason, lines: teaserLines(top, 1) },
     domainYear: REPORT_DOMAINS
       .map(d => ({ domain: d, label: REPORT_DOMAIN_LABEL[d] as string, avg: Math.round(r.months.reduce((a, m) => a + m.scores[d], 0) / r.months.length) }))
       .sort((a, b) => b.avg - a.avg),
